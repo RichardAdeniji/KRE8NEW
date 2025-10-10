@@ -1,0 +1,70 @@
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+import './App.css';
+import { UserProvider } from './context/UserContext';
+import Landing from './pages/Landing';
+import SignUp from './pages/SignUp';
+import Login from './pages/Login';
+import Profile from './pages/Profile';
+import Explore from './pages/Explore';
+import CreateGigPage from './pages/CreateGigPage';
+import GigsPage from './pages/GigsPage';
+import GigDetails from './pages/GigDetails';
+import Onboarding from './pages/Onboarding';
+import AuthCallback from './pages/AuthCallback';
+import Footer from './components/Footer';
+import { useEffect } from 'react';
+
+// Scroll to top on route change
+const ScrollToTop = () => {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  return null;
+};
+
+function App() {
+  return (
+    <UserProvider>
+      <Router>
+        <div className="App">
+          <ScrollToTop />
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/signup" element={<SignUp />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/onboarding" element={<Onboarding />} />
+            <Route path="/auth/callback" element={<AuthCallback />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/profile/:username" element={<Profile />} />
+            <Route path="/explore" element={<Explore />} />
+            <Route path="/gigs" element={<GigsPage />} />
+            <Route path="/gig/:id" element={<GigDetails />} />
+            <Route path="/create-gig" element={<CreateGigPage />} />
+            {/* Add other routes here */}
+          </Routes>
+          <Footer />
+          <ToastContainer
+            position="top-right"
+            autoClose={3000}
+            hideProgressBar={false}
+            newestOnTop={false}
+            closeOnClick
+            rtl={false}
+            pauseOnFocusLoss
+            draggable
+            pauseOnHover
+            theme="dark"
+          />
+        </div>
+      </Router>
+    </UserProvider>
+  );
+}
+
+export default App;

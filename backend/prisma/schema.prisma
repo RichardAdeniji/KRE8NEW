@@ -1,0 +1,82 @@
+// Prisma Schema for KRE8 Platform
+// SQLite for local development, PostgreSQL for production
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String   @id @default(uuid())
+  fullName         String
+  username         String   @unique
+  email            String   @unique
+  phoneNumber      String?
+  password         String?
+  userType         String?
+  primarySkill     String?
+  secondarySkill   String?
+  agreeToTerms     Boolean  @default(false)
+  profileComplete  Boolean  @default(false)
+  
+  // Google OAuth fields
+  googleId         String?  @unique
+  
+  // Additional profile fields
+  location         String?
+  bio              String?
+  hourlyRate       String?
+  additionalSkills String?
+  instagram        String?
+  twitter          String?
+  portfolio        String?
+  availability     String?  @default("available")
+  
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("users")
+  
+  // Relations
+  gigs       Gig[]
+  savedGigs  SavedGig[]
+}
+
+model Gig {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  category    String
+  price       Float
+  deliveryTime Int
+  requirements String?
+  status      String   @default("active") // active, paused, completed
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  createdBy   User       @relation(fields: [createdById], references: [id])
+  createdById  String
+  savedBy     SavedGig[]
+  
+  @@map("gigs")
+}
+
+model SavedGig {
+  id        String   @id @default(uuid())
+  userId    String
+  gigId     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gig       Gig      @relation(fields: [gigId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, gigId])
+  @@map("saved_gigs")
+}

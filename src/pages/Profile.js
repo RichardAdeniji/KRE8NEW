@@ -1,0 +1,548 @@
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import { useUser } from '../context/UserContext';
+import Navbar from '../components/Navbar';
+import EditProfileModal from '../components/EditProfileModal';
+import MyGigs from '../components/MyGigs';
+import './ProfileNew.css';
+
+// Helper function to create a URL-friendly username
+const createUsername = (name) => {
+  if (!name) return '';
+  return name.toLowerCase()
+    .replace(/\s+/g, '')     // Remove all whitespace
+    .replace(/[^a-z0-9]/g, ''); // Remove special characters
+};
+
+// Function to fetch user profile from the backend API
+const fetchUserProfile = async (username) => {
+  try {
+    const response = await fetch(`http://localhost:5000/api/users/${encodeURIComponent(username)}`);
+    const data = await response.json();
+    
+    if (data.success && data.user) {
+      return data.user;
+    } else {
+      console.error('Failed to fetch user profile:', data.message || 'Unknown error');
+      return null;
+    }
+  } catch (error) {
+    console.error('Error fetching user profile:', error);
+    return null;
+  }
+};
+
+const Profile = () => {
+  const navigate = useNavigate();
+  const { username } = useParams();
+  const { user: currentUser, isAuthenticated, logout } = useUser();
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isManageGigsOpen, setIsManageGigsOpen] = useState(false);
+  const [profileUser, setProfileUser] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isCurrentUser, setIsCurrentUser] = useState(false);
+  const [userStats, setUserStats] = useState(null);
+
+  // Determine if we're viewing the current user's profile or someone else's
+  useEffect(() => {
+    const loadProfile = async () => {
+      setIsLoading(true);
+      try {
+        // If no username is provided and user is authenticated, show their own profile
+        if (!username && isAuthenticated) {
+          setProfileUser(currentUser);
+          setIsCurrentUser(true);
+          
+          // Fetch user stats for current user
+          try {
+            const statsResponse = await fetch(`http://localhost:5000/api/stats/user/${currentUser.id}`);
+            const statsData = await statsResponse.json();
+            if (statsData.success) {
+              setUserStats(statsData.stats);
+            }
+          } catch (error) {
+            console.error('Error fetching user stats:', error);
+          }
+          
+          setIsLoading(false);
+          return;
+        }
+        
+        // If no username and not authenticated, redirect to login
+        if (!username) {
+          navigate('/login');
+          return;
+        }
+        
+        // If we have a username, try to fetch that profile
+        const userData = await fetchUserProfile(username);
+        
+        if (userData) {
+          setProfileUser(userData);
+          // Check if this is the current user's profile
+          const isCurrentUserProfile = isAuthenticated && 
+            (currentUser.id === userData.id || 
+             currentUser.email === userData.email);
+          setIsCurrentUser(isCurrentUserProfile);
+          
+          // Fetch user stats
+          try {
+            const statsResponse = await fetch(`http://localhost:5000/api/stats/user/${userData.id}`);
+            const statsData = await statsResponse.json();
+            if (statsData.success) {
+              setUserStats(statsData.stats);
+            }
+          } catch (error) {
+            console.error('Error fetching user stats:', error);
+          }
+        } else {
+          toast.error('Profile not found. The user may have changed their username or the profile may have been removed.');
+          navigate('/explore');
+        }
+      } catch (error) {
+        console.error('Error loading profile:', error);
+        toast.error('Failed to load profile. Please try again later.');
+        navigate('/explore');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadProfile();
+  }, [username, isAuthenticated, currentUser, navigate]);
+
+  // Show loading state
+  if (isLoading) {
+    return (
+      <div className="profile-page">
+        <Navbar />
+        <div className="loading-state">
+          <div className="spinner"></div>
+          <p>Loading profile...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // If no profile data is available
+  if (!profileUser) {
+    return (
+      <div className="profile-page">
+        <Navbar />
+        <div className="not-found">
+          <h2>Profile Not Found</h2>
+          <p>The profile you're looking for doesn't exist or has been removed.</p>
+          <Link to="/explore" className="btn-primary">Browse Creators</Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Use the profile user data
+  const user = profileUser;
+
+  const handleLogout = () => {
+    logout();
+    toast.info('👋 Logged out successfully. See you soon!');
+    setTimeout(() => navigate('/'), 1000);
+  };
+
+  const handleEditProfile = () => {
+    setIsEditModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setIsEditModalOpen(false);
+  };
+
+  return (
+    <div className="profile-page-light">
+      <Navbar />
+      
+      <div className="profile-main-wrapper">
+        {/* Title Section */}
+        <div className="profile-title-bar">
+          <div>
+            <h1 className="profile-page-title">
+              {isCurrentUser ? 'Your' : `${user.fullName.split(' ')[0]}'s`} <span className="title-green">Profile</span>
+            </h1>
+            <p className="profile-page-subtitle">
+              {isCurrentUser ? 'Manage your creator presence' : 'View creator profile'}
+            </p>
+          </div>
+          {isCurrentUser && (
+            <button className="edit-profile-button" onClick={handleEditProfile}>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10z"/>
+              </svg>
+              Edit Profile
+            </button>
+          )}
+        </div>
+
+        {/* Two Column Layout */}
+        <div className="profile-two-column">
+          {/* Left Sidebar */}
+          <div className="profile-sidebar">
+            {/* Profile Card */}
+            <div className="profile-user-card">
+              <div className="profile-avatar-circle">
+                {user.fullName.charAt(0).toUpperCase()}
+              </div>
+              <h2 className="profile-user-fullname">{user.fullName}</h2>
+              <p className="profile-user-handle">@{user.username || user.fullName.toLowerCase().replace(/\s+/g, '_')}</p>
+              <p className="profile-user-type" style={{display: 'flex', alignItems: 'center', gap: '0.5rem', justifyContent: 'center', color: '#999', fontSize: '0.9rem', margin: '0.5rem 0'}}>
+                {user.userType === 'entrepreneur' ? (
+                  <>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+                      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                    </svg>
+                    Entrepreneur
+                  </>
+                ) : (
+                  <>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                    </svg>
+                    Professional
+                  </>
+                )}
+              </p>
+              <p className="profile-user-location">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+                  <path d="M8 0a5 5 0 0 0-5 5c0 3.5 5 11 5 11s5-7.5 5-11a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/>
+                </svg>
+                {user.location || 'Lagos, Nigeria'}
+              </p>
+              <span className="profile-availability-tag" style={{
+                backgroundColor: user.availability === 'busy' ? '#ffe6e6' : user.availability === 'unavailable' ? '#f0f0f0' : '#e6ffe6',
+                color: user.availability === 'busy' ? '#cc0000' : user.availability === 'unavailable' ? '#666' : '#00cc6a'
+              }}>
+                {user.availability || 'available'}
+              </span>
+            </div>
+
+            {/* Contact Info Card */}
+            <div className="profile-stats-card">
+              <h3 className="sidebar-card-title">Contact Info</h3>
+              <div className="stat-row">
+                <span className="stat-row-label">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1H2zm13 2.383l-4.758 2.855L15 11.114v-5.73zm-.034 6.878L9.271 8.82 8 9.583 6.728 8.82l-5.694 3.44A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.739zM1 11.114l4.758-2.876L1 5.383v5.73z"/>
+                  </svg>
+                  Email
+                </span>
+                <span className="stat-row-value" style={{fontSize: '0.85rem'}}>{user.email}</span>
+              </div>
+              <div className="stat-row">
+                <span className="stat-row-label">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M3.654 1.328a.678.678 0 0 0-1.015-.063L1.605 2.3c-.483.484-.661 1.169-.45 1.77a17.568 17.568 0 0 0 4.168 6.608 17.569 17.569 0 0 0 6.608 4.168c.601.211 1.286.033 1.77-.45l1.034-1.034a.678.678 0 0 0-.063-1.015l-2.307-1.794a.678.678 0 0 0-.58-.122l-2.19.547a1.745 1.745 0 0 1-1.657-.459L5.482 8.062a1.745 1.745 0 0 1-.46-1.657l.548-2.19a.678.678 0 0 0-.122-.58L3.654 1.328z"/>
+                  </svg>
+                  Phone
+                </span>
+                <span className="stat-row-value" style={{fontSize: '0.85rem'}}>{user.phoneNumber}</span>
+              </div>
+              <div className="stat-row">
+                <span className="stat-row-label">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/>
+                  </svg>
+                  Location
+                </span>
+                <span className="stat-row-value" style={{fontSize: '0.85rem'}}>{user.location || 'Lagos, Nigeria'}</span>
+              </div>
+            </div>
+
+            {/* Stats Card */}
+            <div className="profile-stats-card">
+              <h3 className="sidebar-card-title">{isCurrentUser ? 'Your' : 'User'} Stats</h3>
+              <div className="stat-row">
+                <span className="stat-row-label">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M8 1l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5l2-5z"/>
+                  </svg>
+                  Rating
+                </span>
+                <span className="stat-row-value">{userStats?.rating || 'New'}</span>
+              </div>
+              <div className="stat-row">
+                <span className="stat-row-label">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M2 2h12v3H2V2zm0 5h12v7H2V7z"/>
+                  </svg>
+                  Gigs Completed
+                </span>
+                <span className="stat-row-value">{userStats?.completedGigs || 0}</span>
+              </div>
+              <div 
+                className="stat-row stat-row-clickable" 
+                onClick={() => isCurrentUser && setIsManageGigsOpen(true)}
+                style={{ cursor: isCurrentUser ? 'pointer' : 'default' }}
+                title={isCurrentUser ? 'Click to manage gigs' : ''}
+              >
+                <span className="stat-row-label">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M2 2h12v3H2V2zm0 5h12v7H2V7z"/>
+                  </svg>
+                  Active Gigs
+                </span>
+                <span className="stat-row-value stat-green">{userStats?.activeGigs || 0}</span>
+                {isCurrentUser && (
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" style={{ marginLeft: '0.5rem', opacity: 0.6 }}>
+                    <path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/>
+                  </svg>
+                )}
+              </div>
+              <div className="stat-row">
+                <span className="stat-row-label">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>
+                  </svg>
+                  Hourly Rate
+                </span>
+                <span className="stat-row-value">{user.hourlyRate ? `$${user.hourlyRate}/hr` : 'Not set'}</span>
+              </div>
+            </div>
+
+            {/* Connect Card */}
+            <div className="profile-connect-card">
+              <h3 className="sidebar-card-title">Connect</h3>
+              {user.instagram ? (
+                <a href={`https://instagram.com/${user.instagram}`} target="_blank" rel="noopener noreferrer" className="connect-link">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5" fill="url(#instagram-gradient)"/>
+                    <circle cx="12" cy="12" r="4" stroke="white" strokeWidth="2" fill="none"/>
+                    <circle cx="18.5" cy="5.5" r="1.5" fill="white"/>
+                    <defs>
+                      <linearGradient id="instagram-gradient" x1="0%" y1="100%" x2="100%" y2="0%">
+                        <stop offset="0%" style={{stopColor: '#FD5949', stopOpacity: 1}} />
+                        <stop offset="50%" style={{stopColor: '#D6249F', stopOpacity: 1}} />
+                        <stop offset="100%" style={{stopColor: '#285AEB', stopOpacity: 1}} />
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                  @{user.instagram}
+                </a>
+              ) : (
+                <div className="connect-link" style={{opacity: 0.5, cursor: 'default'}}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5" fill="#666"/>
+                    <circle cx="12" cy="12" r="4" stroke="white" strokeWidth="2" fill="none"/>
+                    <circle cx="18.5" cy="5.5" r="1.5" fill="white"/>
+                  </svg>
+                  <span style={{color: '#666'}}>Add Instagram</span>
+                </div>
+              )}
+              
+              {user.twitter ? (
+                <a href={`https://twitter.com/${user.twitter}`} target="_blank" rel="noopener noreferrer" className="connect-link">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="#1DA1F2">
+                    <path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"/>
+                  </svg>
+                  @{user.twitter}
+                </a>
+              ) : (
+                <div className="connect-link" style={{opacity: 0.5, cursor: 'default'}}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="#1DA1F2">
+                    <path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"/>
+                  </svg>
+                  <span style={{color: '#666'}}>Add Twitter</span>
+                </div>
+              )}
+              
+              {!user.instagram && !user.twitter && (
+                <p style={{color: '#666', fontSize: '0.85rem', marginTop: '1rem', textAlign: 'center'}}>
+                  Click "Edit Profile" to add social links
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Right Content */}
+          <div className="profile-main-content">
+            {/* About Me */}
+            <div className="content-card">
+              <h3 className="content-card-title">About Me</h3>
+              <p className="about-me-text">
+                {user.bio || `Award-winning ${user.userType === 'entrepreneur' ? 'entrepreneur' : 'professional'} crafting digital experiences that matter. Passionate about ${user.primarySkill} and solving problems through ${user.secondarySkill}.`}
+              </p>
+              {!user.bio && (
+                <p style={{color: '#666', fontSize: '0.85rem', marginTop: '1rem', fontStyle: 'italic'}}>
+                  Click "Edit Profile" to add your custom bio
+                </p>
+              )}
+            </div>
+
+            {/* Specialties & Skills */}
+            <div className="content-card">
+              <h3 className="content-card-title">
+                {user.userType === 'entrepreneur' ? 'Looking For' : 'Specialties & Skills'}
+              </h3>
+              
+              <div className="skills-section">
+                <h4 className="skills-section-title">
+                  Primary Skills
+                </h4>
+                <div className="skills-tags">
+                  <span className="skill-tag purple">{user.primarySkill}</span>
+                  <span className="skill-tag purple">{user.secondarySkill}</span>
+                </div>
+              </div>
+
+              <div className="skills-section">
+                <h4 className="skills-section-title">
+                  {user.userType === 'entrepreneur' ? 'Additional Skills' : 'Tools & Technologies'}
+                </h4>
+                <div className="skills-tags">
+                  {user.additionalSkills ? (
+                    user.additionalSkills.split(',').map((skill, index) => (
+                      <span key={index} className="skill-tag gray">{skill.trim()}</span>
+                    ))
+                  ) : (
+                    <span className="skill-tag gray" style={{opacity: 0.5}}>Add more skills</span>
+                  )}
+                </div>
+                {!user.additionalSkills && (
+                  <p style={{color: '#666', fontSize: '0.85rem', marginTop: '0.5rem'}}>
+                    Click "Edit Profile" to add more skills
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Portfolio */}
+            <div className="content-card">
+              <h3 className="content-card-title">
+                {user.userType === 'entrepreneur' ? 'Projects' : 'Portfolio'}
+              </h3>
+              {user.portfolio ? (
+                <div className="portfolio-link-section">
+                  <a 
+                    href={user.portfolio} 
+                    target="_blank" 
+                    rel="noopener noreferrer" 
+                    className="portfolio-link"
+                    style={{
+                      color: '#00ff88',
+                      textDecoration: 'none',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      fontSize: '1rem',
+                      fontWeight: 600
+                    }}
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                      <polyline points="15 3 21 3 21 9"/>
+                      <line x1="10" y1="14" x2="21" y2="3"/>
+                    </svg>
+                    View {user.userType === 'entrepreneur' ? 'Projects' : 'Portfolio'}
+                  </a>
+                </div>
+              ) : (
+                <>
+                  <div className="portfolio-image-grid">
+                    <div className="portfolio-image-item">
+                      <div className="portfolio-image-placeholder">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2">
+                          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                          <circle cx="8.5" cy="8.5" r="1.5"/>
+                          <polyline points="21 15 16 10 5 21"/>
+                        </svg>
+                        <p style={{color: '#666', fontSize: '0.9rem', marginTop: '1rem'}}>
+                          {user.userType === 'entrepreneur' 
+                            ? 'No projects yet' 
+                            : 'No portfolio items yet'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <p style={{color: '#666', fontSize: '0.85rem', marginTop: '1rem', textAlign: 'center'}}>
+                    Click "Edit Profile" to add {user.userType === 'entrepreneur' ? 'projects' : 'portfolio'} URL
+                  </p>
+                </>
+              )}
+            </div>
+            
+            {/* Logout Button - Only show for current user */}
+            {isCurrentUser && (
+              <div style={{marginTop: '2rem', textAlign: 'right'}}>
+                <button 
+                  onClick={handleLogout}
+                  style={{
+                    padding: '0.5rem 1.5rem',
+                    backgroundColor: 'transparent',
+                    border: '1px solid #ff4d4d',
+                    color: '#ff4d4d',
+                    borderRadius: '6px',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    transition: 'all 0.2s ease',
+                    fontSize: '0.9rem',
+                    fontWeight: 500
+                  }}
+                  onMouseOver={(e) => {
+                    e.target.style.backgroundColor = '#fff0f0';
+                    e.target.style.transform = 'translateY(-1px)';
+                  }}
+                  onMouseOut={(e) => {
+                    e.target.style.backgroundColor = 'transparent';
+                    e.target.style.transform = 'translateY(0)';
+                  }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" y1="12" x2="9" y2="12"/>
+                  </svg>
+                  Logout
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Edit Profile Modal */}
+      {isCurrentUser && (
+        <EditProfileModal 
+          isOpen={isEditModalOpen} 
+          onClose={handleCloseModal} 
+          user={user} 
+        />
+      )}
+
+      {/* Manage Gigs Modal */}
+      {isCurrentUser && isManageGigsOpen && (
+        <div className="manage-gigs-modal-overlay" onClick={() => setIsManageGigsOpen(false)}>
+          <div className="manage-gigs-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="manage-gigs-modal-header">
+              <h2>Manage Your Gigs</h2>
+              <button 
+                className="close-modal-btn" 
+                onClick={() => setIsManageGigsOpen(false)}
+                aria-label="Close"
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            </div>
+            <div className="manage-gigs-modal-content">
+              <MyGigs userId={profileUser?.id || currentUser?.id} />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Profile;

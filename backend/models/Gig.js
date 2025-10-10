@@ -1,0 +1,166 @@
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
+
+// Create a new gig
+const createGig = async (gigData) => {
+  try {
+    const gig = await prisma.gig.create({
+      data: {
+        title: gigData.title,
+        description: gigData.description,
+        category: gigData.category,
+        price: gigData.price,
+        deliveryTime: gigData.deliveryTime,
+        requirements: gigData.requirements,
+        status: 'active', // active, paused, completed
+        createdBy: {
+          connect: { id: gigData.userId }
+        }
+      }
+    });
+    return { success: true, gig };
+  } catch (error) {
+    console.error('Error creating gig:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+// Get gig by ID
+const getGigById = async (gigId) => {
+  try {
+    const gig = await prisma.gig.findUnique({
+      where: { id: gigId },
+      include: {
+        createdBy: {
+          select: {
+            id: true,
+            fullName: true,
+            username: true,
+            userType: true,
+            location: true
+          }
+        }
+      }
+    });
+    return { success: true, gig };
+  } catch (error) {
+    console.error('Error fetching gig:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+// Get gigs by user ID
+const getGigsByUserId = async (userId) => {
+  try {
+    const gigs = await prisma.gig.findMany({
+      where: { createdById: userId },
+      orderBy: { createdAt: 'desc' }
+    });
+    return { success: true, gigs };
+  } catch (error) {
+    console.error('Error fetching user gigs:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+// Get all active gigs with pagination and filters
+const getAllGigs = async (page = 1, limit = 10, filters = {}) => {
+  try {
+    const skip = (page - 1) * limit;
+    
+    // Build where clause
+    const where = { status: 'active' };
+    
+    // Search filter (title or description)
+    if (filters.search) {
+      where.OR = [
+        { title: { contains: filters.search, mode: 'insensitive' } },
+        { description: { contains: filters.search, mode: 'insensitive' } }
+      ];
+    }
+    
+    // Category filter
+    if (filters.category && filters.category !== 'All Categories') {
+      where.category = filters.category;
+    }
+    
+    // Price filter
+    if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
+      where.price = {};
+      if (filters.minPrice !== undefined) {
+        where.price.gte = parseFloat(filters.minPrice);
+      }
+      if (filters.maxPrice !== undefined) {
+        where.price.lte = parseFloat(filters.maxPrice);
+      }
+    }
+    
+    const [gigs, total] = await Promise.all([
+      prisma.gig.findMany({
+        where,
+        include: {
+          createdBy: {
+            select: {
+              id: true,
+              fullName: true,
+              username: true,
+              userType: true,
+              location: true
+            }
+          }
+        },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit
+      }),
+      prisma.gig.count({ where })
+    ]);
+
+    return {
+      success: true,
+      gigs,
+      total,
+      totalPages: Math.ceil(total / limit),
+      currentPage: page
+    };
+  } catch (error) {
+    console.error('Error fetching gigs:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+// Update a gig
+const updateGig = async (gigId, updateData) => {
+  try {
+    const updatedGig = await prisma.gig.update({
+      where: { id: gigId },
+      data: updateData
+    });
+    return { success: true, gig: updatedGig };
+  } catch (error) {
+    console.error('Error updating gig:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+// Delete a gig
+const deleteGig = async (gigId) => {
+  try {
+    await prisma.gig.delete({
+      where: { id: gigId }
+    });
+    return { success: true };
+  } catch (error) {
+    console.error('Error deleting gig:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+module.exports = {
+  createGig,
+  getGigById,
+  getGigsByUserId,
+  getAllGigs,
+  updateGig,
+  deleteGig
+};
