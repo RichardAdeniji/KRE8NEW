@@ -1,5 +1,5 @@
 .hero {
-  padding: 4rem 2rem;
+  padding: 0.5rem 2rem;
   min-height: calc(100vh - 80px);
   display: flex;
   align-items: center;
@@ -32,6 +32,7 @@
   font-weight: 600;
   width: fit-content;
   animation: pulse 2s infinite;
+  margin-top: -5rem;
 }
 
 @keyframes pulse {
@@ -83,8 +84,8 @@
   gap: 0.5rem;
   background-color: #00ff88;
   color: #0a0a0a;
-  border: none;
-  padding: 1rem 2rem;
+  border-left: -5rem;
+  padding: 0.8rem 1.5rem;
   border-radius: 8px;
   font-size: 1rem;
   font-weight: 700;
@@ -128,9 +129,9 @@
 }
 
 .quote-highlight {
-  color: #00ff88;
-  font-weight: 700;
-  font-style: normal;
+  color: #00ff88 !important;
+  font-weight: 700 !important;
+  font-style: normal !important;
 }
 
 .hero-images {
@@ -138,11 +139,11 @@
   grid-template-columns: 1fr 1fr;
   gap: 1.5rem;
   position: relative;
+  align-items: start;
 }
 
 .image-card {
   border-radius: 16px;
-  overflow: hidden;
   position: relative;
   background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%);
   border: 1px solid #2a2a2a;
@@ -150,14 +151,11 @@
 
 .image-card.large {
   grid-column: 1 / 2;
-  grid-row: 1 / 3;
-  aspect-ratio: 3/4;
-}
-
-.image-card.small {
-  grid-column: 2 / 3;
   grid-row: 1 / 2;
-  aspect-ratio: 1/1;
+  aspect-ratio: 3/4;
+  transform: scale(0.7);
+  align-self: start;
+  margin-top: -5rem;
 }
 
 .image-placeholder {
@@ -178,15 +176,16 @@
 
 .stats-badge {
   position: absolute;
-  bottom: 1.5rem;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 50%;
+  left: -5rem;
+  transform: translateY(-50%);
   background-color: #00ff88;
   color: #0a0a0a;
-  padding: 1rem 2rem;
+  padding: 0.8rem 1.5rem;
   border-radius: 12px;
   text-align: center;
   box-shadow: 0 8px 24px rgba(0, 255, 136, 0.3);
+  z-index: 15;
 }
 
 .stats-number {
@@ -219,7 +218,7 @@
 
 @media (max-width: 768px) {
   .hero {
-    padding: 2rem 1rem;
+    padding: 0.5rem 1rem;
   }
 
   .hero-title {
@@ -248,5 +247,11 @@
   .image-card.small {
     grid-column: 1;
     grid-row: 2;
+    position: relative;
+    transform: scale(0.7);
+    bottom: auto;
+    left: auto;
+    z-index: auto;
+    box-shadow: none;
   }
 }

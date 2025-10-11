@@ -7,7 +7,11 @@ const {
   getGigsByUserId,
   getAllGigs,
   updateGig,
-  deleteGig
+  deleteGig,
+  createGigApplication,
+  getGigApplications,
+  getUserApplications,
+  updateApplicationStatus
 } = require('../models/Gig');
 
 // Create a new gig
@@ -313,6 +317,226 @@ router.delete('/:id', authenticateToken, async (req, res) => {
     }
   } catch (error) {
     console.error('Delete gig error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error',
+      error: error.message
+    });
+// Apply to a gig
+router.post('/:id/apply', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { message } = req.body;
+    const applicantId = req.user.userId;
+
+    // Check if gig exists and is active
+    const gigResult = await getGigById(id);
+    if (!gigResult.success || !gigResult.gig) {
+      return res.status(404).json({
+        success: false,
+        message: 'Gig not found'
+      });
+    }
+
+    if (gigResult.gig.status !== 'active') {
+      return res.status(400).json({
+        success: false,
+        message: 'Gig is not accepting applications'
+      });
+    }
+
+    // Check if user is the gig creator
+    if (gigResult.gig.createdById === applicantId) {
+      return res.status(400).json({
+        success: false,
+        message: 'You cannot apply to your own gig'
+      });
+    }
+
+    // Check if user already applied
+    const existingApps = await getUserApplications(applicantId);
+    if (existingApps.success) {
+      const alreadyApplied = existingApps.applications.some(app => app.gigId === id);
+      if (alreadyApplied) {
+        return res.status(400).json({
+          success: false,
+          message: 'You have already applied to this gig'
+        });
+      }
+    }
+
+    const applicationData = {
+      gigId: id,
+      applicantId: applicantId,
+      message: message || '',
+      status: 'pending'
+    };
+
+    const result = await createGigApplication(applicationData);
+
+    if (result.success) {
+      res.status(201).json({
+        success: true,
+        message: 'Application submitted successfully',
+        application: result.application
+      });
+    } else {
+      res.status(400).json({
+        success: false,
+        message: 'Failed to submit application',
+        error: result.error
+      });
+    }
+  } catch (error) {
+    console.error('Apply to gig error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error',
+      error: error.message
+    });
+  }
+});
+
+// Get applications for a specific gig (creator only)
+router.get('/:id/applications', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.userId;
+
+    // Verify the user owns the gig
+    const gigResult = await getGigById(id);
+    if (!gigResult.success || !gigResult.gig) {
+      return res.status(404).json({
+        success: false,
+        message: 'Gig not found'
+      });
+    }
+
+    if (gigResult.gig.createdById !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: 'Not authorized to view applications for this gig'
+      });
+    }
+
+    const result = await getGigApplications(id);
+
+    if (result.success) {
+      res.json({
+        success: true,
+        applications: result.applications
+      });
+    } else {
+      res.status(400).json({
+        success: false,
+        message: 'Failed to fetch applications',
+        error: result.error
+      });
+    }
+  } catch (error) {
+    console.error('Get gig applications error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error',
+      error: error.message
+    });
+  }
+});
+
+// Get current user's applications
+router.get('/my-applications', authenticateToken, async (req, res) => {
+  try {
+    const userId = req.user.userId;
+    const result = await getUserApplications(userId);
+
+    if (result.success) {
+      res.json({
+        success: true,
+        applications: result.applications
+      });
+    } else {
+      res.status(400).json({
+        success: false,
+        message: 'Failed to fetch applications',
+        error: result.error
+      });
+    }
+  } catch (error) {
+    console.error('Get user applications error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error',
+      error: error.message
+    });
+  }
+});
+
+// Update application status (accept/reject)
+router.put('/applications/:id/status', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+    const userId = req.user.userId;
+
+    // Validate status
+    const validStatuses = ['accepted', 'rejected'];
+    if (!status || !validStatuses.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid status. Must be one of: accepted, rejected'
+      });
+    }
+
+    // Get application details to verify ownership
+    const appsResult = await getUserApplications(userId);
+    if (!appsResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Failed to fetch applications'
+      });
+    }
+
+    const application = appsResult.applications.find(app => app.id === id);
+    if (!application) {
+      return res.status(404).json({
+        success: false,
+        message: 'Application not found'
+      });
+    }
+
+    // Verify the user owns the gig this application is for
+    const gigResult = await getGigById(application.gigId);
+    if (!gigResult.success || !gigResult.gig) {
+      return res.status(404).json({
+        success: false,
+        message: 'Associated gig not found'
+      });
+    }
+
+    if (gigResult.gig.createdById !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: 'Not authorized to update this application'
+      });
+    }
+
+    const result = await updateApplicationStatus(id, status);
+
+    if (result.success) {
+      res.json({
+        success: true,
+        message: `Application ${status} successfully`,
+        application: result.application
+      });
+    } else {
+      res.status(400).json({
+        success: false,
+        message: 'Failed to update application status',
+        error: result.error
+      });
+    }
+  } catch (error) {
+    console.error('Update application status error:', error);
     res.status(500).json({
       success: false,
       message: 'Server error',

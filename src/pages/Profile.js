@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
+import { useErrorNavigation } from '../utils/errorHandler';
 import Navbar from '../components/Navbar';
 import EditProfileModal from '../components/EditProfileModal';
 import MyGigs from '../components/MyGigs';
@@ -37,6 +38,7 @@ const Profile = () => {
   const navigate = useNavigate();
   const { username } = useParams();
   const { user: currentUser, isAuthenticated, logout } = useUser();
+  const navigateToError = useErrorNavigation();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isManageGigsOpen, setIsManageGigsOpen] = useState(false);
   const [profileUser, setProfileUser] = useState(null);
@@ -97,13 +99,12 @@ const Profile = () => {
             console.error('Error fetching user stats:', error);
           }
         } else {
-          toast.error('Profile not found. The user may have changed their username or the profile may have been removed.');
-          navigate('/explore');
+          // Navigate to error page instead of showing toast
+          navigateToError(new Error('Profile not found. The user may have changed their username or the profile may have been removed.'));
         }
       } catch (error) {
         console.error('Error loading profile:', error);
-        toast.error('Failed to load profile. Please try again later.');
-        navigate('/explore');
+        navigateToError(error);
       } finally {
         setIsLoading(false);
       }

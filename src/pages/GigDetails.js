@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { FaStar, FaRegStar, FaBookmark, FaRegBookmark, FaArrowLeft, FaPause, FaPlay, FaCheckCircle, FaEdit } from 'react-icons/fa';
+import { FaStar, FaRegStar, FaBookmark, FaRegBookmark, FaArrowLeft, FaPause, FaPlay, FaCheckCircle, FaEdit, FaPaperPlane } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import '../styles/GigDetails.css';
@@ -9,11 +9,9 @@ const GigDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useUser();
-  const [gig, setGig] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [isSaved, setIsSaved] = useState(false);
-  const [relatedGigs, setRelatedGigs] = useState([]);
-  const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [showApplicationForm, setShowApplicationForm] = useState(false);
+  const [applicationMessage, setApplicationMessage] = useState('');
+  const [isApplying, setIsApplying] = useState(false);
 
   useEffect(() => {
     const fetchGigDetails = async () => {
@@ -122,7 +120,42 @@ const GigDetails = () => {
     }
   };
 
-  if (loading) {
+  const handleApplyToGig = async () => {
+    if (!user) {
+      toast.info('Please log in to apply for gigs');
+      navigate('/login', { state: { from: `/gig/${id}` } });
+      return;
+    }
+
+    try {
+      setIsApplying(true);
+      const response = await fetch(`/api/gigs/${id}/apply`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify({
+          message: applicationMessage.trim() || 'I am interested in this gig and would like to apply.'
+        })
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        toast.success('Application submitted successfully!');
+        setShowApplicationForm(false);
+        setApplicationMessage('');
+      } else {
+        toast.error(data.message || 'Failed to submit application');
+      }
+    } catch (error) {
+      console.error('Error applying to gig:', error);
+      toast.error('Failed to submit application');
+    } finally {
+      setIsApplying(false);
+    }
+  };
     return (
       <div className="loading-container">
         <div className="spinner"></div>
@@ -286,7 +319,50 @@ const GigDetails = () => {
             <p className="delivery-time">
               Delivery in {gig.deliveryTime} {gig.deliveryTime === 1 ? 'day' : 'days'}
             </p>
-            <button className="contact-button">Contact Creator</button>
+
+            {user && gig.createdById !== user.id ? (
+              <>
+                {!showApplicationForm ? (
+                  <button
+                    className="apply-button"
+                    onClick={() => setShowApplicationForm(true)}
+                  >
+                    <FaPaperPlane /> Apply Now
+                  </button>
+                ) : (
+                  <div className="application-form">
+                    <textarea
+                      placeholder="Tell the creator why you're perfect for this gig..."
+                      value={applicationMessage}
+                      onChange={(e) => setApplicationMessage(e.target.value)}
+                      rows={4}
+                      maxLength={500}
+                    />
+                    <div className="application-form-actions">
+                      <button
+                        className="cancel-application"
+                        onClick={() => {
+                          setShowApplicationForm(false);
+                          setApplicationMessage('');
+                        }}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        className="submit-application"
+                        onClick={handleApplyToGig}
+                        disabled={isApplying || !applicationMessage.trim()}
+                      >
+                        {isApplying ? 'Submitting...' : 'Submit Application'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <button className="contact-button">Contact Creator</button>
+            )}
+
             <button className="order-button">Order Now</button>
           </div>
 

@@ -67,10 +67,10 @@ const getGigsByUserId = async (userId) => {
 const getAllGigs = async (page = 1, limit = 10, filters = {}) => {
   try {
     const skip = (page - 1) * limit;
-    
+
     // Build where clause
     const where = { status: 'active' };
-    
+
     // Search filter (title or description)
     if (filters.search) {
       where.OR = [
@@ -78,12 +78,12 @@ const getAllGigs = async (page = 1, limit = 10, filters = {}) => {
         { description: { contains: filters.search, mode: 'insensitive' } }
       ];
     }
-    
+
     // Category filter
     if (filters.category && filters.category !== 'All Categories') {
       where.category = filters.category;
     }
-    
+
     // Price filter
     if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
       where.price = {};
@@ -94,7 +94,7 @@ const getAllGigs = async (page = 1, limit = 10, filters = {}) => {
         where.price.lte = parseFloat(filters.maxPrice);
       }
     }
-    
+
     const [gigs, total] = await Promise.all([
       prisma.gig.findMany({
         where,
@@ -156,11 +156,139 @@ const deleteGig = async (gigId) => {
   }
 };
 
+// Create a gig application
+const createGigApplication = async (applicationData) => {
+  try {
+    const application = await prisma.gigApplication.create({
+      data: {
+        gigId: applicationData.gigId,
+        applicantId: applicationData.applicantId,
+        message: applicationData.message,
+        status: applicationData.status || 'pending'
+      },
+      include: {
+        gig: {
+          select: {
+            id: true,
+            title: true,
+            createdById: true
+          }
+        },
+        applicant: {
+          select: {
+            id: true,
+            fullName: true,
+            username: true,
+            userType: true
+          }
+        }
+      }
+    });
+    return { success: true, application };
+  } catch (error) {
+    console.error('Error creating gig application:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+// Get applications for a specific gig
+const getGigApplications = async (gigId) => {
+  try {
+    const applications = await prisma.gigApplication.findMany({
+      where: { gigId },
+      include: {
+        applicant: {
+          select: {
+            id: true,
+            fullName: true,
+            username: true,
+            userType: true,
+            location: true,
+            bio: true
+          }
+        }
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+    return { success: true, applications };
+  } catch (error) {
+    console.error('Error fetching gig applications:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+// Get applications for a specific user
+const getUserApplications = async (userId) => {
+  try {
+    const applications = await prisma.gigApplication.findMany({
+      where: { applicantId: userId },
+      include: {
+        gig: {
+          select: {
+            id: true,
+            title: true,
+            category: true,
+            price: true,
+            status: true,
+            createdBy: {
+              select: {
+                id: true,
+                fullName: true,
+                username: true
+              }
+            }
+          }
+        }
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+    return { success: true, applications };
+  } catch (error) {
+    console.error('Error fetching user applications:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+// Update application status
+const updateApplicationStatus = async (applicationId, status) => {
+  try {
+    const updatedApplication = await prisma.gigApplication.update({
+      where: { id: applicationId },
+      data: { status },
+      include: {
+        gig: {
+          select: {
+            id: true,
+            title: true,
+            createdById: true
+          }
+        },
+        applicant: {
+          select: {
+            id: true,
+            fullName: true,
+            username: true,
+            userType: true
+          }
+        }
+      }
+    });
+    return { success: true, application: updatedApplication };
+  } catch (error) {
+    console.error('Error updating application status:', error);
+    return { success: false, error: error.message };
+  }
+};
+
 module.exports = {
   createGig,
   getGigById,
   getGigsByUserId,
   getAllGigs,
   updateGig,
-  deleteGig
+  deleteGig,
+  createGigApplication,
+  getGigApplications,
+  getUserApplications,
+  updateApplicationStatus
 };

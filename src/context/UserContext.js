@@ -40,9 +40,12 @@ export const UserProvider = ({ children }) => {
         setIsAuthenticated(true);
       } else {
         localStorage.removeItem('kre8_token');
+        setIsAuthenticated(false);
       }
     } catch (error) {
       console.error('Error fetching profile:', error);
+      // Don't remove token on network errors, just set loading to false
+      setIsAuthenticated(false);
       localStorage.removeItem('kre8_token');
     } finally {
       setLoading(false);

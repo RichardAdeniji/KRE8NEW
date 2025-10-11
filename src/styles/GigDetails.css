@@ -362,8 +362,92 @@
   border: none;
 }
 
-.order-button:hover {
+.apply-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: #1dbf73;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 0.75rem;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin-bottom: 0.75rem;
+  text-align: center;
+  width: 100%;
+}
+
+.apply-button:hover {
   background: #19a463;
+  transform: translateY(-1px);
+}
+
+/* Application Form */
+.application-form {
+  margin-bottom: 1rem;
+}
+
+.application-form textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #e4e5e7;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  resize: vertical;
+  min-height: 100px;
+  margin-bottom: 1rem;
+  transition: border-color 0.2s ease;
+}
+
+.application-form textarea:focus {
+  outline: none;
+  border-color: #1dbf73;
+}
+
+.application-form-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.cancel-application,
+.submit-application {
+  flex: 1;
+  padding: 0.5rem;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: none;
+}
+
+.cancel-application {
+  background: #f5f5f5;
+  color: #62646a;
+  border: 1px solid #e4e5e7;
+}
+
+.cancel-application:hover {
+  background: #e9e9e9;
+}
+
+.submit-application {
+  background: #1dbf73;
+  color: white;
+}
+
+.submit-application:hover:not(:disabled) {
+  background: #19a463;
+}
+
+.submit-application:disabled {
+  background: #b5b6ba;
+  cursor: not-allowed;
 }
 
 /* Creator Info */

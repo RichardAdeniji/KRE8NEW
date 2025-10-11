@@ -14,6 +14,7 @@ import GigsPage from './pages/GigsPage';
 import GigDetails from './pages/GigDetails';
 import Onboarding from './pages/Onboarding';
 import AuthCallback from './pages/AuthCallback';
+import ErrorPage from './pages/ErrorPage';
 import Footer from './components/Footer';
 import { useEffect } from 'react';
 
@@ -46,6 +47,7 @@ function App() {
             <Route path="/gigs" element={<GigsPage />} />
             <Route path="/gig/:id" element={<GigDetails />} />
             <Route path="/create-gig" element={<CreateGigPage />} />
+            <Route path="/error" element={<ErrorPage />} />
             {/* Add other routes here */}
           </Routes>
           <Footer />

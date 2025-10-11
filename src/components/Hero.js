@@ -19,10 +19,12 @@ const Hero = () => {
           const data = await response.json();
           setUserCount(data.count);
         } else {
+          console.warn('Failed to fetch user count, using fallback');
           setUserCount(0);
         }
       } catch (error) {
         console.error('Error fetching user count:', error);
+        // Don't set error state, just use fallback
         setUserCount(0);
       } finally {
         setLoading(false);
@@ -84,25 +86,6 @@ const Hero = () => {
 
         <div className="hero-images">
           <div className="image-card large">
-            <div className="image-placeholder">
-              <div className="placeholder-content">
-                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                  <circle cx="9" cy="7" r="4"/>
-                  <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                </svg>
-              </div>
-            </div>
-            <div className="stats-badge">
-              <div className="stats-number">
-                {loading ? '...' : userCount > 0 ? `${userCount.toLocaleString()}+` : '0'}
-              </div>
-              <div className="stats-label">Active Users</div>
-            </div>
-          </div>
-
-          <div className="image-card small">
             <video
               className="card-video"
               autoPlay
@@ -121,6 +104,12 @@ const Hero = () => {
                 Video preview not available
               </div>
             </video>
+            <div className="stats-badge">
+              <div className="stats-number">
+                {loading ? '...' : userCount > 0 ? `${userCount.toLocaleString()}+` : '0'}
+              </div>
+              <div className="stats-label">Active Users</div>
+            </div>
           </div>
         </div>
       </div>
