@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { buildApiUrl } from '../utils/api';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
@@ -62,7 +63,7 @@ const SignUp = () => {
       emailCheckTimeout.current = setTimeout(async () => {
         setIsCheckingEmail(true);
         try {
-          const response = await fetch(`http://localhost:5000/api/auth/check-email?email=${encodeURIComponent(formData.email)}`);
+          const response = await fetch(buildApiUrl(`/auth/check-email?email=${encodeURIComponent(formData.email)}`));
           const data = await response.json();
           
           if (data.exists) {
@@ -95,7 +96,7 @@ const SignUp = () => {
       usernameCheckTimeout.current = setTimeout(async () => {
         setIsCheckingUsername(true);
         try {
-          const response = await fetch(`http://localhost:5000/api/auth/check-username?username=${encodeURIComponent(formData.username)}`);
+          const response = await fetch(buildApiUrl(`/auth/check-username?username=${encodeURIComponent(formData.username)}`));
           const data = await response.json();
           
           if (data.exists) {
