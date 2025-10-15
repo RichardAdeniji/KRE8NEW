@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { buildApiUrl } from '../../utils/api';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import './GigForm.css';
@@ -89,7 +90,7 @@ const CreateGig = () => {
     
     try {
       const token = localStorage.getItem('kre8_token');
-      const response = await fetch('http://localhost:5000/api/gigs', {
+      const response = await fetch(buildApiUrl('/gigs'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
