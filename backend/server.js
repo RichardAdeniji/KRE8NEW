@@ -11,21 +11,9 @@ const app = express();
 const prisma = new PrismaClient();
 
 // Middleware
-// CORS: allow Render frontend and localhost during development
-const allowedOrigins = [
-  process.env.FRONTEND_URL || 'http://localhost:3000',
-  process.env.FRONTEND_URL_2 || '',
-  'http://localhost:3000',
-  'http://127.0.0.1:3000'
-].filter(Boolean);
-
+// CORS: echo request origin to allow deployed frontend (Render) and dev
 app.use(cors({
-  origin: (origin, callback) => {
-    // allow non-browser requests (e.g., curl, server-to-server) where origin is undefined
-    if (!origin) return callback(null, true);
-    if (allowedOrigins.includes(origin)) return callback(null, true);
-    return callback(new Error('Not allowed by CORS'));
-  },
+  origin: true, // reflect the request origin
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
