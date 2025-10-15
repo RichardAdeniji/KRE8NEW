@@ -1,5 +1,4 @@
 import React from 'react';
-import { FaCalendarAlt, FaMapMarkerAlt, FaClock, FaDollarSign } from 'react-icons/fa';
 
 const GigCard = ({
   title,
@@ -7,15 +6,16 @@ const GigCard = ({
   description,
   skills = [],
   payRange,
-  deadline,
-  location,
-  daysLeft,
   onClick,
   onApply
 }) => {
   const displayTitle = typeof title === 'string' && title.length > 20
     ? `${title.slice(0, 20)}…`
     : title;
+
+  const displayDescription = typeof description === 'string'
+    ? (description.length > 200 ? `${description.slice(0, 200)}…` : description)
+    : '';
 
   return (
     <div
@@ -35,8 +35,8 @@ const GigCard = ({
           <span className="creator-name">{client}</span>
         </div>
 
-        {description && (
-          <p className="gig-description-inline">{description}</p>
+        {displayDescription && (
+          <p className="gig-description-inline">{displayDescription}</p>
         )}
 
         <div className="gig-skills-row">
@@ -47,20 +47,7 @@ const GigCard = ({
 
         <div className="gig-meta">
           <div className="meta-item">
-            <span className="meta-icon"><FaDollarSign /></span>
             <span className="price-amount">{payRange}</span>
-          </div>
-          <div className="meta-item">
-            <span className="meta-icon"><FaCalendarAlt /></span>
-            <span className="deadline-date">{deadline}</span>
-          </div>
-          <div className="meta-item">
-            <span className="meta-icon"><FaMapMarkerAlt /></span>
-            <span>{location}</span>
-          </div>
-          <div className="meta-item">
-            <span className="meta-icon"><FaClock /></span>
-            <span className="deadline-date">{daysLeft}</span>
           </div>
         </div>
 

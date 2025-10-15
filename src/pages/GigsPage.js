@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { buildApiUrl } from '../utils/api';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { FaStar, FaRegBookmark, FaBookmark, FaSearch, FaMapMarkerAlt, FaClock, FaFilter } from 'react-icons/fa';
+import { FaStar, FaRegBookmark, FaBookmark, FaSearch, FaFilter } from 'react-icons/fa';
 import { useUser } from '../context/UserContext';
 import Navbar from '../components/Navbar';
 import '../styles/GigsPage.css';
@@ -226,11 +226,12 @@ const GigsPage = () => {
                 title={gig.title}
                 client={gig.createdBy?.fullName || 'Unknown'}
                 description={gig.description}
-                skills={gig.skills ? gig.skills.split(',').map(s => s.trim()).slice(0, 4) : []}
-                payRange={`$${gig.price}`}
-                deadline={gig.deliveryTime}
-                location={gig.createdBy?.location || 'Remote'}
-                daysLeft={`${gig.daysLeft} days left`}
+                skills={(gig.skills || gig.requirements || '')
+                  .split(',')
+                  .map(s => s.trim())
+                  .filter(Boolean)
+                  .slice(0, 4)}
+                payRange={gig.priceRange || (gig.negotiable ? 'Negotiable' : (gig.price ? `$${gig.price}` : ''))}
                 onClick={() => navigate(`/gig/${gig.id}`)}
                 onApply={() => navigate(`/gig/${gig.id}`)}
               />

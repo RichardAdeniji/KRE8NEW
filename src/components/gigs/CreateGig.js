@@ -10,9 +10,13 @@ const CreateGig = () => {
     title: '',
     category: '',
     description: '',
-    price: '',
-    deliveryTime: '',
-    requirements: ''
+    priceMin: '',
+    priceMax: '',
+    negotiable: false,
+    location: '',
+    workArrangement: 'remote', // onsite, remote, hybrid
+    requirements: '',
+    skills: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
@@ -32,10 +36,15 @@ const CreateGig = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    if (name === 'skills') {
+      // Keep raw value; parsing is done on render and submit
+      setFormData(prev => ({ ...prev, skills: value }));
+    } else {
     setFormData(prev => ({
       ...prev,
       [name]: value
     }));
+    }
     
     // Clear error when user types
     if (errors[name]) {
@@ -63,16 +72,19 @@ const CreateGig = () => {
       newErrors.description = 'Description should be at least 50 characters';
     }
     
-    if (!formData.price) {
-      newErrors.price = 'Please set a price';
-    } else if (isNaN(formData.price) || formData.price < 5) {
-      newErrors.price = 'Minimum price is $5';
-    }
-    
-    if (!formData.deliveryTime) {
-      newErrors.deliveryTime = 'Please set a delivery time';
-    } else if (isNaN(formData.deliveryTime) || formData.deliveryTime < 1) {
-      newErrors.deliveryTime = 'Delivery time must be at least 1 day';
+    if (!formData.negotiable) {
+      if (!formData.priceMin || isNaN(formData.priceMin)) {
+        newErrors.priceMin = 'Enter min price or choose negotiable';
+      }
+      if (!formData.priceMax || isNaN(formData.priceMax)) {
+        newErrors.priceMax = 'Enter max price or choose negotiable';
+      }
+      if (!newErrors.priceMin && !newErrors.priceMax) {
+        const min = parseFloat(formData.priceMin);
+        const max = parseFloat(formData.priceMax);
+        if (min < 5) newErrors.priceMin = 'Minimum price is $5';
+        if (max < min) newErrors.priceMax = 'Max must be >= min';
+      }
     }
     
     setErrors(newErrors);
@@ -97,9 +109,19 @@ const CreateGig = () => {
           'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
-          ...formData,
-          price: parseFloat(formData.price),
-          deliveryTime: parseInt(formData.deliveryTime, 10)
+          title: formData.title,
+          category: formData.category,
+          description: formData.description,
+          // Persist skills as a comma-separated string (backend stores text)
+          skills: formData.skills
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean)
+            .join(','),
+          priceRange: formData.negotiable ? null : `${parseFloat(formData.priceMin)} - ${parseFloat(formData.priceMax)}`,
+          negotiable: !!formData.negotiable,
+          location: formData.location,
+          workArrangement: formData.workArrangement
         })
       });
       
@@ -178,51 +200,103 @@ const CreateGig = () => {
           
           <div className="form-row">
             <div className="form-group half-width">
-              <label htmlFor="price">Budget ($) *</label>
-              <div className="price-input">
-                <span className="currency">$</span>
-                <input
-                  type="number"
-                  id="price"
-                  name="price"
-                  value={formData.price}
-                  onChange={handleChange}
-                  min="5"
-                  step="5"
-                  placeholder="0.00"
-                  className={errors.price ? 'error' : ''}
-                />
-              </div>
-              {errors.price && <span className="error-message">{errors.price}</span>}
-            </div>
-            
-            <div className="form-group half-width">
-              <label htmlFor="deliveryTime">Deadline (Days) *</label>
+              <label htmlFor="priceMin">Price Range (Min) *</label>
               <input
                 type="number"
-                id="deliveryTime"
-                name="deliveryTime"
-                value={formData.deliveryTime}
+                id="priceMin"
+                name="priceMin"
+                value={formData.priceMin}
                 onChange={handleChange}
-                min="1"
-                placeholder="e.g., 7"
-                className={errors.deliveryTime ? 'error' : ''}
+                min="5"
+                step="5"
+                placeholder="e.g., 100"
+                className={errors.priceMin ? 'error' : ''}
+                disabled={formData.negotiable}
               />
-              {errors.deliveryTime && <span className="error-message">{errors.deliveryTime}</span>}
+              {errors.priceMin && <span className="error-message">{errors.priceMin}</span>}
+            </div>
+
+            <div className="form-group half-width">
+              <label htmlFor="priceMax">Price Range (Max) *</label>
+              <input
+                type="number"
+                id="priceMax"
+                name="priceMax"
+                value={formData.priceMax}
+                onChange={handleChange}
+                min="5"
+                step="5"
+                placeholder="e.g., 500"
+                className={errors.priceMax ? 'error' : ''}
+                disabled={formData.negotiable}
+              />
+              {errors.priceMax && <span className="error-message">{errors.priceMax}</span>}
             </div>
           </div>
-          
+
           <div className="form-group">
-            <label htmlFor="requirements">Required Skills/Qualifications (Optional)</label>
-            <textarea
-              id="requirements"
-              name="requirements"
-              value={formData.requirements}
-              onChange={handleChange}
-              placeholder="List skills or qualifications you're looking for in applicants..."
-              rows={4}
-            />
+            <label>
+              <input
+                type="checkbox"
+                name="negotiable"
+                checked={formData.negotiable}
+                onChange={(e) => setFormData(prev => ({ ...prev, negotiable: e.target.checked }))}
+              />{' '}
+              Negotiable
+            </label>
           </div>
+
+          <div className="form-row">
+            <div className="form-group half-width">
+              <label htmlFor="location">Location (City/Region)</label>
+              <input
+                type="text"
+                id="location"
+                name="location"
+                value={formData.location}
+                onChange={handleChange}
+                placeholder="e.g., Lagos, NG"
+              />
+            </div>
+
+            <div className="form-group half-width">
+              <label htmlFor="workArrangement">Work Arrangement</label>
+              <select
+                id="workArrangement"
+                name="workArrangement"
+                value={formData.workArrangement}
+                onChange={handleChange}
+              >
+                <option value="onsite">Onsite</option>
+                <option value="remote">Remote</option>
+                <option value="hybrid">Hybrid</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="skills">Required Skills (comma separated)</label>
+            <input
+              type="text"
+              id="skills"
+              name="skills"
+              value={formData.skills}
+              onChange={handleChange}
+              placeholder="e.g., React, Node.js, Figma, Copywriting"
+            />
+            {formData.skills?.trim() && (
+              <div className="gig-skills-row" style={{ marginTop: '8px' }}>
+                {formData.skills.split(',')
+                  .map(s => s.trim())
+                  .filter(Boolean)
+                  .map((skill, idx) => (
+                    <span key={idx} className="skill-pill">{skill}</span>
+                  ))}
+              </div>
+            )}
+          </div>
+          
+          
           
           <div className="form-actions">
             <button 
