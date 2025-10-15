@@ -207,26 +207,29 @@
 
 /* Gig Card */
 .gig-card {
-  background: linear-gradient(180deg, #0b1220 0%, #0e1628 100%); /* deep navy gradient */
-  border: 1px solid #1e293b; /* slate border */
-  border-radius: 12px;
+  background: #1a1a1a; /* universal card surface */
+  border: 1px solid #2a2a2a; /* universal card border */
+  border-radius: 14px;
   overflow: hidden;
   transition: all 0.25s ease;
-  box-shadow: 0 10px 30px rgba(2, 6, 23, 0.6);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
   position: relative;
 }
 
 .gig-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 18px 36px rgba(2, 6, 23, 0.75);
-  border-color: rgba(34, 211, 238, 0.25); /* subtle cyan edge */
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.4);
+  border-color: #2a2a2a;
 }
 
 .gig-card-link {
   text-decoration: none;
   color: inherit;
   display: block;
-  padding: 1.25rem;
+  padding: 12px; /* pixel match padding */
+  display: flex;
+  flex-direction: column;
+  gap: 8px; /* consistent vertical rhythm */
 }
 
 /* Card Header */
@@ -252,16 +255,6 @@
   letter-spacing: 0.025em;
 }
 
-.tag-primary {
-  background: #0f1a2b; /* dark chip */
-  color: #cbd5e1; /* slate-200 */
-}
-
-.tag-secondary {
-  background: #111827;
-  color: #9ca3af;
-}
-
 .open-tag {
   background: #0b2d26; /* dark green tint */
   color: #34d399; /* emerald-400 */
@@ -283,8 +276,8 @@
 .gig-skills-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-bottom: 1.5rem;
+  gap: 6px;
+  margin-bottom: 12px;
 }
 
 .skill-tag {
@@ -299,9 +292,9 @@
 .skill-pill {
   background: #0f1a2b;
   color: #cbd5e1;
-  padding: 0.35rem 0.6rem;
+  padding: 6px 10px;
   border-radius: 9999px;
-  font-size: 0.75rem;
+  font-size: 12px;
   font-weight: 500;
 }
 
@@ -337,10 +330,10 @@
 
 /* Card Title */
 .gig-card-title {
-  font-size: 1.05rem;
+  font-size: 26px; /* pixel-sized title */
   font-weight: 800;
-  color: #e6f1ff; /* light title */
-  margin: 0 0 0.5rem 0;
+  color: #ffffff; /* light title */
+  margin: 0 0 0px 0; /* tighten space above creator */
   line-height: 1.3;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -354,56 +347,72 @@
 /* Creator Info */
 .gig-creator-info {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
-  font-size: 0.9rem;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: -50px; /* sit directly under title */
+  margin-bottom: 6px;
+  font-size: 12px;
   line-height: 1;
+  flex-wrap: wrap; /* allow long client names to break */
+  white-space: normal;
 }
 
 .creator-label {
   color: #b3b3b3;
-  font-weight: 500;
+  font-weight: 50;
 }
 
 .creator-name {
-  color: #00cc66;
-  font-weight: 600;
+  color: #b3b3b3;
+  font-weight: inherit;
+  font-size: inherit;
+  display: inline;
 }
 
 /* Description */
 .gig-description {
-  color: #94a3b8; /* slate-400 */
-  font-size: 0.85rem;
-  line-height: 1.6;
-  margin-bottom: 0.75rem;
+  display: none;
+}
+
+/* Inline description on the card (white text, truncated) */
+.gig-description-inline {
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  margin: 4px 0 8px 0;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Meta Info */
 .gig-meta {
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 1rem;
-  padding-bottom: 1rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); /* 2 columns x 2 rows */
+  gap: 8px 16px;
+  align-items: center;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
   border-bottom: 1px solid #1e293b;
 }
 
 .meta-item {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  font-size: 0.8rem;
+  gap: 6px;
+  font-size: 12px;
   color: #9aa7bd; /* softer slate */
   line-height: 1;
 }
 
 .meta-icon {
-  color: #00cc66;
-  font-size: 0.9rem;
+  color: #00ff88;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
 }
 
 /* Card Footer */
@@ -417,6 +426,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 0.25rem;
 }
 
 .gig-location-row {
@@ -456,7 +466,7 @@
 }
 
 .price-amount {
-  font-size: 0.95rem;
+  font-size: 14px;
   font-weight: 700;
   color: #10b981; /* emerald */
 }
@@ -467,10 +477,10 @@
   background: #22c55e; /* green button like reference */
   color: #ffffff;
   border: none;
-  padding: 0.7rem 1rem;
+  padding: 10px 16px;
   border-radius: 8px;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 14px;
   cursor: pointer;
   transition: all 0.2s ease;
   box-shadow: none;

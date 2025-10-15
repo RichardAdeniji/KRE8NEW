@@ -6,6 +6,7 @@ import { FaStar, FaRegBookmark, FaBookmark, FaSearch, FaMapMarkerAlt, FaClock, F
 import { useUser } from '../context/UserContext';
 import Navbar from '../components/Navbar';
 import '../styles/GigsPage.css';
+import GigCard from '../components/gigs/GigCard';
 
 const GigsPage = () => {
   const { user, isAuthenticated, loading: authLoading } = useUser();
@@ -220,68 +221,19 @@ const GigsPage = () => {
         <div className="gigs-grid">
           {gigs.length > 0 ? (
             gigs.map((gig) => (
-              <div key={gig.id} className="gig-card">
-                <Link to={`/gig/${gig.id}`} className="gig-card-link">
-                  <div className="gig-card-header">
-                    <div className="gig-tags">
-                      <span className="tag tag-primary">{gig.category}</span>
-                      <span className="tag tag-secondary">{gig.priority}</span>
-                    </div>
-                    <span className="open-tag">open</span>
-                  </div>
-                  
-                  <h3 className="gig-card-title">{gig.title}</h3>
-                  
-                  <p className="gig-description">{gig.description?.substring(0, 100)}...</p>
-                  
-                  <div className="gig-creator-info">
-                    <span className="creator-label">by</span>
-                    <span className="creator-name">{gig.createdBy?.fullName}</span>
-                  </div>
-                  
-                  <div className="gig-skills-row">
-                    {gig.skills && gig.skills.split(',').slice(0, 3).map((skill, index) => (
-                      <span key={index} className="skill-pill">{skill.trim()}</span>
-                    ))}
-                    {gig.skills && gig.skills.split(',').length > 3 && (
-                      <span className="more-skills">+{gig.skills.split(',').length - 3} more</span>
-                    )}
-                  </div>
-                  
-                  <div className="gig-card-footer">
-                    <div className="gig-price-row">
-                      <div className="price-container">
-                        <span className="price-amount">${gig.price}</span>
-                      </div>
-                      <div className="deadline-container">
-                        <span className="deadline-date">{gig.deliveryTime}</span>
-                      </div>
-                    </div>
-                    
-                    <div className="gig-location-row">
-                      <div className="location-container">
-                        <FaMapMarkerAlt className="location-icon" />
-                        <span>{gig.createdBy?.location}</span>
-                      </div>
-                      <div className="days-left-container">
-                        <FaClock className="clock-icon" />
-                        <span>{gig.daysLeft} days left</span>
-                      </div>
-                    </div>
-                    
-                    <button 
-                      className="apply-btn"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        navigate(`/gig/${gig.id}`);
-                      }}
-                    >
-                      Apply for Gig
-                    </button>
-                  </div>
-                </Link>
-              </div>
+              <GigCard
+                key={gig.id}
+                title={gig.title}
+                client={gig.createdBy?.fullName || 'Unknown'}
+                description={gig.description}
+                skills={gig.skills ? gig.skills.split(',').map(s => s.trim()).slice(0, 4) : []}
+                payRange={`$${gig.price}`}
+                deadline={gig.deliveryTime}
+                location={gig.createdBy?.location || 'Remote'}
+                daysLeft={`${gig.daysLeft} days left`}
+                onClick={() => navigate(`/gig/${gig.id}`)}
+                onApply={() => navigate(`/gig/${gig.id}`)}
+              />
             ))
           ) : (
             <div className="no-gigs">
