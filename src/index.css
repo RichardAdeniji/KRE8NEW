@@ -13,6 +13,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
   background-color: #0a0a0a;
   color: white;
+  overflow-x: hidden; /* prevent horizontal scrollbar from layout nudges */
 }
 
 code {
