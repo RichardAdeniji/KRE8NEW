@@ -2,7 +2,12 @@
 // Set REACT_APP_API_URL in your frontend environment (e.g., Render) to your backend's /api base
 // Example: https://your-backend.onrender.com/api
 
-const envApi = process.env.REACT_APP_API_URL;
+let envApi = process.env.REACT_APP_API_URL;
+
+// Ensure envApi ends with /api to match backend mount
+if (envApi && !/\/?api\/?$/.test(envApi)) {
+  envApi = envApi.endsWith('/') ? `${envApi}api` : `${envApi}/api`;
+}
 
 // Fallbacks for local development
 const localFallback = 'http://localhost:5000/api';

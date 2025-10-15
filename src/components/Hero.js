@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
+import { buildApiUrl } from '../utils/api';
 import './Hero.css';
 
 const Hero = () => {
@@ -14,7 +15,7 @@ const Hero = () => {
     // Fetch real-time user count from backend
     const fetchUserCount = async () => {
       try {
-        const response = await fetch('http://localhost:5000/api/stats/users');
+        const response = await fetch(buildApiUrl('/stats/users'));
         if (response.ok) {
           const data = await response.json();
           setUserCount(data.count);
