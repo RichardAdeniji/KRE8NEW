@@ -32,13 +32,7 @@ const Navbar = () => {
       <div className="navbar-container">
         <Link to="/" className="navbar-logo">
           <div className="navbar-logo-icon">
-            <svg width="24" height="24" viewBox="0 0 400 400" fill="none">
-              <path d="M240 40 L60 240 L180 240 L140 360 L320 160 L200 160 L240 40 Z" 
-                    fill="#00ff88" 
-                    stroke="#00ff88" 
-                    strokeWidth="8" 
-                    strokeLinejoin="miter"/>
-            </svg>
+            <img src="/logo.png" alt="KRE8" width="24" height="24" style={{ display: 'block' }} />
           </div>
           <span className="navbar-logo-text">KRE8</span>
         </Link>
