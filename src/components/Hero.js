@@ -51,12 +51,7 @@ const Hero = () => {
     <section className="hero">
       <div className="hero-container">
         <div className="hero-content">
-          <div className="badge">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-              <path d="M8 1l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5l2-5z"/>
-            </svg>
-            The Creator Revolution is Here
-          </div>
+        {/* badge removed */}
 
           <h1 className="hero-title">
             <span className="title-line">Create.</span>
@@ -78,7 +73,7 @@ const Hero = () => {
             </button>
             <button className="post-gig-btn-hero" onClick={handlePostGigClick}>Post a Gig</button>
             <button className="subscription-btn" onClick={() => navigate('/subscription')}>
-              ⚡️ View Plans
+              View Plans
             </button>
           </div>
 
