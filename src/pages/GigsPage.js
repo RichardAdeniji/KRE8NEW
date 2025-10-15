@@ -220,7 +220,13 @@ const GigsPage = () => {
 
         <div className="gigs-grid">
           {gigs.length > 0 ? (
-            gigs.map((gig) => (
+            gigs.map((gig) => {
+              const priceDisplay = gig.negotiable
+                ? 'Negotiable'
+                : (gig.priceRange || (gig.price ? `$${gig.price}` : ''));
+              const locationDisplay = gig.location || gig.createdBy?.location || '';
+              const workArrangementDisplay = gig.workArrangement || '';
+              return (
               <GigCard
                 key={gig.id}
                 title={gig.title}
@@ -231,11 +237,15 @@ const GigsPage = () => {
                   .map(s => s.trim())
                   .filter(Boolean)
                   .slice(0, 4)}
-                payRange={gig.priceRange || (gig.negotiable ? 'Negotiable' : (gig.price ? `$${gig.price}` : ''))}
+                payRange={priceDisplay}
+                category={gig.category}
+                location={locationDisplay}
+                workArrangement={workArrangementDisplay}
+                negotiable={!!gig.negotiable}
                 onClick={() => navigate(`/gig/${gig.id}`)}
                 onApply={() => navigate(`/gig/${gig.id}`)}
               />
-            ))
+            );})
           ) : (
             <div className="no-gigs">
               <p>No gigs found. Be the first to create one!</p>

@@ -121,7 +121,10 @@ const CreateGig = () => {
           priceRange: formData.negotiable ? null : `${parseFloat(formData.priceMin)} - ${parseFloat(formData.priceMax)}`,
           negotiable: !!formData.negotiable,
           location: formData.location,
-          workArrangement: formData.workArrangement
+          workArrangement: formData.workArrangement,
+          // Temporary compatibility with backend expected fields
+          price: formData.negotiable ? 0 : parseFloat(formData.priceMin),
+          deliveryTime: 7
         })
       });
       

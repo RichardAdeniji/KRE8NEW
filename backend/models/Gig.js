@@ -12,6 +12,11 @@ const createGig = async (gigData) => {
         price: gigData.price,
         deliveryTime: gigData.deliveryTime,
         requirements: gigData.requirements,
+        skills: gigData.skills || null,
+        priceRange: gigData.priceRange || null,
+        negotiable: !!gigData.negotiable,
+        location: gigData.location || null,
+        workArrangement: gigData.workArrangement || null,
         status: 'active', // active, paused, completed
         createdBy: {
           connect: { id: gigData.userId }

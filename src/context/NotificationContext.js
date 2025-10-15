@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { useUser } from './UserContext';
+import { buildApiUrl } from '../utils/api';
 
 const NotificationContext = createContext();
 
@@ -24,7 +25,7 @@ export const NotificationProvider = ({ children }) => {
     try {
       setLoading(true);
       const token = localStorage.getItem('kre8_token');
-      const response = await fetch('http://localhost:5000/api/notifications', {
+      const response = await fetch(buildApiUrl('/notifications'), {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -85,7 +86,7 @@ export const NotificationProvider = ({ children }) => {
   const markAsRead = useCallback(async (notificationId) => {
     try {
       const token = localStorage.getItem('kre8_token');
-      const response = await fetch(`http://localhost:5000/api/notifications/${notificationId}/read`, {
+      const response = await fetch(buildApiUrl(`/notifications/${notificationId}/read`), {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -109,7 +110,7 @@ export const NotificationProvider = ({ children }) => {
   const markAllAsRead = useCallback(async () => {
     try {
       const token = localStorage.getItem('kre8_token');
-      const response = await fetch('http://localhost:5000/api/notifications/mark-all-read', {
+      const response = await fetch(buildApiUrl('/notifications/mark-all-read'), {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -129,7 +130,7 @@ export const NotificationProvider = ({ children }) => {
   const removeNotification = useCallback(async (notificationId) => {
     try {
       const token = localStorage.getItem('kre8_token');
-      const response = await fetch(`http://localhost:5000/api/notifications/${notificationId}`, {
+      const response = await fetch(buildApiUrl(`/notifications/${notificationId}`), {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`

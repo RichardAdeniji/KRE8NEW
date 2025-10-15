@@ -59,6 +59,11 @@ model Gig {
   price       Float
   deliveryTime Int
   requirements String?
+  skills       String?
+  priceRange   String?
+  negotiable   Boolean  @default(false)
+  location     String?
+  workArrangement String?
   status      String   @default("active") // active, paused, completed
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

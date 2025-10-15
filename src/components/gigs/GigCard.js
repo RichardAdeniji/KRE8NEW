@@ -6,6 +6,10 @@ const GigCard = ({
   description,
   skills = [],
   payRange,
+  category,
+  location,
+  workArrangement,
+  negotiable,
   onClick,
   onApply
 }) => {
@@ -47,8 +51,18 @@ const GigCard = ({
 
         <div className="gig-meta">
           <div className="meta-item">
-            <span className="price-amount">{payRange}</span>
+            <span className="price-amount">{payRange || (negotiable ? 'Negotiable' : '')}</span>
           </div>
+          {category && (
+            <div className="meta-item">
+              <span>{category}</span>
+            </div>
+          )}
+          {(location || workArrangement) && (
+            <div className="meta-item">
+              <span>{[location, workArrangement].filter(Boolean).join(' • ')}</span>
+            </div>
+          )}
         </div>
 
         <button className="apply-btn" onClick={(e) => { e.stopPropagation(); onApply?.(); }}>
