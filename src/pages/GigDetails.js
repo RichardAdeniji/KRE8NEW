@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { buildApiUrl } from '../utils/api';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { FaStar, FaRegStar, FaBookmark, FaRegBookmark, FaArrowLeft, FaPause, FaPlay, FaCheckCircle, FaEdit, FaPaperPlane } from 'react-icons/fa';
 import { toast } from 'react-toastify';
@@ -27,12 +28,12 @@ const GigDetails = () => {
     const fetchGigDetails = async () => {
       try {
         setLoading(true);
-        const gigResponse = await fetch(`http://localhost:5000/api/gigs/${id}`);
+        const gigResponse = await fetch(buildApiUrl(`/gigs/${id}`));
         
         // Only fetch saved gigs if user is authenticated
         let savedResponse = null;
         if (user) {
-          savedResponse = await fetch('http://localhost:5000/api/saved-gigs', {
+          savedResponse = await fetch(buildApiUrl('/saved-gigs'), {
             headers: {
               'Authorization': `Bearer ${localStorage.getItem('kre8_token')}`
             }
@@ -58,7 +59,7 @@ const GigDetails = () => {
           }
 
           // Fetch related gigs
-          const relatedResponse = await fetch(`http://localhost:5000/api/gigs?category=${gigData.gig.category}&limit=4`);
+          const relatedResponse = await fetch(buildApiUrl(`/gigs?category=${gigData.gig.category}&limit=4`));
           const relatedData = await relatedResponse.json();
           if (relatedData.success) {
             // Filter out the current gig from related gigs
@@ -90,7 +91,7 @@ const GigDetails = () => {
     }
 
     try {
-      const response = await fetch(`http://localhost:5000/api/saved-gigs/${id}`, {
+      const response = await fetch(buildApiUrl(`/saved-gigs/${id}`), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -120,7 +121,7 @@ const GigDetails = () => {
 
     try {
       setUpdatingStatus(true);
-      const response = await fetch(`http://localhost:5000/api/gigs/${id}/status`, {
+      const response = await fetch(buildApiUrl(`/gigs/${id}/status`), {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -160,7 +161,7 @@ const GigDetails = () => {
 
     try {
       setIsApplying(true);
-      const response = await fetch(`http://localhost:5000/api/gigs/${id}/apply`, {
+      const response = await fetch(buildApiUrl(`/gigs/${id}/apply`), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

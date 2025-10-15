@@ -110,7 +110,7 @@ const CreateGig = () => {
       }
       
       toast.success('Gig created successfully!');
-      navigate(`/gigs/${data.gig.id}`);
+      navigate(`/gig/${data.gig.id}`);
     } catch (error) {
       console.error('Error creating gig:', error);
       toast.error(error.message || 'Failed to create gig. Please try again.');

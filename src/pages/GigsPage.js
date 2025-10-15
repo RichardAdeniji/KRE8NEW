@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { buildApiUrl } from '../utils/api';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { FaStar, FaRegBookmark, FaBookmark, FaSearch, FaMapMarkerAlt, FaClock, FaFilter } from 'react-icons/fa';
@@ -57,8 +58,8 @@ const GigsPage = () => {
         
         // Fetch gigs
         const [gigsResponse, savedResponse] = await Promise.all([
-          fetch(`http://localhost:5000/api/gigs?${params.toString()}`),
-          user ? fetch('http://localhost:5000/api/saved-gigs', {
+          fetch(buildApiUrl(`/gigs?${params.toString()}`)),
+          user ? fetch(buildApiUrl('/saved-gigs'), {
             headers: {
               'Authorization': `Bearer ${localStorage.getItem('kre8_token')}`
             }
@@ -128,7 +129,7 @@ const GigsPage = () => {
     }
     
     try {
-      const response = await fetch(`http://localhost:5000/api/saved-gigs/${gigId}`, {
+      const response = await fetch(buildApiUrl(`/saved-gigs/${gigId}`), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
