@@ -268,7 +268,16 @@ const GigsPage = () => {
                       </div>
                     </div>
                     
-                    <button className="apply-btn">Apply for Gig</button>
+                    <button 
+                      className="apply-btn"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        navigate(`/gig/${gig.id}`);
+                      }}
+                    >
+                      Apply for Gig
+                    </button>
                   </div>
                 </Link>
               </div>

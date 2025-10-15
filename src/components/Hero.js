@@ -77,6 +77,9 @@ const Hero = () => {
               </svg>
             </button>
             <button className="post-gig-btn-hero" onClick={handlePostGigClick}>Post a Gig</button>
+            <button className="subscription-btn" onClick={() => navigate('/subscription')}>
+              ⚡️ View Plans
+            </button>
           </div>
 
           <div className="hero-quote">

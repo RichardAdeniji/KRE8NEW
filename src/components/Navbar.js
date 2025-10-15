@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
+import NotificationDropdown from './NotificationDropdown';
 import './Navbar.css';
 
 const Navbar = () => {
@@ -67,13 +68,16 @@ const Navbar = () => {
 
         <div className="navbar-actions">
           {isAuthenticated ? (
-            <button className="navbar-profile-btn" onClick={() => navigate('/profile')}>
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                <circle cx="8" cy="5" r="3"/>
-                <path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/>
-              </svg>
-              {user?.fullName?.split(' ')[0] || 'Profile'}
-            </button>
+            <>
+              <NotificationDropdown />
+              <button className="navbar-profile-btn" onClick={() => navigate('/profile')}>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                  <circle cx="8" cy="5" r="3"/>
+                  <path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/>
+                </svg>
+                {user?.fullName?.split(' ')[0] || 'Profile'}
+              </button>
+            </>
           ) : (
             <>
               <button className="navbar-login-btn" onClick={() => navigate('/login')}>Login</button>

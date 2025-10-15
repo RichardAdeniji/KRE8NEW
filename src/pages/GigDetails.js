@@ -3,38 +3,62 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { FaStar, FaRegStar, FaBookmark, FaRegBookmark, FaArrowLeft, FaPause, FaPlay, FaCheckCircle, FaEdit, FaPaperPlane } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
+import { useNotifications } from '../context/NotificationContext';
 import '../styles/GigDetails.css';
 
 const GigDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useUser();
+  const { addNotification } = useNotifications();
+  const [gig, setGig] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [isSaved, setIsSaved] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [relatedGigs, setRelatedGigs] = useState([]);
   const [showApplicationForm, setShowApplicationForm] = useState(false);
   const [applicationMessage, setApplicationMessage] = useState('');
+  const [proposedRate, setProposedRate] = useState('');
+  const [proposedDeliveryTime, setProposedDeliveryTime] = useState('');
+  const [portfolioLink, setPortfolioLink] = useState('');
   const [isApplying, setIsApplying] = useState(false);
 
   useEffect(() => {
     const fetchGigDetails = async () => {
       try {
         setLoading(true);
-        const [gigResponse, savedResponse] = await Promise.all([
-          fetch(`/api/gigs/${id}`),
-          fetch('/api/saved-gigs')
-        ]);
+        const gigResponse = await fetch(`http://localhost:5000/api/gigs/${id}`);
+        
+        // Only fetch saved gigs if user is authenticated
+        let savedResponse = null;
+        if (user) {
+          savedResponse = await fetch('http://localhost:5000/api/saved-gigs', {
+            headers: {
+              'Authorization': `Bearer ${localStorage.getItem('kre8_token')}`
+            }
+          });
+        }
 
         const gigData = await gigResponse.json();
-        const savedData = await savedResponse.json();
+        let savedData = null;
+        
+        if (savedResponse) {
+          savedData = await savedResponse.json();
+        }
+
+        console.log('Gig API Response:', gigData);
+        console.log('Saved Gigs API Response:', savedData);
 
         if (gigData.success) {
           setGig(gigData.gig);
           // Check if current gig is saved
-          if (savedData.success) {
+          if (savedData && savedData.success) {
             const isGigSaved = savedData.savedGigs.some(sg => sg.gigId === id);
             setIsSaved(isGigSaved);
           }
 
           // Fetch related gigs
-          const relatedResponse = await fetch(`/api/gigs?category=${gigData.gig.category}&limit=4`);
+          const relatedResponse = await fetch(`http://localhost:5000/api/gigs?category=${gigData.gig.category}&limit=4`);
           const relatedData = await relatedResponse.json();
           if (relatedData.success) {
             // Filter out the current gig from related gigs
@@ -42,7 +66,8 @@ const GigDetails = () => {
             setRelatedGigs(filteredGigs);
           }
         } else {
-          toast.error('Failed to load gig details');
+          console.error('Gig API Error:', gigData);
+          toast.error(gigData.message || 'Failed to load gig details');
           navigate('/gigs');
         }
       } catch (error) {
@@ -65,11 +90,11 @@ const GigDetails = () => {
     }
 
     try {
-      const response = await fetch(`/api/saved-gigs/${id}`, {
+      const response = await fetch(`http://localhost:5000/api/saved-gigs/${id}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${localStorage.getItem('kre8_token')}`
         },
       });
 
@@ -95,11 +120,11 @@ const GigDetails = () => {
 
     try {
       setUpdatingStatus(true);
-      const response = await fetch(`/api/gigs/${id}/status`, {
+      const response = await fetch(`http://localhost:5000/api/gigs/${id}/status`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${localStorage.getItem('kre8_token')}`
         },
         body: JSON.stringify({ status: newStatus })
       });
@@ -127,16 +152,25 @@ const GigDetails = () => {
       return;
     }
 
+    // Validate required fields
+    if (!applicationMessage.trim()) {
+      toast.error('Please write a cover message');
+      return;
+    }
+
     try {
       setIsApplying(true);
-      const response = await fetch(`/api/gigs/${id}/apply`, {
+      const response = await fetch(`http://localhost:5000/api/gigs/${id}/apply`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${localStorage.getItem('kre8_token')}`
         },
         body: JSON.stringify({
-          message: applicationMessage.trim() || 'I am interested in this gig and would like to apply.'
+          message: applicationMessage.trim(),
+          proposedRate: proposedRate ? parseFloat(proposedRate) : null,
+          proposedDeliveryTime: proposedDeliveryTime ? parseInt(proposedDeliveryTime) : null,
+          portfolioLink: portfolioLink.trim() || null
         })
       });
 
@@ -144,8 +178,19 @@ const GigDetails = () => {
 
       if (data.success) {
         toast.success('Application submitted successfully!');
+        
+        // Add notification for successful application
+        addNotification({
+          type: 'success',
+          message: `Your application for "${gig.title}" has been submitted successfully!`,
+          action: `/profile`
+        });
+        
         setShowApplicationForm(false);
         setApplicationMessage('');
+        setProposedRate('');
+        setProposedDeliveryTime('');
+        setPortfolioLink('');
       } else {
         toast.error(data.message || 'Failed to submit application');
       }
@@ -156,25 +201,6 @@ const GigDetails = () => {
       setIsApplying(false);
     }
   };
-    return (
-      <div className="loading-container">
-        <div className="spinner"></div>
-        <p>Loading gig details...</p>
-      </div>
-    );
-  }
-
-  if (!gig) {
-    return (
-      <div className="error-container">
-        <h2>Gig not found</h2>
-        <p>The gig you're looking for doesn't exist or has been removed.</p>
-        <Link to="/gigs" className="back-button">
-          <FaArrowLeft /> Back to Gigs
-        </Link>
-      </div>
-    );
-  }
 
   // Render star ratings
   const renderStars = (rating) => {
@@ -190,6 +216,36 @@ const GigDetails = () => {
     }
     return stars;
   };
+
+  // Show loading state while fetching gig data
+  if (loading) {
+    return (
+      <div className="gig-details-container">
+        <div className="loading-state">
+          <div className="spinner"></div>
+          <p>Loading gig details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error state if gig is not found
+  if (!gig) {
+    return (
+      <div className="gig-details-container">
+        <button onClick={() => navigate(-1)} className="back-button">
+          <FaArrowLeft /> Back
+        </button>
+        <div className="error-state">
+          <h2>Gig Not Found</h2>
+          <p>The gig you're looking for doesn't exist or has been removed.</p>
+          <button onClick={() => navigate('/gigs')} className="btn-primary">
+            Browse Gigs
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="gig-details-container">
@@ -301,10 +357,10 @@ const GigDetails = () => {
             <h2>Reviews</h2>
             <div className="rating-summary">
               <div className="average-rating">
-                <span className="rating-number">5.0</span>
+                <span className="rating-number">New</span>
                 <div className="stars">
-                  {renderStars(5)}
-                  <span className="review-count">(24 reviews)</span>
+                  {renderStars(0)}
+                  <span className="review-count">(No reviews yet)</span>
                 </div>
               </div>
             </div>
@@ -331,20 +387,72 @@ const GigDetails = () => {
                   </button>
                 ) : (
                   <div className="application-form">
-                    <textarea
-                      placeholder="Tell the creator why you're perfect for this gig..."
-                      value={applicationMessage}
-                      onChange={(e) => setApplicationMessage(e.target.value)}
-                      rows={4}
-                      maxLength={500}
-                    />
+                    <h4>Apply for this Gig</h4>
+                    
+                    <div className="form-group">
+                      <label>Cover Message *</label>
+                      <textarea
+                        placeholder="Tell the client why you're perfect for this gig..."
+                        value={applicationMessage}
+                        onChange={(e) => setApplicationMessage(e.target.value)}
+                        rows={4}
+                        maxLength={500}
+                        required
+                      />
+                      <div className="character-count">
+                        {applicationMessage.length}/500 characters
+                      </div>
+                    </div>
+
+                    <div className="form-row">
+                      <div className="form-group half-width">
+                        <label>Your Proposed Rate ($)</label>
+                        <input
+                          type="number"
+                          placeholder="e.g., 150"
+                          value={proposedRate}
+                          onChange={(e) => setProposedRate(e.target.value)}
+                          min="0"
+                          step="0.01"
+                        />
+                        <small>Optional - leave blank to use gig price</small>
+                      </div>
+                      
+                      <div className="form-group half-width">
+                        <label>Delivery Time (days)</label>
+                        <input
+                          type="number"
+                          placeholder="e.g., 7"
+                          value={proposedDeliveryTime}
+                          onChange={(e) => setProposedDeliveryTime(e.target.value)}
+                          min="1"
+                        />
+                        <small>Optional - leave blank to use gig timeline</small>
+                      </div>
+                    </div>
+
+                    <div className="form-group">
+                      <label>Portfolio Link</label>
+                      <input
+                        type="url"
+                        placeholder="https://yourportfolio.com"
+                        value={portfolioLink}
+                        onChange={(e) => setPortfolioLink(e.target.value)}
+                      />
+                      <small>Optional - showcase your previous work</small>
+                    </div>
+
                     <div className="application-form-actions">
                       <button
                         className="cancel-application"
                         onClick={() => {
                           setShowApplicationForm(false);
                           setApplicationMessage('');
+                          setProposedRate('');
+                          setProposedDeliveryTime('');
+                          setPortfolioLink('');
                         }}
+                        disabled={isApplying}
                       >
                         Cancel
                       </button>

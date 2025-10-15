@@ -4,6 +4,7 @@ import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import './App.css';
 import { UserProvider } from './context/UserContext';
+import { NotificationProvider } from './context/NotificationContext';
 import Landing from './pages/Landing';
 import SignUp from './pages/SignUp';
 import Login from './pages/Login';
@@ -15,6 +16,7 @@ import GigDetails from './pages/GigDetails';
 import Onboarding from './pages/Onboarding';
 import AuthCallback from './pages/AuthCallback';
 import ErrorPage from './pages/ErrorPage';
+import Subscription from './pages/Subscription';
 import Footer from './components/Footer';
 import { useEffect } from 'react';
 
@@ -32,7 +34,8 @@ const ScrollToTop = () => {
 function App() {
   return (
     <UserProvider>
-      <Router>
+      <NotificationProvider>
+        <Router>
         <div className="App">
           <ScrollToTop />
           <Routes>
@@ -47,6 +50,7 @@ function App() {
             <Route path="/gigs" element={<GigsPage />} />
             <Route path="/gig/:id" element={<GigDetails />} />
             <Route path="/create-gig" element={<CreateGigPage />} />
+            <Route path="/subscription" element={<Subscription />} />
             <Route path="/error" element={<ErrorPage />} />
             {/* Add other routes here */}
           </Routes>
@@ -64,7 +68,8 @@ function App() {
             theme="dark"
           />
         </div>
-      </Router>
+        </Router>
+      </NotificationProvider>
     </UserProvider>
   );
 }

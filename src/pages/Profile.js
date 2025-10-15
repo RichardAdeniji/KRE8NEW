@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { useErrorNavigation } from '../utils/errorHandler';
 import Navbar from '../components/Navbar';
 import EditProfileModal from '../components/EditProfileModal';
 import MyGigs from '../components/MyGigs';
+import ApplicationsDashboard from '../components/ApplicationsDashboard';
+import MyApplications from '../components/MyApplications';
+import Messaging from '../components/Messaging';
 import './ProfileNew.css';
 
 // Helper function to create a URL-friendly username
@@ -37,10 +40,13 @@ const fetchUserProfile = async (username) => {
 const Profile = () => {
   const navigate = useNavigate();
   const { username } = useParams();
+  const [searchParams] = useSearchParams();
   const { user: currentUser, isAuthenticated, logout } = useUser();
   const navigateToError = useErrorNavigation();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isManageGigsOpen, setIsManageGigsOpen] = useState(false);
+  const [isApplicationsOpen, setIsApplicationsOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('profile'); // profile, gigs, applications, messages
   const [profileUser, setProfileUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isCurrentUser, setIsCurrentUser] = useState(false);
@@ -113,6 +119,14 @@ const Profile = () => {
     loadProfile();
   }, [username, isAuthenticated, currentUser, navigate]);
 
+  // Handle tab parameter from URL
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam && ['profile', 'gigs', 'applications', 'messages'].includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
+
   // Show loading state
   if (isLoading) {
     return (
@@ -157,6 +171,39 @@ const Profile = () => {
     setIsEditModalOpen(false);
   };
 
+  const handleMessageUser = async () => {
+    if (!profileUser) return;
+    
+    try {
+      const token = localStorage.getItem('kre8_token');
+      
+      // Create a conversation with the profile user
+      const response = await fetch('http://localhost:5000/api/messages/conversations', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ 
+          participantIds: [profileUser.id] // Backend will add current user automatically
+        })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        toast.success(`Conversation started with ${profileUser.fullName}`);
+        // Navigate to the messages tab in profile
+        navigate('/profile?tab=messages');
+      } else {
+        toast.error(data.message || 'Failed to start conversation');
+      }
+    } catch (error) {
+      console.error('Error starting conversation:', error);
+      toast.error('Network error. Please try again.');
+    }
+  };
+
   return (
     <div className="profile-page-light">
       <Navbar />
@@ -172,18 +219,57 @@ const Profile = () => {
               {isCurrentUser ? 'Manage your creator presence' : 'View creator profile'}
             </p>
           </div>
-          {isCurrentUser && (
+          {isCurrentUser ? (
             <button className="edit-profile-button" onClick={handleEditProfile}>
               <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                 <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10z"/>
               </svg>
               Edit Profile
             </button>
+          ) : (
+            <button className="message-user-button" onClick={handleMessageUser}>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4zm-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10z"/>
+              </svg>
+              Message
+            </button>
           )}
         </div>
 
-        {/* Two Column Layout */}
-        <div className="profile-two-column">
+        {/* Tab Navigation - Only show for current user */}
+        {isCurrentUser && (
+          <div className="profile-tabs">
+            <button 
+              className={`tab-button ${activeTab === 'profile' ? 'active' : ''}`}
+              onClick={() => setActiveTab('profile')}
+            >
+              Profile
+            </button>
+            <button 
+              className={`tab-button ${activeTab === 'gigs' ? 'active' : ''}`}
+              onClick={() => setActiveTab('gigs')}
+            >
+              My Gigs
+            </button>
+            <button 
+              className={`tab-button ${activeTab === 'applications' ? 'active' : ''}`}
+              onClick={() => setActiveTab('applications')}
+            >
+              {user.userType === 'entrepreneur' ? 'Applications Received' : 'My Applications'}
+            </button>
+            <button 
+              className={`tab-button ${activeTab === 'messages' ? 'active' : ''}`}
+              onClick={() => setActiveTab('messages')}
+            >
+              Messages
+            </button>
+          </div>
+        )}
+
+        {/* Tab Content */}
+        {activeTab === 'profile' ? (
+          /* Two Column Layout */
+          <div className="profile-two-column">
           {/* Left Sidebar */}
           <div className="profile-sidebar">
             {/* Profile Card */}
@@ -508,6 +594,26 @@ const Profile = () => {
             )}
           </div>
         </div>
+        ) : activeTab === 'gigs' ? (
+          /* My Gigs Tab */
+          <div className="tab-content">
+            <MyGigs userId={profileUser?.id || currentUser?.id} />
+          </div>
+        ) : activeTab === 'applications' ? (
+          /* Applications Tab */
+          <div className="tab-content">
+            {user.userType === 'entrepreneur' ? (
+              <ApplicationsDashboard userId={profileUser?.id || currentUser?.id} />
+            ) : (
+              <MyApplications userId={profileUser?.id || currentUser?.id} />
+            )}
+          </div>
+        ) : activeTab === 'messages' ? (
+          /* Messages Tab */
+          <div className="tab-content">
+            <Messaging userId={profileUser?.id || currentUser?.id} />
+          </div>
+        ) : null}
       </div>
 
       {/* Edit Profile Modal */}

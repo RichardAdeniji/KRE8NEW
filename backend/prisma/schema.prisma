@@ -44,6 +44,10 @@ model User {
   // Relations
   gigs       Gig[]
   savedGigs  SavedGig[]
+  applications GigApplication[]
+  notifications Notification[]
+  conversations ConversationParticipant[]
+  messages   Message[]
 }
 
 model Gig {
@@ -62,6 +66,8 @@ model Gig {
   createdBy   User       @relation(fields: [createdById], references: [id])
   createdById  String
   savedBy     SavedGig[]
+  applications GigApplication[]
+  conversations Conversation[]
   
   @@map("gigs")
 }
@@ -79,4 +85,87 @@ model SavedGig {
 
   @@unique([userId, gigId])
   @@map("saved_gigs")
+}
+
+model GigApplication {
+  id          String   @id @default(uuid())
+  gigId       String
+  applicantId String
+  message     String?
+  proposedRate Float?
+  proposedDeliveryTime Int?
+  status      String   @default("pending") // pending, accepted, rejected
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  gig         Gig      @relation(fields: [gigId], references: [id], onDelete: Cascade)
+  applicant   User     @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+
+  @@unique([gigId, applicantId])
+  @@map("gig_applications")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  type      String   // success, error, warning, info, application_accepted, application_rejected, new_message
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  action    String?  // URL or route to navigate to
+  metadata  String?  // JSON string for additional data
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+model Conversation {
+  id        String   @id @default(uuid())
+  gigId     String?  // Optional - for gig-related conversations
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  gig       Gig?     @relation(fields: [gigId], references: [id], onDelete: Cascade)
+  participants ConversationParticipant[]
+  messages  Message[]
+
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  id             String   @id @default(uuid())
+  conversationId String
+  userId         String
+  joinedAt       DateTime @default(now())
+  lastReadAt     DateTime @default(now())
+
+  // Relations
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@map("conversation_participants")
+}
+
+model Message {
+  id             String   @id @default(uuid())
+  conversationId String
+  senderId       String
+  content        String
+  messageType    String   @default("text") // text, image, file
+  read           Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@map("messages")
 }

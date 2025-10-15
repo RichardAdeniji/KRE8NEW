@@ -122,6 +122,25 @@
   transform: translateY(-2px);
 }
 
+.subscription-btn {
+  background: linear-gradient(135deg, #ff6b35, #f7931e);
+  color: white;
+  border: none;
+  padding: 0.8rem 1.5rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s;
+  box-shadow: 0 4px 15px rgba(255, 107, 53, 0.3);
+}
+
+.subscription-btn:hover {
+  background: linear-gradient(135deg, #e55a2b, #e0841a);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(255, 107, 53, 0.4);
+}
+
 .hero-quote {
   font-size: 1rem;
   color: #666;
@@ -230,7 +249,8 @@
   }
 
   .explore-btn,
-  .post-gig-btn-hero {
+  .post-gig-btn-hero,
+  .subscription-btn {
     padding: 0.8rem 1.5rem;
     font-size: 0.9rem;
   }

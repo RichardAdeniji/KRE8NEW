@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { PrismaClient } = require('@prisma/client');
 const { authenticateToken } = require('../middleware/auth');
 const {
   createGig,
@@ -13,6 +14,12 @@ const {
   getUserApplications,
   updateApplicationStatus
 } = require('../models/Gig');
+const {
+  createApplicationAcceptedNotification,
+  createApplicationRejectedNotification
+} = require('../models/Notification');
+
+const prisma = new PrismaClient();
 
 // Create a new gig
 router.post('/', authenticateToken, async (req, res) => {
@@ -322,11 +329,14 @@ router.delete('/:id', authenticateToken, async (req, res) => {
       message: 'Server error',
       error: error.message
     });
+  }
+});
+
 // Apply to a gig
 router.post('/:id/apply', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
-    const { message } = req.body;
+    const { message, proposedRate, proposedDeliveryTime } = req.body;
     const applicantId = req.user.userId;
 
     // Check if gig exists and is active
@@ -369,6 +379,8 @@ router.post('/:id/apply', authenticateToken, async (req, res) => {
       gigId: id,
       applicantId: applicantId,
       message: message || '',
+      proposedRate: proposedRate || null,
+      proposedDeliveryTime: proposedDeliveryTime || null,
       status: 'pending'
     };
 
@@ -487,16 +499,20 @@ router.put('/applications/:id/status', authenticateToken, async (req, res) => {
       });
     }
 
-    // Get application details to verify ownership
-    const appsResult = await getUserApplications(userId);
-    if (!appsResult.success) {
-      return res.status(400).json({
-        success: false,
-        message: 'Failed to fetch applications'
-      });
-    }
+    // Get application details directly from database
+    const application = await prisma.gigApplication.findUnique({
+      where: { id },
+      include: {
+        gig: {
+          select: {
+            id: true,
+            title: true,
+            createdById: true
+          }
+        }
+      }
+    });
 
-    const application = appsResult.applications.find(app => app.id === id);
     if (!application) {
       return res.status(404).json({
         success: false,
@@ -505,15 +521,7 @@ router.put('/applications/:id/status', authenticateToken, async (req, res) => {
     }
 
     // Verify the user owns the gig this application is for
-    const gigResult = await getGigById(application.gigId);
-    if (!gigResult.success || !gigResult.gig) {
-      return res.status(404).json({
-        success: false,
-        message: 'Associated gig not found'
-      });
-    }
-
-    if (gigResult.gig.createdById !== userId) {
+    if (application.gig.createdById !== userId) {
       return res.status(403).json({
         success: false,
         message: 'Not authorized to update this application'
@@ -523,6 +531,14 @@ router.put('/applications/:id/status', authenticateToken, async (req, res) => {
     const result = await updateApplicationStatus(id, status);
 
     if (result.success) {
+      // Send notification to the applicant
+      const application = result.application;
+      if (status === 'accepted') {
+        await createApplicationAcceptedNotification(application);
+      } else if (status === 'rejected') {
+        await createApplicationRejectedNotification(application);
+      }
+
       res.json({
         success: true,
         message: `Application ${status} successfully`,

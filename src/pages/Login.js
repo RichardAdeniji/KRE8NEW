@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
+import { useNotifications } from '../context/NotificationContext';
 import './Login.css';
 
 const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useUser();
+  const { addNotification } = useNotifications();
   
   // Get the page user was trying to access before login
   const from = location.state?.from || '/profile';
@@ -59,6 +61,14 @@ const Login = () => {
       if (result.success) {
         console.log('Login successful:', result.user);
         toast.success(`Welcome back, ${result.user.fullName.split(' ')[0]}! 👋`);
+        
+        // Add welcome notification
+        addNotification({
+          type: 'success',
+          message: `Welcome back, ${result.user.fullName.split(' ')[0]}! Ready to explore new opportunities?`,
+          action: '/gigs'
+        });
+        
         setTimeout(() => navigate(from), 1500);
       } else {
         setErrors({ email: result.message });

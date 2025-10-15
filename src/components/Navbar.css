@@ -81,6 +81,7 @@
   gap: 1rem;
   align-items: center;
   justify-content: flex-end;
+  position: relative;
 }
 
 .navbar-profile-btn {
