@@ -44,6 +44,9 @@ const GigCard = ({
         )}
 
         <div className="gig-skills-row">
+          {category && (
+            <span className="skill-pill">{category}</span>
+          )}
           {skills.map((skill, idx) => (
             <span key={idx} className="skill-pill">{skill}</span>
           ))}
@@ -58,9 +61,14 @@ const GigCard = ({
               <span>{category}</span>
             </div>
           )}
-          {(location || workArrangement) && (
+          {location && (
             <div className="meta-item">
-              <span>{[location, workArrangement].filter(Boolean).join(' • ')}</span>
+              <span>{location}</span>
+            </div>
+          )}
+          {workArrangement && (
+            <div className="meta-item">
+              <span>{workArrangement}</span>
             </div>
           )}
         </div>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { buildApiUrl } from '../utils/api';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import { FaStar, FaRegStar, FaBookmark, FaRegBookmark, FaArrowLeft, FaPause, FaPlay, FaCheckCircle, FaEdit, FaPaperPlane } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
@@ -9,6 +9,7 @@ import '../styles/GigDetails.css';
 
 const GigDetails = () => {
   const { id } = useParams();
+  const locationHook = useLocation();
   const navigate = useNavigate();
   const { user } = useUser();
   const { addNotification } = useNotifications();
@@ -82,6 +83,14 @@ const GigDetails = () => {
 
     fetchGigDetails();
   }, [id, navigate, user]);
+
+  // If URL has ?apply=1, open the full apply view
+  useEffect(() => {
+    const params = new URLSearchParams(locationHook.search);
+    if (params.get('apply') === '1') {
+      setShowApplicationForm(true);
+    }
+  }, [locationHook.search]);
 
   const handleSaveGig = async () => {
     if (!user) {
@@ -243,6 +252,166 @@ const GigDetails = () => {
           <button onClick={() => navigate('/gigs')} className="btn-primary">
             Browse Gigs
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Full-page Apply view
+  if (showApplicationForm) {
+    return (
+      <div className="apply-page-container">
+        <button onClick={() => navigate('/gigs')} className="back-button">
+          <FaArrowLeft /> Back to Gigs
+        </button>
+
+        <div className="apply-page-header">
+          <h1>Apply for <span className="highlight">Gig</span></h1>
+          <p>Make your best pitch and land this opportunity</p>
+        </div>
+
+        <div className="apply-grid">
+          {/* Left: Gig Details Card */}
+          <aside className="apply-gig-card">
+            <h3>Gig Details</h3>
+            <div className="apply-gig-summary">
+              <div className="apply-gig-title">
+                <span className="category-pill">{gig.category}</span>
+                <h4>{gig.title}</h4>
+                <div className="byline">by {gig.createdBy?.fullName || 'Unknown'}</div>
+              </div>
+
+              {gig.description && (
+                <p className="apply-gig-description">
+                  {gig.description.length > 300 ? `${gig.description.slice(0, 300)}…` : gig.description}
+                </p>
+              )}
+
+              <ul className="apply-gig-meta">
+                <li>
+                  <span className="meta-label">Budget</span>
+                  <span className="meta-value">{gig.negotiable ? 'Negotiable' : (gig.priceRange ? `₦${gig.priceRange}` : (gig.price === 0 ? 'Negotiable' : `₦${gig.price}`))}</span>
+                </li>
+                <li>
+                  <span className="meta-label">Location</span>
+                  <span className="meta-value">{gig.location || gig.createdBy?.location || 'Remote'}</span>
+                </li>
+                {gig.workArrangement && (
+                  <li>
+                    <span className="meta-label">Work Arrangement</span>
+                    <span className="meta-value">{String(gig.workArrangement).toLowerCase().replace(/^(\w)/, m => m.toUpperCase())}</span>
+                  </li>
+                )}
+              </ul>
+
+              {(gig.skills || gig.requirements) && (
+                <div className="apply-required-skills">
+                  <div className="section-label">Required Skills</div>
+                  <div className="skills-wrap">
+                    {(gig.skills || gig.requirements || '')
+                      .split(',')
+                      .map(s => s.trim())
+                      .filter(Boolean)
+                      .map((skill, idx) => (
+                        <span key={idx} className="skill-pill">{skill}</span>
+                      ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </aside>
+
+          {/* Right: Profile + Application Form */}
+          <main className="apply-main">
+            <section className="apply-profile-card">
+              <h3>Your Profile</h3>
+              <div className="profile-row">
+                <div className="avatar-initial">
+                  {user?.fullName?.[0] || 'U'}
+                </div>
+                <div className="profile-info">
+                  <div className="profile-name">{user?.fullName || 'Your Name'}</div>
+                  <div className="profile-username">@{user?.username || 'username'}</div>
+                  <div className="skills-wrap">
+                    {[user?.primarySkill, user?.secondarySkill]
+                      .filter(Boolean)
+                      .map((tag, i) => (
+                        <span key={i} className="skill-pill small">{tag}</span>
+                      ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section className="apply-section">
+              <h3>Your Pitch</h3>
+              <div className="form-group">
+                <label>Cover Letter *</label>
+                <textarea
+                  placeholder="Tell the client why you're the perfect fit for this gig..."
+                  value={applicationMessage}
+                  onChange={(e) => setApplicationMessage(e.target.value)}
+                  rows={6}
+                  maxLength={800}
+                />
+                <div className="character-count">{applicationMessage.length}/800 characters</div>
+              </div>
+            </section>
+
+            <section className="apply-section">
+              <h3>Proposal Details</h3>
+              <div className="form-row">
+                <div className="form-group half-width">
+                  <label>Your Proposed Budget (₦)</label>
+                  <input
+                    type="number"
+                    placeholder="Between e.g., 800 - 1500"
+                    value={proposedRate}
+                    onChange={(e) => setProposedRate(e.target.value)}
+                    min="0"
+                    step="1"
+                  />
+                </div>
+                <div className="form-group half-width">
+                  <label>Delivery Time (days)</label>
+                  <input
+                    type="number"
+                    placeholder="e.g., 7"
+                    value={proposedDeliveryTime}
+                    onChange={(e) => setProposedDeliveryTime(e.target.value)}
+                    min="1"
+                  />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label>Portfolio Links (optional)</label>
+                <input
+                  type="url"
+                  placeholder="Share links to relevant work samples (one per line)"
+                  value={portfolioLink}
+                  onChange={(e) => setPortfolioLink(e.target.value)}
+                />
+              </div>
+
+              <div className="apply-actions">
+                <button
+                  className="btn-secondary"
+                  onClick={() => setShowApplicationForm(false)}
+                  disabled={isApplying}
+                >
+                  Cancel
+                </button>
+                <button
+                  className="btn-primary submit-application"
+                  onClick={handleApplyToGig}
+                  disabled={isApplying || !applicationMessage.trim()}
+                >
+                  {isApplying ? 'Submitting...' : 'Submit Application'}
+                </button>
+              </div>
+            </section>
+          </main>
         </div>
       </div>
     );

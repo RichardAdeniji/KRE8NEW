@@ -221,11 +221,25 @@ const GigsPage = () => {
         <div className="gigs-grid">
           {gigs.length > 0 ? (
             gigs.map((gig) => {
-              const priceDisplay = gig.negotiable
-                ? 'Negotiable'
-                : (gig.priceRange || (gig.price ? `$${gig.price}` : ''));
+              let priceDisplay = '';
+              if (gig.negotiable || gig.price === 0) {
+                priceDisplay = 'Negotiable';
+              } else if (gig.priceRange) {
+                const parts = gig.priceRange.split('-').map(p => p.trim());
+                if (parts.length === 2) {
+                  priceDisplay = `₦${parts[0]} - ₦${parts[1]}`;
+                } else {
+                  priceDisplay = gig.priceRange;
+                }
+              } else if (typeof gig.price === 'number') {
+                priceDisplay = `₦${gig.price}`;
+              }
               const locationDisplay = gig.location || gig.createdBy?.location || '';
-              const workArrangementDisplay = gig.workArrangement || '';
+              const workArrangementDisplay = (gig.workArrangement
+                ? String(gig.workArrangement)
+                : 'Remote')
+                .toLowerCase()
+                .replace(/^(\w)/, (m) => m.toUpperCase());
               return (
               <GigCard
                 key={gig.id}
@@ -242,8 +256,8 @@ const GigsPage = () => {
                 location={locationDisplay}
                 workArrangement={workArrangementDisplay}
                 negotiable={!!gig.negotiable}
-                onClick={() => navigate(`/gig/${gig.id}`)}
-                onApply={() => navigate(`/gig/${gig.id}`)}
+                onClick={() => navigate(`/gig/${gig.id}?apply=1`)}
+                onApply={() => navigate(`/gig/${gig.id}?apply=1`)}
               />
             );})
           ) : (
