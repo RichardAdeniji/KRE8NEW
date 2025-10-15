@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { buildApiUrl } from '../utils/api';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
@@ -29,7 +30,7 @@ const Explore = () => {
 
   const fetchCreators = async () => {
     try {
-      const response = await fetch('http://localhost:5000/api/users/all');
+      const response = await fetch(buildApiUrl('/users/all'));
       if (response.ok) {
         const data = await response.json();
         setCreators(data.users || []);
