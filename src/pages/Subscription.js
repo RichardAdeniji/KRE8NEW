@@ -18,7 +18,7 @@ const Subscription = () => {
       price: '₦0',
       period: '/month',
       color: '#00ff88',
-      description: 'Perfect for new creators, students, and freelancers just exploring the platform.',
+      description: 'Perfect for new freelancers, students, and professionals just exploring the platform.',
       features: [
         'Create a KRE8 Profile',
         'Apply to unlimited gigs/jobs',
@@ -35,11 +35,11 @@ const Subscription = () => {
     },
     {
       id: 'creator-plus',
-      name: 'Creator+',
+      name: 'Freelancer+',
       price: '₦3,000',
       period: '/month',
       color: '#ff6b35',
-      description: 'For active creators and freelancers who want more credibility, visibility, and growth insights.',
+      description: 'For active freelancers who want more credibility, visibility, and growth insights.',
       features: [
         'Everything in Free Tier',
         'Priority listing (higher ranking in Explore & Search)',
@@ -53,19 +53,19 @@ const Subscription = () => {
       ],
       cta: 'Upgrade to Creator+',
       popular: true,
-      introPrice: '₦1,000',
+      introPrice: '₦2,000',
       introNote: '1st‑Month Discount',
       originalPrice: '₦3,000'
     },
     {
       id: 'pro',
       name: 'KRE8 Pro',
-      price: '₦10,000',
+      price: '₦5,000',
       period: '/month',
       color: '#4a90e2',
-      description: 'For agencies, brand managers, and top-tier creators.',
+      description: 'For agencies, brand managers, and top-tier freelancers.',
       features: [
-        'Everything in Creator+',
+        'Everything in Freelancerr+',
         'Early access to Tribes (when launched)',
         'Team collaboration (add sub-profiles or team members)',
         'Advanced analytics (client reach, earnings, trends)',
@@ -125,7 +125,7 @@ const Subscription = () => {
             ⚡️ KRE8 Subscription Structure
           </div>
           <h1 className="subscription-title">
-            Choose Your <span className="highlight">Creator</span> Journey
+            Choose Your <span className="highlight">Freelancer</span> Journey
           </h1>
           <p className="subscription-description">
             Unlock your potential with our tiered subscription system designed to grow with your creative career.
@@ -216,15 +216,15 @@ const Subscription = () => {
             <div className="goals-grid">
               <div className="goal-card">
                 <h4>🟢 Free Tier Goal</h4>
-                <p>Get creators into the ecosystem fast, without restrictions on opportunity.</p>
+                <p>Get freelancers into the ecosystem fast, without restrictions on opportunity.</p>
               </div>
               <div className="goal-card">
                 <h4>🟠 Creator+ Goal</h4>
-                <p>Give creators more visibility and connection tools, not just access.</p>
+                <p>Give freelancers more visibility and connection tools, not just access.</p>
               </div>
               <div className="goal-card">
                 <h4>🔵 Pro Tier Goal</h4>
-                <p>Monetize established creators and give them real professional leverage.</p>
+                <p>Monetize established freelancers and give them real professional leverage.</p>
               </div>
             </div>
           </div>

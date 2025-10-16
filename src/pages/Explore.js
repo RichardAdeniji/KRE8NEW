@@ -17,7 +17,7 @@ const Explore = () => {
   // Redirect to login if not authenticated
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
-      toast.info('Please log in to explore creators');
+      toast.info('Please log in to explore freelancers');
       navigate('/login', { state: { from: '/explore' } });
     }
   }, [isAuthenticated, authLoading, navigate]);
@@ -99,7 +99,7 @@ const Explore = () => {
         {/* Header */}
         <div className="explore-header">
           <h1 className="explore-title">
-            Explore <span className="title-green">Creators</span>
+            Explore <span className="title-green">Freelancers</span>
           </h1>
           <p className="explore-subtitle">
             Discover incredible talent from around the world. Find your perfect partner.
@@ -109,7 +109,7 @@ const Explore = () => {
         {/* Search and Filter */}
         <div className="explore-filters">
           <div className="search-box">
-            <label>Search creators</label>
+            <label>Search freelancers</label>
             <div className="search-input-wrapper">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="11" cy="11" r="8"/>
@@ -159,14 +159,14 @@ const Explore = () => {
 
         {/* Results Count */}
         <div className="results-count">
-          Showing {filteredCreators.length} creator{filteredCreators.length !== 1 ? 's' : ''}
+          Showing {filteredCreators.length} freelancer{filteredCreators.length !== 1 ? 's' : ''}
         </div>
 
         {/* Creators Grid */}
         {loading ? (
           <div className="loading-state">
             <div className="spinner"></div>
-            <p>Loading creators...</p>
+            <p>Loading freelancers...</p>
           </div>
         ) : filteredCreators.length === 0 ? (
           <div className="empty-state">
@@ -174,7 +174,7 @@ const Explore = () => {
               <circle cx="11" cy="11" r="8"/>
               <path d="m21 21-4.35-4.35"/>
             </svg>
-            <h3>No creators found</h3>
+            <h3>No freelancers found</h3>
             <p>Try adjusting your search or filters</p>
           </div>
         ) : (

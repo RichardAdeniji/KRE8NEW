@@ -153,7 +153,7 @@ const Messaging = ({ userId }) => {
     <div className="messaging-container">
       <div className="messaging-header">
         <h2>Messages</h2>
-        <p>Connect with other creators and entrepreneurs</p>
+        <p>Connect with other freelancers and entrepreneurs</p>
       </div>
 
       <div className="messaging-content">
