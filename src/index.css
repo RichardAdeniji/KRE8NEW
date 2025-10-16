@@ -16,6 +16,82 @@ body {
   overflow-x: hidden; /* prevent horizontal scrollbar from layout nudges */
 }
 
+/* Global theme tokens and lightweight utility styles for consistent UI */
+:root {
+  --bg: #0a0a0a;
+  --surface: #1a1a1a;
+  --border: #2a2a2a;
+  --text: #ffffff;
+  --muted: #999999;
+  --muted-2: #cccccc;
+  --accent: #00ff88;
+  --warning: #ffb33e;
+  --danger: #dc3545;
+  --shadow-accent: 0 8px 24px rgba(0, 255, 136, 0.12);
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted-2);
+}
+
+.section-title {
+  color: var(--text);
+  font-weight: 800;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.9rem 1.25rem;
+  border-radius: 8px;
+  border: none;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease, border-color .2s ease;
+}
+
+.btn:disabled { opacity: .6; cursor: not-allowed; }
+
+.btn-primary { background: var(--accent); color: #0a0a0a; }
+.btn-primary:hover { box-shadow: var(--shadow-accent); transform: translateY(-2px); }
+
+.btn-secondary { background: var(--surface); color: var(--muted-2); border: 1px solid var(--border); }
+.btn-secondary:hover { border-color: var(--accent); }
+
+.btn-outline { background: var(--surface); color: var(--muted-2); border: 1px solid var(--border); }
+.btn-outline:hover { border-color: var(--accent); }
+
+.btn-danger { background: var(--danger); color: #fff; }
+
+/* Text helpers */
+.muted { color: var(--muted); }
+.muted-2 { color: var(--muted-2); }
+
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;

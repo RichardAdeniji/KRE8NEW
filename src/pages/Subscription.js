@@ -18,7 +18,6 @@ const Subscription = () => {
       price: '₦0',
       period: '/month',
       color: '#00ff88',
-      badge: '🟢',
       description: 'Perfect for new creators, students, and freelancers just exploring the platform.',
       features: [
         'Create a KRE8 Profile',
@@ -40,7 +39,6 @@ const Subscription = () => {
       price: '₦3,000',
       period: '/month',
       color: '#ff6b35',
-      badge: '🟠',
       description: 'For active creators and freelancers who want more credibility, visibility, and growth insights.',
       features: [
         'Everything in Free Tier',
@@ -54,7 +52,10 @@ const Subscription = () => {
         'No Tribes yet (coming later)'
       ],
       cta: 'Upgrade to Creator+',
-      popular: true
+      popular: true,
+      introPrice: '₦1,000',
+      introNote: '1st‑Month Discount',
+      originalPrice: '₦3,000'
     },
     {
       id: 'pro',
@@ -62,7 +63,6 @@ const Subscription = () => {
       price: '₦10,000',
       period: '/month',
       color: '#4a90e2',
-      badge: '🔵',
       description: 'For agencies, brand managers, and top-tier creators.',
       features: [
         'Everything in Creator+',
@@ -150,9 +150,23 @@ const Subscription = () => {
                 <div className="plan-badge">{plan.badge}</div>
                 <h3 className="plan-name">{plan.name}</h3>
                 <div className="plan-price">
-                  <span className="price">{plan.price}</span>
-                  <span className="period">{plan.period}</span>
+                  {plan.introPrice ? (
+                    <div className="pricing-row">
+                      <span className="price-large">{plan.introPrice}</span>
+                      <span className="price-original">{plan.originalPrice}</span>
+                      <span className="intro-badge">{plan.introNote}</span>
+                    </div>
+                  ) : (
+                    <div className="pricing-row">
+                      <span className="price-large">{plan.price}</span>
+                    </div>
+                  )}
                 </div>
+                {plan.introPrice ? (
+                  <p className="price-subtext">{plan.price} from the second month, billed monthly</p>
+                ) : (
+                  <p className="price-subtext">per month</p>
+                )}
                 <p className="plan-description">{plan.description}</p>
               </div>
 
@@ -161,7 +175,6 @@ const Subscription = () => {
                 <ul className="features-list">
                   {plan.features.map((feature, index) => (
                     <li key={index} className="feature-item">
-                      <span className="checkmark">✅</span>
                       {feature}
                     </li>
                   ))}
@@ -173,7 +186,6 @@ const Subscription = () => {
                     <ul className="limitations-list">
                       {plan.limitations.map((limitation, index) => (
                         <li key={index} className="limitation-item">
-                          <span className="cross">❌</span>
                           {limitation}
                         </li>
                       ))}
@@ -184,13 +196,12 @@ const Subscription = () => {
 
               <div className="plan-footer">
                 <button 
-                  className={`subscribe-btn ${plan.id === selectedPlan ? 'selected' : ''}`}
+                  className={`subscribe-btn ${plan.id} ${plan.id === selectedPlan ? 'selected' : ''}`}
                   onClick={(e) => {
                     e.stopPropagation();
                     handleSubscribe(plan);
                   }}
                   disabled={loading || plan.comingSoon}
-                  style={{ backgroundColor: plan.color }}
                 >
                   {loading ? 'Processing...' : plan.cta}
                 </button>
