@@ -529,19 +529,7 @@ const GigDetails = () => {
             </div>
           </div>
 
-          <div className="gig-reviews">
-            <h2>Reviews</h2>
-            <div className="rating-summary">
-              <div className="average-rating">
-                <span className="rating-number">New</span>
-                <div className="stars">
-                  {renderStars(0)}
-                  <span className="review-count">(No reviews yet)</span>
-                </div>
-              </div>
-            </div>
-            {/* Reviews list would go here */}
-          </div>
+          {/* Reviews removed - not supported yet */}
         </div>
 
         <div className="gig-sidebar">

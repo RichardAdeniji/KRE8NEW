@@ -249,11 +249,12 @@ const Explore = () => {
                     </div>
                   </div>
 
-                  {/* View Profile Button */}
+                {/* Actions */}
+                <div className="card-actions">
                   <button 
                     className="view-profile-btn" 
                     onClick={(e) => {
-                      e.stopPropagation(); // Prevent the card click event
+                      e.stopPropagation();
                       const profileIdentifier = creator.username || creator.id;
                       if (!profileIdentifier) {
                         console.error('No username or ID found for creator:', creator);
@@ -265,6 +266,42 @@ const Explore = () => {
                   >
                     View Profile
                   </button>
+                  <button 
+                    className="message-btn"
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      try {
+                        const token = localStorage.getItem('kre8_token');
+                        if (!token) {
+                          toast.info('Please log in to send messages');
+                          navigate('/login', { state: { from: '/explore' } });
+                          return;
+                        }
+                        // Create or get a conversation with this creator
+                        const resp = await fetch(buildApiUrl('/messages/conversations'), {
+                          method: 'POST',
+                          headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                          },
+                          body: JSON.stringify({ participantIds: [creator.id] })
+                        });
+                        const data = await resp.json();
+                        if (!resp.ok) {
+                          toast.error(data.message || 'Failed to start conversation');
+                          return;
+                        }
+                        toast.success(`Messaging ${creator.fullName}`);
+                        navigate('/profile?tab=messages');
+                      } catch (err) {
+                        console.error('Error starting conversation:', err);
+                        toast.error('Network error. Please try again.');
+                      }
+                    }}
+                  >
+                    Message
+                  </button>
+                </div>
                 </div>
               </div>
             ))}

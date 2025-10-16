@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { buildApiUrl } from '../utils/api';
+import { Link, useNavigate } from 'react-router-dom';
 import { FaEdit, FaEye, FaPlay, FaPause, FaCheckCircle, FaTrash } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import './MyGigs.css';
 
 const MyGigs = ({ userId }) => {
+  const navigate = useNavigate();
   const [gigs, setGigs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updatingGigId, setUpdatingGigId] = useState(null);
@@ -23,11 +25,11 @@ const MyGigs = ({ userId }) => {
 
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('kre8_token');
       
       console.log('Fetching gigs for user:', userId);
       
-      const response = await fetch(`http://localhost:5000/api/gigs/user/${userId}`, {
+      const response = await fetch(buildApiUrl(`/gigs/user/${userId}`), {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -61,11 +63,11 @@ const MyGigs = ({ userId }) => {
   const handleStatusUpdate = async (gigId, newStatus) => {
     try {
       setUpdatingGigId(gigId);
-      const response = await fetch(`/api/gigs/${gigId}/status`, {
+      const response = await fetch(buildApiUrl(`/gigs/${gigId}/status`), {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${localStorage.getItem('kre8_token')}`
         },
         body: JSON.stringify({ status: newStatus })
       });
@@ -95,10 +97,10 @@ const MyGigs = ({ userId }) => {
     }
 
     try {
-      const response = await fetch(`/api/gigs/${gigId}`, {
+      const response = await fetch(buildApiUrl(`/gigs/${gigId}`), {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${localStorage.getItem('kre8_token')}`
         }
       });
 
@@ -119,6 +121,16 @@ const MyGigs = ({ userId }) => {
   const filteredGigs = filterStatus === 'all' 
     ? gigs 
     : gigs.filter(gig => gig.status === filterStatus);
+
+  // Stats for header cards
+  const totalGigs = gigs.length;
+  const openGigs = gigs.filter(g => g.status === 'active').length;
+  const completedGigs = gigs.filter(g => g.status === 'completed').length;
+  const totalApplications = gigs.reduce((sum, g) => {
+    // Prefer count on object if available, else length, else 0
+    const count = (g._count && g._count.applications) ? g._count.applications : (Array.isArray(g.applications) ? g.applications.length : 0);
+    return sum + count;
+  }, 0);
 
   const getStatusBadgeClass = (status) => {
     switch(status) {
@@ -179,6 +191,26 @@ const MyGigs = ({ userId }) => {
         </div>
       </div>
 
+      {/* Stats header */}
+      <div className="my-gigs-stats">
+        <div className="stat-card">
+          <div className="stat-number">{totalGigs}</div>
+          <div className="stat-label">Total Gigs</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-number">{openGigs}</div>
+          <div className="stat-label">Open Gigs</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-number">{totalApplications}</div>
+          <div className="stat-label">Applications</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-number">{completedGigs}</div>
+          <div className="stat-label">Completed</div>
+        </div>
+      </div>
+
       {filteredGigs.length === 0 ? (
         <div className="no-gigs-message">
           <p>No gigs found{filterStatus !== 'all' ? ` with status "${filterStatus}"` : ''}.</p>
@@ -190,72 +222,27 @@ const MyGigs = ({ userId }) => {
         <div className="gigs-list">
           {filteredGigs.map(gig => (
             <div key={gig.id} className="gig-item">
-              <div className="gig-item-header">
-                <div className="gig-item-title-section">
-                  <h3>{gig.title}</h3>
-                  <span className={`status-badge ${getStatusBadgeClass(gig.status)}`}>
-                    {getStatusIcon(gig.status)} {gig.status}
-                  </span>
-                </div>
-                <div className="gig-item-actions">
-                  <Link to={`/gig/${gig.id}`} className="action-btn view-btn" title="View">
-                    <FaEye />
-                  </Link>
-                  <Link to={`/gig/${gig.id}/edit`} className="action-btn edit-btn" title="Edit">
-                    <FaEdit />
-                  </Link>
-                  
-                  {gig.status === 'active' && (
-                    <>
-                      <button 
-                        className="action-btn pause-btn"
-                        onClick={() => handleStatusUpdate(gig.id, 'paused')}
-                        disabled={updatingGigId === gig.id}
-                        title="Pause Gig"
-                      >
-                        <FaPause />
-                      </button>
-                      <button 
-                        className="action-btn complete-btn"
-                        onClick={() => handleStatusUpdate(gig.id, 'completed')}
-                        disabled={updatingGigId === gig.id}
-                        title="Mark as Completed"
-                      >
-                        <FaCheckCircle />
-                      </button>
-                    </>
-                  )}
-                  
-                  {(gig.status === 'paused' || gig.status === 'completed') && (
-                    <button 
-                      className="action-btn reactivate-btn"
-                      onClick={() => handleStatusUpdate(gig.id, 'active')}
-                      disabled={updatingGigId === gig.id}
-                      title="Reactivate Gig"
-                    >
-                      <FaPlay />
-                    </button>
-                  )}
-                  
-                  <button 
-                    className="action-btn delete-btn"
-                    onClick={() => handleDeleteGig(gig.id, gig.title)}
-                    title="Delete Gig"
-                  >
-                    <FaTrash />
-                  </button>
-                </div>
+              <div className="gig-item-topline">
+                <span className="pill pill-category">{gig.category || 'general'}</span>
+                <span className={`pill pill-status-${gig.status}`}>{gig.status || 'open'}</span>
               </div>
-              
-              <div className="gig-item-details">
-                <p className="gig-description">{gig.description}</p>
-                <div className="gig-meta">
-                  <span className="gig-category">{gig.category}</span>
-                  <span className="gig-price">${gig.price}</span>
-                  <span className="gig-delivery">{gig.deliveryTime} days</span>
-                  <span className="gig-date">
-                    Created {new Date(gig.createdAt).toLocaleDateString()}
-                  </span>
+              <div className="gig-body">
+                <div className="gig-main">
+                  <h3 className="gig-title">{gig.title}</h3>
+                  {gig.description && (
+                    <p className="gig-description">{gig.description}</p>
+                  )}
+                  <div className="gig-specs-row">
+                    <div className="spec"><span className="label">Budget</span><span className="value">${gig.price}</span></div>
+                    <div className="spec"><span className="label">Deadline</span><span className="value">{gig.deadline ? new Date(gig.deadline).toLocaleDateString() : '—'}</span></div>
+                    <div className="spec"><span className="label">Applications</span><span className="value">{(gig._count && gig._count.applications) ? gig._count.applications : (gig.applications ? gig.applications.length : 0)} total</span></div>
+                    <div className="spec"><span className="label">Posted</span><span className="value">{new Date(gig.createdAt).toLocaleDateString()}</span></div>
+                  </div>
+                </div>
+                <div className="gig-actions-column">
+                  <button className="btn-outline" onClick={() => navigate(`/gig/${gig.id}/applications`)}>View Apps</button>
+                  <button className="btn-light" onClick={() => navigate(`/gig/${gig.id}/edit`)}>Edit</button>
+                  <button className="btn-danger" onClick={() => handleDeleteGig(gig.id, gig.title)}>Delete</button>
                 </div>
               </div>
             </div>

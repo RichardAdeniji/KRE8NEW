@@ -270,6 +270,12 @@
   margin-bottom: 1rem;
 }
 
+.card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
 .view-profile-btn {
   width: 100%;
   padding: 0.875rem;
@@ -286,6 +292,24 @@
 .view-profile-btn:hover {
   background-color: #00e67a;
   transform: translateY(-2px);
+}
+
+.message-btn {
+  width: 100%;
+  padding: 0.875rem;
+  background-color: #1a1a1a;
+  color: #ffffff;
+  border: 2px solid #2a2a2a;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.message-btn:hover {
+  border-color: #00ff88;
+  background-color: #0f2f1f;
 }
 
 /* Loading State */

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { buildApiUrl } from '../utils/api';
 import { FaUser, FaStar, FaCheckCircle, FaTimesCircle, FaComment, FaEye, FaClock } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -15,7 +16,7 @@ const ApplicationsDashboard = ({ userId }) => {
   const fetchUserGigs = useCallback(async () => {
     try {
       const token = localStorage.getItem('kre8_token');
-      const response = await fetch(`http://localhost:5000/api/gigs/user/${userId}`, {
+      const response = await fetch(buildApiUrl(`/gigs/user/${userId}`), {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -42,7 +43,7 @@ const ApplicationsDashboard = ({ userId }) => {
   const fetchGigApplications = async (gigId) => {
     try {
       const token = localStorage.getItem('kre8_token');
-      const response = await fetch(`http://localhost:5000/api/gigs/${gigId}/applications`, {
+      const response = await fetch(buildApiUrl(`/gigs/${gigId}/applications`), {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -70,7 +71,7 @@ const ApplicationsDashboard = ({ userId }) => {
       setProcessingApplication(applicationId);
       const token = localStorage.getItem('kre8_token');
       
-      const response = await fetch(`http://localhost:5000/api/gigs/applications/${applicationId}/status`, {
+      const response = await fetch(buildApiUrl(`/gigs/applications/${applicationId}/status`), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -104,7 +105,7 @@ const ApplicationsDashboard = ({ userId }) => {
       const token = localStorage.getItem('kre8_token');
       
       // Create a conversation with the applicant
-      const response = await fetch('http://localhost:5000/api/messages/conversations', {
+      const response = await fetch(buildApiUrl('/messages/conversations'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

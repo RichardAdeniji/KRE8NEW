@@ -54,12 +54,17 @@ const getGigById = async (gigId) => {
   }
 };
 
-// Get gigs by user ID
+// Get gigs by user ID (with applications count)
 const getGigsByUserId = async (userId) => {
   try {
     const gigs = await prisma.gig.findMany({
       where: { createdById: userId },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
+      include: {
+        _count: {
+          select: { applications: true }
+        }
+      }
     });
     return { success: true, gigs };
   } catch (error) {

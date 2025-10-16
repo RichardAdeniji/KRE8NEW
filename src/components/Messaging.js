@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { FaPaperPlane, FaUser, FaClock, FaComment } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { useNotifications } from '../context/NotificationContext';
+import { buildApiUrl } from '../utils/api';
 import './Messaging.css';
 
 const Messaging = ({ userId }) => {
@@ -25,7 +26,7 @@ const Messaging = ({ userId }) => {
   const fetchConversations = async () => {
     try {
       const token = localStorage.getItem('kre8_token');
-      const response = await fetch('http://localhost:5000/api/messages/conversations', {
+      const response = await fetch(buildApiUrl('/messages/conversations'), {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -48,7 +49,7 @@ const Messaging = ({ userId }) => {
   const fetchMessages = async (conversationId) => {
     try {
       const token = localStorage.getItem('kre8_token');
-      const response = await fetch(`http://localhost:5000/api/messages/conversations/${conversationId}/messages`, {
+      const response = await fetch(buildApiUrl(`/messages/conversations/${conversationId}/messages`), {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -72,7 +73,7 @@ const Messaging = ({ userId }) => {
     try {
       setSendingMessage(true);
       const token = localStorage.getItem('kre8_token');
-      const response = await fetch(`http://localhost:5000/api/messages/conversations/${selectedConversation.id}/messages`, {
+      const response = await fetch(buildApiUrl(`/messages/conversations/${selectedConversation.id}/messages`), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
