@@ -78,6 +78,18 @@ export const NotificationProvider = ({ children }) => {
       toast.info(notification.message);
     } else if (notification.type === 'warning') {
       toast.warning(notification.message);
+    } else if (notification.type === 'new_application') {
+      toast.info(notification.message, {
+        onClick: () => {
+          if (notification.action) {
+            window.location.href = notification.action;
+          }
+        }
+      });
+    } else if (notification.type === 'application_accepted') {
+      toast.success(notification.message);
+    } else if (notification.type === 'application_rejected') {
+      toast.warning(notification.message);
     } else {
       toast(notification.message);
     }

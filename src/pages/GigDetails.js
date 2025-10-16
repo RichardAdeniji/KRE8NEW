@@ -479,6 +479,12 @@ const GigDetails = () => {
               >
                 <FaEdit /> Edit
               </button>
+              <button 
+                className="applications-button"
+                onClick={() => navigate(`/gig/${id}/applications`)}
+              >
+                <FaUser /> Manage Applications
+              </button>
             </div>
           ) : (
             <button 

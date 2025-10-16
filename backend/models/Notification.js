@@ -195,6 +195,31 @@ const createNewMessageNotification = async (message, conversation, recipientId) 
   }
 };
 
+// Create new application notification for gig creator
+const createNewApplicationNotification = async (application) => {
+  try {
+    const notification = await createNotification({
+      userId: application.gig.createdById,
+      type: 'new_application',
+      title: 'New Application Received! 📝',
+      message: `${application.applicant.fullName} applied to your gig "${application.gig.title}"`,
+      action: `/gig/${application.gigId}/applications`,
+      metadata: {
+        gigId: application.gigId,
+        gigTitle: application.gig.title,
+        applicationId: application.id,
+        applicantId: application.applicantId,
+        applicantName: application.applicant.fullName
+      }
+    });
+    
+    return notification;
+  } catch (error) {
+    console.error('Error creating new application notification:', error);
+    return { success: false, error: error.message };
+  }
+};
+
 module.exports = {
   createNotification,
   getUserNotifications,
@@ -204,5 +229,6 @@ module.exports = {
   getUnreadNotificationCount,
   createApplicationAcceptedNotification,
   createApplicationRejectedNotification,
-  createNewMessageNotification
+  createNewMessageNotification,
+  createNewApplicationNotification
 };

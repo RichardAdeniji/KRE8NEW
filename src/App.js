@@ -13,6 +13,7 @@ import Explore from './pages/Explore';
 import CreateGigPage from './pages/CreateGigPage';
 import GigsPage from './pages/GigsPage';
 import GigDetails from './pages/GigDetails';
+import ApplicationManagement from './pages/ApplicationManagement';
 import Onboarding from './pages/Onboarding';
 import AuthCallback from './pages/AuthCallback';
 import ErrorPage from './pages/ErrorPage';
@@ -49,6 +50,7 @@ function App() {
             <Route path="/explore" element={<Explore />} />
             <Route path="/gigs" element={<GigsPage />} />
             <Route path="/gig/:id" element={<GigDetails />} />
+            <Route path="/gig/:id/applications" element={<ApplicationManagement />} />
             <Route path="/create-gig" element={<CreateGigPage />} />
             <Route path="/subscription" element={<Subscription />} />
             <Route path="/error" element={<ErrorPage />} />

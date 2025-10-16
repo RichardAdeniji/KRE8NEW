@@ -16,7 +16,8 @@ const {
 } = require('../models/Gig');
 const {
   createApplicationAcceptedNotification,
-  createApplicationRejectedNotification
+  createApplicationRejectedNotification,
+  createNewApplicationNotification
 } = require('../models/Notification');
 
 const prisma = new PrismaClient();
@@ -387,6 +388,9 @@ router.post('/:id/apply', authenticateToken, async (req, res) => {
     const result = await createGigApplication(applicationData);
 
     if (result.success) {
+      // Create notification for gig creator
+      await createNewApplicationNotification(result.application);
+      
       res.status(201).json({
         success: true,
         message: 'Application submitted successfully',
