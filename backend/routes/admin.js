@@ -246,12 +246,12 @@ router.delete('/users/:userId', async (req, res) => {
     await prisma.$transaction(async (tx) => {
       // Delete user's gigs
       await tx.gig.deleteMany({
-        where: { userId: userId }
+        where: { createdById: userId }
       });
 
       // Delete user's applications
-      await tx.application.deleteMany({
-        where: { userId: userId }
+      await tx.gigApplication.deleteMany({
+        where: { applicantId: userId }
       });
 
       // Delete user's messages
@@ -259,18 +259,29 @@ router.delete('/users/:userId', async (req, res) => {
         where: { senderId: userId }
       });
 
-      // Delete user's conversations
-      await tx.conversation.deleteMany({
-        where: {
-          participants: {
-            some: { id: userId }
-          }
-        }
+      // Delete user's conversation participants
+      await tx.conversationParticipant.deleteMany({
+        where: { userId: userId }
+      });
+
+      // Delete user's saved gigs
+      await tx.savedGig.deleteMany({
+        where: { userId: userId }
       });
 
       // Delete notifications
       await tx.notification.deleteMany({
         where: { userId: userId }
+      });
+
+      // Delete reports submitted by user
+      await tx.report.deleteMany({
+        where: { reporterId: userId }
+      });
+
+      // Delete reports against user
+      await tx.report.deleteMany({
+        where: { reportedUserId: userId }
       });
 
       // Finally delete the user

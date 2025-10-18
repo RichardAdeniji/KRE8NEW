@@ -4,14 +4,21 @@
   "description": "KRE8 Backend API Server",
   "main": "server.js",
   "scripts": {
-    "start": "node ./node_modules/prisma/build/index.js db push && node server.js",
+    "start": "node server.js",
     "dev": "nodemon server.js",
     "setup": "node setup-db.js",
     "seed": "node seed-database.js",
     "postinstall": "node ./node_modules/prisma/build/index.js generate",
     "prisma:generate": "prisma generate",
+    "prisma:generate:dev": "cp prisma/schema-dev.prisma prisma/schema.prisma && prisma generate",
     "prisma:migrate": "prisma migrate dev",
+    "prisma:migrate:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
+    "db:setup": "prisma migrate deploy && prisma generate",
+    "db:setup:prod": "node setup-production-db.js",
+    "db:migrate": "node migrate-to-postgresql.js",
+    "test:admin": "node test-admin-features.js",
+    "dev:setup": "npm run prisma:generate:dev && npm run dev",
     "test": "cross-env NODE_ENV=test jest --verbose --runInBand --detectOpenHandles"
   },
   "keywords": [

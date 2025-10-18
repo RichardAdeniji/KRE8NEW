@@ -43,9 +43,27 @@ app.use(passport.session());
 const dbType = process.env.DATABASE_URL?.startsWith('postgresql') ? 'PostgreSQL' : 
                process.env.DATABASE_URL?.startsWith('file:') ? 'SQLite' : 'Database';
 
-prisma.$connect()
-  .then(() => console.log(`✅ Connected to ${dbType}`))
-  .catch((err) => console.error(`❌ ${dbType} connection error:`, err));
+// Initialize database connection
+async function initializeDatabase() {
+  try {
+    await prisma.$connect();
+    console.log(`✅ Connected to ${dbType}`);
+    
+    // Only run migrations in production or when explicitly requested
+    if (process.env.NODE_ENV === 'production' || process.env.RUN_MIGRATIONS === 'true') {
+      console.log('🔄 Running database migrations...');
+      const { execSync } = require('child_process');
+      execSync('npx prisma migrate deploy', { stdio: 'inherit' });
+      console.log('✅ Database migrations completed');
+    }
+  } catch (err) {
+    console.error(`❌ ${dbType} connection error:`, err);
+    process.exit(1);
+  }
+}
+
+// Initialize database
+initializeDatabase();
 
 // Make prisma available to routes
 app.use((req, res, next) => {
