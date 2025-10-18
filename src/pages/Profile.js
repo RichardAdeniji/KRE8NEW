@@ -237,38 +237,38 @@ const Profile = () => {
           )}
         </div>
 
-        {/* Tab Navigation - Show for all users, but restrict certain tabs */}
-        <div className="profile-tabs">
-          <button 
-            className={`tab-button ${activeTab === 'profile' ? 'active' : ''}`}
-            onClick={() => setActiveTab('profile')}
-          >
-            Profile
-          </button>
-          <button 
-            className={`tab-button ${activeTab === 'gigs' ? 'active' : ''}`}
-            onClick={() => setActiveTab('gigs')}
-          >
-            {isCurrentUser ? 'My Gigs' : 'Gigs'}
-          </button>
-          <button 
-            className={`tab-button ${activeTab === 'applications' ? 'active' : ''}`}
-            onClick={() => setActiveTab('applications')}
-          >
-            {user.userType === 'entrepreneur' ? 'Applications Received' : 'My Applications'}
-          </button>
-          {isCurrentUser && (
+        {/* Tab Navigation - Only show tabs for current user */}
+        {isCurrentUser && (
+          <div className="profile-tabs">
+            <button 
+              className={`tab-button ${activeTab === 'profile' ? 'active' : ''}`}
+              onClick={() => setActiveTab('profile')}
+            >
+              Profile
+            </button>
+            <button 
+              className={`tab-button ${activeTab === 'gigs' ? 'active' : ''}`}
+              onClick={() => setActiveTab('gigs')}
+            >
+              My Gigs
+            </button>
+            <button 
+              className={`tab-button ${activeTab === 'applications' ? 'active' : ''}`}
+              onClick={() => setActiveTab('applications')}
+            >
+              {user.userType === 'entrepreneur' ? 'Applications Received' : 'My Applications'}
+            </button>
             <button 
               className={`tab-button ${activeTab === 'messages' ? 'active' : ''}`}
               onClick={() => setActiveTab('messages')}
             >
               Messages
             </button>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Tab Content */}
-        {activeTab === 'profile' ? (
+        {!isCurrentUser || activeTab === 'profile' ? (
           /* Two Column Layout */
           <div className="profile-two-column">
           {/* Left Sidebar */}
@@ -595,35 +595,21 @@ const Profile = () => {
             )}
           </div>
         </div>
-        ) : activeTab === 'gigs' ? (
+        ) : isCurrentUser && activeTab === 'gigs' ? (
           /* My Gigs Tab */
           <div className="tab-content">
             <MyGigs userId={profileUser?.id || currentUser?.id} isCurrentUser={isCurrentUser} />
           </div>
-        ) : activeTab === 'applications' ? (
+        ) : isCurrentUser && activeTab === 'applications' ? (
           /* Applications Tab */
           <div className="tab-content">
-            {isCurrentUser ? (
-              user.userType === 'entrepreneur' ? (
-                <ApplicationsDashboard userId={profileUser?.id || currentUser?.id} />
-              ) : (
-                <MyApplications userId={profileUser?.id || currentUser?.id} />
-              )
+            {user.userType === 'entrepreneur' ? (
+              <ApplicationsDashboard userId={profileUser?.id || currentUser?.id} />
             ) : (
-              <div className="restricted-access">
-                <div className="restricted-content">
-                  <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                    <circle cx="12" cy="16" r="1"/>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                  </svg>
-                  <h3>Applications are private</h3>
-                  <p>Only the user can view their applications.</p>
-                </div>
-              </div>
+              <MyApplications userId={profileUser?.id || currentUser?.id} />
             )}
           </div>
-        ) : activeTab === 'messages' ? (
+        ) : isCurrentUser && activeTab === 'messages' ? (
           /* Messages Tab */
           <div className="tab-content">
             <Messaging userId={profileUser?.id || currentUser?.id} />
