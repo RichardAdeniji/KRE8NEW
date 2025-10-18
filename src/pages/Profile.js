@@ -441,7 +441,7 @@ const Profile = () => {
                 </div>
               )}
               
-              {!user.instagram && !user.twitter && (
+              {!user.instagram && !user.twitter && isCurrentUser && (
                 <p style={{color: '#666', fontSize: '0.85rem', marginTop: '1rem', textAlign: 'center'}}>
                   Click "Edit Profile" to add social links
                 </p>
@@ -457,7 +457,7 @@ const Profile = () => {
               <p className="about-me-text">
                 {user.bio || `Award-winning ${user.userType === 'entrepreneur' ? 'entrepreneur' : 'professional'} crafting digital experiences that matter. Passionate about ${user.primarySkill} and solving problems through ${user.secondarySkill}.`}
               </p>
-              {!user.bio && (
+              {!user.bio && isCurrentUser && (
                 <p style={{color: '#666', fontSize: '0.85rem', marginTop: '1rem', fontStyle: 'italic'}}>
                   Click "Edit Profile" to add your custom bio
                 </p>
@@ -493,7 +493,7 @@ const Profile = () => {
                     <span className="skill-tag gray" style={{opacity: 0.5}}>Add more skills</span>
                   )}
                 </div>
-                {!user.additionalSkills && (
+                {!user.additionalSkills && isCurrentUser && (
                   <p style={{color: '#666', fontSize: '0.85rem', marginTop: '0.5rem'}}>
                     Click "Edit Profile" to add more skills
                   </p>
@@ -549,9 +549,11 @@ const Profile = () => {
                       </div>
                     </div>
                   </div>
-                  <p style={{color: '#666', fontSize: '0.85rem', marginTop: '1rem', textAlign: 'center'}}>
-                    Click "Edit Profile" to add {user.userType === 'entrepreneur' ? 'projects' : 'portfolio'} URL
-                  </p>
+                  {isCurrentUser && (
+                    <p style={{color: '#666', fontSize: '0.85rem', marginTop: '1rem', textAlign: 'center'}}>
+                      Click "Edit Profile" to add {user.userType === 'entrepreneur' ? 'projects' : 'portfolio'} URL
+                    </p>
+                  )}
                 </>
               )}
             </div>
