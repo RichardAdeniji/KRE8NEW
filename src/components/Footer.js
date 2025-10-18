@@ -95,7 +95,7 @@ const Footer = () => {
         </div>
         <p className="copyright">
           © {new Date().getFullYear()}{' '}
-          <Link to="/admin" className="copyright-kre8-link">KRE8</Link>
+          <Link to="/admin-auth" className="copyright-kre8-link">KRE8</Link>
           . All rights reserved.
         </p>
       </div>

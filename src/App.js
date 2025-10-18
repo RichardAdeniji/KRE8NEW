@@ -19,6 +19,7 @@ import AuthCallback from './pages/AuthCallback';
 import ErrorPage from './pages/ErrorPage';
 import Subscription from './pages/Subscription';
 import Admin from './pages/Admin';
+import AdminAuth from './pages/AdminAuth';
 import Footer from './components/Footer';
 import { useEffect } from 'react';
 
@@ -55,6 +56,7 @@ function App() {
             <Route path="/create-gig" element={<CreateGigPage />} />
             <Route path="/subscription" element={<Subscription />} />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/admin-auth" element={<AdminAuth />} />
             <Route path="/error" element={<ErrorPage />} />
             {/* Add other routes here */}
           </Routes>
