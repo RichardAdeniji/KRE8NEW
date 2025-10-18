@@ -69,7 +69,7 @@ const Subscription = () => {
         'Early access to Tribes (when launched)',
         'Team collaboration (add sub-profiles or team members)',
         'Advanced analytics (client reach, earnings, trends)',
-        'Featured in homepage "Top Creators"',
+        'Featured in homepage "Top Freelancers"',
         'Business verification badge'
       ],
       limitations: [],
