@@ -53,14 +53,12 @@ async function initializeDatabase() {
     const userCount = await prisma.user.count();
     console.log(`📊 Database ready with ${userCount} users`);
     
-    // In production, just connect without running migrations
-    // Migrations should be run during build process, not at runtime
     if (process.env.NODE_ENV === 'production') {
       console.log('✅ Production database connected successfully');
     }
   } catch (err) {
     console.error(`❌ ${dbType} connection error:`, err);
-    console.error('This might be due to missing database tables. Please run migrations first.');
+    console.error('Database setup should have been completed during build process.');
     process.exit(1);
   }
 }
