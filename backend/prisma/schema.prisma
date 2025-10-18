@@ -7,8 +7,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider = "sqlite"
+  url      = "file:./dev.db"
 }
 
 model User {
@@ -37,6 +37,11 @@ model User {
   portfolio        String?
   availability     String?  @default("available")
   
+  // Admin fields
+  role             String   @default("user") // user, admin, moderator
+  status           String   @default("active") // active, inactive, suspended, pending
+  suspensionReason String?
+  
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
@@ -49,6 +54,8 @@ model User {
   notifications Notification[]
   conversations ConversationParticipant[]
   messages   Message[]
+  reportsSubmitted Report[] @relation("ReportReporter") // Reports submitted by this user
+  reportsAgainst Report[] @relation("ReportReported") // Reports submitted against this user
 }
 
 model Gig {
@@ -64,7 +71,8 @@ model Gig {
   negotiable   Boolean  @default(false)
   location     String?
   workArrangement String?
-  status      String   @default("active") // active, paused, completed
+  status      String   @default("active") // active, paused, completed, flagged, removed
+  adminNotes  String?  // Admin notes for moderation
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   
@@ -74,6 +82,7 @@ model Gig {
   savedBy     SavedGig[]
   applications GigApplication[]
   conversations Conversation[]
+  reports     Report[]
   
   @@map("gigs")
 }
@@ -174,4 +183,27 @@ model Message {
   sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
 
   @@map("messages")
+}
+
+model Report {
+  id          String   @id @default(uuid())
+  type        String   // user, gig, message, content
+  reason      String   // spam, harassment, inappropriate_content, fraud, etc.
+  description String
+  status      String   @default("pending") // pending, reviewed, resolved, dismissed
+  adminNotes  String?
+  reviewedAt  DateTime?
+  reviewedBy  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  reporter    User     @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reporterId  String
+  reportedUser User?   @relation("ReportReported", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  reportedUserId String?
+  gig         Gig?     @relation(fields: [gigId], references: [id], onDelete: Cascade)
+  gigId       String?
+
+  @@map("reports")
 }

@@ -61,6 +61,7 @@ app.use('/api/gigs', require('./routes/gigs'));
 app.use('/api/saved-gigs', require('./routes/savedGigs'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/messages', require('./routes/messages'));
+app.use('/api/admin', require('./routes/admin'));
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
