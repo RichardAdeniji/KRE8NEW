@@ -49,17 +49,121 @@ async function initializeDatabase() {
     await prisma.$connect();
     console.log(`✅ Connected to ${dbType}`);
     
-    // Test database connection with a simple query
-    const userCount = await prisma.user.count();
-    console.log(`📊 Database ready with ${userCount} users`);
+    // Test database connection and setup if needed
+    try {
+      const userCount = await prisma.user.count();
+      console.log(`📊 Database ready with ${userCount} users`);
+      
+      if (userCount === 0 && process.env.NODE_ENV === 'production') {
+        console.log('🆕 Empty database detected, setting up...');
+        await setupDatabase();
+      }
+    } catch (tableError) {
+      if (tableError.code === 'P2021') {
+        console.log('🆕 Database tables not found, setting up...');
+        await setupDatabase();
+      } else {
+        throw tableError;
+      }
+    }
     
     if (process.env.NODE_ENV === 'production') {
       console.log('✅ Production database connected successfully');
     }
   } catch (err) {
     console.error(`❌ ${dbType} connection error:`, err);
-    console.error('Database setup should have been completed during build process.');
     process.exit(1);
+  }
+}
+
+// Setup database with tables and sample data
+async function setupDatabase() {
+  try {
+    console.log('🗄️  Creating database tables...');
+    const { execSync } = require('child_process');
+    execSync('npx prisma db push', { stdio: 'inherit' });
+    console.log('✅ Database tables created');
+    
+    console.log('👑 Creating admin user...');
+    const bcrypt = require('bcryptjs');
+    const hashedPassword = await bcrypt.hash('admin123', 10);
+    
+    const adminUser = await prisma.user.create({
+      data: {
+        fullName: 'Admin User',
+        username: 'admin',
+        email: 'admin@kre8.com',
+        password: hashedPassword,
+        userType: 'professional',
+        role: 'admin',
+        status: 'active',
+        profileComplete: true,
+        primarySkill: 'Platform Administration',
+        secondarySkill: 'System Management',
+        location: 'Lagos, Nigeria',
+        bio: 'Platform administrator responsible for managing users, content, and platform operations.',
+        agreeToTerms: true
+      }
+    });
+    
+    console.log('✅ Admin user created successfully');
+    console.log('🔑 Admin Login Credentials:');
+    console.log(`   Email: ${adminUser.email}`);
+    console.log(`   Password: admin123`);
+    console.log(`   Username: ${adminUser.username}`);
+    
+    console.log('👤 Creating test user...');
+    const testHashedPassword = await bcrypt.hash('password123', 10);
+    
+    const testUser = await prisma.user.create({
+      data: {
+        fullName: 'Test User',
+        username: 'testuser',
+        email: 'test@kre8.com',
+        password: testHashedPassword,
+        userType: 'professional',
+        role: 'user',
+        status: 'active',
+        profileComplete: true,
+        primarySkill: 'Web Development',
+        secondarySkill: 'JavaScript',
+        location: 'Lagos, Nigeria',
+        bio: 'Test user for development and testing purposes.',
+        agreeToTerms: true
+      }
+    });
+    
+    console.log('✅ Test user created successfully');
+    console.log('🔑 Test User Credentials:');
+    console.log(`   Email: ${testUser.email}`);
+    console.log(`   Password: password123`);
+    console.log(`   Username: ${testUser.username}`);
+    
+    console.log('💼 Creating sample gig...');
+    const sampleGig = await prisma.gig.create({
+      data: {
+        title: 'Sample Web Development Project',
+        description: 'This is a sample gig created for testing purposes. Perfect for developers looking to showcase their skills.',
+        category: 'web-development',
+        price: 500.00,
+        deliveryTime: 7,
+        requirements: 'HTML, CSS, JavaScript, React',
+        skills: 'Frontend Development, React, JavaScript',
+        priceRange: '$400-$600',
+        negotiable: true,
+        location: 'Remote',
+        workArrangement: 'Remote',
+        status: 'active',
+        createdById: adminUser.id
+      }
+    });
+    
+    console.log('✅ Sample gig created successfully');
+    console.log('🎉 Database setup completed successfully!');
+    
+  } catch (error) {
+    console.error('❌ Database setup failed:', error);
+    throw error;
   }
 }
 
