@@ -541,19 +541,21 @@
 }
 
 .skill-tag.purple {
-  background-color: #e6d9ff;
-  color: #6b2fb5;
+  background-color: #ffebee;
+  color: #c62828;
+  border: 1px solid #ffcdd2;
 }
 
 .skill-tag.gray {
-  background-color: #f0f0f0;
-  color: #666;
+  background-color: #ffebee;
+  color: #c62828;
+  border: 1px solid #ffcdd2;
 }
 
 .skill-tag.yellow {
-  background-color: #fff8e6;
-  color: #0a0a0a;
-  border: 1px solid #ffe6b3;
+  background-color: #ffebee;
+  color: #c62828;
+  border: 1px solid #ffcdd2;
 }
 
 .portfolio-image-grid {

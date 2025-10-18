@@ -264,6 +264,14 @@ const Profile = () => {
             >
               Messages
             </button>
+            {user.role === 'admin' && (
+              <button 
+                className={`tab-button ${activeTab === 'platform-management' ? 'active' : ''}`}
+                onClick={() => setActiveTab('platform-management')}
+              >
+                Platform Management
+              </button>
+            )}
           </div>
         )}
 
@@ -615,6 +623,86 @@ const Profile = () => {
           /* Messages Tab */
           <div className="tab-content">
             <Messaging userId={profileUser?.id || currentUser?.id} />
+          </div>
+        ) : isCurrentUser && activeTab === 'platform-management' && user.role === 'admin' ? (
+          /* Platform Management Tab */
+          <div className="tab-content">
+            <div className="platform-management">
+              <div className="platform-management-header">
+                <h2>Platform Management</h2>
+                <p>Manage platform operations and user activities</p>
+              </div>
+              
+              <div className="platform-management-grid">
+                <div className="management-card">
+                  <div className="card-icon">👥</div>
+                  <h3>User Management</h3>
+                  <p>Manage all registered users and their activities</p>
+                  <button 
+                    className="management-btn"
+                    onClick={() => window.open('/admin#users', '_blank')}
+                  >
+                    Manage Users
+                  </button>
+                </div>
+                
+                <div className="management-card">
+                  <div className="card-icon">💼</div>
+                  <h3>Gig Management</h3>
+                  <p>Oversee all posted and ongoing gigs</p>
+                  <button 
+                    className="management-btn"
+                    onClick={() => window.open('/admin#gigs', '_blank')}
+                  >
+                    Manage Gigs
+                  </button>
+                </div>
+                
+                <div className="management-card">
+                  <div className="card-icon">📊</div>
+                  <h3>Analytics</h3>
+                  <p>View platform performance and insights</p>
+                  <button 
+                    className="management-btn"
+                    onClick={() => window.open('/admin#analytics', '_blank')}
+                  >
+                    View Analytics
+                  </button>
+                </div>
+                
+                <div className="management-card">
+                  <div className="card-icon">📢</div>
+                  <h3>Reports</h3>
+                  <p>Review reports and complaints</p>
+                  <button 
+                    className="management-btn"
+                    onClick={() => window.open('/admin#reports', '_blank')}
+                  >
+                    Review Reports
+                  </button>
+                </div>
+              </div>
+              
+              <div className="quick-actions">
+                <h3>Quick Actions</h3>
+                <div className="quick-actions-grid">
+                  <button 
+                    className="quick-action-btn"
+                    onClick={() => window.open('/admin', '_blank')}
+                  >
+                    <span className="action-icon">🏠</span>
+                    Admin Dashboard
+                  </button>
+                  <button 
+                    className="quick-action-btn"
+                    onClick={() => window.open('/admin-auth', '_blank')}
+                  >
+                    <span className="action-icon">🔑</span>
+                    Admin Login
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         ) : null}
       </div>
