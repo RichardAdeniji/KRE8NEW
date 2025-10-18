@@ -5,6 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "build": "prisma generate && prisma migrate deploy",
     "dev": "nodemon server.js",
     "setup": "node setup-db.js",
     "seed": "node seed-database.js",
@@ -18,6 +19,7 @@
     "db:setup:prod": "node setup-production-db.js",
     "db:migrate": "node migrate-to-postgresql.js",
     "test:admin": "node test-admin-features.js",
+    "setup:render": "node setup-database-render.js",
     "dev:setup": "npm run prisma:generate:dev && npm run dev",
     "test": "cross-env NODE_ENV=test jest --verbose --runInBand --detectOpenHandles"
   },

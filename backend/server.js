@@ -49,15 +49,18 @@ async function initializeDatabase() {
     await prisma.$connect();
     console.log(`✅ Connected to ${dbType}`);
     
-    // Only run migrations in production or when explicitly requested
-    if (process.env.NODE_ENV === 'production' || process.env.RUN_MIGRATIONS === 'true') {
-      console.log('🔄 Running database migrations...');
-      const { execSync } = require('child_process');
-      execSync('npx prisma migrate deploy', { stdio: 'inherit' });
-      console.log('✅ Database migrations completed');
+    // Test database connection with a simple query
+    const userCount = await prisma.user.count();
+    console.log(`📊 Database ready with ${userCount} users`);
+    
+    // In production, just connect without running migrations
+    // Migrations should be run during build process, not at runtime
+    if (process.env.NODE_ENV === 'production') {
+      console.log('✅ Production database connected successfully');
     }
   } catch (err) {
     console.error(`❌ ${dbType} connection error:`, err);
+    console.error('This might be due to missing database tables. Please run migrations first.');
     process.exit(1);
   }
 }
