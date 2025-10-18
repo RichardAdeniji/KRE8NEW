@@ -93,7 +93,11 @@ const Footer = () => {
             </svg>
           </a>
         </div>
-        <p className="copyright">© {new Date().getFullYear()} KRE8. All rights reserved.</p>
+        <p className="copyright">
+          © {new Date().getFullYear()}{' '}
+          <Link to="/admin" className="copyright-kre8-link">KRE8</Link>
+          . All rights reserved.
+        </p>
       </div>
     </footer>
   );

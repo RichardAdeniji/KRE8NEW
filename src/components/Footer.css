@@ -189,6 +189,18 @@
   font-size: 0.85rem;
 }
 
+.copyright-kre8-link {
+  color: #00ff88;
+  text-decoration: none;
+  font-weight: 600;
+  transition: color 0.2s ease, text-decoration 0.2s ease;
+}
+
+.copyright-kre8-link:hover {
+  color: #00e67a;
+  text-decoration: underline;
+}
+
 /* Responsive Design */
 @media (max-width: 1024px) {
   .footer-content {
