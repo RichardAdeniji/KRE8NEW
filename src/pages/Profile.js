@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { useErrorNavigation } from '../utils/errorHandler';
+import { buildApiUrl } from '../utils/api';
 import Navbar from '../components/Navbar';
 import EditProfileModal from '../components/EditProfileModal';
 import MyGigs from '../components/MyGigs';
@@ -22,7 +23,7 @@ const createUsername = (name) => {
 // Function to fetch user profile from the backend API
 const fetchUserProfile = async (username) => {
   try {
-    const response = await fetch(`http://localhost:5000/api/users/${encodeURIComponent(username)}`);
+    const response = await fetch(buildApiUrl(`/users/${encodeURIComponent(username)}`));
     const data = await response.json();
     
     if (data.success && data.user) {
@@ -64,7 +65,7 @@ const Profile = () => {
           
           // Fetch user stats for current user
           try {
-            const statsResponse = await fetch(`http://localhost:5000/api/stats/user/${currentUser.id}`);
+            const statsResponse = await fetch(buildApiUrl(`/stats/user/${currentUser.id}`));
             const statsData = await statsResponse.json();
             if (statsData.success) {
               setUserStats(statsData.stats);
@@ -96,7 +97,7 @@ const Profile = () => {
           
           // Fetch user stats
           try {
-            const statsResponse = await fetch(`http://localhost:5000/api/stats/user/${userData.id}`);
+            const statsResponse = await fetch(buildApiUrl(`/stats/user/${userData.id}`));
             const statsData = await statsResponse.json();
             if (statsData.success) {
               setUserStats(statsData.stats);
@@ -148,7 +149,7 @@ const Profile = () => {
         <div className="not-found">
           <h2>Profile Not Found</h2>
           <p>The profile you're looking for doesn't exist or has been removed.</p>
-          <Link to="/explore" className="btn-primary">Browse Creators</Link>
+          <Link to="/explore" className="btn-primary">Browse Freelancers</Link>
         </div>
       </div>
     );
@@ -178,7 +179,7 @@ const Profile = () => {
       const token = localStorage.getItem('kre8_token');
       
       // Create a conversation with the profile user
-      const response = await fetch('http://localhost:5000/api/messages/conversations', {
+      const response = await fetch(buildApiUrl('/messages/conversations'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -236,35 +237,35 @@ const Profile = () => {
           )}
         </div>
 
-        {/* Tab Navigation - Only show for current user */}
-        {isCurrentUser && (
-          <div className="profile-tabs">
-            <button 
-              className={`tab-button ${activeTab === 'profile' ? 'active' : ''}`}
-              onClick={() => setActiveTab('profile')}
-            >
-              Profile
-            </button>
-            <button 
-              className={`tab-button ${activeTab === 'gigs' ? 'active' : ''}`}
-              onClick={() => setActiveTab('gigs')}
-            >
-              My Gigs
-            </button>
-            <button 
-              className={`tab-button ${activeTab === 'applications' ? 'active' : ''}`}
-              onClick={() => setActiveTab('applications')}
-            >
-              {user.userType === 'entrepreneur' ? 'Applications Received' : 'My Applications'}
-            </button>
+        {/* Tab Navigation - Show for all users, but restrict certain tabs */}
+        <div className="profile-tabs">
+          <button 
+            className={`tab-button ${activeTab === 'profile' ? 'active' : ''}`}
+            onClick={() => setActiveTab('profile')}
+          >
+            Profile
+          </button>
+          <button 
+            className={`tab-button ${activeTab === 'gigs' ? 'active' : ''}`}
+            onClick={() => setActiveTab('gigs')}
+          >
+            {isCurrentUser ? 'My Gigs' : 'Gigs'}
+          </button>
+          <button 
+            className={`tab-button ${activeTab === 'applications' ? 'active' : ''}`}
+            onClick={() => setActiveTab('applications')}
+          >
+            {user.userType === 'entrepreneur' ? 'Applications Received' : 'My Applications'}
+          </button>
+          {isCurrentUser && (
             <button 
               className={`tab-button ${activeTab === 'messages' ? 'active' : ''}`}
               onClick={() => setActiveTab('messages')}
             >
               Messages
             </button>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Tab Content */}
         {activeTab === 'profile' ? (
@@ -597,15 +598,29 @@ const Profile = () => {
         ) : activeTab === 'gigs' ? (
           /* My Gigs Tab */
           <div className="tab-content">
-            <MyGigs userId={profileUser?.id || currentUser?.id} />
+            <MyGigs userId={profileUser?.id || currentUser?.id} isCurrentUser={isCurrentUser} />
           </div>
         ) : activeTab === 'applications' ? (
           /* Applications Tab */
           <div className="tab-content">
-            {user.userType === 'entrepreneur' ? (
-              <ApplicationsDashboard userId={profileUser?.id || currentUser?.id} />
+            {isCurrentUser ? (
+              user.userType === 'entrepreneur' ? (
+                <ApplicationsDashboard userId={profileUser?.id || currentUser?.id} />
+              ) : (
+                <MyApplications userId={profileUser?.id || currentUser?.id} />
+              )
             ) : (
-              <MyApplications userId={profileUser?.id || currentUser?.id} />
+              <div className="restricted-access">
+                <div className="restricted-content">
+                  <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                    <circle cx="12" cy="16" r="1"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                  </svg>
+                  <h3>Applications are private</h3>
+                  <p>Only the user can view their applications.</p>
+                </div>
+              </div>
             )}
           </div>
         ) : activeTab === 'messages' ? (

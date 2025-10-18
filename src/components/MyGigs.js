@@ -5,7 +5,7 @@ import { FaEdit, FaEye, FaPlay, FaPause, FaCheckCircle, FaTrash } from 'react-ic
 import { toast } from 'react-toastify';
 import './MyGigs.css';
 
-const MyGigs = ({ userId }) => {
+const MyGigs = ({ userId, isCurrentUser = true }) => {
   const navigate = useNavigate();
   const [gigs, setGigs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -162,7 +162,7 @@ const MyGigs = ({ userId }) => {
   return (
     <div className="my-gigs-container">
       <div className="my-gigs-header">
-        <h2>My Gigs</h2>
+        <h2>{isCurrentUser ? 'My Gigs' : 'Gigs'}</h2>
         <div className="gig-filters">
           <button 
             className={`filter-btn ${filterStatus === 'all' ? 'active' : ''}`}
@@ -214,9 +214,11 @@ const MyGigs = ({ userId }) => {
       {filteredGigs.length === 0 ? (
         <div className="no-gigs-message">
           <p>No gigs found{filterStatus !== 'all' ? ` with status "${filterStatus}"` : ''}.</p>
-          <Link to="/create-gig" className="create-gig-link">
-            Create Your First Gig
-          </Link>
+          {isCurrentUser && (
+            <Link to="/create-gig" className="create-gig-link">
+              Create Your First Gig
+            </Link>
+          )}
         </div>
       ) : (
         <div className="gigs-list">
@@ -240,9 +242,15 @@ const MyGigs = ({ userId }) => {
                   </div>
                 </div>
                 <div className="gig-actions-column">
-                  <button className="btn-outline" onClick={() => navigate(`/gig/${gig.id}/applications`)}>View Apps</button>
-                  <button className="btn-light" onClick={() => navigate(`/gig/${gig.id}/edit`)}>Edit</button>
-                  <button className="btn-danger" onClick={() => handleDeleteGig(gig.id, gig.title)}>Delete</button>
+                  {isCurrentUser ? (
+                    <>
+                      <button className="btn-outline" onClick={() => navigate(`/gig/${gig.id}/applications`)}>View Apps</button>
+                      <button className="btn-light" onClick={() => navigate(`/gig/${gig.id}/edit`)}>Edit</button>
+                      <button className="btn-danger" onClick={() => handleDeleteGig(gig.id, gig.title)}>Delete</button>
+                    </>
+                  ) : (
+                    <button className="btn-primary" onClick={() => navigate(`/gig/${gig.id}`)}>View Gig</button>
+                  )}
                 </div>
               </div>
             </div>
