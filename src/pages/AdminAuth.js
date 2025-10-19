@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { buildApiUrl } from '../utils/api';
+import { useUser } from '../context/UserContext';
 import './AdminAuth.css';
 
 const AdminAuth = () => {
   const navigate = useNavigate();
+  const { adminLogin, setUser, setIsAuthenticated } = useUser();
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -28,29 +30,17 @@ const AdminAuth = () => {
 
     try {
       if (isLogin) {
-        // Login
-        const response = await fetch(buildApiUrl('/auth/admin/login'), {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            email: formData.email,
-            password: formData.password
-          })
-        });
-
-        const data = await response.json();
-
-        if (response.ok) {
-          localStorage.setItem('kre8_token', data.token);
+        // Use admin login function
+        const result = await adminLogin(formData.email, formData.password);
+        
+        if (result.success) {
           toast.success('Welcome back, Admin!');
           navigate('/admin');
         } else {
-          toast.error(data.message || 'Login failed');
+          toast.error(result.message || 'Login failed');
         }
       } else {
-        // Signup
+        // Signup - Create admin user through regular signup but with admin role
         if (formData.password !== formData.confirmPassword) {
           toast.error('Passwords do not match');
           setLoading(false);
@@ -73,6 +63,9 @@ const AdminAuth = () => {
 
         if (response.ok) {
           localStorage.setItem('kre8_token', data.token);
+          // Manually update user context with admin user data
+          setUser(data.user);
+          setIsAuthenticated(true);
           toast.success('Admin account created successfully!');
           navigate('/admin');
         } else {

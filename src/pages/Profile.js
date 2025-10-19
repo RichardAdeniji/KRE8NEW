@@ -483,8 +483,8 @@ const Profile = () => {
                   Primary Skills
                 </h4>
                 <div className="skills-tags">
-                  <span className="skill-tag purple">{user.primarySkill}</span>
-                  <span className="skill-tag purple">{user.secondarySkill}</span>
+                  <span className={`skill-tag purple ${user.role === 'admin' ? 'admin' : ''}`}>{user.primarySkill}</span>
+                  <span className={`skill-tag purple ${user.role === 'admin' ? 'admin' : ''}`}>{user.secondarySkill}</span>
                 </div>
               </div>
 
@@ -495,10 +495,10 @@ const Profile = () => {
                 <div className="skills-tags">
                   {user.additionalSkills ? (
                     user.additionalSkills.split(',').map((skill, index) => (
-                      <span key={index} className="skill-tag gray">{skill.trim()}</span>
+                      <span key={index} className={`skill-tag gray ${user.role === 'admin' ? 'admin' : ''}`}>{skill.trim()}</span>
                     ))
                   ) : (
-                    <span className="skill-tag gray" style={{opacity: 0.5}}>Add more skills</span>
+                    <span className={`skill-tag gray ${user.role === 'admin' ? 'admin' : ''}`} style={{opacity: 0.5}}>Add more skills</span>
                   )}
                 </div>
                 {!user.additionalSkills && isCurrentUser && (

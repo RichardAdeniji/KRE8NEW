@@ -237,6 +237,65 @@ router.post('/users/:userId/activate', async (req, res) => {
   }
 });
 
+// User Management - Get user details
+router.get('/users/:userId', async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        username: true,
+        phoneNumber: true,
+        userType: true,
+        primarySkill: true,
+        secondarySkill: true,
+        location: true,
+        bio: true,
+        hourlyRate: true,
+        additionalSkills: true,
+        instagram: true,
+        twitter: true,
+        portfolio: true,
+        availability: true,
+        role: true,
+        status: true,
+        suspensionReason: true,
+        createdAt: true,
+        updatedAt: true,
+        _count: {
+          select: {
+            gigs: true,
+            applications: true,
+            savedGigs: true
+          }
+        }
+      }
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      user
+    });
+  } catch (error) {
+    console.error('Error fetching user details:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch user details'
+    });
+  }
+});
+
 // User Management - Delete user
 router.delete('/users/:userId', async (req, res) => {
   try {
@@ -325,7 +384,7 @@ router.get('/gigs', async (req, res) => {
         skip: parseInt(skip),
         take: parseInt(limit),
         include: {
-          user: {
+          createdBy: {
             select: {
               id: true,
               fullName: true,
@@ -372,7 +431,7 @@ router.patch('/gigs/:gigId', async (req, res) => {
         adminNotes: reason
       },
       include: {
-        user: {
+        createdBy: {
           select: {
             id: true,
             fullName: true,

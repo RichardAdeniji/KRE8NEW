@@ -15,17 +15,24 @@ const Admin = () => {
 
   // Check if user is admin
   useEffect(() => {
+    console.log('Admin component - isAuthenticated:', isAuthenticated);
+    console.log('Admin component - user:', user);
+    console.log('Admin component - user role:', user?.role);
+    
     if (!isAuthenticated) {
+      console.log('Not authenticated, redirecting to login');
       navigate('/login');
       return;
     }
 
     if (!user || user.role !== 'admin') {
+      console.log('User is not admin, redirecting to home');
       toast.error('Access denied. Admin privileges required.');
       navigate('/');
       return;
     }
 
+    console.log('Admin access granted, loading admin panel');
     setLoading(false);
     fetchAdminStats();
   }, [user, isAuthenticated, navigate]);
@@ -246,6 +253,9 @@ const UserManagement = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterRole, setFilterRole] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [showUserModal, setShowUserModal] = useState(false);
+  const [loadingUserDetails, setLoadingUserDetails] = useState(false);
 
   useEffect(() => {
     fetchUsers();
@@ -284,11 +294,11 @@ const UserManagement = () => {
     return matchesSearch && matchesRole && matchesStatus;
   });
 
-  const handleUserAction = async (userId, action) => {
+  const fetchUserDetails = async (userId) => {
     try {
+      setLoadingUserDetails(true);
       const token = localStorage.getItem('kre8_token');
-      const response = await fetch(buildApiUrl(`/admin/users/${userId}/${action}`), {
-        method: 'POST',
+      const response = await fetch(buildApiUrl(`/admin/users/${userId}`), {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -296,10 +306,51 @@ const UserManagement = () => {
       });
 
       if (response.ok) {
+        const data = await response.json();
+        setSelectedUser(data.user);
+        setShowUserModal(true);
+      } else {
+        toast.error('Failed to fetch user details');
+      }
+    } catch (error) {
+      console.error('Error fetching user details:', error);
+      toast.error('Failed to fetch user details');
+    } finally {
+      setLoadingUserDetails(false);
+    }
+  };
+
+  const handleUserAction = async (userId, action) => {
+    try {
+      const token = localStorage.getItem('kre8_token');
+      let response;
+      
+      if (action === 'delete') {
+        response = await fetch(buildApiUrl(`/admin/users/${userId}`), {
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+      } else {
+        const body = action === 'suspend' ? { reason: 'Admin action' } : {};
+        response = await fetch(buildApiUrl(`/admin/users/${userId}/${action}`), {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(body)
+        });
+      }
+
+      if (response.ok) {
         toast.success(`User ${action} successful`);
         fetchUsers(); // Refresh users list
       } else {
-        toast.error(`Failed to ${action} user`);
+        const errorData = await response.json();
+        toast.error(errorData.message || `Failed to ${action} user`);
       }
     } catch (error) {
       console.error(`Error ${action}ing user:`, error);
@@ -390,9 +441,10 @@ const UserManagement = () => {
                   <div className="action-buttons">
                     <button 
                       className="btn-view"
-                      onClick={() => {/* View user details */}}
+                      onClick={() => fetchUserDetails(user.id)}
+                      disabled={loadingUserDetails}
                     >
-                      View
+                      {loadingUserDetails ? 'Loading...' : 'View'}
                     </button>
                     {user.status !== 'suspended' ? (
                       <button 
@@ -426,6 +478,173 @@ const UserManagement = () => {
       <div className="table-footer">
         <p>Showing {filteredUsers.length} of {users.length} users</p>
       </div>
+
+      {/* User Details Modal */}
+      {showUserModal && selectedUser && (
+        <div className="modal-overlay" onClick={() => setShowUserModal(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>User Details</h3>
+              <button 
+                className="modal-close"
+                onClick={() => setShowUserModal(false)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="modal-body">
+              <div className="user-detail-section">
+                <h4>Basic Information</h4>
+                <div className="detail-grid">
+                  <div className="detail-item">
+                    <label>Full Name:</label>
+                    <span>{selectedUser.fullName}</span>
+                  </div>
+                  <div className="detail-item">
+                    <label>Email:</label>
+                    <span>{selectedUser.email}</span>
+                  </div>
+                  <div className="detail-item">
+                    <label>Username:</label>
+                    <span>{selectedUser.username || 'N/A'}</span>
+                  </div>
+                  <div className="detail-item">
+                    <label>Phone:</label>
+                    <span>{selectedUser.phoneNumber || 'N/A'}</span>
+                  </div>
+                  <div className="detail-item">
+                    <label>User Type:</label>
+                    <span className={`role-badge ${selectedUser.userType}`}>
+                      {selectedUser.userType}
+                    </span>
+                  </div>
+                  <div className="detail-item">
+                    <label>Status:</label>
+                    <span className={`status-badge ${selectedUser.status || 'active'}`}>
+                      {selectedUser.status || 'active'}
+                    </span>
+                  </div>
+                  <div className="detail-item">
+                    <label>Role:</label>
+                    <span className={`role-badge ${selectedUser.role || 'user'}`}>
+                      {selectedUser.role || 'user'}
+                    </span>
+                  </div>
+                  <div className="detail-item">
+                    <label>Joined:</label>
+                    <span>{new Date(selectedUser.createdAt).toLocaleDateString()}</span>
+                  </div>
+                  {selectedUser.primarySkill && (
+                    <div className="detail-item">
+                      <label>Primary Skill:</label>
+                      <span>{selectedUser.primarySkill}</span>
+                    </div>
+                  )}
+                  {selectedUser.secondarySkill && (
+                    <div className="detail-item">
+                      <label>Secondary Skill:</label>
+                      <span>{selectedUser.secondarySkill}</span>
+                    </div>
+                  )}
+                  {selectedUser.hourlyRate && (
+                    <div className="detail-item">
+                      <label>Hourly Rate:</label>
+                      <span>${selectedUser.hourlyRate}</span>
+                    </div>
+                  )}
+                  {selectedUser.availability && (
+                    <div className="detail-item">
+                      <label>Availability:</label>
+                      <span>{selectedUser.availability}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+              
+              {selectedUser._count && (
+                <div className="user-detail-section">
+                  <h4>Activity Statistics</h4>
+                  <div className="detail-grid">
+                    <div className="detail-item">
+                      <label>Gigs Created:</label>
+                      <span>{selectedUser._count.gigs || 0}</span>
+                    </div>
+                    <div className="detail-item">
+                      <label>Applications:</label>
+                      <span>{selectedUser._count.applications || 0}</span>
+                    </div>
+                    <div className="detail-item">
+                      <label>Saved Gigs:</label>
+                      <span>{selectedUser._count.savedGigs || 0}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+              
+              {selectedUser.bio && (
+                <div className="user-detail-section">
+                  <h4>Bio</h4>
+                  <p>{selectedUser.bio}</p>
+                </div>
+              )}
+              
+              {selectedUser.location && (
+                <div className="user-detail-section">
+                  <h4>Location</h4>
+                  <p>{selectedUser.location}</p>
+                </div>
+              )}
+              
+              {(selectedUser.instagram || selectedUser.twitter || selectedUser.portfolio) && (
+                <div className="user-detail-section">
+                  <h4>Social Links</h4>
+                  <div className="social-links">
+                    {selectedUser.instagram && (
+                      <div className="social-link">
+                        <label>Instagram:</label>
+                        <a href={selectedUser.instagram} target="_blank" rel="noopener noreferrer">
+                          {selectedUser.instagram}
+                        </a>
+                      </div>
+                    )}
+                    {selectedUser.twitter && (
+                      <div className="social-link">
+                        <label>Twitter:</label>
+                        <a href={selectedUser.twitter} target="_blank" rel="noopener noreferrer">
+                          {selectedUser.twitter}
+                        </a>
+                      </div>
+                    )}
+                    {selectedUser.portfolio && (
+                      <div className="social-link">
+                        <label>Portfolio:</label>
+                        <a href={selectedUser.portfolio} target="_blank" rel="noopener noreferrer">
+                          {selectedUser.portfolio}
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+              
+              {selectedUser.suspensionReason && (
+                <div className="user-detail-section">
+                  <h4>Suspension Reason</h4>
+                  <p className="suspension-reason">{selectedUser.suspensionReason}</p>
+                </div>
+              )}
+            </div>
+            <div className="modal-footer">
+              <button 
+                className="btn-secondary"
+                onClick={() => setShowUserModal(false)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -555,8 +774,8 @@ const GigManagement = () => {
                 </td>
                 <td>
                   <div className="creator-info">
-                    <p className="creator-name">{gig.user.fullName}</p>
-                    <p className="creator-email">{gig.user.email}</p>
+                    <p className="creator-name">{gig.createdBy.fullName}</p>
+                    <p className="creator-email">{gig.createdBy.email}</p>
                   </div>
                 </td>
                 <td>
@@ -796,25 +1015,313 @@ const ReportsComplaints = () => {
   );
 };
 
-const ContentManagement = () => (
-  <div className="section-placeholder">
-    <h2>Content & Community Management</h2>
-    <p>Oversee content and communication on the platform</p>
-    <div className="placeholder-content">
-      <p>Content management features coming soon...</p>
-    </div>
-  </div>
-);
+const ContentManagement = () => {
+  const [contentStats, setContentStats] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-const AnalyticsInsights = () => (
-  <div className="section-placeholder">
-    <h2>Analytics & Insights</h2>
-    <p>Understand performance and growth</p>
-    <div className="placeholder-content">
-      <p>Analytics and insights coming soon...</p>
+  useEffect(() => {
+    fetchContentStats();
+  }, []);
+
+  const fetchContentStats = async () => {
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const response = await fetch(buildApiUrl('/admin/stats'), {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setContentStats(data.stats);
+      }
+    } catch (error) {
+      console.error('Error fetching content stats:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="loading-state">
+        <div className="spinner"></div>
+        <p>Loading content management...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="content-management">
+      <div className="section-header">
+        <h2>Content & Community Management</h2>
+        <p>Oversee content and communication on the platform</p>
+      </div>
+
+      {/* Content Overview */}
+      <div className="content-overview">
+        <div className="content-stats-grid">
+          <div className="content-stat-card">
+            <div className="stat-icon">💼</div>
+            <div className="stat-content">
+              <h3>Total Gigs</h3>
+              <p className="stat-number">{contentStats?.totalGigs || 0}</p>
+              <div className="stat-breakdown">
+                <span>Active: {contentStats?.activeGigs || 0}</span>
+                <span>Completed: {contentStats?.completedGigs || 0}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="content-stat-card">
+            <div className="stat-icon">⚠️</div>
+            <div className="stat-content">
+              <h3>Flagged Content</h3>
+              <p className="stat-number">{contentStats?.flaggedContent || 0}</p>
+              <div className="stat-breakdown">
+                <span>Needs Review</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="content-stat-card">
+            <div className="stat-icon">📝</div>
+            <div className="stat-content">
+              <h3>Reports</h3>
+              <p className="stat-number">{contentStats?.newReports || 0}</p>
+              <div className="stat-breakdown">
+                <span>New Today</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="content-stat-card">
+            <div className="stat-icon">👥</div>
+            <div className="stat-content">
+              <h3>Pending Verifications</h3>
+              <p className="stat-number">{contentStats?.pendingVerifications || 0}</p>
+              <div className="stat-breakdown">
+                <span>Awaiting Approval</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Content Actions */}
+      <div className="content-actions">
+        <h3>Quick Actions</h3>
+        <div className="action-buttons-grid">
+          <button className="action-btn primary">
+            <span className="btn-icon">🔍</span>
+            <span className="btn-text">Review Flagged Content</span>
+          </button>
+          <button className="action-btn secondary">
+            <span className="btn-icon">✅</span>
+            <span className="btn-text">Approve Pending Users</span>
+          </button>
+          <button className="action-btn warning">
+            <span className="btn-icon">📊</span>
+            <span className="btn-text">Content Analytics</span>
+          </button>
+          <button className="action-btn info">
+            <span className="btn-icon">📢</span>
+            <span className="btn-text">Platform Announcements</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Content Guidelines */}
+      <div className="content-guidelines">
+        <h3>Content Guidelines</h3>
+        <div className="guidelines-list">
+          <div className="guideline-item">
+            <div className="guideline-icon">✅</div>
+            <div className="guideline-content">
+              <h4>Allowed Content</h4>
+              <ul>
+                <li>Professional service offerings</li>
+                <li>Creative portfolio work</li>
+                <li>Educational content</li>
+                <li>Business-related discussions</li>
+              </ul>
+            </div>
+          </div>
+          <div className="guideline-item">
+            <div className="guideline-icon">❌</div>
+            <div className="guideline-content">
+              <h4>Prohibited Content</h4>
+              <ul>
+                <li>Spam or misleading information</li>
+                <li>Inappropriate or offensive content</li>
+                <li>Copyright violations</li>
+                <li>Fraudulent activities</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
-  </div>
-);
+  );
+};
+
+const AnalyticsInsights = () => {
+  const [analytics, setAnalytics] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchAnalytics();
+  }, []);
+
+  const fetchAnalytics = async () => {
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const response = await fetch(buildApiUrl('/admin/stats'), {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setAnalytics(data.stats);
+      }
+    } catch (error) {
+      console.error('Error fetching analytics:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="loading-state">
+        <div className="spinner"></div>
+        <p>Loading analytics...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="analytics-insights">
+      <div className="section-header">
+        <h2>Analytics & Insights</h2>
+        <p>Platform performance and growth metrics</p>
+      </div>
+
+      {/* Key Metrics */}
+      <div className="analytics-grid">
+        <div className="metric-card">
+          <div className="metric-icon">👥</div>
+          <div className="metric-content">
+            <h3>User Growth</h3>
+            <div className="metric-value">+{analytics?.growthRate || 0}%</div>
+            <div className="metric-details">
+              <span>This week: +{analytics?.weeklyGrowth || 0}</span>
+              <span>This month: +{analytics?.monthlyGrowth || 0}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="metric-card">
+          <div className="metric-icon">💼</div>
+          <div className="metric-content">
+            <h3>Gig Performance</h3>
+            <div className="metric-value">{analytics?.totalGigs || 0}</div>
+            <div className="metric-details">
+              <span>Active: {analytics?.activeGigs || 0}</span>
+              <span>Completed: {analytics?.completedGigs || 0}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="metric-card">
+          <div className="metric-icon">💰</div>
+          <div className="metric-content">
+            <h3>Revenue</h3>
+            <div className="metric-value">${analytics?.totalRevenue || 0}</div>
+            <div className="metric-details">
+              <span>Commission: ${analytics?.commission || 0}</span>
+              <span>Withdrawals: ${analytics?.withdrawals || 0}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="metric-card">
+          <div className="metric-icon">⚠️</div>
+          <div className="metric-content">
+            <h3>Moderation</h3>
+            <div className="metric-value">{analytics?.flaggedContent || 0}</div>
+            <div className="metric-details">
+              <span>Flagged: {analytics?.flaggedContent || 0}</span>
+              <span>Reports: {analytics?.newReports || 0}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* User Distribution */}
+      <div className="analytics-section">
+        <h3>User Distribution</h3>
+        <div className="distribution-chart">
+          <div className="chart-item">
+            <div className="chart-label">Professionals</div>
+            <div className="chart-bar">
+              <div 
+                className="chart-fill professional"
+                style={{ width: `${analytics ? (analytics.creators / analytics.totalUsers) * 100 : 0}%` }}
+              ></div>
+            </div>
+            <div className="chart-value">{analytics?.creators || 0}</div>
+          </div>
+          <div className="chart-item">
+            <div className="chart-label">Entrepreneurs</div>
+            <div className="chart-bar">
+              <div 
+                className="chart-fill entrepreneur"
+                style={{ width: `${analytics ? (analytics.clients / analytics.totalUsers) * 100 : 0}%` }}
+              ></div>
+            </div>
+            <div className="chart-value">{analytics?.clients || 0}</div>
+          </div>
+          <div className="chart-item">
+            <div className="chart-label">Admins</div>
+            <div className="chart-bar">
+              <div 
+                className="chart-fill admin"
+                style={{ width: `${analytics ? (analytics.admins / analytics.totalUsers) * 100 : 0}%` }}
+              ></div>
+            </div>
+            <div className="chart-value">{analytics?.admins || 0}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Recent Activity */}
+      <div className="analytics-section">
+        <h3>Recent Activity</h3>
+        <div className="activity-timeline">
+          {analytics?.recentActivity?.map((activity, index) => (
+            <div key={index} className="timeline-item">
+              <div className="timeline-icon">{activity.icon}</div>
+              <div className="timeline-content">
+                <p>{activity.description}</p>
+                <span className="timeline-time">{activity.time}</span>
+              </div>
+            </div>
+          )) || (
+            <div className="no-activity">
+              <p>No recent activity to display</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
 
 const AdminRoles = () => (
   <div className="section-placeholder">

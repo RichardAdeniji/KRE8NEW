@@ -89,7 +89,7 @@ async function testAdminFeatures() {
     const gigs = await prisma.gig.findMany({
       take: 5,
       include: {
-        user: {
+        createdBy: {
           select: {
             fullName: true,
             email: true
@@ -106,7 +106,7 @@ async function testAdminFeatures() {
     
     console.log(`   ✅ Found ${gigs.length} gigs`);
     gigs.forEach(gig => {
-      console.log(`      - "${gig.title}" by ${gig.user.fullName} - ${gig.status} (${gig._count.applications} applications)`);
+      console.log(`      - "${gig.title}" by ${gig.createdBy.fullName} - ${gig.status} (${gig._count.applications} applications)`);
     });
 
     // 6. Test Reports Management
