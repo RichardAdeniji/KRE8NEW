@@ -368,7 +368,7 @@ const Profile = () => {
               {isCurrentUser ? 'Manage your creator presence' : 'View creator profile'}
             </p>
           </div>
-          {isCurrentUser ? (
+          {isCurrentUser && activeTab !== 'platform-management' ? (
             <button className="edit-profile-button" onClick={handleEditProfile}>
               <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                 <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10z"/>
@@ -792,7 +792,6 @@ const Profile = () => {
                   </div>
                   <div className="admin-user-details">
                     <p className="admin-user-name">{user?.fullName || 'Admin User'}</p>
-                    <p className="admin-user-role">Super Admin</p>
                   </div>
                 </div>
               </div>
