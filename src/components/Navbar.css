@@ -220,15 +220,17 @@
   }
 
   .navbar-container {
-    display: flex;
+    display: flex !important;
     justify-content: space-between;
     align-items: center;
     gap: 1rem;
     width: 100%;
+    max-width: none;
   }
 
   .navbar-logo {
     order: 1;
+    flex-shrink: 0;
   }
 
   .navbar-logo-text {
@@ -236,13 +238,14 @@
   }
 
   .navbar-nav {
-    display: none; /* Hide navigation links on mobile */
+    display: none !important; /* Hide navigation links on mobile */
   }
 
   .navbar-actions {
     order: 2;
     gap: 0.5rem;
     justify-content: flex-end;
+    flex-shrink: 0;
   }
 
   .navbar-link {
