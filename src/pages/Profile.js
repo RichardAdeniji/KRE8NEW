@@ -286,7 +286,7 @@ const Profile = () => {
               </svg>
               Message
             </button>
-          )}
+          ) : null}
         </div>
 
         {/* Tab Navigation - Only show tabs for current user */}
