@@ -18,7 +18,7 @@
   align-items: center;
   margin-bottom: 2rem;
   padding-bottom: 1.5rem;
-  border-bottom: 2px solid #2a2a2a;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
 }
 
 .admin-title-section {
@@ -46,10 +46,11 @@
   display: flex;
   align-items: center;
   gap: 1rem;
-  background-color: #1a1a1a;
+  background: linear-gradient(180deg, rgba(26,26,26,0.7), rgba(12,12,12,0.6));
   padding: 1rem 1.5rem;
   border-radius: 12px;
-  border: 2px solid #2a2a2a;
+  border: 1px solid rgba(255,255,255,0.06);
+  backdrop-filter: blur(8px);
 }
 
 .admin-avatar {
@@ -97,8 +98,9 @@
   align-items: center;
   gap: 0.5rem;
   padding: 1rem 1.5rem;
-  background-color: #1a1a1a;
-  border: 2px solid #2a2a2a;
+  background: linear-gradient(180deg, rgba(26,26,26,0.8), rgba(18,18,18,0.7));
+  border: 1px solid rgba(255,255,255,0.06);
+  box-shadow: 0 10px 25px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.04);
   border-radius: 8px;
   color: #999;
   cursor: pointer;
@@ -106,12 +108,14 @@
   white-space: nowrap;
   font-size: 0.95rem;
   font-weight: 600;
+  backdrop-filter: blur(8px);
 }
 
 .admin-tab:hover {
-  border-color: #00ff88;
-  color: white;
+  border-color: rgba(0,255,136,0.35);
+  color: #e9fff6;
   transform: translateY(-2px);
+  box-shadow: 0 14px 28px rgba(0,0,0,0.45), 0 0 0 1px rgba(0,255,136,0.08) inset;
 }
 
 .admin-tab.active {
@@ -130,11 +134,13 @@
 
 /* Admin Content */
 .admin-content {
-  background-color: #1a1a1a;
+  background: linear-gradient(180deg, rgba(26,26,26,0.75), rgba(12,12,12,0.6));
   border-radius: 16px;
-  border: 2px solid #2a2a2a;
+  border: 1px solid rgba(255,255,255,0.06);
   padding: 2rem;
   min-height: 600px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 20px 40px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.04);
 }
 
 /* Dashboard Overview */
@@ -171,19 +177,22 @@
 }
 
 .stat-card {
-  background-color: #0a0a0a;
-  border: 2px solid #2a2a2a;
+  background: linear-gradient(180deg, rgba(10,10,10,0.9), rgba(10,10,10,0.7));
+  border: 1px solid rgba(255,255,255,0.06);
   border-radius: 12px;
   padding: 1.5rem;
   display: flex;
   align-items: center;
   gap: 1rem;
   transition: all 0.2s ease;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 12px 24px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.03);
 }
 
 .stat-card:hover {
-  border-color: #00ff88;
+  border-color: rgba(0,255,136,0.35);
   transform: translateY(-2px);
+  box-shadow: 0 16px 32px rgba(0,0,0,0.45), 0 0 0 1px rgba(0,255,136,0.08) inset;
 }
 
 .stat-icon {
@@ -193,7 +202,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #1a1a1a;
+  background: linear-gradient(180deg, rgba(26,26,26,0.8), rgba(12,12,12,0.6));
+  border: 1px solid rgba(255,255,255,0.06);
   border-radius: 12px;
 }
 
@@ -417,10 +427,12 @@
 
 /* Users Table */
 .users-table-container {
-  background-color: #0a0a0a;
-  border: 2px solid #2a2a2a;
-  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(10,10,10,0.9), rgba(10,10,10,0.75));
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 12px;
   overflow: hidden;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 12px 24px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.03);
 }
 
 .users-table {
@@ -429,22 +441,22 @@
 }
 
 .users-table th {
-  background-color: #1a1a1a;
-  color: white;
+  background: linear-gradient(180deg, rgba(17,17,17,0.9), rgba(14,14,14,0.9));
+  color: #eaeaea;
   padding: 1rem;
   text-align: left;
   font-weight: 700;
-  border-bottom: 2px solid #2a2a2a;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
 }
 
 .users-table td {
   padding: 1rem;
-  border-bottom: 1px solid #2a2a2a;
-  color: white;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  color: #eaeaea;
 }
 
 .users-table tr:hover {
-  background-color: rgba(0, 255, 136, 0.05);
+  background: rgba(255,255,255,0.02);
 }
 
 /* User Info */

@@ -18,10 +18,6 @@ import Onboarding from './pages/Onboarding';
 import AuthCallback from './pages/AuthCallback';
 import ErrorPage from './pages/ErrorPage';
 import Subscription from './pages/Subscription';
-import Admin from './pages/Admin';
-import AdminAuth from './pages/AdminAuth';
-import AdminTest from './pages/AdminTest';
-import AdminDebug from './pages/AdminDebug';
 import Footer from './components/Footer';
 import { useEffect } from 'react';
 
@@ -57,10 +53,6 @@ function App() {
             <Route path="/gig/:id/applications" element={<ApplicationManagement />} />
             <Route path="/create-gig" element={<CreateGigPage />} />
             <Route path="/subscription" element={<Subscription />} />
-            <Route path="/admin" element={<Admin />} />
-            <Route path="/admin-auth" element={<AdminAuth />} />
-            <Route path="/admin-test" element={<AdminTest />} />
-            <Route path="/admin-debug" element={<AdminDebug />} />
             <Route path="/error" element={<ErrorPage />} />
             {/* Add other routes here */}
           </Routes>
