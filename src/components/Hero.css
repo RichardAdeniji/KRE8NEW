@@ -341,38 +341,39 @@
   }
 }
 
+/* Medium phones (480px and below) */
 @media (max-width: 480px) {
   .hero {
-    padding: 0.25rem 0.5rem; /* Further reduced padding */
+    padding: 0.25rem 0.5rem;
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: calc(100vh - 45px); /* Further reduced height */
+    min-height: calc(100vh - 45px);
   }
 
   .hero-container {
     text-align: center;
     max-width: 100%;
     width: 100%;
-    gap: 1rem; /* Reduced gap */
+    gap: 1rem;
   }
 
   .hero-content {
     text-align: center;
     align-items: center;
     justify-content: center;
-    gap: 0.75rem; /* Reduced gap */
+    gap: 0.75rem;
   }
 
   .hero-title {
-    font-size: 1.75rem; /* Further reduced from 2rem */
+    font-size: 1.75rem;
     text-align: center;
     line-height: 1.1;
     margin-bottom: 0.25rem;
   }
 
   .hero-description {
-    font-size: 0.8rem; /* Further reduced from 0.9rem */
+    font-size: 0.8rem;
     text-align: center;
     line-height: 1.4;
     margin-bottom: 0.25rem;
@@ -381,41 +382,223 @@
   .hero-actions {
     align-items: center;
     width: 100%;
-    max-width: 300px; /* Further reduced from 350px */
-    gap: 0.375rem; /* Reduced gap */
+    max-width: 300px;
+    gap: 0.375rem;
   }
 
   .explore-btn,
   .post-gig-btn-hero,
   .subscription-btn {
-    padding: 0.625rem 1rem; /* Further reduced padding */
-    font-size: 0.8rem; /* Further reduced font size */
-    min-height: 36px; /* Further reduced height */
+    padding: 0.625rem 1rem;
+    font-size: 0.8rem;
+    min-height: 36px;
     width: 100%;
     justify-content: center;
   }
 
   .hero-quote {
     text-align: center;
-    font-size: 0.75rem; /* Further reduced font size */
+    font-size: 0.75rem;
     margin-top: 0.25rem;
   }
 
   .badge {
-    font-size: 0.7rem; /* Further reduced font size */
-    padding: 0.375rem 0.75rem; /* Further reduced padding */
+    font-size: 0.7rem;
+    padding: 0.375rem 0.75rem;
   }
 
   .stats-badge {
-    padding: 0.5rem 1rem; /* Further reduced padding */
-    font-size: 0.7rem; /* Further reduced font size */
+    padding: 0.5rem 1rem;
+    font-size: 0.7rem;
   }
 
   .stats-number {
-    font-size: 1.2rem; /* Further reduced from 1.4rem */
+    font-size: 1.2rem;
   }
 
   .stats-label {
-    font-size: 0.7rem; /* Further reduced from 0.75rem */
+    font-size: 0.7rem;
+  }
+}
+
+/* Small phones (360px and below) */
+@media (max-width: 360px) {
+  .hero {
+    padding: 0.125rem 0.375rem;
+    min-height: calc(100vh - 40px);
+  }
+
+  .hero-container {
+    gap: 0.75rem;
+  }
+
+  .hero-content {
+    gap: 0.5rem;
+  }
+
+  .hero-title {
+    font-size: 1.5rem;
+    line-height: 1.05;
+    margin-bottom: 0.125rem;
+  }
+
+  .hero-description {
+    font-size: 0.75rem;
+    line-height: 1.3;
+    margin-bottom: 0.125rem;
+  }
+
+  .hero-actions {
+    max-width: 280px;
+    gap: 0.25rem;
+  }
+
+  .explore-btn,
+  .post-gig-btn-hero,
+  .subscription-btn {
+    padding: 0.5rem 0.875rem;
+    font-size: 0.75rem;
+    min-height: 32px;
+  }
+
+  .hero-quote {
+    font-size: 0.7rem;
+    margin-top: 0.125rem;
+  }
+
+  .badge {
+    font-size: 0.65rem;
+    padding: 0.25rem 0.625rem;
+  }
+
+  .stats-badge {
+    padding: 0.375rem 0.75rem;
+    font-size: 0.65rem;
+  }
+
+  .stats-number {
+    font-size: 1rem;
+  }
+
+  .stats-label {
+    font-size: 0.65rem;
+  }
+}
+
+/* Very small phones (320px and below) */
+@media (max-width: 320px) {
+  .hero {
+    padding: 0.125rem 0.25rem;
+    min-height: calc(100vh - 35px);
+  }
+
+  .hero-container {
+    gap: 0.5rem;
+  }
+
+  .hero-content {
+    gap: 0.375rem;
+  }
+
+  .hero-title {
+    font-size: 1.25rem;
+    line-height: 1;
+    margin-bottom: 0;
+  }
+
+  .hero-description {
+    font-size: 0.7rem;
+    line-height: 1.2;
+    margin-bottom: 0;
+  }
+
+  .hero-actions {
+    max-width: 260px;
+    gap: 0.125rem;
+  }
+
+  .explore-btn,
+  .post-gig-btn-hero,
+  .subscription-btn {
+    padding: 0.375rem 0.75rem;
+    font-size: 0.7rem;
+    min-height: 28px;
+  }
+
+  .hero-quote {
+    font-size: 0.65rem;
+    margin-top: 0;
+  }
+
+  .badge {
+    font-size: 0.6rem;
+    padding: 0.125rem 0.5rem;
+  }
+
+  .stats-badge {
+    padding: 0.25rem 0.625rem;
+    font-size: 0.6rem;
+  }
+
+  .stats-number {
+    font-size: 0.9rem;
+  }
+
+  .stats-label {
+    font-size: 0.6rem;
+  }
+}
+
+/* Landscape orientation for small screens */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hero {
+    min-height: 100vh;
+    padding: 0.25rem 0.5rem;
+  }
+
+  .hero-container {
+    gap: 0.75rem;
+  }
+
+  .hero-content {
+    gap: 0.5rem;
+  }
+
+  .hero-title {
+    font-size: 1.5rem;
+    margin-bottom: 0;
+  }
+
+  .hero-description {
+    font-size: 0.8rem;
+    margin-bottom: 0;
+  }
+
+  .hero-actions {
+    flex-direction: row;
+    gap: 0.5rem;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .explore-btn,
+  .post-gig-btn-hero,
+  .subscription-btn {
+    flex: 1;
+    min-width: 120px;
+    max-width: 150px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.75rem;
+    min-height: 32px;
+  }
+
+  .hero-quote {
+    font-size: 0.7rem;
+    margin-top: 0;
+  }
+
+  .hero-images {
+    display: none; /* Hide video in landscape to save space */
   }
 }
