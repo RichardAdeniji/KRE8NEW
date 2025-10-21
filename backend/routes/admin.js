@@ -4,6 +4,18 @@ const { PrismaClient } = require('@prisma/client');
 const { authenticateToken, isAdmin } = require('../middleware/auth');
 const prisma = new PrismaClient();
 
+// Helper function to get time ago string
+const getTimeAgo = (date) => {
+  const now = new Date();
+  const diffInSeconds = Math.floor((now - new Date(date)) / 1000);
+  
+  if (diffInSeconds < 60) return `${diffInSeconds} seconds ago`;
+  if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)} minutes ago`;
+  if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)} hours ago`;
+  if (diffInSeconds < 2592000) return `${Math.floor(diffInSeconds / 86400)} days ago`;
+  return `${Math.floor(diffInSeconds / 2592000)} months ago`;
+};
+
 // Admin middleware - check if user is admin
 const requireAdmin = async (req, res, next) => {
   try {
@@ -54,39 +66,70 @@ router.get('/stats', async (req, res) => {
       prisma.report.count({ where: { createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } } })
     ]);
 
-    // Calculate growth rates (mock data for now)
-    const weeklyGrowth = Math.floor(Math.random() * 50) + 10;
-    const monthlyGrowth = Math.floor(Math.random() * 200) + 50;
-    const growthRate = Math.floor(Math.random() * 25) + 5;
+    // Calculate real growth rates based on actual data
+    const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const oneMonthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    
+    const [weeklyUsers, monthlyUsers] = await Promise.all([
+      prisma.user.count({ where: { createdAt: { gte: oneWeekAgo } } }),
+      prisma.user.count({ where: { createdAt: { gte: oneMonthAgo } } })
+    ]);
+    
+    const weeklyGrowth = weeklyUsers;
+    const monthlyGrowth = monthlyUsers;
+    const growthRate = totalUsers > 0 ? Math.round((weeklyUsers / totalUsers) * 100) : 0;
 
-    // Mock revenue data
-    const totalRevenue = Math.floor(Math.random() * 10000) + 5000;
-    const commission = Math.floor(totalRevenue * 0.1);
-    const withdrawals = Math.floor(totalRevenue * 0.8);
+    // Calculate real revenue data from completed gigs
+    const completedGigsWithBudget = await prisma.gig.findMany({
+      where: { status: 'completed' },
+      select: { budget: true }
+    });
+    
+    const totalRevenue = completedGigsWithBudget.reduce((sum, gig) => {
+      const budget = parseFloat(gig.budget) || 0;
+      return sum + budget;
+    }, 0);
+    
+    const commission = Math.floor(totalRevenue * 0.1); // 10% platform commission
+    const withdrawals = Math.floor(totalRevenue * 0.8); // 80% to creators
 
-    // Recent activity (mock data)
+    // Get real recent activity
+    const [recentUsers, recentGigs, recentCompletedGigs] = await Promise.all([
+      prisma.user.findMany({
+        take: 3,
+        orderBy: { createdAt: 'desc' },
+        select: { username: true, createdAt: true }
+      }),
+      prisma.gig.findMany({
+        take: 3,
+        orderBy: { createdAt: 'desc' },
+        select: { title: true, createdAt: true }
+      }),
+      prisma.gig.findMany({
+        take: 3,
+        where: { status: 'completed' },
+        orderBy: { updatedAt: 'desc' },
+        select: { title: true, updatedAt: true }
+      })
+    ]);
+
     const recentActivity = [
-      {
+      ...recentUsers.map(user => ({
         icon: '👤',
-        description: 'New user John Doe signed up',
-        time: '2 minutes ago'
-      },
-      {
+        description: `New user ${user.username} signed up`,
+        time: getTimeAgo(user.createdAt)
+      })),
+      ...recentGigs.map(gig => ({
         icon: '💼',
-        description: 'New gig "Website Design" posted',
-        time: '15 minutes ago'
-      },
-      {
+        description: `New gig "${gig.title}" posted`,
+        time: getTimeAgo(gig.createdAt)
+      })),
+      ...recentCompletedGigs.map(gig => ({
         icon: '✅',
-        description: 'Gig "Logo Design" completed',
-        time: '1 hour ago'
-      },
-      {
-        icon: '⚠️',
-        description: 'User reported for spam',
-        time: '2 hours ago'
-      }
-    ];
+        description: `Gig "${gig.title}" completed`,
+        time: getTimeAgo(gig.updatedAt)
+      }))
+    ].sort((a, b) => new Date(b.time) - new Date(a.time)).slice(0, 4);
 
     const stats = {
       totalUsers,
@@ -96,7 +139,9 @@ router.get('/stats', async (req, res) => {
       totalGigs,
       postedGigs: totalGigs,
       activeGigs,
+      openGigs: activeGigs,
       completedGigs,
+      applications: await prisma.gigApplication.count(),
       totalRevenue,
       commission,
       withdrawals,

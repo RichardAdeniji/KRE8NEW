@@ -712,22 +712,8 @@ const Profile = () => {
                     </svg>
                   </div>
                   <div className="stat-content">
-                    <div className="stat-number">{adminStats?.totalUsers || 1}</div>
+                    <div className="stat-number">{adminStats?.totalUsers || 0}</div>
                     <div className="stat-label">Total Users</div>
-                  </div>
-                </div>
-                <div className="admin-stat-card">
-                  <div className="stat-icon creators">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                      <circle cx="12" cy="7" r="4"/>
-                      <path d="M12 11v6"/>
-                      <path d="M9 14h6"/>
-                    </svg>
-                  </div>
-                  <div className="stat-content">
-                    <div className="stat-number">{adminStats?.creators || 6}</div>
-                    <div className="stat-label">Creators</div>
                   </div>
                 </div>
                 <div className="admin-stat-card">
@@ -738,7 +724,7 @@ const Profile = () => {
                     </svg>
                   </div>
                   <div className="stat-content">
-                    <div className="stat-number">{adminStats?.totalGigs || 9}</div>
+                    <div className="stat-number">{adminStats?.totalGigs || 0}</div>
                     <div className="stat-label">Total Gigs</div>
                   </div>
                 </div>
@@ -749,7 +735,7 @@ const Profile = () => {
                     </svg>
                   </div>
                   <div className="stat-content">
-                    <div className="stat-number">{adminStats?.openGigs || 9}</div>
+                    <div className="stat-number">{adminStats?.openGigs || 0}</div>
                     <div className="stat-label">Open Gigs</div>
                   </div>
                 </div>
@@ -766,18 +752,6 @@ const Profile = () => {
                   <div className="stat-content">
                     <div className="stat-number">{adminStats?.applications || 0}</div>
                     <div className="stat-label">Applications</div>
-                  </div>
-                </div>
-                <div className="admin-stat-card">
-                  <div className="stat-icon earnings">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <line x1="12" y1="1" x2="12" y2="23"/>
-                      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-                    </svg>
-                  </div>
-                  <div className="stat-content">
-                    <div className="stat-number earnings">${adminStats?.totalEarnings || '26,800'}</div>
-                    <div className="stat-label">Total Earnings</div>
                   </div>
                 </div>
               </div>
