@@ -244,44 +244,80 @@
 @media (max-width: 768px) {
   .hero {
     padding: 0.5rem 1rem;
+    min-height: calc(100vh - 60px); /* Account for smaller navbar */
   }
 
   .hero-content {
     transform: none;
+    gap: 1.5rem;
   }
 
   .hero-title {
     font-size: 2.5rem;
+    line-height: 1.1;
   }
 
   .hero-description {
     font-size: 1rem;
+    max-width: 100%;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+    gap: 0.75rem;
+    align-items: stretch;
   }
 
   .explore-btn,
   .post-gig-btn-hero,
   .subscription-btn {
-    padding: 0.8rem 1.5rem;
+    padding: 0.875rem 1.5rem;
     font-size: 0.9rem;
+    min-height: 44px; /* Touch-friendly height */
+    width: 100%;
+    justify-content: center;
   }
 
   .hero-images {
     grid-template-columns: 1fr;
+    margin: 0;
+    transform: none;
   }
 
   .image-card.large {
     grid-column: 1;
     grid-row: 1;
+    transform: none;
+    margin-top: 0;
   }
 
   .image-card.small {
-    grid-column: 1;
-    grid-row: 2;
-    position: relative;
-    transform: scale(0.7);
-    bottom: auto;
-    left: auto;
-    z-index: auto;
-    box-shadow: none;
+    display: none; /* Hide secondary image on mobile */
+  }
+}
+
+@media (max-width: 480px) {
+  .hero {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .hero-title {
+    font-size: 2rem;
+  }
+
+  .hero-description {
+    font-size: 0.9rem;
+  }
+
+  .explore-btn,
+  .post-gig-btn-hero,
+  .subscription-btn {
+    padding: 0.75rem 1rem;
+    font-size: 0.85rem;
+  }
+
+  .badge {
+    font-size: 0.8rem;
+    padding: 0.5rem 1rem;
   }
 }

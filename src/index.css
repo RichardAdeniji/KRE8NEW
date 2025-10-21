@@ -28,6 +28,12 @@ body {
   --warning: #ffb33e;
   --danger: #dc3545;
   --shadow-accent: 0 8px 24px rgba(0, 255, 136, 0.12);
+  
+  /* Mobile-specific variables */
+  --mobile-padding: 1rem;
+  --mobile-gap: 1rem;
+  --mobile-font-size: 0.9rem;
+  --mobile-button-height: 44px; /* iOS recommended touch target */
 }
 
 .container {
@@ -95,4 +101,67 @@ body {
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
+}
+
+/* Mobile-first responsive utilities */
+@media (max-width: 768px) {
+  .container {
+    padding: var(--mobile-padding);
+  }
+  
+  .btn {
+    min-height: var(--mobile-button-height);
+    padding: 0.75rem 1rem;
+    font-size: var(--mobile-font-size);
+  }
+  
+  /* Hide text on very small screens, show only icons */
+  .btn-text-mobile-hidden {
+    display: none;
+  }
+  
+  .btn-icon-only {
+    padding: 0.75rem;
+    min-width: var(--mobile-button-height);
+  }
+  
+  /* Stack elements vertically on mobile */
+  .mobile-stack {
+    flex-direction: column;
+    gap: var(--mobile-gap);
+  }
+  
+  /* Full width on mobile */
+  .mobile-full-width {
+    width: 100%;
+  }
+  
+  /* Smaller text on mobile */
+  .mobile-text-sm {
+    font-size: 0.85rem;
+  }
+  
+  /* Touch-friendly spacing */
+  .mobile-touch {
+    padding: 0.75rem;
+    margin: 0.25rem;
+  }
+}
+
+/* Very small screens (phones in portrait) */
+@media (max-width: 480px) {
+  .container {
+    padding: 0.75rem;
+  }
+  
+  .btn {
+    padding: 0.875rem 1rem;
+    font-size: 0.85rem;
+  }
+  
+  /* Even more compact on very small screens */
+  .mobile-compact {
+    padding: 0.5rem;
+    margin: 0.125rem;
+  }
 }

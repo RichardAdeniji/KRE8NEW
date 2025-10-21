@@ -444,6 +444,11 @@
 
   .signup-title {
     font-size: 1.75rem;
+    line-height: 1.2;
+  }
+
+  .signup-subtitle {
+    font-size: 1rem;
   }
 
   .form-title {
@@ -468,12 +473,120 @@
     width: 40px;
   }
 
+  .signup-form {
+    gap: 1.25rem;
+  }
+
+  .form-group input[type="text"],
+  .form-group input[type="email"],
+  .form-group input[type="tel"],
+  .form-group input[type="password"],
+  .form-group select {
+    padding: 0.75rem 1rem;
+    font-size: 0.9rem;
+    min-height: 44px;
+  }
+
+  .radio-label {
+    padding: 0.75rem;
+  }
+
+  .radio-label span {
+    font-size: 0.9rem;
+  }
+
+  .radio-label small {
+    font-size: 0.8rem;
+  }
+
   .form-actions {
     flex-direction: column;
+    gap: 0.75rem;
   }
 
   .back-btn,
   .submit-btn {
     width: 100%;
+    padding: 0.875rem 1rem;
+    min-height: 44px;
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .signup-page {
+    padding: 0.75rem;
+  }
+
+  .signup-left,
+  .signup-right {
+    padding: 1rem;
+  }
+
+  .signup-title {
+    font-size: 1.5rem;
+  }
+
+  .signup-subtitle {
+    font-size: 0.9rem;
+  }
+
+  .form-title {
+    font-size: 1.25rem;
+  }
+
+  .step-indicator {
+    gap: 0.375rem;
+  }
+
+  .step span {
+    font-size: 0.7rem;
+  }
+
+  .step-number {
+    width: 30px;
+    height: 30px;
+    font-size: 0.9rem;
+  }
+
+  .step-line {
+    width: 30px;
+  }
+
+  .signup-form {
+    gap: 1rem;
+  }
+
+  .form-group input[type="text"],
+  .form-group input[type="email"],
+  .form-group input[type="tel"],
+  .form-group input[type="password"],
+  .form-group select {
+    padding: 0.625rem 0.875rem;
+    font-size: 0.85rem;
+    min-height: 40px;
+  }
+
+  .radio-label {
+    padding: 0.625rem;
+  }
+
+  .radio-label span {
+    font-size: 0.85rem;
+  }
+
+  .radio-label small {
+    font-size: 0.75rem;
+  }
+
+  .checkbox-label span {
+    font-size: 0.85rem;
+  }
+
+  .back-btn,
+  .submit-btn {
+    padding: 0.75rem 0.875rem;
+    min-height: 40px;
+    font-size: 0.85rem;
   }
 }

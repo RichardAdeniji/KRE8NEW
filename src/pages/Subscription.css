@@ -297,12 +297,18 @@
     padding: 1rem;
   }
 
+  .subscription-header {
+    margin-bottom: 2rem;
+  }
+
   .subscription-title {
     font-size: 2rem;
+    line-height: 1.2;
   }
 
   .subscription-description {
     font-size: 1rem;
+    max-width: 100%;
   }
 
   .plans-grid {
@@ -312,28 +318,72 @@
 
   .plan-card {
     padding: 1.5rem;
+    margin-bottom: 1rem;
   }
 
-  .price {
-    font-size: 2rem;
+  .plan-name {
+    font-size: 1.25rem;
+  }
+
+  .price-large {
+    font-size: 2.5rem;
   }
 
   .goals-grid {
     grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .goal-card {
+    padding: 1.5rem;
   }
 }
 
 @media (max-width: 480px) {
+  .subscription-container {
+    padding: 0.75rem;
+  }
+
   .subscription-title {
     font-size: 1.5rem;
+  }
+
+  .subscription-description {
+    font-size: 0.9rem;
   }
 
   .plan-card {
     padding: 1rem;
   }
 
+  .plan-name {
+    font-size: 1.1rem;
+  }
+
+  .price-large {
+    font-size: 2rem;
+  }
+
   .subscribe-btn {
-    padding: 0.8rem 1rem;
+    padding: 0.875rem 1rem;
+    font-size: 0.9rem;
+    min-height: 44px;
+  }
+
+  .feature-item,
+  .limitation-item {
+    font-size: 0.85rem;
+  }
+
+  .goal-card {
+    padding: 1rem;
+  }
+
+  .goal-card h4 {
+    font-size: 1.1rem;
+  }
+
+  .goal-card p {
     font-size: 0.9rem;
   }
 }

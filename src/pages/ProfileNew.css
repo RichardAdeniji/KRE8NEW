@@ -693,7 +693,7 @@
 
 @media (max-width: 768px) {
   .profile-main-wrapper {
-    padding: 2rem 1rem;
+    padding: 1.5rem 1rem;
   }
 
   .profile-title-bar {
@@ -704,10 +704,151 @@
 
   .profile-page-title {
     font-size: 2rem;
+    line-height: 1.2;
   }
 
-  .edit-profile-button {
+  .profile-page-subtitle {
+    font-size: 0.9rem;
+  }
+
+  .edit-profile-button,
+  .message-user-button {
     width: 100%;
     justify-content: center;
+    min-height: 44px;
+    font-size: 0.9rem;
+  }
+
+  .profile-two-column {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .profile-sidebar {
+    order: 2;
+  }
+
+  .profile-main-content {
+    order: 1;
+  }
+
+  .profile-user-card,
+  .profile-stats-card,
+  .profile-connect-card,
+  .content-card {
+    padding: 1.5rem;
+  }
+
+  .profile-avatar-circle {
+    width: 80px;
+    height: 80px;
+    font-size: 2rem;
+  }
+
+  .profile-user-fullname {
+    font-size: 1.25rem;
+  }
+
+  .sidebar-card-title {
+    font-size: 1rem;
+  }
+
+  .content-card-title {
+    font-size: 1.1rem;
+  }
+
+  .skill-tag {
+    font-size: 0.75rem;
+    padding: 0.375rem 0.75rem;
+  }
+
+  .platform-management-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .quick-actions-grid {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .profile-main-wrapper {
+    padding: 1rem 0.75rem;
+  }
+
+  .profile-page-title {
+    font-size: 1.75rem;
+  }
+
+  .edit-profile-button,
+  .message-user-button {
+    padding: 0.75rem 1rem;
+    font-size: 0.85rem;
+  }
+
+  .profile-user-card,
+  .profile-stats-card,
+  .profile-connect-card,
+  .content-card {
+    padding: 1rem;
+  }
+
+  .profile-avatar-circle {
+    width: 70px;
+    height: 70px;
+    font-size: 1.75rem;
+  }
+
+  .profile-user-fullname {
+    font-size: 1.1rem;
+  }
+
+  .profile-user-handle {
+    font-size: 0.85rem;
+  }
+
+  .stat-row {
+    padding: 0.5rem 0;
+  }
+
+  .stat-row-label {
+    font-size: 0.8rem;
+  }
+
+  .stat-row-value {
+    font-size: 0.9rem;
+  }
+
+  .skills-tags {
+    gap: 0.5rem;
+  }
+
+  .skill-tag {
+    font-size: 0.7rem;
+    padding: 0.25rem 0.5rem;
+  }
+
+  .management-card {
+    padding: 1rem;
+  }
+
+  .management-card h3 {
+    font-size: 1.1rem;
+  }
+
+  .management-card p {
+    font-size: 0.85rem;
+  }
+
+  .management-btn {
+    padding: 0.625rem 0.75rem;
+    font-size: 0.85rem;
+  }
+
+  .quick-action-btn {
+    padding: 0.75rem;
+    font-size: 0.85rem;
   }
 }
