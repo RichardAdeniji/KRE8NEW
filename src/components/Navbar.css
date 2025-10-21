@@ -220,11 +220,11 @@
   }
 
   .navbar-container {
-    grid-template-columns: 1fr auto;
-    gap: 1rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 1rem;
+    width: 100%;
   }
 
   .navbar-logo {
