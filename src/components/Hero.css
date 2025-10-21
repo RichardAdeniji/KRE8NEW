@@ -1,49 +1,69 @@
-/* Prevent horizontal bouncing on mobile devices */
+/* Mobile-first design for 6-inch screens and smaller */
 .hero {
-  padding: 0.5rem 2rem;
-  min-height: calc(100vh - 80px);
+  padding: 0.5rem 1rem;
+  min-height: calc(100vh - 60px);
   display: flex;
   align-items: center;
-  overflow-x: hidden; /* Prevent horizontal scrolling */
-  width: 100%;
-  max-width: 100vw; /* Ensure it doesn't exceed viewport width */
-  position: relative; /* Create positioning context */
-  box-sizing: border-box; /* Include padding in width calculations */
+  justify-content: center;
+  overflow-x: hidden;
+  width: 100vw;
+  max-width: 100vw;
+  position: relative;
+  box-sizing: border-box;
 }
 
-/* Additional mobile-specific fixes */
-@media (max-width: 768px) {
+/* Ultra-compact for 6-inch screens (414px and below) */
+@media (max-width: 414px) {
   .hero {
-    /* Prevent any horizontal movement */
-    transform: translateX(0);
-    left: 0;
-    right: 0;
-    margin-left: 0;
-    margin-right: 0;
+    padding: 0.25rem 0.5rem;
+    min-height: calc(100vh - 50px);
   }
 }
 
 .hero-container {
-  max-width: 1400px;
+  max-width: 100%;
   margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  overflow-x: hidden;
+  box-sizing: border-box;
+  padding: 0 0.5rem;
+}
+
+/* Desktop layout only for larger screens */
+@media (min-width: 1024px) {
+  .hero-container {
+    max-width: 1400px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4rem;
   align-items: center;
-  width: 100%;
-  overflow-x: hidden; /* Prevent horizontal overflow */
-  box-sizing: border-box; /* Include padding in width calculations */
+  }
 }
 
 .hero-content {
   display: flex;
   flex-direction: column;
-  gap: 2rem;
-  transform: translateY(-7rem);
+  gap: 0.75rem;
   width: 100%;
   max-width: 100%;
-  overflow-x: hidden; /* Prevent content from causing horizontal scroll */
+  overflow-x: hidden;
   box-sizing: border-box;
+  text-align: center;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Desktop transform only */
+@media (min-width: 1024px) {
+  .hero-content {
+    transform: translateY(-7rem);
+  gap: 2rem;
+  }
 }
 
 .badge {
@@ -76,10 +96,40 @@
 }
 
 .hero-title {
-  font-size: 4.5rem;
+  font-size: 1.75rem;
   font-weight: 800;
   line-height: 1.1;
   margin: 0;
+  text-align: center;
+  width: 100%;
+  max-width: 100%;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+/* Progressive sizing for different screen sizes */
+@media (min-width: 375px) {
+  .hero-title {
+    font-size: 2rem;
+  }
+}
+
+@media (min-width: 414px) {
+  .hero-title {
+    font-size: 2.25rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .hero-title {
+    font-size: 2.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-title {
+    font-size: 4.5rem;
+  }
 }
 
 .title-line {
@@ -92,32 +142,107 @@
 }
 
 .hero-description {
-  font-size: 1.1rem;
-  line-height: 1.7;
+  font-size: 0.85rem;
+  line-height: 1.4;
   color: #999;
+  max-width: 100%;
+  width: 100%;
+  text-align: center;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  margin: 0;
+}
+
+/* Progressive sizing for description */
+@media (min-width: 375px) {
+  .hero-description {
+    font-size: 0.9rem;
+  }
+}
+
+@media (min-width: 414px) {
+  .hero-description {
+    font-size: 0.95rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .hero-description {
+    font-size: 1rem;
   max-width: 500px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-description {
+    font-size: 1.1rem;
+    line-height: 1.7;
+  }
 }
 
 .hero-actions {
   display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+}
+
+/* Horizontal layout for larger screens */
+@media (min-width: 768px) {
+  .hero-actions {
+    flex-direction: row;
   gap: 1rem;
   flex-wrap: wrap;
-  align-items: center; /* keep buttons on a straight horizontal line */
+    justify-content: center;
+  }
 }
 
 .explore-btn {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
   background-color: #00ff88;
   color: #0a0a0a;
-  border-left: -5rem;
-  padding: 0.8rem 1.5rem;
+  border: none;
+  padding: 0.75rem 1rem;
   border-radius: 8px;
-  font-size: 1rem;
+  font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.3s;
+  width: 100%;
+  max-width: 280px;
+  min-height: 40px;
+  box-sizing: border-box;
+}
+
+/* Progressive button sizing */
+@media (min-width: 375px) {
+  .explore-btn {
+    font-size: 0.9rem;
+    padding: 0.8rem 1.25rem;
+    max-width: 300px;
+  }
+}
+
+@media (min-width: 414px) {
+  .explore-btn {
+    font-size: 0.95rem;
+    padding: 0.85rem 1.5rem;
+    max-width: 320px;
+  }
+}
+
+@media (min-width: 768px) {
+  .explore-btn {
+    font-size: 1rem;
+    padding: 0.8rem 1.5rem;
+    max-width: none;
+    width: auto;
+  }
 }
 
 .explore-btn:hover {
@@ -135,12 +260,42 @@
   background-color: transparent;
   color: white;
   border: 2px solid white;
-  padding: 1rem 2rem;
+  padding: 0.75rem 1rem;
   border-radius: 8px;
-  font-size: 1rem;
+  font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.3s;
+  width: 100%;
+  max-width: 280px;
+  min-height: 40px;
+  box-sizing: border-box;
+}
+
+/* Progressive button sizing */
+@media (min-width: 375px) {
+  .post-gig-btn-hero {
+    font-size: 0.9rem;
+    padding: 0.8rem 1.25rem;
+    max-width: 300px;
+  }
+}
+
+@media (min-width: 414px) {
+  .post-gig-btn-hero {
+    font-size: 0.95rem;
+    padding: 0.85rem 1.5rem;
+    max-width: 320px;
+  }
+}
+
+@media (min-width: 768px) {
+  .post-gig-btn-hero {
+    font-size: 1rem;
+    padding: 1rem 2rem;
+    max-width: none;
+    width: auto;
+  }
 }
 
 .post-gig-btn-hero:hover {
@@ -151,15 +306,45 @@
 
 .subscription-btn {
   background-color: transparent;
-  color: #ffffff; /* white text */
-  border: 2px solid #f7931e; /* match post-a-gig outline style */
-  padding: 1rem 2rem; /* match sizing */
+  color: #ffffff;
+  border: 2px solid #f7931e;
+  padding: 0.75rem 1rem;
   border-radius: 8px;
-  font-size: 1rem;
+  font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.3s;
-  box-shadow: none; /* remove glow */
+  box-shadow: none;
+  width: 100%;
+  max-width: 280px;
+  min-height: 40px;
+  box-sizing: border-box;
+}
+
+/* Progressive button sizing */
+@media (min-width: 375px) {
+  .subscription-btn {
+    font-size: 0.9rem;
+    padding: 0.8rem 1.25rem;
+    max-width: 300px;
+  }
+}
+
+@media (min-width: 414px) {
+  .subscription-btn {
+    font-size: 0.95rem;
+    padding: 0.85rem 1.5rem;
+    max-width: 320px;
+  }
+}
+
+@media (min-width: 768px) {
+  .subscription-btn {
+    font-size: 1rem;
+    padding: 1rem 2rem;
+    max-width: none;
+    width: auto;
+  }
 }
 
 .subscription-btn:hover {
@@ -170,9 +355,40 @@
 }
 
 .hero-quote {
-  font-size: 1rem;
+  font-size: 0.75rem;
   color: #666;
   font-style: italic;
+  text-align: center;
+  width: 100%;
+  max-width: 100%;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  margin: 0;
+}
+
+/* Progressive quote sizing */
+@media (min-width: 375px) {
+  .hero-quote {
+    font-size: 0.8rem;
+  }
+}
+
+@media (min-width: 414px) {
+  .hero-quote {
+    font-size: 0.85rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .hero-quote {
+    font-size: 0.9rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-quote {
+    font-size: 1rem;
+  }
 }
 
 .quote-highlight {
@@ -182,14 +398,21 @@
 }
 
 .hero-images {
+  display: none; /* Hidden on mobile to prevent horizontal scrolling */
+}
+
+/* Show images only on desktop */
+@media (min-width: 1024px) {
+.hero-images {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1.5rem;
   position: relative;
   align-items: start;
-  justify-self: end; /* nudge the video block towards the right edge */
+    justify-self: end;
   margin-right: -1rem;
-  transform: translate(1.5rem, -4rem); /* push right and move up */
+    transform: translate(1.5rem, -4rem);
+  }
 }
 
 .image-card {
@@ -250,435 +473,16 @@
   margin-top: 0.25rem;
 }
 
-@media (max-width: 1024px) {
+/* Tablet adjustments */
+@media (min-width: 768px) and (max-width: 1023px) {
   .hero-container {
-    grid-template-columns: 1fr;
-    gap: 3rem;
+    gap: 2rem;
   }
-
-  .hero-title {
-    font-size: 3.5rem;
-  }
-
-  .hero-images {
-    max-width: 500px;
-    margin: 0 auto;
-  }
-}
-
-@media (max-width: 768px) {
-  .hero {
-    padding: 0.5rem 1rem;
-    min-height: calc(100vh - 50px); /* Reduced height for better fit */
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow-x: hidden;
-    width: 100vw;
-    max-width: 100vw;
-    position: relative;
-  }
-
-  .hero-container {
-    grid-template-columns: 1fr;
-    gap: 1.5rem; /* Reduced gap */
-    text-align: center;
-    max-width: 100%;
-    width: 100%;
-    overflow-x: hidden;
-    box-sizing: border-box;
-    padding: 0 0.5rem; /* Add small padding to prevent edge touching */
-  }
-
+  
   .hero-content {
-    transform: none;
-    gap: 1rem; /* Reduced gap */
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    max-width: 100%;
-    overflow-x: hidden;
-    box-sizing: border-box;
-  }
-
-  .hero-title {
-    font-size: 2rem; /* Reduced from 2.5rem */
-    line-height: 1.1;
-    text-align: center;
-    margin-bottom: 0.5rem; /* Added margin for better spacing */
-  }
-
-  .hero-description {
-    font-size: 0.9rem; /* Reduced from 1rem */
-    max-width: 100%;
-    text-align: center;
-    line-height: 1.5;
-    margin-bottom: 0.5rem; /* Added margin for better spacing */
-  }
-
-  .hero-actions {
-    flex-direction: column;
-    gap: 0.5rem; /* Reduced gap */
-    align-items: center;
-    width: 100%;
-    max-width: 350px; /* Reduced from 400px */
-  }
-
-  .explore-btn,
-  .post-gig-btn-hero,
-  .subscription-btn {
-    padding: 0.75rem 1.25rem; /* Reduced padding */
-    font-size: 0.85rem; /* Reduced font size */
-    min-height: 40px; /* Reduced height */
-    width: 100%;
-    justify-content: center;
-  }
-
-  .hero-quote {
-    text-align: center;
-    font-size: 0.8rem; /* Reduced font size */
-    margin-top: 0.5rem;
-  }
-
-  .hero-images {
-    grid-template-columns: 1fr;
-    margin: 0;
-    transform: none;
-    justify-self: center;
-    max-width: 100%;
-  }
-
-  .image-card.large {
-    grid-column: 1;
-    grid-row: 1;
-    transform: none;
-    margin-top: 0;
-    max-width: 100%;
-  }
-
-  .image-card.small {
-    display: none; /* Hide secondary image on mobile */
-  }
-
-  .stats-badge {
-    padding: 0.6rem 1.2rem; /* Reduced padding */
-    font-size: 0.8rem; /* Reduced font size */
-  }
-
-  .stats-number {
-    font-size: 1.4rem; /* Reduced from 1.8rem */
-  }
-
-  .stats-label {
-    font-size: 0.75rem; /* Reduced from 0.85rem */
+    gap: 1.5rem;
   }
 }
 
-/* Medium phones (480px and below) */
-@media (max-width: 480px) {
-  .hero {
-    padding: 0.25rem 0.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: calc(100vh - 45px);
-    overflow-x: hidden;
-    width: 100vw;
-    max-width: 100vw;
-    position: relative;
-  }
+/* All mobile styles are now handled by the mobile-first approach above */
 
-  .hero-container {
-    text-align: center;
-    max-width: 100%;
-    width: 100%;
-    gap: 1rem;
-    overflow-x: hidden;
-    box-sizing: border-box;
-    padding: 0 0.25rem;
-  }
-
-  .hero-content {
-    text-align: center;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
-    width: 100%;
-    max-width: 100%;
-    overflow-x: hidden;
-    box-sizing: border-box;
-  }
-
-  .hero-title {
-    font-size: 1.75rem;
-    text-align: center;
-    line-height: 1.1;
-    margin-bottom: 0.25rem;
-  }
-
-  .hero-description {
-    font-size: 0.8rem;
-    text-align: center;
-    line-height: 1.4;
-    margin-bottom: 0.25rem;
-  }
-
-  .hero-actions {
-    align-items: center;
-    width: 100%;
-    max-width: 300px;
-    gap: 0.375rem;
-  }
-
-  .explore-btn,
-  .post-gig-btn-hero,
-  .subscription-btn {
-    padding: 0.625rem 1rem;
-    font-size: 0.8rem;
-    min-height: 36px;
-    width: 100%;
-    justify-content: center;
-  }
-
-  .hero-quote {
-    text-align: center;
-    font-size: 0.75rem;
-    margin-top: 0.25rem;
-  }
-
-  .badge {
-    font-size: 0.7rem;
-    padding: 0.375rem 0.75rem;
-  }
-
-  .stats-badge {
-    padding: 0.5rem 1rem;
-    font-size: 0.7rem;
-  }
-
-  .stats-number {
-    font-size: 1.2rem;
-  }
-
-  .stats-label {
-    font-size: 0.7rem;
-  }
-}
-
-/* Small phones (360px and below) */
-@media (max-width: 360px) {
-  .hero {
-    padding: 0.125rem 0.375rem;
-    min-height: calc(100vh - 40px);
-    overflow-x: hidden;
-    width: 100vw;
-    max-width: 100vw;
-    position: relative;
-  }
-
-  .hero-container {
-    gap: 0.75rem;
-    overflow-x: hidden;
-    box-sizing: border-box;
-    padding: 0 0.125rem;
-  }
-
-  .hero-content {
-    gap: 0.5rem;
-    width: 100%;
-    max-width: 100%;
-    overflow-x: hidden;
-    box-sizing: border-box;
-  }
-
-  .hero-title {
-    font-size: 1.5rem;
-    line-height: 1.05;
-    margin-bottom: 0.125rem;
-  }
-
-  .hero-description {
-    font-size: 0.75rem;
-    line-height: 1.3;
-    margin-bottom: 0.125rem;
-  }
-
-  .hero-actions {
-    max-width: 280px;
-    gap: 0.25rem;
-  }
-
-  .explore-btn,
-  .post-gig-btn-hero,
-  .subscription-btn {
-    padding: 0.5rem 0.875rem;
-    font-size: 0.75rem;
-    min-height: 32px;
-  }
-
-  .hero-quote {
-    font-size: 0.7rem;
-    margin-top: 0.125rem;
-  }
-
-  .badge {
-    font-size: 0.65rem;
-    padding: 0.25rem 0.625rem;
-  }
-
-  .stats-badge {
-    padding: 0.375rem 0.75rem;
-    font-size: 0.65rem;
-  }
-
-  .stats-number {
-    font-size: 1rem;
-  }
-
-  .stats-label {
-    font-size: 0.65rem;
-  }
-}
-
-/* Very small phones (320px and below) */
-@media (max-width: 320px) {
-  .hero {
-    padding: 0.125rem 0.25rem;
-    min-height: calc(100vh - 35px);
-    overflow-x: hidden;
-    width: 100vw;
-    max-width: 100vw;
-    position: relative;
-  }
-
-  .hero-container {
-    gap: 0.5rem;
-    overflow-x: hidden;
-    box-sizing: border-box;
-    padding: 0 0.125rem;
-  }
-
-  .hero-content {
-    gap: 0.375rem;
-    width: 100%;
-    max-width: 100%;
-    overflow-x: hidden;
-    box-sizing: border-box;
-  }
-
-  .hero-title {
-    font-size: 1.25rem;
-    line-height: 1;
-    margin-bottom: 0;
-  }
-
-  .hero-description {
-    font-size: 0.7rem;
-    line-height: 1.2;
-    margin-bottom: 0;
-  }
-
-  .hero-actions {
-    max-width: 260px;
-    gap: 0.125rem;
-  }
-
-  .explore-btn,
-  .post-gig-btn-hero,
-  .subscription-btn {
-    padding: 0.375rem 0.75rem;
-    font-size: 0.7rem;
-    min-height: 28px;
-  }
-
-  .hero-quote {
-    font-size: 0.65rem;
-    margin-top: 0;
-  }
-
-  .badge {
-    font-size: 0.6rem;
-    padding: 0.125rem 0.5rem;
-  }
-
-  .stats-badge {
-    padding: 0.25rem 0.625rem;
-    font-size: 0.6rem;
-  }
-
-  .stats-number {
-    font-size: 0.9rem;
-  }
-
-  .stats-label {
-    font-size: 0.6rem;
-  }
-}
-
-/* Landscape orientation for small screens */
-@media (max-height: 500px) and (orientation: landscape) {
-  .hero {
-    min-height: 100vh;
-    padding: 0.25rem 0.5rem;
-    overflow-x: hidden;
-    width: 100vw;
-    max-width: 100vw;
-    position: relative;
-  }
-
-  .hero-container {
-    gap: 0.75rem;
-    overflow-x: hidden;
-    box-sizing: border-box;
-    padding: 0 0.25rem;
-  }
-
-  .hero-content {
-    gap: 0.5rem;
-    width: 100%;
-    max-width: 100%;
-    overflow-x: hidden;
-    box-sizing: border-box;
-  }
-
-  .hero-title {
-    font-size: 1.5rem;
-    margin-bottom: 0;
-  }
-
-  .hero-description {
-    font-size: 0.8rem;
-    margin-bottom: 0;
-  }
-
-  .hero-actions {
-    flex-direction: row;
-    gap: 0.5rem;
-    max-width: 100%;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-  .explore-btn,
-  .post-gig-btn-hero,
-  .subscription-btn {
-    flex: 1;
-    min-width: 120px;
-    max-width: 150px;
-    padding: 0.5rem 0.75rem;
-    font-size: 0.75rem;
-    min-height: 32px;
-  }
-
-  .hero-quote {
-    font-size: 0.7rem;
-    margin-top: 0;
-  }
-
-  .hero-images {
-    display: none; /* Hide video in landscape to save space */
-  }
-}
