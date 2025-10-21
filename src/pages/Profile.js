@@ -647,7 +647,7 @@ const Profile = () => {
                   <p>Manage all registered users and their activities</p>
                   <button 
                     className="management-btn"
-                    onClick={() => window.open('/admin#users', '_blank')}
+                    onClick={() => navigate('/admin')}
                   >
                     Manage Users
                   </button>
@@ -665,7 +665,7 @@ const Profile = () => {
                   <p>Oversee all posted and ongoing gigs</p>
                   <button 
                     className="management-btn"
-                    onClick={() => window.open('/admin#gigs', '_blank')}
+                    onClick={() => navigate('/admin')}
                   >
                     Manage Gigs
                   </button>
@@ -683,7 +683,7 @@ const Profile = () => {
                   <p>View platform performance and insights</p>
                   <button 
                     className="management-btn"
-                    onClick={() => window.open('/admin#analytics', '_blank')}
+                    onClick={() => navigate('/admin')}
                   >
                     View Analytics
                   </button>
@@ -703,7 +703,7 @@ const Profile = () => {
                   <p>Review reports and complaints</p>
                   <button 
                     className="management-btn"
-                    onClick={() => window.open('/admin#reports', '_blank')}
+                    onClick={() => navigate('/admin')}
                   >
                     Review Reports
                   </button>
@@ -716,7 +716,7 @@ const Profile = () => {
               <div className="quick-actions-grid">
                 <button 
                   className="quick-action-btn"
-                  onClick={() => window.open('/admin', '_blank')}
+                  onClick={() => navigate('/admin')}
                 >
                   <span className="action-icon">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -728,7 +728,7 @@ const Profile = () => {
                 </button>
                 <button 
                   className="quick-action-btn"
-                  onClick={() => window.open('/admin-auth', '_blank')}
+                  onClick={() => navigate('/admin-auth')}
                 >
                   <span className="action-icon">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

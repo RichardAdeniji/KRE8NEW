@@ -110,7 +110,12 @@ const Admin = () => {
             <button
               key={tab.id}
               className={`admin-tab ${activeTab === tab.id ? 'active' : ''}`}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                console.log('Switching to tab:', tab.id);
+                setActiveTab(tab.id);
+              }}
             >
               <span className="tab-icon">{tab.icon}</span>
               <span className="tab-label">{tab.label}</span>
