@@ -325,9 +325,6 @@ async function setupDatabase() {
   }
 }
 
-// Initialize database
-initializeDatabase();
-
 // Make prisma available to routes
 app.use((req, res, next) => {
   req.prisma = prisma;
@@ -343,6 +340,9 @@ app.use('/api/saved-gigs', require('./routes/savedGigs'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/messages', require('./routes/messages'));
 app.use('/api/admin', require('./routes/admin'));
+
+// Initialize database
+initializeDatabase();
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
