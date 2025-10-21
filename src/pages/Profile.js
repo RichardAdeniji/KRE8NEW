@@ -13,118 +13,6 @@ import Messaging from '../components/Messaging';
 import './ProfileNew.css';
 import './Admin.css';
 
-// Admin Components (moved from Admin.js)
-const DashboardOverview = ({ stats }) => {
-  return (
-    <div className="dashboard-overview">
-      <div className="dashboard-header">
-        <h2>Dashboard Overview</h2>
-        <p>Quick pulse on platform performance</p>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="stats-grid">
-        <div className="stat-card">
-          <div className="stat-icon">👥</div>
-          <div className="stat-content">
-            <h3>Total Users</h3>
-            <p className="stat-number">{stats?.totalUsers || 0}</p>
-            <div className="stat-breakdown">
-              <span>Creators: {stats?.creators || 0}</span>
-              <span>Clients: {stats?.clients || 0}</span>
-              <span>Admins: {stats?.admins || 0}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-icon">💼</div>
-          <div className="stat-content">
-            <h3>Total Gigs</h3>
-            <p className="stat-number">{stats?.totalGigs || 0}</p>
-            <div className="stat-breakdown">
-              <span>Posted: {stats?.postedGigs || 0}</span>
-              <span>Completed: {stats?.completedGigs || 0}</span>
-              <span>Active: {stats?.activeGigs || 0}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-icon">💰</div>
-          <div className="stat-content">
-            <h3>Revenue</h3>
-            <p className="stat-number">${stats?.totalRevenue || 0}</p>
-            <div className="stat-breakdown">
-              <span>Commission: ${stats?.commission || 0}</span>
-              <span>Withdrawals: ${stats?.withdrawals || 0}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-icon">📈</div>
-          <div className="stat-content">
-            <h3>Growth</h3>
-            <p className="stat-number">+{stats?.growthRate || 0}%</p>
-            <div className="stat-breakdown">
-              <span>This Week: +{stats?.weeklyGrowth || 0}</span>
-              <span>This Month: +{stats?.monthlyGrowth || 0}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Quick Alerts */}
-      <div className="dashboard-section">
-        <h3>Quick Alerts</h3>
-        <div className="alerts-grid">
-          <div className="alert-card warning">
-            <div className="alert-icon">⚠️</div>
-            <div className="alert-content">
-              <h4>Pending Verifications</h4>
-              <p>{stats?.pendingVerifications || 0} users awaiting approval</p>
-            </div>
-          </div>
-          <div className="alert-card danger">
-            <div className="alert-icon">🚨</div>
-            <div className="alert-content">
-              <h4>Flagged Content</h4>
-              <p>{stats?.flaggedContent || 0} items need review</p>
-            </div>
-          </div>
-          <div className="alert-card info">
-            <div className="alert-icon">📝</div>
-            <div className="alert-content">
-              <h4>New Reports</h4>
-              <p>{stats?.newReports || 0} reports submitted today</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Recent Activity */}
-      <div className="dashboard-section">
-        <h3>Recent Activity</h3>
-        <div className="activity-feed">
-          {stats?.recentActivity?.map((activity, index) => (
-            <div key={index} className="activity-item">
-              <div className="activity-icon">{activity.icon}</div>
-              <div className="activity-content">
-                <p>{activity.description}</p>
-                <span className="activity-time">{activity.time}</span>
-              </div>
-            </div>
-          )) || (
-            <div className="no-activity">
-              <p>No recent activity to display</p>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-};
 
 // Helper function to create a URL-friendly username
 const createUsername = (name) => {
@@ -168,9 +56,10 @@ const Profile = () => {
   const [userStats, setUserStats] = useState(null);
   
   // Admin state
-  const [adminActiveTab, setAdminActiveTab] = useState('dashboard');
   const [adminStats, setAdminStats] = useState(null);
+  const [adminUsers, setAdminUsers] = useState([]);
   const [adminLoading, setAdminLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Determine if we're viewing the current user's profile or someone else's
   useEffect(() => {
@@ -247,30 +136,45 @@ const Profile = () => {
     }
   }, [searchParams]);
 
-  // Fetch admin stats when admin tab is active
+  // Fetch admin data when admin tab is active
   useEffect(() => {
     if (activeTab === 'platform-management' && currentUser?.role === 'admin') {
-      fetchAdminStats();
+      fetchAdminData();
     }
   }, [activeTab, currentUser]);
 
-  const fetchAdminStats = async () => {
+  const fetchAdminData = async () => {
     try {
       setAdminLoading(true);
       const token = localStorage.getItem('kre8_token');
-      const response = await fetch(buildApiUrl('/admin/stats'), {
+      
+      // Fetch admin stats
+      const statsResponse = await fetch(buildApiUrl('/admin/stats'), {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         }
       });
 
-      if (response.ok) {
-        const data = await response.json();
-        setAdminStats(data.stats);
+      if (statsResponse.ok) {
+        const statsData = await statsResponse.json();
+        setAdminStats(statsData.stats);
+      }
+
+      // Fetch all users
+      const usersResponse = await fetch(buildApiUrl('/admin/users'), {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (usersResponse.ok) {
+        const usersData = await usersResponse.json();
+        setAdminUsers(usersData.users || []);
       }
     } catch (error) {
-      console.error('Error fetching admin stats:', error);
+      console.error('Error fetching admin data:', error);
     } finally {
       setAdminLoading(false);
     }
@@ -779,47 +683,105 @@ const Profile = () => {
               {/* Admin Header */}
               <div className="admin-header">
                 <div className="admin-title-section">
-                  <h1 className="admin-title">
-                    Platform <span className="title-green">Management</span>
-                  </h1>
+                  <div className="admin-title-with-icon">
+                    <div className="admin-shield-icon">
+                      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <path d="M9 12l2 2 4-4"/>
+                      </svg>
+                    </div>
+                    <h1 className="admin-title">
+                      Admin <span className="title-green">Dashboard</span>
+                    </h1>
+                  </div>
                   <p className="admin-subtitle">
-                    Manage platform operations and user activities
+                    Manage your KRE8 platform
                   </p>
                 </div>
-                <div className="admin-user-info">
-                  <div className="admin-avatar">
-                    {user?.fullName?.charAt(0)?.toUpperCase() || 'A'}
+              </div>
+
+              {/* Statistics Cards */}
+              <div className="admin-stats-grid">
+                <div className="admin-stat-card">
+                  <div className="stat-icon users">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                      <circle cx="9" cy="7" r="4"/>
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
                   </div>
-                  <div className="admin-user-details">
-                    <p className="admin-user-name">{user?.fullName || 'Admin User'}</p>
+                  <div className="stat-content">
+                    <div className="stat-number">{adminStats?.totalUsers || 1}</div>
+                    <div className="stat-label">Total Users</div>
+                  </div>
+                </div>
+                <div className="admin-stat-card">
+                  <div className="stat-icon creators">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                      <circle cx="12" cy="7" r="4"/>
+                      <path d="M12 11v6"/>
+                      <path d="M9 14h6"/>
+                    </svg>
+                  </div>
+                  <div className="stat-content">
+                    <div className="stat-number">{adminStats?.creators || 6}</div>
+                    <div className="stat-label">Creators</div>
+                  </div>
+                </div>
+                <div className="admin-stat-card">
+                  <div className="stat-icon gigs">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+                      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                    </svg>
+                  </div>
+                  <div className="stat-content">
+                    <div className="stat-number">{adminStats?.totalGigs || 9}</div>
+                    <div className="stat-label">Total Gigs</div>
+                  </div>
+                </div>
+                <div className="admin-stat-card">
+                  <div className="stat-icon open-gigs">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/>
+                    </svg>
+                  </div>
+                  <div className="stat-content">
+                    <div className="stat-number">{adminStats?.openGigs || 9}</div>
+                    <div className="stat-label">Open Gigs</div>
+                  </div>
+                </div>
+                <div className="admin-stat-card">
+                  <div className="stat-icon applications">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                      <polyline points="14,2 14,8 20,8"/>
+                      <line x1="16" y1="13" x2="8" y2="13"/>
+                      <line x1="16" y1="17" x2="8" y2="17"/>
+                      <polyline points="10,9 9,9 8,9"/>
+                    </svg>
+                  </div>
+                  <div className="stat-content">
+                    <div className="stat-number">{adminStats?.applications || 0}</div>
+                    <div className="stat-label">Applications</div>
+                  </div>
+                </div>
+                <div className="admin-stat-card">
+                  <div className="stat-icon earnings">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <line x1="12" y1="1" x2="12" y2="23"/>
+                      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                    </svg>
+                  </div>
+                  <div className="stat-content">
+                    <div className="stat-number earnings">${adminStats?.totalEarnings || '26,800'}</div>
+                    <div className="stat-label">Total Earnings</div>
                   </div>
                 </div>
               </div>
 
-              {/* Admin Navigation Tabs */}
-              <div className="admin-tabs">
-                {[
-                  { id: 'dashboard', label: 'Dashboard', icon: '📊' },
-                  { id: 'users', label: 'User Management', icon: '👥' },
-                  { id: 'gigs', label: 'Gig Management', icon: '💼' },
-                  { id: 'reports', label: 'Reports & Complaints', icon: '📢' },
-                  { id: 'content', label: 'Content Management', icon: '🧾' },
-                  { id: 'analytics', label: 'Analytics & Insights', icon: '📈' }
-                ].map(tab => (
-                  <button
-                    key={tab.id}
-                    className={`admin-tab ${adminActiveTab === tab.id ? 'active' : ''}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setAdminActiveTab(tab.id);
-                    }}
-                  >
-                    <span className="tab-icon">{tab.icon}</span>
-                    <span className="tab-label">{tab.label}</span>
-                  </button>
-                ))}
-              </div>
 
               {/* Admin Content */}
               <div className="admin-content">
@@ -829,39 +791,63 @@ const Profile = () => {
                     <p>Loading admin panel...</p>
                   </div>
                 ) : (
-                  <>
-                    {adminActiveTab === 'dashboard' && <DashboardOverview stats={adminStats} />}
-                    {adminActiveTab === 'users' && (
-                      <div className="section-placeholder">
-                        <h2>User Management</h2>
-                        <p>User management functionality coming soon...</p>
-                      </div>
-                    )}
-                    {adminActiveTab === 'gigs' && (
-                      <div className="section-placeholder">
-                        <h2>Gig Management</h2>
-                        <p>Gig management functionality coming soon...</p>
-                      </div>
-                    )}
-                    {adminActiveTab === 'reports' && (
-                      <div className="section-placeholder">
-                        <h2>Reports & Complaints</h2>
-                        <p>Reports management functionality coming soon...</p>
-                      </div>
-                    )}
-                    {adminActiveTab === 'content' && (
-                      <div className="section-placeholder">
-                        <h2>Content Management</h2>
-                        <p>Content management functionality coming soon...</p>
-                      </div>
-                    )}
-                    {adminActiveTab === 'analytics' && (
-                      <div className="section-placeholder">
-                        <h2>Analytics & Insights</h2>
-                        <p>Analytics functionality coming soon...</p>
-                      </div>
-                    )}
-                  </>
+                  <div className="admin-section">
+                    <div className="section-header">
+                      <h2 className="section-title">All Users</h2>
+                        <div className="search-container">
+                          <div className="search-box">
+                            <span className="search-icon">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <circle cx="11" cy="11" r="8"/>
+                                <path d="M21 21l-4.35-4.35"/>
+                              </svg>
+                            </span>
+                            <input 
+                              type="text" 
+                              placeholder="Search users..." 
+                              value={searchQuery}
+                              onChange={(e) => setSearchQuery(e.target.value)}
+                            />
+                          </div>
+                        </div>
+                    </div>
+                    <div className="users-list">
+                      {adminUsers
+                        .filter(user => 
+                          searchQuery === '' || 
+                          user.fullName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                          user.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                          user.username?.toLowerCase().includes(searchQuery.toLowerCase())
+                        )
+                        .map((user) => (
+                          <div key={user.id} className="user-card">
+                            <div className="user-avatar">
+                              {user.fullName?.charAt(0)?.toUpperCase() || 'U'}
+                            </div>
+                            <div className="user-info">
+                              <div className="user-name">{user.fullName || 'Unknown User'}</div>
+                              <div className="user-email">{user.email}</div>
+                            </div>
+                            <div className="user-actions">
+                              <span className={`user-role ${user.role || 'user'}`}>
+                                {user.role || 'user'}
+                              </span>
+                              <button className="action-btn" title="Send message">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                                  <polyline points="22,6 12,13 2,6"/>
+                                </svg>
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      {adminUsers.length === 0 && !adminLoading && (
+                        <div className="no-users">
+                          <p>No users found</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 )}
               </div>
             </div>
