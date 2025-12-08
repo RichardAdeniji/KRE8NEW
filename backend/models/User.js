@@ -48,6 +48,59 @@ const userSchema = new mongoose.Schema({
       message: 'You must agree to terms and conditions'
     }
   },
+  location: {
+    type: String,
+    trim: true
+  },
+  bio: {
+    type: String,
+    trim: true,
+    maxlength: [500, 'Bio cannot exceed 500 characters']
+  },
+  hourlyRate: {
+    type: Number,
+    min: [0, 'Hourly rate cannot be negative']
+  },
+  additionalSkills: {
+    type: String,
+    trim: true
+  },
+  instagram: {
+    type: String,
+    trim: true
+  },
+  twitter: {
+    type: String,
+    trim: true
+  },
+  portfolio: {
+    type: String,
+    trim: true
+  },
+  portfolioLinks: [{
+    id: {
+      type: String,
+      required: true
+    },
+    title: {
+      type: String,
+      required: true
+    },
+    url: {
+      type: String,
+      required: true
+    },
+    type: {
+      type: String,
+      enum: ['website', 'behance', 'dribbble', 'github', 'instagram', 'youtube'],
+      default: 'website'
+    }
+  }],
+  availability: {
+    type: String,
+    enum: ['available', 'busy', 'unavailable'],
+    default: 'available'
+  },
   createdAt: {
     type: Date,
     default: Date.now
