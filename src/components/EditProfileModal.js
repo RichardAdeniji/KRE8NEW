@@ -488,7 +488,7 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
                     <div style={{marginBottom: '0.75rem'}}>
                       <textarea
                         placeholder="Description (max 100 characters)"
-                        value={link.description}
+                        value={link.description || ''}
                         onChange={(e) => {
                           if (e.target.value.length <= 100) {
                             updatePortfolioLink(index, 'description', e.target.value);
@@ -513,7 +513,7 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
                         color: '#999',
                         marginTop: '0.25rem'
                       }}>
-                        {link.description.length}/100
+                        {(link.description || '').length}/100
                       </div>
                     </div>
                     
