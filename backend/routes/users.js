@@ -11,6 +11,7 @@ router.get('/all', async (req, res) => {
       select: {
         id: true,
         fullName: true,
+        username: true,
         email: false, // Don't expose emails publicly
         phoneNumber: false, // Don't expose phone numbers publicly
         userType: true,
