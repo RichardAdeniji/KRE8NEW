@@ -42,7 +42,11 @@ router.get('/check-email', async (req, res) => {
     }
 
     const existingUser = await prisma.user.findUnique({
-      where: { email }
+      where: { email },
+      select: {
+        id: true
+        // Only check existence, exclude portfolioLinks
+      }
     });
 
     res.json({ exists: !!existingUser });
@@ -63,7 +67,11 @@ router.get('/check-username', async (req, res) => {
     }
 
     const existingUser = await prisma.user.findUnique({
-      where: { username }
+      where: { username },
+      select: {
+        id: true
+        // Only check existence, exclude portfolioLinks
+      }
     });
 
     res.json({ exists: !!existingUser });
