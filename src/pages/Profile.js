@@ -92,9 +92,6 @@ const Profile = () => {
     return url && (url.includes('youtube.com/watch') || url.includes('youtu.be/') || url.includes('youtube.com/embed/'));
   };
   
-  // Profile state
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  
   // Admin state
   const [adminStats, setAdminStats] = useState(null);
   const [adminUsers, setAdminUsers] = useState([]);
