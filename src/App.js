@@ -16,6 +16,7 @@ import GigDetails from './pages/GigDetails';
 import ApplicationManagement from './pages/ApplicationManagement';
 import Onboarding from './pages/Onboarding';
 import AuthCallback from './pages/AuthCallback';
+import Messages from './pages/Messages';
 import ErrorPage from './pages/ErrorPage';
 import Subscription from './pages/Subscription';
 import Footer from './components/Footer';
@@ -52,6 +53,7 @@ function App() {
             <Route path="/gig/:id" element={<GigDetails />} />
             <Route path="/gig/:id/applications" element={<ApplicationManagement />} />
             <Route path="/create-gig" element={<CreateGigPage />} />
+            <Route path="/messages" element={<Messages />} />
             <Route path="/subscription" element={<Subscription />} />
             <Route path="/error" element={<ErrorPage />} />
             {/* Add other routes here */}
