@@ -1,112 +1,93 @@
 /* Enhanced Portfolio Styles */
 
-/* Social Platform Sections */
-.social-portfolio-section {
-  margin-bottom: 2rem;
-  padding-bottom: 1.5rem;
-  border-bottom: 1px solid #2a2a2a;
+/* Portfolio Items Grid */
+.portfolio-items-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1rem;
 }
 
-.social-portfolio-section:last-child {
-  border-bottom: none;
-  margin-bottom: 0;
-}
-
-.social-platform-title {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #ffffff;
-  margin-bottom: 1rem;
-}
-
-/* Instagram Preview */
-.instagram-preview {
-  margin-top: 0.75rem;
-}
-
-.instagram-link {
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-  color: inherit;
-  transition: transform 0.2s ease;
-}
-
-.instagram-link:hover {
-  transform: translateY(-2px);
-}
-
-.instagram-avatar {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  background: linear-gradient(135deg, #833ab4, #fd1d1d, #f77737, #fcaf45);
-  padding: 0.75rem;
+.portfolio-item {
+  background: #1a1a1a;
+  border: 1px solid #2a2a2a;
   border-radius: 12px;
+  overflow: hidden;
   transition: all 0.3s ease;
 }
 
-.instagram-avatar:hover {
-  box-shadow: 0 4px 20px rgba(131, 58, 180, 0.3);
+.portfolio-item:hover {
+  border-color: #00ff88;
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0, 255, 136, 0.15);
 }
 
-.instagram-avatar img {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  border: 2px solid white;
-  object-fit: cover;
-}
-
-.instagram-info {
-  display: flex;
-  flex-direction: column;
-  color: white;
-}
-
-.instagram-handle {
-  font-weight: 600;
-  font-size: 1rem;
-}
-
-.instagram-followers {
-  font-size: 0.85rem;
-  opacity: 0.9;
-}
-
-/* YouTube Preview */
-.youtube-preview {
-  margin-top: 0.75rem;
-}
-
-.youtube-link {
-  display: flex;
-  align-items: center;
+.portfolio-item-link {
+  display: block;
   text-decoration: none;
   color: inherit;
-  transition: transform 0.2s ease;
 }
 
-.youtube-link:hover {
-  transform: translateY(-2px);
+/* Instagram Post Preview */
+.instagram-post-preview {
+  position: relative;
+  width: 100%;
+  height: 300px;
+  overflow: hidden;
+}
+
+.instagram-post-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.portfolio-item:hover .instagram-post-image {
+  transform: scale(1.05);
+}
+
+.instagram-post-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+  padding: 1.5rem 1rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: white;
+  font-weight: 500;
+}
+
+.instagram-post-overlay svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* YouTube Video Preview */
+.youtube-video-preview {
+  display: flex;
+  flex-direction: column;
 }
 
 .youtube-thumbnail {
   position: relative;
-  width: 120px;
-  height: 68px;
-  border-radius: 8px;
+  width: 100%;
+  height: 170px;
   overflow: hidden;
-  margin-right: 1rem;
 }
 
-.youtube-thumbnail img {
+.youtube-video-image {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.portfolio-item:hover .youtube-video-image {
+  transform: scale(1.05);
 }
 
 .youtube-play-button {
@@ -114,103 +95,83 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 32px;
-  height: 32px;
-  background: rgba(255, 0, 0, 0.8);
+  width: 48px;
+  height: 48px;
+  background: rgba(255, 0, 0, 0.9);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s ease;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(255, 0, 0, 0.3);
 }
 
-.youtube-link:hover .youtube-play-button {
-  background: rgba(255, 0, 0, 1);
+.portfolio-item:hover .youtube-play-button {
   transform: translate(-50%, -50%) scale(1.1);
+  background: rgba(255, 0, 0, 1);
 }
 
-.youtube-info {
+.youtube-video-info {
+  padding: 1rem;
   display: flex;
   flex-direction: column;
+  gap: 0.25rem;
 }
 
-.youtube-title {
+.youtube-video-title {
   font-weight: 600;
-  font-size: 0.95rem;
   color: #ffffff;
+  font-size: 0.95rem;
+  line-height: 1.4;
 }
 
-.youtube-subscribers {
+.youtube-video-duration {
   font-size: 0.85rem;
   color: #999;
 }
 
-/* Portfolio Links Section */
-.portfolio-links-section {
-  margin-top: 1.5rem;
-}
-
-.portfolio-links-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 1rem;
-  margin-top: 1rem;
-}
-
-.portfolio-link-card {
+/* Website Link Preview */
+.website-link-preview {
   display: flex;
   align-items: center;
-  padding: 1rem;
-  background: #1a1a1a;
-  border: 1px solid #2a2a2a;
-  border-radius: 12px;
-  text-decoration: none;
-  color: inherit;
-  transition: all 0.2s ease;
+  padding: 1.25rem;
+  gap: 1rem;
 }
 
-.portfolio-link-card:hover {
-  background: #252525;
-  border-color: #00ff88;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 255, 136, 0.1);
-}
-
-.portfolio-link-icon {
-  width: 40px;
-  height: 40px;
+.website-link-icon {
+  width: 48px;
+  height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: 10px;
   background: #2a2a2a;
-  margin-right: 1rem;
   flex-shrink: 0;
 }
 
-.portfolio-link-icon svg {
+.website-link-icon svg {
   width: 24px;
   height: 24px;
 }
 
-.portfolio-link-info {
+.website-link-info {
   display: flex;
   flex-direction: column;
+  gap: 0.25rem;
   flex: 1;
   min-width: 0;
 }
 
-.portfolio-link-title {
+.website-link-title {
   font-weight: 600;
-  font-size: 0.95rem;
   color: #ffffff;
-  margin-bottom: 0.25rem;
+  font-size: 0.95rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.portfolio-link-url {
+.website-link-url {
   font-size: 0.85rem;
   color: #999;
   white-space: nowrap;
@@ -220,59 +181,81 @@
 
 /* Responsive Design */
 @media (max-width: 768px) {
-  .portfolio-links-grid {
+  .portfolio-items-grid {
     grid-template-columns: 1fr;
+    gap: 1rem;
   }
   
-  .instagram-avatar {
-    padding: 0.5rem;
-  }
-  
-  .instagram-avatar img {
-    width: 50px;
-    height: 50px;
+  .instagram-post-preview {
+    height: 250px;
   }
   
   .youtube-thumbnail {
-    width: 100px;
-    height: 56px;
+    height: 150px;
   }
   
-  .social-platform-title {
-    font-size: 1rem;
+  .youtube-play-button {
+    width: 40px;
+    height: 40px;
+  }
+  
+  .website-link-preview {
+    padding: 1rem;
+  }
+  
+  .website-link-icon {
+    width: 40px;
+    height: 40px;
+  }
+  
+  .website-link-icon svg {
+    width: 20px;
+    height: 20px;
   }
 }
 
 @media (max-width: 480px) {
-  .social-portfolio-section {
-    margin-bottom: 1.5rem;
+  .portfolio-items-grid {
+    gap: 0.75rem;
   }
   
-  .portfolio-link-card {
-    padding: 0.75rem;
+  .instagram-post-preview {
+    height: 200px;
   }
   
-  .portfolio-link-icon {
+  .instagram-post-overlay {
+    padding: 1rem 0.75rem 0.75rem;
+    font-size: 0.85rem;
+  }
+  
+  .youtube-thumbnail {
+    height: 120px;
+  }
+  
+  .youtube-play-button {
     width: 36px;
     height: 36px;
   }
   
-  .portfolio-link-icon svg {
-    width: 20px;
-    height: 20px;
+  .youtube-play-button svg {
+    width: 16px;
+    height: 16px;
   }
   
-  .instagram-info,
-  .youtube-info {
-    font-size: 0.9rem;
+  .website-link-preview {
+    padding: 0.75rem;
+    gap: 0.75rem;
   }
-}
-
-/* Instagram Gradient Definition */
-.social-platform-title svg defs {
-  position: absolute;
-  width: 0;
-  height: 0;
+  
+  .website-link-icon {
+    width: 36px;
+    height: 36px;
+  }
+  
+  .website-link-icon svg {
+    width: 18px;
+    height: 18px;
+  }
 }
 
 /* Loading States */
@@ -280,7 +263,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2rem;
+  padding: 3rem;
   color: #999;
 }
 
@@ -296,7 +279,7 @@
 
 /* Error States */
 .portfolio-error {
-  padding: 1rem;
+  padding: 1.5rem;
   background: rgba(255, 77, 77, 0.1);
   border: 1px solid rgba(255, 77, 77, 0.3);
   border-radius: 8px;
