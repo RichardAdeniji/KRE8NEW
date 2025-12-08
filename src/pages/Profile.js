@@ -9,7 +9,6 @@ import EditProfileModal from '../components/EditProfileModal';
 import MyGigs from '../components/MyGigs';
 import ApplicationsDashboard from '../components/ApplicationsDashboard';
 import MyApplications from '../components/MyApplications';
-import Messaging from '../components/Messaging';
 import '../components/Portfolio.css';
 import './ProfileNew.css';
 import './Admin.css';
@@ -455,12 +454,6 @@ const Profile = () => {
             >
               {user.userType === 'entrepreneur' ? 'Applications Received' : 'My Applications'}
             </button>
-            <button 
-              className={`tab-button ${activeTab === 'messages' ? 'active' : ''}`}
-              onClick={() => setActiveTab('messages')}
-            >
-              Messages
-            </button>
             {user.role === 'admin' && (
               <button 
                 className={`tab-button ${activeTab === 'platform-management' ? 'active' : ''}`}
@@ -780,11 +773,6 @@ const Profile = () => {
             ) : (
               <MyApplications userId={profileUser?.id || currentUser?.id} />
             )}
-          </div>
-        ) : isCurrentUser && activeTab === 'messages' ? (
-          /* Messages Tab */
-          <div className="tab-content">
-            <Messaging userId={profileUser?.id || currentUser?.id} />
           </div>
         ) : isCurrentUser && activeTab === 'platform-management' ? (
           /* Admin Tab */
