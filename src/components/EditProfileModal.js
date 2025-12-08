@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
-import './EditProfileModal.css';
+// import './EditProfileModal.css'; // Temporarily disabled to debug
 
 const EditProfileModal = ({ isOpen, onClose, user }) => {
   const { updateProfile } = useUser();
@@ -146,11 +146,11 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose} style={{backgroundColor: 'rgba(0,0,0,0.8)', position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000}}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{backgroundColor: '#1a1a1a', borderRadius: '16px', width: '100%', maxWidth: '600px', maxHeight: '90vh', overflow: 'hidden'}}>
+    <div className="modal-overlay" onClick={onClose} style={{backgroundColor: 'rgba(0,0,0,0.9)', position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 99999}}>
+      <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{backgroundColor: '#1a1a1a', borderRadius: '16px', width: '100%', maxWidth: '600px', maxHeight: '90vh', overflow: 'hidden', position: 'relative', zIndex: 100000}}>
         <div className="modal-header" style={{padding: '1.5rem', borderBottom: '1px solid #333', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-          <h2 style={{margin: 0, color: 'white'}}>Edit Profile</h2>
-          <button className="modal-close" onClick={onClose} style={{background: 'none', border: 'none', color: 'white', cursor: 'pointer'}}>
+          <h2 style={{margin: 0, color: 'white', fontSize: '1.5rem'}}>Edit Profile</h2>
+          <button className="modal-close" onClick={onClose} style={{background: 'none', border: 'none', color: 'white', cursor: 'pointer', padding: '0.5rem'}}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <line x1="18" y1="6" x2="6" y2="18"/>
               <line x1="6" y1="6" x2="18" y2="18"/>
@@ -159,7 +159,13 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
         </div>
 
         <form onSubmit={handleSubmit} className="edit-profile-form">
-          <div className="form-scroll">
+          <div className="form-scroll" style={{padding: '1.5rem', maxHeight: '70vh', overflowY: 'auto'}}>
+            {/* Test content */}
+            <div style={{padding: '2rem', background: '#2a2a2a', borderRadius: '8px', marginBottom: '1rem'}}>
+              <h3 style={{color: 'white', marginBottom: '1rem'}}>Test Content</h3>
+              <p style={{color: '#ccc'}}>If you can see this, the modal is working!</p>
+            </div>
+            
             {/* Basic Info */}
             <div className="form-section">
               <h3 className="section-title">Basic Information</h3>
