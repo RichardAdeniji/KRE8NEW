@@ -5,6 +5,8 @@
   position: sticky;
   top: 0;
   z-index: 100;
+  text-align: justify;
+  text-justify: inter-word;
 }
 
 .header-container {
@@ -146,21 +148,23 @@
 
 @media (max-width: 768px) {
   .header {
-    padding: 1rem;
+    padding: 0.8rem 1rem;
+    text-align: left;
   }
 
   .header-container {
-    grid-template-columns: 1fr;
+    grid-template-columns: auto 1fr auto;
     gap: 1rem;
+    align-items: center;
   }
 
   .logo {
-    justify-self: center;
+    justify-self: start;
+    margin-right: auto;
   }
 
   .nav {
-    gap: 1rem;
-    justify-self: center;
+    display: none; /* Hide nav on mobile for now */
   }
 
   .nav-link span {
@@ -169,7 +173,8 @@
 
   .header-actions {
     gap: 0.5rem;
-    justify-self: center;
+    justify-self: end;
+    margin-left: auto;
   }
 
   .login-btn,

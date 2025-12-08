@@ -53,8 +53,8 @@
   max-width: 100%;
   overflow-x: hidden;
   box-sizing: border-box;
-  text-align: center;
-  align-items: center;
+  text-align: left;
+  align-items: flex-start;
   justify-content: center;
 }
 
@@ -100,7 +100,7 @@
   font-weight: 800;
   line-height: 1.1;
   margin: 0;
-  text-align: center;
+  text-align: left;
   width: 100%;
   max-width: 100%;
   word-wrap: break-word;
