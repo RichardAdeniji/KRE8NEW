@@ -353,7 +353,7 @@ const Profile = () => {
                 {user.fullName.charAt(0).toUpperCase()}
               </div>
               <h2 className="profile-user-fullname">{user.fullName}</h2>
-              <p className="profile-user-handle">@{user.username || user.fullName.toLowerCase().replace(/\s+/g, '_')}</p>
+              <p className="profile-user-handle">@{user.username}</p>
               <p className="profile-user-type" style={{display: 'flex', alignItems: 'center', gap: '0.5rem', justifyContent: 'center', color: '#999', fontSize: '0.9rem', margin: '0.5rem 0'}}>
                 {user.userType === 'entrepreneur' ? (
                   <>

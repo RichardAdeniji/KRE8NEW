@@ -7,6 +7,63 @@ const { PrismaClient } = require('@prisma/client');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this-in-production';
 
+// Temporary endpoint to ensure all users have usernames - REMOVE AFTER USE
+router.post('/fix-usernames', async (req, res) => {
+  try {
+    const prisma = new PrismaClient();
+    
+    // Find all users without usernames
+    const usersWithoutUsername = await prisma.user.findMany({
+      where: {
+        OR: [
+          { username: null },
+          { username: '' }
+        ]
+      }
+    });
+    
+    console.log(`Found ${usersWithoutUsername.length} users without usernames`);
+    
+    // Generate usernames for users who don't have them
+    for (const user of usersWithoutUsername) {
+      const baseUsername = user.fullName
+        .toLowerCase()
+        .replace(/\s+/g, '')
+        .replace(/[^a-z0-9]/g, '');
+      
+      let username = baseUsername;
+      let counter = 1;
+      
+      // Ensure username is unique
+      while (await prisma.user.findUnique({ where: { username } })) {
+        username = `${baseUsername}${counter}`;
+        counter++;
+      }
+      
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { username }
+      });
+      
+      console.log(`Updated user ${user.id} with username: ${username}`);
+    }
+    
+    res.json({ 
+      success: true, 
+      message: `Fixed ${usersWithoutUsername.length} users without usernames` 
+    });
+    
+    await prisma.$disconnect();
+  } catch (error) {
+    console.error('Username fix error:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Username fix failed',
+      error: error.message 
+    });
+  }
+});
+
 // Temporary endpoint to regenerate Prisma client - REMOVE AFTER USE
 router.post('/regenerate-client', async (req, res) => {
   try {
