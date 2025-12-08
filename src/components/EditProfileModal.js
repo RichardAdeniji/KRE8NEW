@@ -6,12 +6,6 @@ import './EditProfileModal.css';
 const EditProfileModal = ({ isOpen, onClose, user }) => {
   const { updateProfile } = useUser();
   
-  // Add defensive check for user data
-  if (!user) {
-    console.error('EditProfileModal: user prop is null or undefined');
-    return null;
-  }
-  
   const [formData, setFormData] = useState({
     fullName: user.fullName || '',
     phoneNumber: user.phoneNumber || '',
@@ -30,6 +24,12 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hoveredVideo, setHoveredVideo] = useState(null);
+
+  // Add defensive check for user data (after hooks)
+  if (!user) {
+    console.error('EditProfileModal: user prop is null or undefined');
+    return null;
+  }
 
   const handleChange = (e) => {
     const { name, value } = e.target;
