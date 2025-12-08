@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import Navbar from '../components/Navbar';
-import Footer from '../components/Footer';
 import './Messages.css';
 
 const Messages = () => {
@@ -177,7 +176,6 @@ const Messages = () => {
             </div>
           </div>
         </div>
-        <Footer />
       </div>
     );
   }
@@ -189,7 +187,6 @@ const Messages = () => {
       <div className="messages-container">
         <div className="messages-header">
           <h1 className="messages-title">Messages</h1>
-          <p className="messages-subtitle">Connect with creators and collaborators</p>
         </div>
 
         <div className="messages-content">
@@ -338,8 +335,6 @@ const Messages = () => {
           </div>
         </div>
       </div>
-
-      <Footer />
     </div>
   );
 };

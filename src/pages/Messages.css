@@ -22,10 +22,7 @@
   font-size: 2.5rem;
   font-weight: 700;
   margin-bottom: 0.5rem;
-  background: linear-gradient(135deg, #00ff88 0%, #00d4ff 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: #00ff88;
 }
 
 .messages-subtitle {
@@ -73,7 +70,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 1rem;
-  background: linear-gradient(135deg, #00ff88 0%, #00d4ff 100%);
+  background: #00ff88;
   border: none;
   border-radius: 8px;
   color: #000;
@@ -172,8 +169,8 @@
 }
 
 .conversation-item.active {
-  background: linear-gradient(135deg, rgba(0, 255, 136, 0.2) 0%, rgba(0, 212, 255, 0.2) 100%);
-  border: 1px solid rgba(0, 255, 136, 0.3);
+  background: rgba(0, 255, 136, 0.2);
+  border: 1px solid #00ff88;
 }
 
 .conversation-avatar {
@@ -324,7 +321,7 @@
 }
 
 .message.sent .message-content {
-  background: linear-gradient(135deg, #00ff88 0%, #00d4ff 100%);
+  background: #00ff88;
   color: #000;
 }
 
@@ -382,7 +379,7 @@
 .send-button {
   width: 48px;
   height: 48px;
-  background: linear-gradient(135deg, #00ff88 0%, #00d4ff 100%);
+  background: #00ff88;
   border: none;
   border-radius: 50%;
   color: #000;
@@ -463,7 +460,7 @@
 .login-button {
   display: inline-block;
   padding: 1rem 2rem;
-  background: linear-gradient(135deg, #00ff88 0%, #00d4ff 100%);
+  background: #00ff88;
   color: #000;
   text-decoration: none;
   border-radius: 8px;
