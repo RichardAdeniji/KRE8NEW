@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import './EditProfileModal.css';
@@ -7,23 +7,44 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
   const { updateProfile } = useUser();
   
   const [formData, setFormData] = useState({
-    fullName: user.fullName || '',
-    phoneNumber: user.phoneNumber || '',
-    location: user.location || 'Lagos, Nigeria',
-    bio: user.bio || '',
-    hourlyRate: user.hourlyRate || '',
-    primarySkill: user.primarySkill || '',
-    secondarySkill: user.secondarySkill || '',
-    additionalSkills: user.additionalSkills || '',
-    instagram: user.instagram || '',
-    twitter: user.twitter || '',
-    portfolio: user.portfolio || '',
-    portfolioLinks: user.portfolioLinks || [],
-    availability: user.availability || 'available'
+    fullName: '',
+    phoneNumber: '',
+    location: 'Lagos, Nigeria',
+    bio: '',
+    hourlyRate: '',
+    primarySkill: '',
+    secondarySkill: '',
+    additionalSkills: '',
+    instagram: '',
+    twitter: '',
+    portfolio: '',
+    portfolioLinks: [],
+    availability: 'available'
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hoveredVideo, setHoveredVideo] = useState(null);
+
+  // Initialize form data when user prop changes
+  useEffect(() => {
+    if (user) {
+      setFormData({
+        fullName: user.fullName || '',
+        phoneNumber: user.phoneNumber || '',
+        location: user.location || 'Lagos, Nigeria',
+        bio: user.bio || '',
+        hourlyRate: user.hourlyRate || '',
+        primarySkill: user.primarySkill || '',
+        secondarySkill: user.secondarySkill || '',
+        additionalSkills: user.additionalSkills || '',
+        instagram: user.instagram || '',
+        twitter: user.twitter || '',
+        portfolio: user.portfolio || '',
+        portfolioLinks: user.portfolioLinks || [],
+        availability: user.availability || 'available'
+      });
+    }
+  }, [user]);
 
   // Add defensive check for user data (after hooks)
   if (!user) {
