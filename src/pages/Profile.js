@@ -361,6 +361,7 @@ const Profile = () => {
   };
 
   const handleEditProfile = () => {
+    console.log('handleEditProfile called', { profileUser, isEditModalOpen });
     setIsEditModalOpen(true);
   };
 
@@ -802,11 +803,11 @@ const Profile = () => {
       </div>
       
       {/* Edit Profile Modal */}
-      {isEditModalOpen && profileUser && (
+      {isEditModalOpen && (profileUser || currentUser) && (
         <EditProfileModal
           isOpen={isEditModalOpen}
           onClose={handleCloseModal}
-          user={profileUser}
+          user={profileUser || currentUser}
         />
       )}
     </div>

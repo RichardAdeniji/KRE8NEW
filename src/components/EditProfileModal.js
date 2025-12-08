@@ -5,6 +5,13 @@ import './EditProfileModal.css';
 
 const EditProfileModal = ({ isOpen, onClose, user }) => {
   const { updateProfile } = useUser();
+  
+  // Add defensive check for user data
+  if (!user) {
+    console.error('EditProfileModal: user prop is null or undefined');
+    return null;
+  }
+  
   const [formData, setFormData] = useState({
     fullName: user.fullName || '',
     phoneNumber: user.phoneNumber || '',
