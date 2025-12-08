@@ -22,6 +22,7 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hoveredVideo, setHoveredVideo] = useState(null);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -59,6 +60,28 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
       ...prev,
       portfolioLinks: prev.portfolioLinks.filter((_, i) => i !== index)
     }));
+  };
+
+  // Extract YouTube video ID from URL
+  const getYouTubeVideoId = (url) => {
+    if (!url) return null;
+    
+    const patterns = [
+      /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,
+      /youtube\.com\/watch\?.*v=([^&\n?#]+)/
+    ];
+    
+    for (const pattern of patterns) {
+      const match = url.match(pattern);
+      if (match) return match[1];
+    }
+    
+    return null;
+  };
+
+  // Generate YouTube thumbnail URL
+  const getYouTubeThumbnail = (videoId) => {
+    return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
   };
 
   const handleSubmit = async (e) => {
@@ -348,21 +371,87 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
                         />
                       </div>
                       <div style={{flex: 1}}>
-                        <input
-                          type="url"
-                          placeholder="URL (e.g., https://instagram.com/p/ABC123)"
-                          value={link.url}
-                          onChange={(e) => updatePortfolioLink(index, 'url', e.target.value)}
-                          style={{
-                            width: '100%',
-                            padding: '0.5rem',
-                            background: '#252525',
-                            border: '1px solid #3a3a3a',
-                            borderRadius: '4px',
-                            color: '#fff',
-                            fontSize: '0.9rem'
-                          }}
-                        />
+                        <div style={{position: 'relative'}}>
+                          <input
+                            type="url"
+                            placeholder="URL (e.g., https://instagram.com/p/ABC123)"
+                            value={link.url}
+                            onChange={(e) => updatePortfolioLink(index, 'url', e.target.value)}
+                            onMouseEnter={() => {
+                              if (link.type === 'youtube' && getYouTubeVideoId(link.url)) {
+                                setHoveredVideo(getYouTubeVideoId(link.url));
+                              }
+                            }}
+                            onMouseLeave={() => setHoveredVideo(null)}
+                            style={{
+                              width: '100%',
+                              padding: '0.5rem',
+                              background: '#252525',
+                              border: '1px solid #3a3a3a',
+                              borderRadius: '4px',
+                              color: '#fff',
+                              fontSize: '0.9rem'
+                            }}
+                          />
+                          
+                          {/* YouTube preview on hover */}
+                          {hoveredVideo === getYouTubeVideoId(link.url) && link.type === 'youtube' && (
+                            <div style={{
+                              position: 'absolute',
+                              top: '100%',
+                              left: 0,
+                              right: 0,
+                              zIndex: 1000,
+                              marginTop: '0.5rem',
+                              background: '#000',
+                              border: '2px solid #00ff88',
+                              borderRadius: '8px',
+                              overflow: 'hidden',
+                              boxShadow: '0 8px 32px rgba(0, 255, 136, 0.3)'
+                            }}>
+                              <div style={{aspectRatio: '16/9'}}>
+                                <img
+                                  src={getYouTubeThumbnail(hoveredVideo)}
+                                  alt="YouTube video preview"
+                                  style={{
+                                    width: '100%',
+                                    height: '100%',
+                                    objectFit: 'cover'
+                                  }}
+                                  onError={(e) => {
+                                    e.target.style.display = 'none';
+                                  }}
+                                />
+                                <div style={{
+                                  position: 'absolute',
+                                  top: '50%',
+                                  left: '50%',
+                                  transform: 'translate(-50%, -50%)',
+                                  width: '60px',
+                                  height: '40px',
+                                  background: 'rgba(255, 255, 255, 0.9)',
+                                  borderRadius: '8px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center'
+                                }}>
+                                  <svg width="24" height="24" viewBox="0 0 24 24" fill="#000">
+                                    <path d="M8 5v14l11-7z"/>
+                                  </svg>
+                                </div>
+                              </div>
+                              <div style={{
+                                padding: '0.5rem',
+                                background: 'rgba(0, 0, 0, 0.8)',
+                                color: '#fff',
+                                fontSize: '0.8rem',
+                                textAlign: 'center'
+                              }}>
+                                YouTube Preview - Hover to see thumbnail
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                     
