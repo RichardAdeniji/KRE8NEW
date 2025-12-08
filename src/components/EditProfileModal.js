@@ -27,6 +27,7 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
 
   // Initialize form data when user prop changes
   useEffect(() => {
+    console.log('EditProfileModal useEffect triggered', { user, isOpen });
     if (user) {
       setFormData({
         fullName: user.fullName || '',
@@ -46,11 +47,13 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
     }
   }, [user]);
 
-  // Add defensive check for user data (after hooks)
-  if (!user) {
-    console.error('EditProfileModal: user prop is null or undefined');
+  if (!isOpen) {
+    console.log('EditProfileModal: isOpen is false, returning null');
     return null;
   }
+
+  // Remove defensive check to allow modal to render even with missing user data
+  console.log('EditProfileModal: rendering modal', { user, formData });
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -142,14 +145,12 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <h2>Edit Profile</h2>
-          <button className="modal-close" onClick={onClose}>
+    <div className="modal-overlay" onClick={onClose} style={{backgroundColor: 'rgba(0,0,0,0.8)', position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000}}>
+      <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{backgroundColor: '#1a1a1a', borderRadius: '16px', width: '100%', maxWidth: '600px', maxHeight: '90vh', overflow: 'hidden'}}>
+        <div className="modal-header" style={{padding: '1.5rem', borderBottom: '1px solid #333', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+          <h2 style={{margin: 0, color: 'white'}}>Edit Profile</h2>
+          <button className="modal-close" onClick={onClose} style={{background: 'none', border: 'none', color: 'white', cursor: 'pointer'}}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <line x1="18" y1="6" x2="6" y2="18"/>
               <line x1="6" y1="6" x2="18" y2="18"/>
