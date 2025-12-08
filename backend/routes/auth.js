@@ -89,7 +89,11 @@ router.post('/register', async (req, res) => {
 
     // Check if email already exists
     const existingEmail = await prisma.user.findUnique({
-      where: { email }
+      where: { email },
+      select: {
+        id: true
+        // Only check existence, exclude portfolioLinks
+      }
     });
 
     if (existingEmail) {
@@ -101,7 +105,11 @@ router.post('/register', async (req, res) => {
 
     // Check if username already exists
     const existingUsername = await prisma.user.findUnique({
-      where: { username }
+      where: { username },
+      select: {
+        id: true
+        // Only check existence, exclude portfolioLinks
+      }
     });
 
     if (existingUsername) {
