@@ -35,7 +35,7 @@ model User {
   instagram        String?
   twitter          String?
   portfolio        String?
-  portfolioLinks   Json?    // Array of portfolio link objects
+  // portfolioLinks   Json?    // Temporarily commented out during database setup
   availability     String?  @default("available")
   
   // Admin fields
