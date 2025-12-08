@@ -171,7 +171,15 @@ router.post('/login', async (req, res) => {
 
     // Find user by email
     const user = await prisma.user.findUnique({
-      where: { email }
+      where: { email },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        password: true,
+        userType: true
+        // portfolioLinks excluded - doesn't exist in database yet
+      }
     });
 
     if (!user) {
