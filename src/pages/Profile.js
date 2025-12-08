@@ -93,7 +93,6 @@ const Profile = () => {
   };
   
   // Profile state
-  const [activeTab, setActiveTab] = useState('profile');
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   
   // Admin state
