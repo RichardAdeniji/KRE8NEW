@@ -801,18 +801,17 @@ const Profile = () => {
           </div>
         ) : null}
       </div>
+      
+      {/* Edit Profile Modal - moved outside main container */}
+      {isEditModalOpen && (profileUser || currentUser) && (
+        <EditProfileModal
+          isOpen={isEditModalOpen}
+          onClose={handleCloseModal}
+          user={profileUser || currentUser}
+        />
+      )}
     </div>
-    
-    {/* Edit Profile Modal - moved outside main container */}
-    {isEditModalOpen && (profileUser || currentUser) && (
-      <EditProfileModal
-        isOpen={isEditModalOpen}
-        onClose={handleCloseModal}
-        user={profileUser || currentUser}
-      />
-    )}
-  </div>
-);
+  );
 };
 
 export default Profile;
