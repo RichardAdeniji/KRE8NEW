@@ -39,6 +39,7 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
         id: Date.now().toString(),
         title: '',
         url: '',
+        description: '',
         type: 'website'
       }]
     }));
@@ -362,6 +363,39 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
                             fontSize: '0.9rem'
                           }}
                         />
+                      </div>
+                    </div>
+                    
+                    {/* Description field */}
+                    <div style={{marginBottom: '0.75rem'}}>
+                      <textarea
+                        placeholder="Description (max 100 characters)"
+                        value={link.description}
+                        onChange={(e) => {
+                          if (e.target.value.length <= 100) {
+                            updatePortfolioLink(index, 'description', e.target.value);
+                          }
+                        }}
+                        maxLength={100}
+                        style={{
+                          width: '100%',
+                          padding: '0.5rem',
+                          background: '#252525',
+                          border: '1px solid #3a3a3a',
+                          borderRadius: '4px',
+                          color: '#fff',
+                          fontSize: '0.9rem',
+                          minHeight: '60px',
+                          resize: 'vertical'
+                        }}
+                      />
+                      <div style={{
+                        textAlign: 'right',
+                        fontSize: '0.75rem',
+                        color: '#999',
+                        marginTop: '0.25rem'
+                      }}>
+                        {link.description.length}/100
                       </div>
                     </div>
                     
