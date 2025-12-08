@@ -1,0 +1,340 @@
+/* Enhanced Portfolio Styles */
+
+/* Social Platform Sections */
+.social-portfolio-section {
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid #2a2a2a;
+}
+
+.social-portfolio-section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.social-platform-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 1rem;
+}
+
+/* Instagram Preview */
+.instagram-preview {
+  margin-top: 0.75rem;
+}
+
+.instagram-link {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.2s ease;
+}
+
+.instagram-link:hover {
+  transform: translateY(-2px);
+}
+
+.instagram-avatar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: linear-gradient(135deg, #833ab4, #fd1d1d, #f77737, #fcaf45);
+  padding: 0.75rem;
+  border-radius: 12px;
+  transition: all 0.3s ease;
+}
+
+.instagram-avatar:hover {
+  box-shadow: 0 4px 20px rgba(131, 58, 180, 0.3);
+}
+
+.instagram-avatar img {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 2px solid white;
+  object-fit: cover;
+}
+
+.instagram-info {
+  display: flex;
+  flex-direction: column;
+  color: white;
+}
+
+.instagram-handle {
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.instagram-followers {
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+
+/* YouTube Preview */
+.youtube-preview {
+  margin-top: 0.75rem;
+}
+
+.youtube-link {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.2s ease;
+}
+
+.youtube-link:hover {
+  transform: translateY(-2px);
+}
+
+.youtube-thumbnail {
+  position: relative;
+  width: 120px;
+  height: 68px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-right: 1rem;
+}
+
+.youtube-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.youtube-play-button {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 32px;
+  height: 32px;
+  background: rgba(255, 0, 0, 0.8);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.youtube-link:hover .youtube-play-button {
+  background: rgba(255, 0, 0, 1);
+  transform: translate(-50%, -50%) scale(1.1);
+}
+
+.youtube-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.youtube-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #ffffff;
+}
+
+.youtube-subscribers {
+  font-size: 0.85rem;
+  color: #999;
+}
+
+/* Portfolio Links Section */
+.portfolio-links-section {
+  margin-top: 1.5rem;
+}
+
+.portfolio-links-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.portfolio-link-card {
+  display: flex;
+  align-items: center;
+  padding: 1rem;
+  background: #1a1a1a;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  text-decoration: none;
+  color: inherit;
+  transition: all 0.2s ease;
+}
+
+.portfolio-link-card:hover {
+  background: #252525;
+  border-color: #00ff88;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 255, 136, 0.1);
+}
+
+.portfolio-link-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: #2a2a2a;
+  margin-right: 1rem;
+  flex-shrink: 0;
+}
+
+.portfolio-link-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.portfolio-link-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.portfolio-link-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #ffffff;
+  margin-bottom: 0.25rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.portfolio-link-url {
+  font-size: 0.85rem;
+  color: #999;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .portfolio-links-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .instagram-avatar {
+    padding: 0.5rem;
+  }
+  
+  .instagram-avatar img {
+    width: 50px;
+    height: 50px;
+  }
+  
+  .youtube-thumbnail {
+    width: 100px;
+    height: 56px;
+  }
+  
+  .social-platform-title {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .social-portfolio-section {
+    margin-bottom: 1.5rem;
+  }
+  
+  .portfolio-link-card {
+    padding: 0.75rem;
+  }
+  
+  .portfolio-link-icon {
+    width: 36px;
+    height: 36px;
+  }
+  
+  .portfolio-link-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+  
+  .instagram-info,
+  .youtube-info {
+    font-size: 0.9rem;
+  }
+}
+
+/* Instagram Gradient Definition */
+.social-platform-title svg defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* Loading States */
+.portfolio-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  color: #999;
+}
+
+.portfolio-loading svg {
+  animation: spin 1s linear infinite;
+  margin-right: 0.5rem;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Error States */
+.portfolio-error {
+  padding: 1rem;
+  background: rgba(255, 77, 77, 0.1);
+  border: 1px solid rgba(255, 77, 77, 0.3);
+  border-radius: 8px;
+  color: #ff4d4d;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+/* Empty State Enhancements */
+.portfolio-image-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.portfolio-image-item {
+  background: #1a1a1a;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: all 0.2s ease;
+}
+
+.portfolio-image-item:hover {
+  border-color: #00ff88;
+  transform: translateY(-2px);
+}
+
+.portfolio-image-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  min-height: 150px;
+}
+
+.portfolio-image-placeholder svg {
+  opacity: 0.5;
+}
