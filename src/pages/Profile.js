@@ -53,7 +53,6 @@ const Profile = () => {
   const [profileUser, setProfileUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isCurrentUser, setIsCurrentUser] = useState(false);
-  const [userStats, setUserStats] = useState(null);
   
   // Admin state
   const [adminStats, setAdminStats] = useState(null);
@@ -70,18 +69,6 @@ const Profile = () => {
         if (!username && isAuthenticated) {
           setProfileUser(currentUser);
           setIsCurrentUser(true);
-          
-          // Fetch user stats for current user
-          try {
-            const statsResponse = await fetch(buildApiUrl(`/stats/user/${currentUser.id}`));
-            const statsData = await statsResponse.json();
-            if (statsData.success) {
-              setUserStats(statsData.stats);
-            }
-          } catch (error) {
-            console.error('Error fetching user stats:', error);
-          }
-          
           setIsLoading(false);
           return;
         }
@@ -102,17 +89,6 @@ const Profile = () => {
             (currentUser.id === userData.id || 
              currentUser.email === userData.email);
           setIsCurrentUser(isCurrentUserProfile);
-          
-          // Fetch user stats
-          try {
-            const statsResponse = await fetch(buildApiUrl(`/stats/user/${userData.id}`));
-            const statsData = await statsResponse.json();
-            if (statsData.success) {
-              setUserStats(statsData.stats);
-            }
-          } catch (error) {
-            console.error('Error fetching user stats:', error);
-          }
         } else {
           // Navigate to error page instead of showing toast
           navigateToError(new Error('Profile not found. The user may have changed their username or the profile may have been removed.'));
@@ -364,12 +340,6 @@ const Profile = () => {
                 </svg>
                 {user.location || 'Lagos, Nigeria'}
               </p>
-              <span className="profile-availability-tag" style={{
-                backgroundColor: user.availability === 'busy' ? '#ffe6e6' : user.availability === 'unavailable' ? '#f0f0f0' : '#e6ffe6',
-                color: user.availability === 'busy' ? '#cc0000' : user.availability === 'unavailable' ? '#666' : '#00cc6a'
-              }}>
-                {user.availability || 'available'}
-              </span>
             </div>
 
             {/* Contact Info Card */}
@@ -401,57 +371,6 @@ const Profile = () => {
                   Location
                 </span>
                 <span className="stat-row-value" style={{fontSize: '0.85rem'}}>{user.location || 'Lagos, Nigeria'}</span>
-              </div>
-            </div>
-
-            {/* Stats Card */}
-            <div className="profile-stats-card">
-              <h3 className="sidebar-card-title">{isCurrentUser ? 'Your' : 'User'} Stats</h3>
-              <div className="stat-row">
-                <span className="stat-row-label">
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                    <path d="M8 1l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5l2-5z"/>
-                  </svg>
-                  Rating
-                </span>
-                <span className="stat-row-value">{userStats?.rating || 'New'}</span>
-              </div>
-              <div className="stat-row">
-                <span className="stat-row-label">
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                    <path d="M2 2h12v3H2V2zm0 5h12v7H2V7z"/>
-                  </svg>
-                  Gigs Completed
-                </span>
-                <span className="stat-row-value">{userStats?.completedGigs || 0}</span>
-              </div>
-              <div 
-                className="stat-row stat-row-clickable" 
-                onClick={() => isCurrentUser && setIsManageGigsOpen(true)}
-                style={{ cursor: isCurrentUser ? 'pointer' : 'default' }}
-                title={isCurrentUser ? 'Click to manage gigs' : ''}
-              >
-                <span className="stat-row-label">
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                    <path d="M2 2h12v3H2V2zm0 5h12v7H2V7z"/>
-                  </svg>
-                  Active Gigs
-                </span>
-                <span className="stat-row-value stat-green">{userStats?.activeGigs || 0}</span>
-                {isCurrentUser && (
-                  <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" style={{ marginLeft: '0.5rem', opacity: 0.6 }}>
-                    <path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/>
-                  </svg>
-                )}
-              </div>
-              <div className="stat-row">
-                <span className="stat-row-label">
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                    <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>
-                  </svg>
-                  Hourly Rate
-                </span>
-                <span className="stat-row-value">{user.hourlyRate ? `$${user.hourlyRate}/hr` : 'Not set'}</span>
               </div>
             </div>
 
