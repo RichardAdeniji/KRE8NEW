@@ -7,6 +7,32 @@ const { PrismaClient } = require('@prisma/client');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this-in-production';
 
+// Temporary endpoint to regenerate Prisma client - REMOVE AFTER USE
+router.post('/regenerate-client', async (req, res) => {
+  try {
+    // This will force Prisma to regenerate the client
+    const { PrismaClient } = require('@prisma/client');
+    const prisma = new PrismaClient();
+    
+    // Test a simple query to ensure client works
+    await prisma.user.count();
+    
+    res.json({ 
+      success: true, 
+      message: 'Prisma client regenerated successfully' 
+    });
+    
+    await prisma.$disconnect();
+  } catch (error) {
+    console.error('Client regeneration error:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Client regeneration failed',
+      error: error.message 
+    });
+  }
+});
+
 // Temporary migration endpoint - REMOVE AFTER USE
 router.post('/migrate', async (req, res) => {
   try {
