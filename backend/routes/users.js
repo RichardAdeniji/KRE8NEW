@@ -151,8 +151,8 @@ router.get('/:username', async (req, res) => {
       select: {
         id: true,
         fullName: true,
-        email: false, // Don't expose emails publicly
-        phoneNumber: false, // Don't expose phone numbers publicly
+        email: true, // Show email publicly
+        phoneNumber: true, // Show phone number publicly
         userType: true,
         primarySkill: true,
         secondarySkill: true,

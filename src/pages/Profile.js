@@ -384,8 +384,8 @@ const Profile = () => {
             <div className="profile-stats-card">
               <h3 className="sidebar-card-title">Contact Info</h3>
               
-              {/* Only show email and phone for current user's profile */}
-              {isCurrentUser && user.email && (
+              {/* Show email to everyone if it exists */}
+              {user.email && (
                 <div className="stat-row">
                   <span className="stat-row-label">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
@@ -397,7 +397,8 @@ const Profile = () => {
                 </div>
               )}
               
-              {isCurrentUser && user.phoneNumber && (
+              {/* Show phone number to everyone if it exists */}
+              {user.phoneNumber && (
                 <div className="stat-row">
                   <span className="stat-row-label">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
@@ -409,10 +410,11 @@ const Profile = () => {
                 </div>
               )}
               
-              {!isCurrentUser && (
+              {/* Show message if no contact info */}
+              {!user.email && !user.phoneNumber && (
                 <div className="stat-row" style={{color: '#999', fontStyle: 'italic'}}>
                   <span className="stat-row-value" style={{fontSize: '0.85rem'}}>
-                    Contact information private
+                    No contact information available
                   </span>
                 </div>
               )}
