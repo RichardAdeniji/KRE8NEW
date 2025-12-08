@@ -3,8 +3,33 @@ const router = express.Router();
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const passport = require('passport');
+const { PrismaClient } = require('@prisma/client');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this-in-production';
+
+// Temporary migration endpoint - REMOVE AFTER USE
+router.post('/migrate', async (req, res) => {
+  try {
+    const prisma = new PrismaClient();
+    
+    // Execute raw SQL to add the portfolioLinks column
+    await prisma.$executeRaw`ALTER TABLE users ADD COLUMN IF NOT EXISTS "portfolioLinks" JSONB`;
+    
+    res.json({ 
+      success: true, 
+      message: 'Database migration completed successfully' 
+    });
+    
+    await prisma.$disconnect();
+  } catch (error) {
+    console.error('Migration error:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Migration failed',
+      error: error.message 
+    });
+  }
+});
 
 // Check if email exists
 router.get('/check-email', async (req, res) => {

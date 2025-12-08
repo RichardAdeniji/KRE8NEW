@@ -23,7 +23,7 @@ router.get('/all', async (req, res) => {
         instagram: true,
         twitter: true,
         portfolio: true,
-        portfolioLinks: true,
+        // portfolioLinks: true, // Temporarily commented out until migration
         availability: true,
         createdAt: true
       },
@@ -93,7 +93,7 @@ router.put('/profile', authenticateToken, async (req, res) => {
       instagram,
       twitter,
       portfolio,
-      portfolioLinks,
+      // portfolioLinks, // Temporarily commented out until migration
       availability
     } = req.body;
     const prisma = req.prisma;
@@ -112,7 +112,7 @@ router.put('/profile', authenticateToken, async (req, res) => {
         ...(instagram !== undefined && { instagram }),
         ...(twitter !== undefined && { twitter }),
         ...(portfolio !== undefined && { portfolio }),
-        ...(portfolioLinks !== undefined && { portfolioLinks }),
+        // ...(portfolioLinks !== undefined && { portfolioLinks }), // Temporarily commented out until migration
         ...(availability !== undefined && { availability })
       }
     });
