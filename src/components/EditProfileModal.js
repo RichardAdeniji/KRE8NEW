@@ -17,7 +17,7 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
     instagram: user.instagram || '',
     twitter: user.twitter || '',
     portfolio: user.portfolio || '',
-    // portfolioLinks: user.portfolioLinks || [], // Temporarily commented out until migration
+    portfolioLinks: user.portfolioLinks || [],
     availability: user.availability || 'available'
   });
 
@@ -270,10 +270,11 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
 
             {/* Portfolio */}
             <div className="form-section">
-              <h3 className="section-title">Portfolio</h3>
+              <h3 className="section-title">Portfolio Links</h3>
               
+              {/* Legacy single portfolio URL field */}
               <div className="form-group">
-                <label htmlFor="portfolio">Portfolio URL</label>
+                <label htmlFor="portfolio">Main Portfolio URL</label>
                 <input
                   type="url"
                   id="portfolio"
@@ -283,8 +284,152 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
                   placeholder="https://yourportfolio.com"
                 />
                 <small style={{color: '#999', fontSize: '0.85rem', marginTop: '0.25rem', display: 'block'}}>
-                  Portfolio links feature coming soon! For now, add your main portfolio URL.
+                  Your primary portfolio website (optional)
                 </small>
+              </div>
+
+              {/* Multiple portfolio links */}
+              <div className="portfolio-links-manager">
+                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem'}}>
+                  <label style={{margin: 0, fontWeight: 600}}>Additional Portfolio Items</label>
+                  <button
+                    type="button"
+                    onClick={addPortfolioLink}
+                    className="btn-add-link"
+                    style={{
+                      background: '#00ff88',
+                      color: '#000',
+                      border: 'none',
+                      padding: '0.5rem 1rem',
+                      borderRadius: '6px',
+                      fontSize: '0.85rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease'
+                    }}
+                    onMouseOver={(e) => {
+                      e.target.style.background = '#00cc6a';
+                      e.target.style.transform = 'translateY(-1px)';
+                    }}
+                    onMouseOut={(e) => {
+                      e.target.style.background = '#00ff88';
+                      e.target.style.transform = 'translateY(0)';
+                    }}
+                  >
+                    + Add Link
+                  </button>
+                </div>
+
+                {formData.portfolioLinks.map((link, index) => (
+                  <div key={link.id || index} className="portfolio-link-item" style={{
+                    background: '#1a1a1a',
+                    border: '1px solid #2a2a2a',
+                    borderRadius: '8px',
+                    padding: '1rem',
+                    marginBottom: '0.75rem'
+                  }}>
+                    <div style={{display: 'flex', gap: '0.75rem', marginBottom: '0.75rem'}}>
+                      <div style={{flex: 1}}>
+                        <input
+                          type="text"
+                          placeholder="Title (e.g., Behance Profile, Project X)"
+                          value={link.title}
+                          onChange={(e) => updatePortfolioLink(index, 'title', e.target.value)}
+                          style={{
+                            width: '100%',
+                            padding: '0.5rem',
+                            background: '#252525',
+                            border: '1px solid #3a3a3a',
+                            borderRadius: '4px',
+                            color: '#fff',
+                            fontSize: '0.9rem'
+                          }}
+                        />
+                      </div>
+                      <div style={{flex: 1}}>
+                        <input
+                          type="url"
+                          placeholder="URL (e.g., https://instagram.com/p/ABC123)"
+                          value={link.url}
+                          onChange={(e) => updatePortfolioLink(index, 'url', e.target.value)}
+                          style={{
+                            width: '100%',
+                            padding: '0.5rem',
+                            background: '#252525',
+                            border: '1px solid #3a3a3a',
+                            borderRadius: '4px',
+                            color: '#fff',
+                            fontSize: '0.9rem'
+                          }}
+                        />
+                      </div>
+                    </div>
+                    
+                    <div style={{display: 'flex', gap: '0.5rem', alignItems: 'center'}}>
+                      <select
+                        value={link.type}
+                        onChange={(e) => updatePortfolioLink(index, 'type', e.target.value)}
+                        style={{
+                          padding: '0.5rem',
+                          background: '#252525',
+                          border: '1px solid #3a3a3a',
+                          borderRadius: '4px',
+                          color: '#fff',
+                          fontSize: '0.85rem',
+                          flex: 1
+                        }}
+                      >
+                        <option value="website">Website</option>
+                        <option value="behance">Behance</option>
+                        <option value="dribbble">Dribbble</option>
+                        <option value="github">GitHub</option>
+                        <option value="instagram">Instagram Post</option>
+                        <option value="youtube">YouTube Video</option>
+                      </select>
+                      
+                      <button
+                        type="button"
+                        onClick={() => removePortfolioLink(index)}
+                        className="btn-remove-link"
+                        style={{
+                          background: 'transparent',
+                          color: '#ff4d4d',
+                          border: '1px solid #ff4d4d',
+                          padding: '0.5rem',
+                          borderRadius: '4px',
+                          fontSize: '0.85rem',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s ease'
+                        }}
+                        onMouseOver={(e) => {
+                          e.target.style.background = '#ff4d4d';
+                          e.target.style.color = '#fff';
+                        }}
+                        onMouseOut={(e) => {
+                          e.target.style.background = 'transparent';
+                          e.target.style.color = '#ff4d4d';
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                ))}
+
+                {formData.portfolioLinks.length === 0 && (
+                  <div style={{
+                    textAlign: 'center',
+                    padding: '2rem',
+                    background: '#1a1a1a',
+                    border: '1px dashed #3a3a3a',
+                    borderRadius: '8px',
+                    color: '#999',
+                    fontSize: '0.9rem'
+                  }}>
+                    No additional portfolio links added yet.<br/>
+                    <small style={{fontSize: '0.85rem'}}>Add Instagram posts, YouTube videos, or other portfolio items</small>
+                  </div>
+                )}
               </div>
             </div>
           </div>
