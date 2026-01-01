@@ -203,53 +203,12 @@
   .footer-brand {
     grid-column: span 2;
   }
-  
+
+  .footer-tagline,
+  .location-selector,
+  .footer-divider,
   .footer-bottom {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1.5rem;
-  }
-  
-  .social-links {
-    width: 100% !important;
-    overflow-x: auto;
-    padding-bottom: 0.5rem;
-  }
-  
-  .social-links a {
-    flex-shrink: 0;
-  }
-  
-  .footer-bottom {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1.5rem;
-  }
-  
-  .copyright {
-    text-align: left;
-    margin-left: 0;
-    padding-left: 0;
-    width: 100%;
-  }
-  
-  .social-links {
-    width: 100%;
-    overflow-x: auto;
-    padding-bottom: 0.5rem;
-    display: flex;
-    flex-direction: row;
-  }
-  
-  .footer-bottom {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1.5rem;
-  }
-  
-  .copyright {
-    text-align: left;
-    width: 100%;
+    display: none;
   }
 }
 
@@ -260,19 +219,6 @@
   
   .footer-brand {
     grid-column: span 1;
-  }
-  
-  .social-links {
-    width: 100%;
-    justify-content: space-between;
-    overflow-x: auto;
-    padding-bottom: 0.5rem;
-  }
-  
-  .social-links a {
-    width: 32px;
-    height: 32px;
-    flex-shrink: 0;
   }
 }
 
