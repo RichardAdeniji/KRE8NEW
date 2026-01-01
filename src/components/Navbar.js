@@ -103,7 +103,7 @@ const Navbar = () => {
             aria-label="Open menu"
             aria-expanded={isMenuOpen}
             onClick={() => {
-              console.log('Hamburger clicked, isMenuOpen:', isMenuOpen);
+              alert('Hamburger clicked! isMenuOpen: ' + isMenuOpen);
               setIsMenuOpen((v) => !v);
             }}
           >
