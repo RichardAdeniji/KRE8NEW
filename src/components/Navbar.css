@@ -290,6 +290,7 @@
 
   .navbar-container {
     display: flex !important;
+    flex-direction: row;
     justify-content: space-between;
     align-items: center;
     gap: 1rem;
@@ -300,6 +301,7 @@
   .navbar-logo {
     order: 1;
     flex-shrink: 0;
+    min-width: 0;
   }
 
   .navbar-logo-text {
@@ -315,19 +317,15 @@
     gap: 0.5rem;
     justify-content: flex-end;
     flex-shrink: 0;
+    width: auto;
   }
 
-  .navbar-actions > * {
+  .navbar-actions > :not(.navbar-hamburger):not(.navbar-menu-overlay):not(.navbar-menu-panel) {
     display: none;
   }
 
   .navbar-actions > .navbar-hamburger {
     display: inline-flex;
-  }
-
-  .navbar-actions > .navbar-menu-overlay,
-  .navbar-actions > .navbar-menu-panel {
-    display: block;
   }
 
   .navbar-link {
