@@ -101,4 +101,65 @@
     line-height: 1.55;
     letter-spacing: -0.2px;
   }
+
+  .mobile-landing-actions {
+    width: 100%;
+    margin-top: 18px;
+    gap: 12px;
+  }
+
+  .mobile-landing-actions .explore-btn,
+  .mobile-landing-actions .post-gig-btn-hero,
+  .mobile-landing-actions .subscription-btn {
+    width: 100%;
+    max-width: 360px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .mobile-landing-quote {
+    margin-top: 14px;
+    max-width: 360px;
+    text-align: center;
+  }
+
+  .mobile-landing-preview {
+    width: 100%;
+    margin-top: 22px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .mobile-landing-preview-card {
+    width: 100%;
+    max-width: 360px;
+    height: 190px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .mobile-landing-preview-icon {
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(0, 255, 136, 0.75);
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(0, 255, 136, 0.18);
+  }
+
+  .mobile-landing-preview-label {
+    font-size: 12px;
+    letter-spacing: 0.4px;
+    color: rgba(255, 255, 255, 0.55);
+  }
 }
