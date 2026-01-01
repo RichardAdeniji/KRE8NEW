@@ -155,8 +155,8 @@
   top: 52px;
   right: 0;
   width: 200px;
-  background: rgba(255, 0, 0, 0.9); /* TEMP: bright red to debug visibility */
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(15, 15, 15, 0.96);
+  border: 2px solid #00ff88;
   border-radius: 14px;
   padding: 8px;
   z-index: 1002;

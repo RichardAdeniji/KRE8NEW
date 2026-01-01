@@ -167,7 +167,7 @@ const ApplicationManagement = () => {
           <div className="no-applications">
             <FaUser className="icon" />
             <h3>No applications yet</h3>
-            <p>Applications will appear here when creators apply to your gig.</p>
+            <p>Applications will appear here when freelancers apply to your gig.</p>
           </div>
         ) : (
           <div className="applications-grid">

@@ -234,7 +234,7 @@
 }
 
 .subscribe-btn.free { background: #2a2a2a; color: #cccccc; }
-.subscribe-btn.creator-plus { background: #00ff88; color: #0a0a0a; }
+.subscribe-btn.freelancer-plus { background: #00ff88; color: #0a0a0a; }
 .subscribe-btn.pro { background: #2a2a2a; color: #cccccc; }
 
 .subscribe-btn:hover:not(:disabled) {

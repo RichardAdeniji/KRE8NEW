@@ -67,7 +67,7 @@ const Hero = () => {
 
           <div className="hero-actions">
             <button className="explore-btn" onClick={handleExploreClick}>
-              Explore Creators
+              Explore Freelancers
               <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                 <path d="M8 1l1 1-5 5h11v2H4l5 5-1 1-7-7 7-7z" transform="rotate(180 8 8)"/>
               </svg>

@@ -334,7 +334,7 @@
   font-size: 26px; /* pixel-sized title */
   font-weight: 800;
   color: #ffffff; /* light title */
-  margin: 0 0 0px 0; /* tighten space above creator */
+  margin: 0 0 0px 0; /* tighten space above freelancer */
   line-height: 1.3;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -345,8 +345,8 @@
   min-height: 2.6em;
 }
 
-/* Creator Info */
-.gig-creator-info {
+/* Freelancers Info */
+.gig-freelancer-info {
   display: flex;
   align-items: baseline;
   gap: 4px;
@@ -358,12 +358,12 @@
   white-space: normal;
 }
 
-.creator-label {
+.freelancer-label {
   color: #b3b3b3;
   font-weight: 50;
 }
 
-.creator-name {
+.freelancer-name {
   color: #b3b3b3;
   font-weight: inherit;
   font-size: inherit;
@@ -657,7 +657,7 @@
     line-height: 1.3;
   }
 
-  .gig-creator-info {
+  .gig-freelancer-info {
     font-size: 0.8rem;
     margin-top: -30px;
   }

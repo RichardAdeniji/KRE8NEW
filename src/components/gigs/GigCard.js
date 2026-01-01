@@ -34,9 +34,9 @@ const GigCard = ({
           <h3 className="gig-card-title" title={title}>{displayTitle}</h3>
         </div>
 
-        <div className="gig-creator-info">
-          <span className="creator-label">by</span>
-          <span className="creator-name">{client}</span>
+        <div className="gig-freelancer-info">
+          <span className="freelancer-label">by</span>
+          <span className="freelancer-name">{client}</span>
         </div>
 
         {displayDescription && (

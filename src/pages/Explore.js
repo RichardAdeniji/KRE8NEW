@@ -9,7 +9,7 @@ import './Explore.css';
 const Explore = () => {
   const navigate = useNavigate();
   const { isAuthenticated, loading: authLoading } = useUser();
-  const [creators, setCreators] = useState([]);
+  const [freelancers, setCreators] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSpecialty, setSelectedSpecialty] = useState('All Specialties');
@@ -45,21 +45,21 @@ const Explore = () => {
     }
   };
 
-  const filteredCreators = creators.filter(creator => {
+  const filteredCreators = freelancers.filter(freelancer => {
     const matchesSearch = 
-      creator.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      creator.primarySkill.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      creator.secondarySkill.toLowerCase().includes(searchTerm.toLowerCase());
+      freelancer.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      freelancer.primarySkill.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      freelancer.secondarySkill.toLowerCase().includes(searchTerm.toLowerCase());
     
     const matchesSpecialty = 
       selectedSpecialty === 'All Specialties' ||
-      creator.primarySkill === selectedSpecialty ||
-      creator.secondarySkill === selectedSpecialty;
+      freelancer.primarySkill === selectedSpecialty ||
+      freelancer.secondarySkill === selectedSpecialty;
 
     return matchesSearch && matchesSpecialty;
   });
 
-  const allSpecialties = ['All Specialties', ...new Set(creators.flatMap(c => [c.primarySkill, c.secondarySkill]))];
+  const allSpecialties = ['All Specialties', ...new Set(freelancers.flatMap(c => [c.primarySkill, c.secondarySkill]))];
 
   const getTimeSinceJoined = (createdAt) => {
     const now = new Date();
@@ -178,16 +178,16 @@ const Explore = () => {
             <p>Try adjusting your search or filters</p>
           </div>
         ) : (
-          <div className="creators-grid">
-            {filteredCreators.map((creator) => (
+          <div className="freelancers-grid">
+            {filteredCreators.map((freelancer) => (
               <div 
-                key={creator.id} 
-                className="creator-card"
+                key={freelancer.id} 
+                className="freelancer-card"
                 onClick={() => {
-                  // Use the creator's username if available, otherwise use their ID
-                  const profileIdentifier = creator.username || creator.id;
+                  // Use the freelancer's username if available, otherwise use their ID
+                  const profileIdentifier = freelancer.username || freelancer.id;
                   if (!profileIdentifier) {
-                    console.error('No username or ID found for creator:', creator);
+                    console.error('No username or ID found for freelancer:', freelancer);
                     toast.error('Could not view this profile');
                     return;
                   }
@@ -203,37 +203,37 @@ const Explore = () => {
                       <circle cx="12" cy="7" r="4"/>
                     </svg>
                   </div>
-                  {creator.availability === 'available' && (
+                  {freelancer.availability === 'available' && (
                     <span className="verified-badge">Verified</span>
                   )}
                 </div>
 
                 {/* Creator Info */}
                 <div className="card-body">
-                  <h3 className="creator-name">{creator.fullName}</h3>
-                  <p className="creator-location">
+                  <h3 className="freelancer-name">{freelancer.fullName}</h3>
+                  <p className="freelancer-location">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
                       <circle cx="12" cy="10" r="3"/>
                     </svg>
-                    {creator.location || 'Lagos, Nigeria'}
+                    {freelancer.location || 'Lagos, Nigeria'}
                   </p>
 
-                  <p className="creator-bio">
-                    {creator.bio || `${creator.userType === 'professional' ? 'Professional' : 'Entrepreneur'} specializing in ${creator.primarySkill} and ${creator.secondarySkill}.`}
+                  <p className="freelancer-bio">
+                    {freelancer.bio || `${freelancer.userType === 'professional' ? 'Professional' : 'Entrepreneur'} specializing in ${freelancer.primarySkill} and ${freelancer.secondarySkill}.`}
                   </p>
 
                   {/* Skills */}
-                  <div className="creator-skills">
-                    <span className="skill-tag">{creator.primarySkill}</span>
-                    <span className="skill-tag">{creator.secondarySkill}</span>
-                    {creator.additionalSkills && creator.additionalSkills.split(',').slice(0, 1).map((skill, idx) => (
+                  <div className="freelancer-skills">
+                    <span className="skill-tag">{freelancer.primarySkill}</span>
+                    <span className="skill-tag">{freelancer.secondarySkill}</span>
+                    {freelancer.additionalSkills && freelancer.additionalSkills.split(',').slice(0, 1).map((skill, idx) => (
                       <span key={idx} className="skill-tag">{skill.trim()}</span>
                     ))}
                   </div>
 
                   {/* Stats */}
-                  <div className="creator-stats">
+                  <div className="freelancer-stats">
                     <div className="stat">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
@@ -245,7 +245,7 @@ const Explore = () => {
                         <circle cx="12" cy="12" r="10"/>
                         <polyline points="12 6 12 12 16 14"/>
                       </svg>
-                      <span>{getTimeSinceJoined(creator.createdAt)}</span>
+                      <span>{getTimeSinceJoined(freelancer.createdAt)}</span>
                     </div>
                   </div>
 
@@ -255,9 +255,9 @@ const Explore = () => {
                     className="view-profile-btn" 
                     onClick={(e) => {
                       e.stopPropagation();
-                      const profileIdentifier = creator.username || creator.id;
+                      const profileIdentifier = freelancer.username || freelancer.id;
                       if (!profileIdentifier) {
-                        console.error('No username or ID found for creator:', creator);
+                        console.error('No username or ID found for freelancer:', freelancer);
                         toast.error('Could not view this profile');
                         return;
                       }
@@ -277,21 +277,21 @@ const Explore = () => {
                           navigate('/login', { state: { from: '/explore' } });
                           return;
                         }
-                        // Create or get a conversation with this creator
+                        // Create or get a conversation with this freelancer
                         const resp = await fetch(buildApiUrl('/messages/conversations'), {
                           method: 'POST',
                           headers: {
                             'Content-Type': 'application/json',
                             'Authorization': `Bearer ${token}`
                           },
-                          body: JSON.stringify({ participantIds: [creator.id] })
+                          body: JSON.stringify({ participantIds: [freelancer.id] })
                         });
                         const data = await resp.json();
                         if (!resp.ok) {
                           toast.error(data.message || 'Failed to start conversation');
                           return;
                         }
-                        toast.success(`Messaging ${creator.fullName}`);
+                        toast.success(`Messaging ${freelancer.fullName}`);
                         navigate('/profile?tab=messages');
                       } catch (err) {
                         console.error('Error starting conversation:', err);

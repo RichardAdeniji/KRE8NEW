@@ -15,7 +15,7 @@ import './Admin.css';
 
 
 // Helper function to create a URL-friendly username
-const createUsername = (name) => {
+const createFreelancername = (name) => {
   if (!name) return '';
   return name.toLowerCase()
     .replace(/\s+/g, '')     // Remove all whitespace
@@ -413,7 +413,7 @@ const Profile = () => {
               {isCurrentUser ? 'Your' : `${user.fullName.split(' ')[0]}'s`} <span className="title-green">Profile</span>
             </h1>
             <p className="profile-page-subtitle">
-              {isCurrentUser ? 'Manage your creator presence' : 'View creator profile'}
+              {isCurrentUser ? 'Manage your freelancer presence' : 'View freelancer profile'}
             </p>
           </div>
           {isCurrentUser && activeTab === 'profile' ? (

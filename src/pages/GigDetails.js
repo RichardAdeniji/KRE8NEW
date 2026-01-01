@@ -632,32 +632,32 @@ const GigDetails = () => {
                 )}
               </>
             ) : (
-              <button className="contact-button">Contact Creator</button>
+              <button className="contact-button">Contact Freelancers</button>
             )}
 
             <button className="order-button">Order Now</button>
           </div>
 
-          <div className="creator-info">
-            <h3>About the Creator</h3>
-            <div className="creator-header">
+          <div className="freelancer-info">
+            <h3>About the Freelancers</h3>
+            <div className="freelancer-header">
               <img 
                 src={gig.createdBy?.avatar || '/default-avatar.png'} 
-                alt={gig.createdBy?.fullName || 'Creator'}
-                className="creator-avatar"
+                alt={gig.createdBy?.fullName || 'Freelancers'}
+                className="freelancer-avatar"
               />
               <div>
                 <h4>{gig.createdBy?.fullName || 'Unknown'}</h4>
-                <div className="creator-rating">
+                <div className="freelancer-rating">
                   {renderStars(5)}
                   <span>(24)</span>
                 </div>
               </div>
             </div>
-            <p className="creator-bio">
+            <p className="freelancer-bio">
               {gig.createdBy?.bio || 'No bio available'}
             </p>
-            <div className="creator-meta">
+            <div className="freelancer-meta">
               <div className="meta-item">
                 <span className="meta-label">From</span>
                 <span className="meta-value">{gig.createdBy?.location || 'Not specified'}</span>
@@ -687,10 +687,10 @@ const GigDetails = () => {
                     />
                   </div>
                   <h3>{relatedGig.title}</h3>
-                  <div className="related-gig-creator">
+                  <div className="related-gig-freelancer">
                     <img 
                       src={relatedGig.createdBy?.avatar || '/default-avatar.png'} 
-                      alt={relatedGig.createdBy?.fullName || 'Creator'}
+                      alt={relatedGig.createdBy?.fullName || 'Freelancers'}
                     />
                     <span>{relatedGig.createdBy?.fullName || 'Unknown'}</span>
                   </div>

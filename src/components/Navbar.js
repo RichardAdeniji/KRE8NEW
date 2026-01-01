@@ -102,10 +102,7 @@ const Navbar = () => {
             type="button"
             aria-label="Open menu"
             aria-expanded={isMenuOpen}
-            onClick={() => {
-              alert('Hamburger clicked! isMenuOpen: ' + isMenuOpen);
-              setIsMenuOpen((v) => !v);
-            }}
+            onClick={() => setIsMenuOpen((v) => !v)}
           >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <line x1="4" y1="7" x2="20" y2="7" />

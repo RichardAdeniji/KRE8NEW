@@ -9,10 +9,10 @@ const Footer = () => {
       <div className="footer-top">
         <div className="footer-section">
           <h4>For Creators</h4>
-          <Link to="/creators/signup">Become a Creator</Link>
-          <Link to="/creators/benefits">Creator Benefits</Link>
-          <Link to="/creators/resources">Resources</Link>
-          <Link to="/creators/success-stories">Success Stories</Link>
+          <Link to="/freelancers/signup">Become a Creator</Link>
+          <Link to="/freelancers/benefits">Creator Benefits</Link>
+          <Link to="/freelancers/resources">Resources</Link>
+          <Link to="/freelancers/success-stories">Success Stories</Link>
         </div>
         
         <div className="footer-section">
@@ -65,7 +65,7 @@ const Footer = () => {
               }}>KRE8</span>
             </Link>
           </div>
-          <p className="footer-tagline">Empowering creators and connecting them with global opportunities. Join the KRE8 community today!</p>
+          <p className="footer-tagline">Empowering freelancers and connecting them with global opportunities. Join the KRE8 community today!</p>
           <div className="location-selector">
             <span>Nigeria</span>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">

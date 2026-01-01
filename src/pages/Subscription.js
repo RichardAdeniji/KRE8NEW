@@ -34,7 +34,7 @@ const Subscription = () => {
       popular: false
     },
     {
-      id: 'creator-plus',
+      id: 'freelancer-plus',
       name: 'Freelancer+',
       price: '₦3,000',
       period: '/month',
@@ -46,12 +46,12 @@ const Subscription = () => {
         'Unlimited messages',
         'Access to exclusive, client-verified gigs',
         'Basic analytics (views, applications, success rate)',
-        'Premium verification badge (gold "Creator+")'
+        'Premium verification badge (gold "Freelancers+")'
       ],
       limitations: [
         'No Tribes yet (coming later)'
       ],
-      cta: 'Upgrade to Creator+',
+      cta: 'Upgrade to Freelancers+',
       popular: true,
       introPrice: '₦2,000',
       introNote: '1st‑Month Discount',
@@ -65,7 +65,7 @@ const Subscription = () => {
       color: '#4a90e2',
       description: 'For agencies, brand managers, and top-tier freelancers.',
       features: [
-        'Everything in Freelancerr+',
+        'Everything in Freelancer+',
         'Early access to Tribes (when launched)',
         'Team collaboration (add sub-profiles or team members)',
         'Advanced analytics (client reach, earnings, trends)',
@@ -219,7 +219,7 @@ const Subscription = () => {
                 <p>Get freelancers into the ecosystem fast, without restrictions on opportunity.</p>
               </div>
               <div className="goal-card">
-                <h4>🟠 Creator+ Goal</h4>
+                <h4>🟠 Freelancers+ Goal</h4>
                 <p>Give freelancers more visibility and connection tools, not just access.</p>
               </div>
               <div className="goal-card">

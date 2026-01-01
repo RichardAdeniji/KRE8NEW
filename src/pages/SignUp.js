@@ -259,7 +259,7 @@ const SignUp = () => {
               <h1 className="logo-text">KRE8</h1>
             </div>
 
-            <h2 className="signup-title">Join the Creator Revolution</h2>
+            <h2 className="signup-title">Join the Freelancer Revolution</h2>
             <p className="signup-subtitle">
               Create your account and start turning your creativity into cash flow
             </p>
