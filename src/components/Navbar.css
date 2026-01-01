@@ -323,7 +323,10 @@
     width: auto;
   }
 
-  .navbar-actions > :not(.navbar-hamburger):not(.navbar-menu-overlay):not(.navbar-menu-panel) {
+  .navbar-actions > .navbar-link,
+  .navbar-actions > .navbar-profile-btn,
+  .navbar-actions > .navbar-login-btn,
+  .navbar-actions > .navbar-signup-btn {
     display: none;
   }
 
