@@ -149,17 +149,17 @@
 .navbar-menu-overlay {
   position: fixed;
   inset: 0;
-  background: transparent;
+  background: rgba(0, 0, 0, 0.5);
   z-index: 1001;
 }
 
 .navbar-menu-panel {
-  position: absolute;
-  top: 52px;
-  right: 0;
+  position: fixed;
+  top: 60px;
+  right: 16px;
   width: 200px;
   background: rgba(15, 15, 15, 0.96);
-  border: 2px solid #00ff88;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 14px;
   padding: 8px;
   z-index: 1002;
@@ -319,6 +319,7 @@
     order: 2;
     gap: 0.5rem;
     justify-content: flex-end;
+    align-items: center;
     flex-shrink: 0;
     width: auto;
   }
@@ -326,12 +327,17 @@
   .navbar-actions > .navbar-link,
   .navbar-actions > .navbar-profile-btn,
   .navbar-actions > .navbar-login-btn,
-  .navbar-actions > .navbar-signup-btn {
+  .navbar-actions > .navbar-signup-btn,
+  .navbar-actions > .notification-dropdown {
     display: none;
   }
 
-  .navbar-actions > .navbar-hamburger {
-    display: inline-flex;
+  .navbar-actions > .navbar-link,
+  .navbar-actions > .notification-dropdown,
+  .navbar-actions > .navbar-hamburger,
+  .navbar-actions > .navbar-menu-overlay,
+  .navbar-actions > .navbar-menu-panel {
+    display: block;
   }
 
   .navbar-link {

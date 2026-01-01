@@ -102,14 +102,7 @@ const Navbar = () => {
             type="button"
             aria-label="Open menu"
             aria-expanded={isMenuOpen}
-            onClick={() => {
-              alert('Hamburger tapped!');
-              setIsMenuOpen((v) => !v);
-            }}
-            onTouchStart={() => {
-              alert('Hamburger touched!');
-              setIsMenuOpen((v) => !v);
-            }}
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
           >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <line x1="4" y1="7" x2="20" y2="7" />
@@ -119,16 +112,17 @@ const Navbar = () => {
           </button>
 
           {isMenuOpen && (
-            <>
-              <div className="navbar-menu-overlay" onClick={() => setIsMenuOpen(false)} />
-              <div className="navbar-menu-panel" role="menu" aria-label="Mobile menu">
-                <button className="navbar-menu-item" type="button" role="menuitem" onClick={handleHome}>Home</button>
-                <button className="navbar-menu-item" type="button" role="menuitem" onClick={handleProfile}>Profile</button>
-                <button className="navbar-menu-item" type="button" role="menuitem" onClick={handleSettings}>Settings</button>
-                <div className="navbar-menu-separator" />
-                <button className="navbar-menu-item danger" type="button" role="menuitem" onClick={handleLogout}>Logout</button>
-              </div>
-            </>
+            <div className="navbar-menu-overlay" onClick={() => setIsMenuOpen(false)} />
+          )}
+
+          {isMenuOpen && (
+            <div className="navbar-menu-panel" role="menu" aria-label="Mobile menu">
+              <button className="navbar-menu-item" type="button" role="menuitem" onClick={() => { setIsMenuOpen(false); navigate('/'); }}>Home</button>
+              <button className="navbar-menu-item" type="button" role="menuitem" onClick={() => { setIsMenuOpen(false); navigate('/profile'); }}>Profile</button>
+              <button className="navbar-menu-item" type="button" role="menuitem" onClick={() => { setIsMenuOpen(false); toast.info('Settings coming soon'); }}>Settings</button>
+              <div className="navbar-menu-separator" />
+              <button className="navbar-menu-item danger" type="button" role="menuitem" onClick={() => { setIsMenuOpen(false); logout(); navigate('/'); }}>Logout</button>
+            </div>
           )}
 
           {isAuthenticated ? (
@@ -139,12 +133,18 @@ const Navbar = () => {
                 </svg>
               </Link>
               <NotificationDropdown />
-              <button className="navbar-profile-btn" onClick={() => navigate('/profile')}>
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                  <circle cx="8" cy="5" r="3"/>
-                  <path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/>
+              <button
+                className="navbar-hamburger"
+                type="button"
+                aria-label="Open menu"
+                aria-expanded={isMenuOpen}
+                onClick={() => setIsMenuOpen(!isMenuOpen)}
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <line x1="4" y1="7" x2="20" y2="7" />
+                  <line x1="4" y1="12" x2="20" y2="12" />
+                  <line x1="4" y1="17" x2="20" y2="17" />
                 </svg>
-                {user?.fullName?.split(' ')[0] || 'Profile'}
               </button>
             </>
           ) : (
