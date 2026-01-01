@@ -7,11 +7,11 @@ import './Landing.css';
 const Landing = () => {
   return (
     <div>
+      <Navbar />
       <div className="landing-mobile">
         <MobileLanding />
       </div>
       <div className="landing-desktop">
-        <Navbar />
         <Hero />
       </div>
     </div>

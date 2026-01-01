@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
@@ -7,7 +7,8 @@ import './Navbar.css';
 
 const Navbar = () => {
   const navigate = useNavigate();
-  const { isAuthenticated, user } = useUser();
+  const { isAuthenticated, user, logout } = useUser();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const handleNavClick = (e, page, path) => {
     e.preventDefault();
@@ -25,6 +26,41 @@ const Navbar = () => {
       toast.warning('Please log in to post a gig');
       setTimeout(() => navigate('/login', { state: { from: '/create-gig' } }), 1500);
     }
+  };
+
+  const requireAuthOrLogin = (targetPath) => {
+    if (isAuthenticated) {
+      navigate(targetPath);
+      return;
+    }
+
+    toast.warning('Please log in to continue');
+    setTimeout(() => navigate('/login', { state: { from: targetPath } }), 800);
+  };
+
+  const handleHome = () => {
+    setIsMenuOpen(false);
+    navigate('/');
+  };
+
+  const handleProfile = () => {
+    setIsMenuOpen(false);
+    requireAuthOrLogin('/profile');
+  };
+
+  const handleSettings = () => {
+    setIsMenuOpen(false);
+    if (!isAuthenticated) {
+      requireAuthOrLogin('/settings');
+      return;
+    }
+    toast.info('Settings coming soon');
+  };
+
+  const handleLogout = () => {
+    setIsMenuOpen(false);
+    logout();
+    navigate('/');
   };
 
   return (
@@ -61,6 +97,33 @@ const Navbar = () => {
         </nav>
 
         <div className="navbar-actions">
+          <button
+            className="navbar-hamburger"
+            type="button"
+            aria-label="Open menu"
+            aria-expanded={isMenuOpen}
+            onClick={() => setIsMenuOpen((v) => !v)}
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="17" x2="20" y2="17" />
+            </svg>
+          </button>
+
+          {isMenuOpen && (
+            <>
+              <div className="navbar-menu-overlay" onClick={() => setIsMenuOpen(false)} />
+              <div className="navbar-menu-panel" role="menu" aria-label="Mobile menu">
+                <button className="navbar-menu-item" type="button" role="menuitem" onClick={handleHome}>Home</button>
+                <button className="navbar-menu-item" type="button" role="menuitem" onClick={handleProfile}>Profile</button>
+                <button className="navbar-menu-item" type="button" role="menuitem" onClick={handleSettings}>Settings</button>
+                <div className="navbar-menu-separator" />
+                <button className="navbar-menu-item danger" type="button" role="menuitem" onClick={handleLogout}>Logout</button>
+              </div>
+            </>
+          )}
+
           {isAuthenticated ? (
             <>
               <Link to="/messages" className="navbar-link" title="Messages">
