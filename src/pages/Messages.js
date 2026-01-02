@@ -49,6 +49,28 @@ const Messages = () => {
     }
   }, [searchParams, conversations]);
 
+  // Also check URL parameters when conversations are loaded
+  useEffect(() => {
+    if (!isLoading && conversations.length > 0) {
+      const conversationId = searchParams.get('conversation');
+      const participantId = searchParams.get('participant');
+      
+      if (conversationId) {
+        const conversation = conversations.find(c => c.id === conversationId);
+        if (conversation) {
+          setSelectedConversation(conversation);
+        }
+      } else if (participantId) {
+        const conversation = conversations.find(c => 
+          c.participant?.id === participantId || c.participants?.some(p => p.id === participantId)
+        );
+        if (conversation) {
+          setSelectedConversation(conversation);
+        }
+      }
+    }
+  }, [searchParams, isLoading, conversations]);
+
   const fetchConversations = async () => {
     try {
       setIsLoading(true);
