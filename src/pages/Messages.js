@@ -303,14 +303,6 @@ const Messages = () => {
                       className="conversation-item"
                       onClick={() => setSelectedConversation(conversation)}
                     >
-                      <div className="conversation-avatar">
-                        <img 
-                          src={otherParticipant?.user?.avatar || '/default-avatar.png'} 
-                          alt={otherParticipant?.user?.fullName}
-                        />
-                        <div className="online-indicator"></div>
-                      </div>
-                      
                       <div className="conversation-content">
                         <div className="conversation-header-info">
                           <h3>{otherParticipant?.user?.fullName}</h3>
@@ -358,12 +350,6 @@ const Messages = () => {
               </button>
               
               <div className="chat-participant">
-                <div className="participant-avatar">
-                  <img 
-                    src={selectedConversation.participants?.find(p => p.userId !== currentUser?.id)?.user?.avatar || '/default-avatar.png'} 
-                    alt={selectedConversation.participants?.find(p => p.userId !== currentUser?.id)?.user?.fullName}
-                  />
-                </div>
                 <div className="participant-info">
                   <h3>{selectedConversation.participants?.find(p => p.userId !== currentUser?.id)?.user?.fullName}</h3>
                   <p className="participant-status">Active now</p>
