@@ -503,115 +503,12 @@ const Profile = () => {
                 {user.location || 'Lagos, Nigeria'}
               </p>
             </div>
-
-            {/* Contact Info Card */}
-            <div className="profile-stats-card mobile-order-6">
-              <h3 className="sidebar-card-title">Contact Info</h3>
-              
-              {/* Show email to everyone if it exists */}
-              {user.email && (
-                <div className="stat-row">
-                  <span className="stat-row-label">
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                      <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1H2zm13 2.383l-4.758 2.855L15 11.114v-5.73zm-.034 6.878L9.271 8.82 8 9.583 6.728 8.82l-5.694 3.44A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.739zM1 11.114l4.758-2.876L1 5.383v5.73z"/>
-                    </svg>
-                    Email
-                  </span>
-                  <span className="stat-row-value" style={{fontSize: '0.85rem'}}>{user.email}</span>
-                </div>
-              )}
-              
-              {/* Show phone number to everyone if it exists */}
-              {user.phoneNumber && (
-                <div className="stat-row">
-                  <span className="stat-row-label">
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                      <path d="M3.654 1.328a.678.678 0 0 0-1.015-.063L1.605 2.3c-.483.484-.661 1.169-.45 1.77a17.568 17.568 0 0 0 4.168 6.608 17.569 17.569 0 0 0 6.608 4.168c.601.211 1.286.033 1.77-.45l1.034-1.034a.678.678 0 0 0-.063-1.015l-2.307-1.794a.678.678 0 0 0-.58-.122l-2.19.547a1.745 1.745 0 0 1-1.657-.459L5.482 8.062a1.745 1.745 0 0 1-.46-1.657l.548-2.19a.678.678 0 0 0-.122-.58L3.654 1.328z"/>
-                    </svg>
-                    Phone
-                  </span>
-                  <span className="stat-row-value" style={{fontSize: '0.85rem'}}>{user.phoneNumber}</span>
-                </div>
-              )}
-              
-              {/* Show message if no contact info */}
-              {!user.email && !user.phoneNumber && (
-                <div className="stat-row" style={{color: '#999', fontStyle: 'italic'}}>
-                  <span className="stat-row-value" style={{fontSize: '0.85rem'}}>
-                    No contact information available
-                  </span>
-                </div>
-              )}
-              <div className="stat-row">
-                <span className="stat-row-label">
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                    <path d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/>
-                  </svg>
-                  Location
-                </span>
-                <span className="stat-row-value" style={{fontSize: '0.85rem'}}>{user.location || 'Lagos, Nigeria'}</span>
-              </div>
-            </div>
-
-            {/* Connect Card */}
-            <div className="profile-connect-card mobile-order-7">
-              <h3 className="sidebar-card-title">Connect</h3>
-              {user.instagram ? (
-                <a href={`https://instagram.com/${user.instagram}`} target="_blank" rel="noopener noreferrer" className="connect-link">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5" fill="url(#instagram-gradient)"/>
-                    <circle cx="12" cy="12" r="4" stroke="white" strokeWidth="2" fill="none"/>
-                    <circle cx="18.5" cy="5.5" r="1.5" fill="white"/>
-                    <defs>
-                      <linearGradient id="instagram-gradient" x1="0%" y1="100%" x2="100%" y2="0%">
-                        <stop offset="0%" style={{stopColor: '#FD5949', stopOpacity: 1}} />
-                        <stop offset="50%" style={{stopColor: '#D6249F', stopOpacity: 1}} />
-                        <stop offset="100%" style={{stopColor: '#285AEB', stopOpacity: 1}} />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                  @{user.instagram}
-                </a>
-              ) : (
-                <div className="connect-link" style={{opacity: 0.5, cursor: 'default'}}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5" fill="#666"/>
-                    <circle cx="12" cy="12" r="4" stroke="white" strokeWidth="2" fill="none"/>
-                    <circle cx="18.5" cy="5.5" r="1.5" fill="white"/>
-                  </svg>
-                  <span style={{color: '#666'}}>Add Instagram</span>
-                </div>
-              )}
-              
-              {user.twitter ? (
-                <a href={`https://twitter.com/${user.twitter}`} target="_blank" rel="noopener noreferrer" className="connect-link">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="#1DA1F2">
-                    <path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"/>
-                  </svg>
-                  @{user.twitter}
-                </a>
-              ) : (
-                <div className="connect-link" style={{opacity: 0.5, cursor: 'default'}}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="#1DA1F2">
-                    <path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"/>
-                  </svg>
-                  <span style={{color: '#666'}}>Add Twitter</span>
-                </div>
-              )}
-              
-              {!user.instagram && !user.twitter && isCurrentUser && (
-                <p style={{color: '#666', fontSize: '0.85rem', marginTop: '1rem', textAlign: 'center'}}>
-                  Click "Edit Profile" to add social links
-                </p>
-              )}
-            </div>
           </div>
 
           {/* Right Content */}
           <div className="profile-main-content">
             {/* About Me */}
             <div className="content-card mobile-order-3">
-              <h3 className="content-card-title">About Me</h3>
               <p className="about-me-text">
                 {user.bio || `Award-winning ${user.userType === 'entrepreneur' ? 'entrepreneur' : 'professional'} crafting digital experiences that matter. Passionate about ${user.primarySkill} and solving problems through ${user.secondarySkill}.`}
               </p>
@@ -788,6 +685,113 @@ const Profile = () => {
             </div>
           </div>
         ) : null}
+      </div>
+
+      {/* Contact Info Card - Always visible */}
+      <div className="profile-stats-card mobile-order-6">
+        <h3 className="sidebar-card-title">Contact Info</h3>
+        
+        {/* Show email to everyone if it exists */}
+        {user.email && (
+          <div className="stat-row">
+            <span className="stat-row-label">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1H2zm13 2.383l-4.758 2.855L15 11.114v-5.73zm-.034 6.878L9.271 8.82 8 9.583 6.728 8.82l-5.694 3.44A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.739zM1 11.114l4.758-2.876L1 5.383v5.73z"/>
+              </svg>
+              Email
+            </span>
+            <span className="stat-row-value" style={{fontSize: '0.85rem'}}>{user.email}</span>
+          </div>
+        )}
+        
+        {/* Show phone number to everyone if it exists */}
+        {user.phoneNumber && (
+          <div className="stat-row">
+            <span className="stat-row-label">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M3.654 1.328a.678.678 0 0 0-1.015-.063L1.605 2.3c-.483.484-.661 1.169-.45 1.77a17.568 17.568 0 0 0 4.168 6.608 17.569 17.569 0 0 0 6.608 4.168c.601.211 1.286.033 1.77-.45l1.034-1.034a.678.678 0 0 0-.063-1.015l-2.307-1.794a.678.678 0 0 0-.58-.122l-2.19.547a1.745 1.745 0 0 1-1.657-.459L5.482 8.062a1.745 1.745 0 0 1-.46-1.657l.548-2.19a.678.678 0 0 0-.122-.58L3.654 1.328z"/>
+              </svg>
+              Phone
+            </span>
+            <span className="stat-row-value" style={{fontSize: '0.85rem'}}>{user.phoneNumber}</span>
+          </div>
+        )}
+        
+        {/* Show message if no contact info */}
+        {!user.email && !user.phoneNumber && (
+          <div className="stat-row" style={{color: '#999', fontStyle: 'italic'}}>
+            <span className="stat-row-value" style={{fontSize: '0.85rem'}}>
+              No contact information available
+            </span>
+          </div>
+        )}
+        <div className="stat-row">
+          <span className="stat-row-label">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/>
+            </svg>
+            Location
+          </span>
+          <span className="stat-row-value" style={{fontSize: '0.85rem'}}>{user.location || 'Lagos, Nigeria'}</span>
+        </div>
+      </div>
+
+      {/* Connect Card - Always visible */}
+      <div className="profile-connect-card mobile-order-7">
+        <h3 className="sidebar-card-title">Connect</h3>
+        {user.instagram ? (
+          <a href={`https://instagram.com/${user.instagram}`} target="_blank" rel="noopener noreferrer" className="connect-link">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5" fill="url(#instagram-gradient)"/>
+              <circle cx="12" cy="12" r="4" stroke="white" strokeWidth="2" fill="none"/>
+              <circle cx="18.5" cy="5.5" r="1.5" fill="white"/>
+              <defs>
+                <linearGradient id="instagram-gradient" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" style={{stopColor: '#FD5949', stopOpacity: 1}} />
+                  <stop offset="100%" style={{stopColor: '#F58529', stopOpacity: 1}} />
+                </linearGradient>
+              </defs>
+            </svg>
+            @{user.instagram}
+          </a>
+        ) : (
+          <div className="connect-link" style={{opacity: 0.5, cursor: 'default'}}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5" fill="url(#instagram-gradient)"/>
+              <circle cx="12" cy="12" r="4" stroke="white" strokeWidth="2" fill="none"/>
+              <circle cx="18.5" cy="5.5" r="1.5" fill="white"/>
+              <defs>
+                <linearGradient id="instagram-gradient" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" style={{stopColor: '#FD5949', stopOpacity: 1}} />
+                  <stop offset="100%" style={{stopColor: '#F58529', stopOpacity: 1}} />
+                </linearGradient>
+              </defs>
+            </svg>
+            <span style={{color: '#666'}}>Add Instagram</span>
+          </div>
+        )}
+        
+        {user.twitter ? (
+          <a href={`https://twitter.com/${user.twitter}`} target="_blank" rel="noopener noreferrer" className="connect-link">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#1DA1F2">
+              <path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"/>
+            </svg>
+            @{user.twitter}
+          </a>
+        ) : (
+          <div className="connect-link" style={{opacity: 0.5, cursor: 'default'}}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#1DA1F2">
+              <path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"/>
+            </svg>
+            <span style={{color: '#666'}}>Add Twitter</span>
+          </div>
+        )}
+        
+        {!user.instagram && !user.twitter && isCurrentUser && (
+          <p style={{color: '#666', fontSize: '0.85rem', marginTop: '1rem', textAlign: 'center'}}>
+            Click "Edit Profile" to add social links
+          </p>
+        )}
       </div>
       
       {/* Edit Profile Modal - moved outside main container */}
