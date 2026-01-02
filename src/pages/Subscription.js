@@ -121,9 +121,6 @@ const Subscription = () => {
       
       <div className="subscription-container">
         <div className="subscription-header">
-          <div className="subscription-badge">
-            ⚡️ KRE8 Subscription Structure
-          </div>
           <h1 className="subscription-title">
             Choose Your <span className="highlight">Freelancer</span> Journey
           </h1>
@@ -208,26 +205,6 @@ const Subscription = () => {
               </div>
             </div>
           ))}
-        </div>
-
-        <div className="subscription-footer">
-          <div className="goals-section">
-            <h3>🧠 Our Goals</h3>
-            <div className="goals-grid">
-              <div className="goal-card">
-                <h4>🟢 Free Tier Goal</h4>
-                <p>Get freelancers into the ecosystem fast, without restrictions on opportunity.</p>
-              </div>
-              <div className="goal-card">
-                <h4>🟠 Freelancers+ Goal</h4>
-                <p>Give freelancers more visibility and connection tools, not just access.</p>
-              </div>
-              <div className="goal-card">
-                <h4>🔵 Pro Tier Goal</h4>
-                <p>Monetize established freelancers and give them real professional leverage.</p>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </div>

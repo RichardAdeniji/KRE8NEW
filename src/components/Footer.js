@@ -38,41 +38,6 @@ const Footer = () => {
           <Link to="/press">Press</Link>
           <Link to="/contact">Contact Us</Link>
         </div>
-        
-        <div className="footer-brand">
-          <div className="footer-logo">
-            <Link to="/" className="footer-logo-link" style={{
-              display: 'flex',
-              alignItems: 'center',
-              textDecoration: 'none',
-              color: 'inherit'
-            }}>
-              <img 
-                src="/Logo.png" 
-                alt="KRE8 Logo" 
-                style={{
-                  height: '40px',
-                  width: 'auto',
-                  marginRight: '12px'
-                }}
-              />
-              <span style={{
-                fontSize: '1.75rem',
-                fontWeight: 800,
-                letterSpacing: '-0.5px',
-                color: '#ffffff',
-                lineHeight: 1
-              }}>KRE8</span>
-            </Link>
-          </div>
-          <p className="footer-tagline">Empowering freelancers and connecting them with global opportunities. Join the KRE8 community today!</p>
-          <div className="location-selector">
-            <span>Nigeria</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M7 10l5 5 5-5z" />
-            </svg>
-          </div>
-        </div>
       </div>
       
       <div className="footer-divider"></div>
