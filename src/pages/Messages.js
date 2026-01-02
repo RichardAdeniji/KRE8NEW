@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
+import { buildApiUrl } from '../utils/api';
 import Navbar from '../components/Navbar';
 import './Messages.css';
 
@@ -88,7 +89,7 @@ const Messages = () => {
     try {
       setIsLoading(true);
       const token = localStorage.getItem('kre8_token');
-      const response = await fetch('/api/messages/conversations', {
+      const response = await fetch(buildApiUrl('/messages/conversations'), {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -116,7 +117,7 @@ const Messages = () => {
       const token = localStorage.getItem('kre8_token');
       console.log('Messages fetch token exists:', !!token);
       
-      const response = await fetch(`/api/messages/conversations/${conversationId}/messages`, {
+      const response = await fetch(buildApiUrl(`/messages/conversations/${conversationId}/messages`), {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -149,7 +150,7 @@ const Messages = () => {
     try {
       setIsSendingMessage(true);
       const token = localStorage.getItem('kre8_token');
-      const response = await fetch(`/api/messages/conversations/${selectedConversation.id}/messages`, {
+      const response = await fetch(buildApiUrl(`/messages/conversations/${selectedConversation.id}/messages`), {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
