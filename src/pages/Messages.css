@@ -229,11 +229,7 @@
 .chat-header {
   display: flex;
   align-items: center;
-<<<<<<< HEAD
   padding: var(--space-4) var(--space-6);
-=======
-  padding: 0.75rem 1.5rem;
->>>>>>> d5d967b415a4571ded4e5a61ccc8b03b0c4cabe1
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   justify-content: flex-start;
 }
