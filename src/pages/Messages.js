@@ -16,6 +16,7 @@ const Messages = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSendingMessage, setIsSendingMessage] = useState(false);
   const messagesEndRef = React.createRef();
+  const pollingIntervalRef = React.useRef(null);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -42,6 +43,32 @@ const Messages = () => {
       window.history.replaceState(null, '', `/messages?${newSearchParams.toString()}`);
     }
   }, [searchParams, selectedConversation]);
+
+  // Poll for new messages when conversation is selected
+  useEffect(() => {
+    if (selectedConversation) {
+      // Start polling every 3 seconds
+      pollingIntervalRef.current = setInterval(() => {
+        fetchMessages(selectedConversation.id);
+      }, 3000);
+
+      return () => {
+        // Cleanup polling when conversation changes or component unmounts
+        if (pollingIntervalRef.current) {
+          clearInterval(pollingIntervalRef.current);
+        }
+      };
+    }
+  }, [selectedConversation]);
+
+  // Cleanup polling on component unmount
+  useEffect(() => {
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+      }
+    };
+  }, []);
 
   // Handle URL parameters for auto-selecting conversation
   useEffect(() => {
@@ -129,8 +156,20 @@ const Messages = () => {
       if (response.ok) {
         const data = await response.json();
         console.log('Messages data received:', data);
-        setMessages(data.messages || []);
-        console.log('Messages set:', data.messages?.length || 0, 'messages');
+        const newMessages = data.messages || [];
+        
+        // Check if there are new messages (not sent by current user)
+        const otherUserMessages = newMessages.filter(msg => msg.senderId !== currentUser?.id);
+        const currentOtherUserMessages = messages.filter(msg => msg.senderId !== currentUser?.id);
+        
+        // If there are more messages from other users now, show notification
+        if (otherUserMessages.length > currentOtherUserMessages.length && messages.length > 0) {
+          const latestMessage = otherUserMessages[otherUserMessages.length - 1];
+          toast.info(`📩 New message from ${latestMessage.sender?.fullName || 'someone'}`);
+        }
+        
+        setMessages(newMessages);
+        console.log('Messages set:', newMessages.length, 'messages');
       } else {
         const errorText = await response.text();
         console.error('Failed to fetch messages - status:', response.status);
