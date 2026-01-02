@@ -53,14 +53,12 @@ model User {
   gigApplications     GigApplication[]
   savedGigs          SavedGig[]
   notifications       Notification[]
-  reports            Report[]
-  sentReports        Report[] @relation("SentReports")
+  reportsSubmitted    Report[] @relation("ReportReporter") // Reports submitted by this user
+  reportsAgainst     Report[] @relation("ReportReported") // Reports submitted against this user
   conversations      ConversationParticipant[]
   messages           Message[]
   sentRequests       MessageRequest[] @relation("SentRequests")
   receivedRequests   MessageRequest[] @relation("ReceivedRequests")
-  reportsSubmitted Report[] @relation("ReportReporter") // Reports submitted by this user
-  reportsAgainst Report[] @relation("ReportReported") // Reports submitted against this user
 }
 
 model Gig {
@@ -216,16 +214,16 @@ model Report {
   adminNotes  String?
   reviewedAt  DateTime?
   reviewedBy  String?
+  reporterId  String?
+  reportedUserId String?
+  gigId       String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   // Relations
   reporter    User     @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
-  reporterId  String
   reportedUser User?   @relation("ReportReported", fields: [reportedUserId], references: [id], onDelete: Cascade)
-  reportedUserId String?
   gig         Gig?     @relation(fields: [gigId], references: [id], onDelete: Cascade)
-  gigId       String?
 
   @@map("reports")
 }
