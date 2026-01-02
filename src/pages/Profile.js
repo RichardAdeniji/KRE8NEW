@@ -390,8 +390,8 @@ const Profile = () => {
 
       if (response.ok) {
         toast.success(`Conversation started with ${profileUser.fullName}`);
-        // Navigate to the messages tab in profile
-        navigate('/profile?tab=messages');
+        // Navigate to messages with the new conversation ID for auto-selection
+        navigate(`/messages?conversation=${data.conversation.id}`);
       } else {
         toast.error(data.message || 'Failed to start conversation');
       }
