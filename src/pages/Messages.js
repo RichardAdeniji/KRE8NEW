@@ -30,6 +30,18 @@ const Messages = () => {
     }
   }, [selectedConversation]);
 
+  // Handle refresh parameter to force message reload
+  useEffect(() => {
+    const shouldRefresh = searchParams.get('refresh');
+    if (shouldRefresh === 'true' && selectedConversation) {
+      fetchMessages(selectedConversation.id);
+      // Remove refresh parameter from URL
+      const newSearchParams = new URLSearchParams(searchParams);
+      newSearchParams.delete('refresh');
+      window.history.replaceState(null, '', `/messages?${newSearchParams.toString()}`);
+    }
+  }, [searchParams, selectedConversation]);
+
   // Handle URL parameters for auto-selecting conversation
   useEffect(() => {
     const conversationId = searchParams.get('conversation');

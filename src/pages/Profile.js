@@ -411,18 +411,22 @@ const Profile = () => {
             const messageData = await messageResponse.json();
             console.log('Initial hello message sent successfully:', messageData);
             toast.info('👋 Initial greeting sent!');
+            
+            // Add a small delay to ensure the message is saved before navigation
+            setTimeout(() => {
+              navigate(`/messages?conversation=${data.conversation.id}&refresh=true`);
+            }, 500);
           } else {
             const errorData = await messageResponse.json();
             console.error('Failed to send initial message:', errorData);
             toast.warning('Conversation started, but greeting failed to send');
+            navigate(`/messages?conversation=${data.conversation.id}`);
           }
         } catch (messageError) {
           console.error('Error sending initial message:', messageError);
           toast.warning('Conversation started, but greeting failed to send');
+          navigate(`/messages?conversation=${data.conversation.id}`);
         }
-        
-        // Navigate to messages with the new conversation ID for auto-selection
-        navigate(`/messages?conversation=${data.conversation.id}`);
       } else {
         toast.error(data.message || 'Failed to start conversation');
       }
