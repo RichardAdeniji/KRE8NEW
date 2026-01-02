@@ -214,7 +214,7 @@ model Report {
   adminNotes  String?
   reviewedAt  DateTime?
   reviewedBy  String?
-  reporterId  String?
+  reporterId  String
   reportedUserId String?
   gigId       String?
   createdAt   DateTime @default(now())
