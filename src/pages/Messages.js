@@ -200,19 +200,14 @@ const Messages = () => {
         })
       });
 
+      const data = await response.json();
+
       if (response.ok) {
-        const data = await response.json();
-        setMessages(prev => [...prev, data.message]);
         setNewMessage('');
-        
-        // Update conversation last message
-        setConversations(prev => prev.map(conv => 
-          conv.id === selectedConversation.id 
-            ? { ...conv, lastMessage: data.message.content, lastMessageTime: data.message.createdAt }
-            : conv
-        ));
+        // Refetch messages to get the new one
+        await fetchMessages(selectedConversation.id);
       } else {
-        toast.error('Failed to send message');
+        toast.error(data.message || 'Failed to send message');
       }
     } catch (error) {
       console.error('Error sending message:', error);
