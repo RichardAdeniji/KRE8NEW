@@ -374,30 +374,29 @@ const Profile = () => {
     try {
       const token = localStorage.getItem('kre8_token');
       
-      // Send a message request instead of creating direct conversation
-      const response = await fetch(buildApiUrl('/messages/requests'), {
+      // Create a conversation with the profile user
+      const response = await fetch(buildApiUrl('/messages/conversations'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({ 
-          receiverId: profileUser.id,
-          message: `Hi ${profileUser.fullName}, I'd like to connect with you!`
+          participantIds: [profileUser.id] // Backend will add current user automatically
         })
       });
 
       const data = await response.json();
 
       if (response.ok) {
-        toast.success(`Message request sent to ${profileUser.fullName}`);
-        // Navigate to messages page to show pending requests
-        navigate('/messages?tab=requests');
+        toast.success(`Conversation started with ${profileUser.fullName}`);
+        // Navigate to messages with the new conversation ID for auto-selection
+        navigate(`/messages?conversation=${data.conversation.id}`);
       } else {
-        toast.error(data.message || 'Failed to send message request');
+        toast.error(data.message || 'Failed to start conversation');
       }
     } catch (error) {
-      console.error('Error sending message request:', error);
+      console.error('Error starting conversation:', error);
       toast.error('Network error. Please try again.');
     }
   };
