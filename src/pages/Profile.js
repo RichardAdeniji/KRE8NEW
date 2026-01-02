@@ -472,7 +472,7 @@ const Profile = () => {
           {/* Left Sidebar */}
           <div className="profile-sidebar">
             {/* Profile Card */}
-            <div className="profile-user-card">
+            <div className="profile-user-card mobile-order-2">
               <div className="profile-avatar-circle">
                 {user.fullName.charAt(0).toUpperCase()}
               </div>
@@ -505,7 +505,7 @@ const Profile = () => {
             </div>
 
             {/* Contact Info Card */}
-            <div className="profile-stats-card">
+            <div className="profile-stats-card mobile-order-6">
               <h3 className="sidebar-card-title">Contact Info</h3>
               
               {/* Show email to everyone if it exists */}
@@ -554,7 +554,7 @@ const Profile = () => {
             </div>
 
             {/* Connect Card */}
-            <div className="profile-connect-card">
+            <div className="profile-connect-card mobile-order-7">
               <h3 className="sidebar-card-title">Connect</h3>
               {user.instagram ? (
                 <a href={`https://instagram.com/${user.instagram}`} target="_blank" rel="noopener noreferrer" className="connect-link">
@@ -610,7 +610,7 @@ const Profile = () => {
           {/* Right Content */}
           <div className="profile-main-content">
             {/* About Me */}
-            <div className="content-card">
+            <div className="content-card mobile-order-3">
               <h3 className="content-card-title">About Me</h3>
               <p className="about-me-text">
                 {user.bio || `Award-winning ${user.userType === 'entrepreneur' ? 'entrepreneur' : 'professional'} crafting digital experiences that matter. Passionate about ${user.primarySkill} and solving problems through ${user.secondarySkill}.`}
@@ -623,7 +623,7 @@ const Profile = () => {
             </div>
 
             {/* Specialties & Skills */}
-            <div className="content-card">
+            <div className="content-card mobile-order-4">
               <h3 className="content-card-title">
                 {user.userType === 'entrepreneur' ? 'Looking For' : 'Specialties & Skills'}
               </h3>
@@ -660,7 +660,7 @@ const Profile = () => {
             </div>
 
             {/* Enhanced Portfolio */}
-            <div className="content-card">
+            <div className="content-card mobile-order-5">
               <h3 className="content-card-title">
                 {user.userType === 'entrepreneur' ? 'Projects' : 'Portfolio'}
               </h3>
