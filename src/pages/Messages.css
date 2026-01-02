@@ -1,21 +1,25 @@
 /* Messages Page Styles */
 .messages-page {
   min-height: 100vh;
-  background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%);
-  color: #ffffff;
+  max-height: 100vh;
+  background: linear-gradient(135deg, var(--color-black) 0%, var(--color-black-light) 100%);
+  color: var(--color-white);
+  overflow: hidden;
 }
 
 .messages-container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 2rem;
+  padding: var(--space-8);
   min-height: calc(100vh - 200px);
+  max-height: calc(100vh - 200px);
+  overflow: hidden;
 }
 
 /* Conversations List */
 .conversations-list {
   background: rgba(255, 255, 255, 0.05);
-  border-radius: 16px;
+  border-radius: var(--radius-2xl);
   border: 1px solid rgba(255, 255, 255, 0.1);
   backdrop-filter: blur(10px);
   overflow: hidden;
@@ -26,34 +30,35 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1.5rem;
+  padding: var(--space-6);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .conversations-header h2 {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #00ff88;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
   margin: 0;
 }
 
 .new-message-btn {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  background: #00ff88;
-  color: #000;
+  gap: var(--space-2);
+  background: var(--color-primary);
+  color: var(--color-black);
   border: none;
-  padding: 0.75rem 1.5rem;
-  border-radius: 12px;
-  font-weight: 600;
+  padding: var(--space-3) var(--space-6);
+  border-radius: var(--radius-xl);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: var(--transition-base);
 }
 
 .new-message-btn:hover {
-  background: #00cc6a;
+  background: var(--color-primary-dark);
   transform: translateY(-2px);
+  box-shadow: var(--shadow-primary);
 }
 
 /* Loading State */
@@ -183,35 +188,49 @@
 /* Chat Area */
 .chat-area {
   background: rgba(255, 255, 255, 0.05);
-  border-radius: 16px;
+  border-radius: var(--radius-2xl);
   border: 1px solid rgba(255, 255, 255, 0.1);
   backdrop-filter: blur(10px);
   display: flex;
   flex-direction: column;
   height: calc(100vh - 200px);
   overflow: hidden;
+  max-height: calc(100vh - 200px);
 }
 
 .back-btn {
   background: transparent;
   border: none;
-  color: #fff;
-  padding: 0.5rem;
-  border-radius: 8px;
+  color: var(--color-white);
+  padding: var(--space-1);
+  border-radius: var(--radius-base);
   cursor: pointer;
-  margin-right: 1rem;
-  transition: all 0.3s ease;
+  margin-right: var(--space-3);
+  margin-left: 0;
+  transition: none;
+  display: flex;
+  align-items: left;
+  justify-content: left;
+  width: 36px;
+  height: 36px;
+  order: -1;
 }
 
 .back-btn:hover {
   background: rgba(255, 255, 255, 0.1);
 }
 
+.back-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
 .chat-header {
   display: flex;
   align-items: center;
-  padding: 1rem 1.5rem;
+  padding: var(--space-4) var(--space-6);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  justify-content: flex-start;
 }
 
 .chat-participant {

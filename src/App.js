@@ -2,6 +2,7 @@ import React from 'react';
 import { HashRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import './styles/design-system.css';
 import './App.css';
 import { UserProvider } from './context/UserContext';
 import { NotificationProvider } from './context/NotificationContext';

@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { buildApiUrl } from '../utils/api';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { FaStar, FaRegBookmark, FaBookmark, FaSearch, FaFilter } from 'react-icons/fa';
+import { FaSearch, FaFilter } from 'react-icons/fa';
 import { useUser } from '../context/UserContext';
 import Navbar from '../components/Navbar';
 import '../styles/GigsPage.css';
@@ -119,11 +119,7 @@ const GigsPage = () => {
     if (page < totalPages) setPage(page + 1);
   };
 
-  // Toggle save gig
-  const toggleSaveGig = async (gigId, e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    
+  const handleSaveGig = async (gigId) => {
     if (!user) {
       toast.info('Please log in to save gigs');
       return;
@@ -160,6 +156,24 @@ const GigsPage = () => {
     }
   };
 
+  const handleApplyToGig = (gigId) => {
+    // Navigate to gig details page to apply
+    navigate(`/gigs/${gigId}`);
+  };
+
+  const handleSearch = () => {
+    // Trigger search with current filters
+    setPage(1); // Reset to first page
+    // The useEffect will handle the actual search
+  };
+
+  const handleReset = () => {
+    setSearchQuery('');
+    setSelectedCategory('All Categories');
+    setSelectedBudget('All Budgets');
+    setPage(1); // Reset to first page
+  };
+
   if (loading) {
     return (
       <div className="gigs-loading">
@@ -182,35 +196,54 @@ const GigsPage = () => {
         </div>
 
         <div className="search-filters-container">
-          <div className="search-box">
-            <label>Search gigs</label>
-            <div className="search-input-wrapper">
-              <FaSearch className="search-icon" />
-              <input
-                type="text"
-                placeholder="Search by title, description, or skills..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
+          <div className="search-filters-header">
+            <h2>Find Your Perfect Gig</h2>
+            <p>Search through available opportunities and filter by category or budget</p>
+          </div>
+          
+          <div className="search-filters-grid">
+            <div className="search-field">
+              <label>Search gigs</label>
+              <div className="search-input-wrapper">
+                <FaSearch className="search-icon" />
+                <input
+                  type="text"
+                  className="search-input"
+                  placeholder="Search by title, description, or skills..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+            </div>
+            
+            <div className="search-field">
+              <label>Category</label>
+              <select className="filter-select" value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
+                {categories.map(cat => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+            </div>
+            
+            <div className="search-field">
+              <label>Budget Range</label>
+              <select className="filter-select" value={selectedBudget} onChange={(e) => setSelectedBudget(e.target.value)}>
+                {budgets.map(budget => (
+                  <option key={budget} value={budget}>{budget}</option>
+                ))}
+              </select>
             </div>
           </div>
-          
-          <div className="filter-group">
-            <label>Category</label>
-            <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
-              {categories.map(cat => (
-                <option key={cat} value={cat}>{cat}</option>
-              ))}
-            </select>
-          </div>
-          
-          <div className="filter-group">
-            <label>Budget Range</label>
-            <select value={selectedBudget} onChange={(e) => setSelectedBudget(e.target.value)}>
-              {budgets.map(budget => (
-                <option key={budget} value={budget}>{budget}</option>
-              ))}
-            </select>
+
+          <div className="search-actions">
+            <button className="search-btn" onClick={handleSearch}>
+              <FaSearch style={{ marginRight: '8px' }} />
+              Search Gigs
+            </button>
+            <button className="reset-btn" onClick={handleReset}>
+              <FaFilter style={{ marginRight: '8px' }} />
+              Clear Filters
+            </button>
           </div>
         </div>
 
@@ -220,46 +253,24 @@ const GigsPage = () => {
 
         <div className="gigs-grid">
           {gigs.length > 0 ? (
-            gigs.map((gig) => {
-              let priceDisplay = '';
-              if (gig.negotiable || gig.price === 0) {
-                priceDisplay = 'Negotiable';
-              } else if (gig.priceRange) {
-                const parts = gig.priceRange.split('-').map(p => p.trim());
-                if (parts.length === 2) {
-                  priceDisplay = `₦${parts[0]} - ₦${parts[1]}`;
-                } else {
-                  priceDisplay = gig.priceRange;
-                }
-              } else if (typeof gig.price === 'number') {
-                priceDisplay = `₦${gig.price}`;
-              }
-              const locationDisplay = gig.location || gig.createdBy?.location || '';
-              const workArrangementDisplay = (gig.workArrangement
-                ? String(gig.workArrangement)
-                : 'Remote')
-                .toLowerCase()
-                .replace(/^(\w)/, (m) => m.toUpperCase());
-              return (
+            gigs.map((gig) => (
               <GigCard
                 key={gig.id}
+                id={gig.id}
                 title={gig.title}
                 client={gig.createdBy?.fullName || 'Unknown'}
                 description={gig.description}
-                skills={(gig.skills || gig.requirements || '')
-                  .split(',')
-                  .map(s => s.trim())
-                  .filter(Boolean)
-                  .slice(0, 4)}
-                payRange={priceDisplay}
                 category={gig.category}
-                location={locationDisplay}
-                workArrangement={workArrangementDisplay}
-                negotiable={!!gig.negotiable}
+                price={gig.price}
+                priceRange={gig.priceRange}
+                negotiable={gig.negotiable}
+                location={gig.location || gig.createdBy?.location || ''}
+                skills={gig.skills || ''}
                 onClick={() => navigate(`/gig/${gig.id}?apply=1`)}
                 onApply={() => navigate(`/gig/${gig.id}?apply=1`)}
+                onSave={() => handleSaveGig(gig.id)}
               />
-            );})
+            ))
           ) : (
             <div className="no-gigs">
               <p>No gigs found. Be the first to create one!</p>

@@ -1,25 +1,40 @@
 import React from 'react';
+import { FaBookmark, FaMapMarkerAlt, FaClock } from 'react-icons/fa';
 
 const GigCard = ({
+  id,
   title,
   client,
   description,
-  skills = [],
-  payRange,
   category,
-  location,
-  workArrangement,
+  price,
+  priceRange,
   negotiable,
+  location,
+  skills = [],
   onClick,
-  onApply
+  onApply,
+  onSave
 }) => {
-  const displayTitle = typeof title === 'string' && title.length > 20
-    ? `${title.slice(0, 20)}…`
+  const displayTitle = typeof title === 'string' && title.length > 60
+    ? `${title.slice(0, 60)}…`
     : title;
 
   const displayDescription = typeof description === 'string'
-    ? (description.length > 200 ? `${description.slice(0, 200)}…` : description)
+    ? (description.length > 120 ? `${description.slice(0, 120)}…` : description)
     : '';
+
+  // Parse skills from string or array
+  const skillsList = Array.isArray(skills) ? skills : 
+    (typeof skills === 'string' ? skills.split(',').map(s => s.trim()).filter(s => s) : []);
+
+  // Format price display
+  const formatPrice = () => {
+    if (negotiable) return 'Negotiable';
+    if (priceRange) return priceRange;
+    if (price) return `₦${price}`;
+    return 'Contact for Price';
+  };
 
   return (
     <div
@@ -29,53 +44,58 @@ const GigCard = ({
       tabIndex={0}
       onKeyDown={(e) => (e.key === 'Enter' ? onClick?.() : null)}
     >
-      <div className="gig-card-link">
-        <div className="gig-card-header">
-          <h3 className="gig-card-title" title={title}>{displayTitle}</h3>
-        </div>
+      <div className="gig-card-content">
+        {/* Title */}
+        <h2 className="gig-card-title" title={title}>{displayTitle}</h2>
 
-        <div className="gig-freelancer-info">
-          <span className="freelancer-label">by</span>
-          <span className="freelancer-name">{client}</span>
-        </div>
+        {/* Author */}
+        <p className="gig-client-name">by {client}</p>
 
+        {/* Description */}
         {displayDescription && (
-          <p className="gig-description-inline">{displayDescription}</p>
+          <p className="gig-description">{displayDescription}</p>
         )}
 
-        <div className="gig-skills-row">
+        {/* Skills Tags */}
+        <div className="gig-tags">
           {category && (
-            <span className="skill-pill">{category}</span>
+            <span className="gig-tag category-tag">{category}</span>
           )}
-          {skills.map((skill, idx) => (
-            <span key={idx} className="skill-pill">{skill}</span>
+          {skillsList.slice(0, 4).map((skill, idx) => (
+            <span key={idx} className="gig-tag skill-tag">{skill}</span>
           ))}
+          {skillsList.length > 4 && (
+            <span className="gig-tag more-tag">+{skillsList.length - 4} more</span>
+          )}
         </div>
 
-        <div className="gig-meta">
-          <div className="meta-item">
-            <span className="price-amount">{payRange || (negotiable ? 'Negotiable' : '')}</span>
+        {/* Price Row */}
+        <div className="gig-price-date">
+          <div className="gig-price-info">
+            <span className="price-symbol">₦</span>
+            <span className="price-amount">{formatPrice()}</span>
           </div>
-          {category && (
-            <div className="meta-item">
-              <span>{category}</span>
-            </div>
-          )}
+        </div>
+
+        {/* Location */}
+        <div className="gig-meta-row">
           {location && (
-            <div className="meta-item">
-              <span>{location}</span>
-            </div>
-          )}
-          {workArrangement && (
-            <div className="meta-item">
-              <span>{workArrangement}</span>
+            <div className="gig-location">
+              <FaMapMarkerAlt className="location-icon" />
+              <span className="location-text">{location}</span>
             </div>
           )}
         </div>
 
-        <button className="apply-btn" onClick={(e) => { e.stopPropagation(); onApply?.(); }}>
-          Apply for Gig
-        </button>
+        {/* Action Buttons */}
+        <div className="gig-actions">
+          <button className="gig-apply-btn" onClick={(e) => { e.stopPropagation(); onApply?.(id); }}>
+            Apply for Gig
+          </button>
+          <button className="gig-save-btn" onClick={(e) => { e.stopPropagation(); onSave?.(id); }}>
+            <FaBookmark />
+          </button>
+        </div>
       </div>
     </div>
   );

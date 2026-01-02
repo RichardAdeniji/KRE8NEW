@@ -9,6 +9,10 @@ const MobileLanding = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useUser();
 
+  const handleFindJobClick = () => {
+    navigate('/gigs');
+  };
+
   const handleExploreClick = () => {
     navigate('/explore');
   };
@@ -46,7 +50,10 @@ const MobileLanding = () => {
               <path d="M8 1l1 1-5 5h11v2H4l5 5-1 1-7-7 7-7z" transform="rotate(180 8 8)" />
             </svg>
           </button>
-          <button className="post-gig-btn-hero" onClick={handlePostGigClick}>Post a Gig</button>
+          <div className="mobile-landing-button-row">
+            <button className="post-gig-btn-hero" onClick={handlePostGigClick}>Post a Gig</button>
+            <button className="find-job-btn" onClick={handleFindJobClick}>Find a Job</button>
+          </div>
           <button className="subscription-btn" onClick={handleViewPlansClick}>View Plans</button>
         </div>
 
