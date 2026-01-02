@@ -185,75 +185,7 @@ const Messages = () => {
       <Navbar />
       
       <div className="messages-container">
-        <div className="messages-header">
-          <h1 className="messages-title">Messages</h1>
-        </div>
-
         <div className="messages-content">
-          {/* Conversations List */}
-          <div className="conversations-sidebar">
-            <div className="conversations-header">
-              <h3>Conversations</h3>
-              <button className="new-conversation-btn">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <line x1="12" y1="5" x2="12" y2="19"/>
-                  <line x1="5" y1="12" x2="19" y2="12"/>
-                </svg>
-                New
-              </button>
-            </div>
-
-            <div className="conversations-list">
-              {isLoading ? (
-                <div className="loading-conversations">
-                  <div className="loading-spinner"></div>
-                  <p>Loading conversations...</p>
-                </div>
-              ) : conversations.length === 0 ? (
-                <div className="no-conversations">
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2">
-                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
-                  </svg>
-                  <h3>No conversations yet</h3>
-                  <p>Start messaging freelancers and collaborators</p>
-                  <button className="start-conversation-btn">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <line x1="12" y1="5" x2="12" y2="19"/>
-                      <line x1="5" y1="12" x2="19" y2="12"/>
-                    </svg>
-                    Start Conversation
-                  </button>
-                </div>
-              ) : (
-                conversations.map(conversation => (
-                  <div
-                    key={conversation.id}
-                    className={`conversation-item ${selectedConversation?.id === conversation.id ? 'active' : ''}`}
-                    onClick={() => setSelectedConversation(conversation)}
-                  >
-                    <div className="conversation-avatar">
-                      <img 
-                        src={conversation.participant.avatar || '/default-avatar.png'} 
-                        alt={conversation.participant.fullName}
-                      />
-                    </div>
-                    <div className="conversation-info">
-                      <div className="conversation-header-info">
-                        <h4>{conversation.participant.fullName}</h4>
-                        <span className="conversation-time">
-                          {formatTime(conversation.lastMessageTime)}
-                        </span>
-                      </div>
-                      <p className="conversation-last-message">
-                        {conversation.lastMessage || 'No messages yet'}
-                      </p>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
           {/* Chat Area */}
           <div className="chat-area">
             {selectedConversation ? (

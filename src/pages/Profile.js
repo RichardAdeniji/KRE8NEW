@@ -353,6 +353,12 @@ const Profile = () => {
   // Use the profile user data
   const user = profileUser;
 
+  const handleLogout = () => {
+    logout();
+    toast.info('👋 Logged out successfully. See you soon!');
+    setTimeout(() => navigate('/'), 1000);
+  };
+
   const handleEditProfile = () => {
     console.log('handleEditProfile called', { profileUser, isEditModalOpen });
     setIsEditModalOpen(true);
@@ -719,6 +725,42 @@ const Profile = () => {
               )}
             </div>
             
+            {/* Logout Button - Only show for current user */}
+            {isCurrentUser && (
+              <div style={{marginTop: '2rem', textAlign: 'right'}}>
+                <button 
+                  onClick={handleLogout}
+                  style={{
+                    padding: '0.5rem 1.5rem',
+                    backgroundColor: 'transparent',
+                    border: '1px solid #ff6b35',
+                    color: '#ff6b35',
+                    borderRadius: '8px',
+                    cursor: 'pointer',
+                    fontSize: '0.9rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    transition: 'all 0.2s ease'
+                  }}
+                  onMouseOver={(e) => {
+                    e.target.style.backgroundColor = '#ff6b35';
+                    e.target.style.color = 'white';
+                  }}
+                  onMouseOut={(e) => {
+                    e.target.style.backgroundColor = 'transparent';
+                    e.target.style.color = '#ff6b35';
+                  }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" y1="12" x2="9" y2="12"/>
+                  </svg>
+                  Logout
+                </button>
+              </div>
+            )}
           </div>
         </div>
         ) : isCurrentUser && activeTab === 'gigs' ? (
@@ -750,7 +792,7 @@ const Profile = () => {
           </div>
         ) : null}
       </div>
-
+      
       {/* Edit Profile Modal - moved outside main container */}
       {isEditModalOpen && (profileUser || currentUser) && (
         <EditProfileModal

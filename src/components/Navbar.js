@@ -132,6 +132,13 @@ const Navbar = () => {
                   <line x1="4" y1="17" x2="20" y2="17" />
                 </svg>
               </button>
+              <button 
+                className="navbar-profile-btn" 
+                onClick={() => navigate('/profile')}
+                title="View Profile"
+              >
+                {user?.fullName?.split(' ')[0] || 'Profile'}
+              </button>
             </>
           ) : (
             <>

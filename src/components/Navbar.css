@@ -146,6 +146,32 @@
   transform: scale(0.98);
 }
 
+.navbar-profile-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 1rem;
+  background: linear-gradient(135deg, #00ff88, #00e67a);
+  color: #0a0a0a;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-transform: capitalize;
+}
+
+.navbar-profile-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 255, 136, 0.3);
+}
+
+/* Show profile button on desktop */
+.navbar-profile-btn {
+  display: inline-flex;
+}
+
 .navbar-menu-overlay {
   position: fixed;
   inset: 0;
