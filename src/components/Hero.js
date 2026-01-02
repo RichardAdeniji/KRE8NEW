@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { buildApiUrl } from '../utils/api';
+import { SynchronizedVideo } from './VideoSync';
 import './Hero.css';
 
 const Hero = () => {
@@ -85,24 +86,7 @@ const Hero = () => {
 
         <div className="hero-images">
           <div className="image-card large">
-            <video
-              className="card-video"
-              autoPlay
-              muted
-              loop
-              playsInline
-              onError={(e) => {
-                console.error('Video failed to load:', e);
-              }}
-              onLoadedData={() => {
-                console.log('Video loaded successfully');
-              }}
-            >
-              <source src="/hero-demo.mp4" type="video/mp4" />
-              <div style={{ padding: '20px', textAlign: 'center', color: '#666' }}>
-                Video preview not available
-              </div>
-            </video>
+            <SynchronizedVideo className="card-video" id="hero-video-desktop" />
             <div className="stats-badge">
               <div className="stats-number">
                 {loading ? '...' : userCount > 0 ? `${userCount.toLocaleString()}+` : '0'}

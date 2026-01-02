@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
+import { SynchronizedVideo } from './VideoSync';
 import './Hero.css';
 import './MobileLanding.css';
 
@@ -62,13 +63,8 @@ const MobileLanding = () => {
         </div>
 
         <section className="mobile-landing-preview" aria-label="Platform Preview">
-          <div className="mobile-landing-preview-card">
-            <div className="mobile-landing-preview-icon" aria-hidden="true">
-              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-              </svg>
-            </div>
-            <div className="mobile-landing-preview-label">Platform Preview</div>
+          <div className="mobile-landing-video-container">
+            <SynchronizedVideo className="mobile-landing-video" id="hero-video-mobile" />
           </div>
         </section>
       </main>
