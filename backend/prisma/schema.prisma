@@ -49,12 +49,16 @@ model User {
   @@map("users")
   
   // Relations
-  gigs       Gig[]
-  savedGigs  SavedGig[]
-  applications GigApplication[]
-  notifications Notification[]
-  conversations ConversationParticipant[]
-  messages   Message[]
+  gigs               Gig[]
+  gigApplications     GigApplication[]
+  savedGigs          SavedGig[]
+  notifications       Notification[]
+  reports            Report[]
+  sentReports        Report[] @relation("SentReports")
+  conversations      ConversationParticipant[]
+  messages           Message[]
+  sentRequests       MessageRequest[] @relation("SentRequests")
+  receivedRequests   MessageRequest[] @relation("ReceivedRequests")
   reportsSubmitted Report[] @relation("ReportReporter") // Reports submitted by this user
   reportsAgainst Report[] @relation("ReportReported") // Reports submitted against this user
 }
@@ -184,6 +188,23 @@ model Message {
   sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
 
   @@map("messages")
+}
+
+model MessageRequest {
+  id         String   @id @default(uuid())
+  senderId   String
+  receiverId String
+  message    String?  // Optional initial message
+  status     String   @default("pending") // pending, accepted, declined
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relations
+  sender   User @relation("SentRequests", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("ReceivedRequests", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId, status])
+  @@map("message_requests")
 }
 
 model Report {

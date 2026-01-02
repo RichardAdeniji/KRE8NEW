@@ -31,9 +31,8 @@
   margin: 0;
 }
 
-/* Main Content Layout */
-.messages-content {
-  display: grid;
+/* Tab Navigation */
+.messages-tabs {
   grid-template-columns: 350px 1fr;
   gap: 2rem;
   height: calc(100vh - 300px);

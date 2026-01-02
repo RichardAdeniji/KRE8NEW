@@ -3,17 +3,20 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import Navbar from '../components/Navbar';
+import MessageRequests from './MessageRequests';
 import './Messages.css';
 
 const Messages = () => {
   const { user: currentUser, isAuthenticated } = useUser();
   const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'conversations');
   const [conversations, setConversations] = useState([]);
   const [selectedConversation, setSelectedConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isSendingMessage, setIsSendingMessage] = useState(false);
+  const messagesEndRef = React.createRef();
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -41,7 +44,7 @@ const Messages = () => {
       }
     } else if (participantId && conversations.length > 0) {
       const conversation = conversations.find(c => 
-        c.participant?.id === participantId || c.participants?.some(p => p.id === participantId)
+        c.participants?.some(p => p.userId === participantId)
       );
       if (conversation) {
         setSelectedConversation(conversation);
@@ -62,7 +65,7 @@ const Messages = () => {
         }
       } else if (participantId) {
         const conversation = conversations.find(c => 
-          c.participant?.id === participantId || c.participants?.some(p => p.id === participantId)
+          c.participants?.some(p => p.userId === participantId)
         );
         if (conversation) {
           setSelectedConversation(conversation);
@@ -177,32 +180,6 @@ const Messages = () => {
     }
   };
 
-  const createNewConversation = async (userId) => {
-    try {
-      const token = localStorage.getItem('kre8_token');
-      const response = await fetch('/api/messages/conversations', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ participantId: userId })
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setConversations(prev => [data.conversation, ...prev]);
-        setSelectedConversation(data.conversation);
-        toast.success('Conversation started!');
-      } else {
-        toast.error('Failed to start conversation');
-      }
-    } catch (error) {
-      console.error('Error creating conversation:', error);
-      toast.error('Network error. Please try again.');
-    }
-  };
-
   if (!isAuthenticated) {
     return (
       <div className="messages-page">
@@ -228,87 +205,106 @@ const Messages = () => {
       <Navbar />
       
       <div className="messages-container">
-        <div className="messages-content">
-          {/* Chat Area */}
-          <div className="chat-area">
-            {selectedConversation ? (
-              <>
-                <div className="chat-header">
-                  <div className="chat-participant">
-                    <div className="participant-avatar">
-                      <img 
-                        src={selectedConversation.participant.avatar || '/default-avatar.png'} 
-                        alt={selectedConversation.participant.fullName}
-                      />
-                    </div>
-                    <div className="participant-info">
-                      <h3>{selectedConversation.participant.fullName}</h3>
-                      <p className="participant-status">Active now</p>
-                    </div>
-                  </div>
-                  <button className="chat-options-btn">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <circle cx="12" cy="12" r="1"/>
-                      <circle cx="12" cy="5" r="1"/>
-                      <circle cx="12" cy="19" r="1"/>
-                    </svg>
-                  </button>
-                </div>
+        {/* Tab Navigation */}
+        <div className="messages-tabs">
+          <button 
+            className={`tab-button ${activeTab === 'conversations' ? 'active' : ''}`}
+            onClick={() => setActiveTab('conversations')}
+          >
+            Conversations
+          </button>
+          <button 
+            className={`tab-button ${activeTab === 'requests' ? 'active' : ''}`}
+            onClick={() => setActiveTab('requests')}
+          >
+            Message Requests
+          </button>
+        </div>
 
-                <div className="messages-list">
-                  {messages.map(message => (
-                    <div 
-                      key={message.id} 
-                      className={`message ${message.senderId === currentUser.id ? 'sent' : 'received'}`}
-                    >
-                      <div className="message-content">
-                        <p>{message.content}</p>
-                        <span className="message-time">
-                          {formatTime(message.createdAt)}
-                        </span>
+        {/* Tab Content */}
+        {activeTab === 'requests' ? (
+          <MessageRequests />
+        ) : (
+          <div className="messages-content">
+            {/* Chat Area */}
+            <div className="chat-area">
+              {selectedConversation ? (
+                <>
+                  <div className="chat-header">
+                    <div className="chat-participant">
+                      <div className="participant-avatar">
+                        <img 
+                          src={selectedConversation.participants?.find(p => p.userId !== currentUser?.id)?.user?.avatar || '/default-avatar.png'} 
+                          alt={selectedConversation.participants?.find(p => p.userId !== currentUser?.id)?.user?.fullName}
+                        />
+                      </div>
+                      <div className="participant-info">
+                        <h3>{selectedConversation.participants?.find(p => p.userId !== currentUser?.id)?.user?.fullName}</h3>
+                        <p className="participant-status">Active now</p>
                       </div>
                     </div>
-                  ))}
-                </div>
-
-                <form onSubmit={sendMessage} className="message-input-form">
-                  <div className="message-input-container">
-                    <input
-                      type="text"
-                      value={newMessage}
-                      onChange={(e) => setNewMessage(e.target.value)}
-                      placeholder="Type a message..."
-                      className="message-input"
-                      disabled={isSendingMessage}
-                    />
-                    <button 
-                      type="submit" 
-                      className="send-button"
-                      disabled={!newMessage.trim() || isSendingMessage}
-                    >
-                      {isSendingMessage ? (
-                        <div className="sending-spinner"></div>
-                      ) : (
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <line x1="22" y1="2" x2="11" y2="13"/>
-                          <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-                        </svg>
-                      )}
+                    <button className="chat-options-btn">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <circle cx="12" cy="12" r="1"/>
+                        <circle cx="12" cy="5" r="1"/>
+                        <circle cx="12" cy="19" r="1"/>
+                      </svg>
                     </button>
                   </div>
-                </form>
-              </>
-            ) : (
-              <div className="no-chat-selected">
-                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2">
-                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
-                </svg>
-                <h3>No conversation selected</h3>
-                <p>Click "Message" on someone's profile to start chatting</p>
-              </div>
-            )}
+
+                  <div className="chat-messages">
+                    {messages.map((message) => (
+                      <div key={message.id} className={`message ${message.senderId === currentUser?.id ? 'sent' : 'received'}`}>
+                        <div className="message-content">
+                          <p>{message.content}</p>
+                          <span className="message-time">
+                            {new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                    <div ref={messagesEndRef} />
+                  </div>
+
+                  <form onSubmit={sendMessage} className="message-input-form">
+                    <div className="message-input-container">
+                      <input
+                        type="text"
+                        value={newMessage}
+                        onChange={(e) => setNewMessage(e.target.value)}
+                        placeholder="Type a message..."
+                        className="message-input"
+                        disabled={isSendingMessage}
+                      />
+                      <button 
+                        type="submit" 
+                        className="send-button"
+                        disabled={!newMessage.trim() || isSendingMessage}
+                      >
+                        {isSendingMessage ? (
+                          <div className="sending-spinner"></div>
+                        ) : (
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <line x1="22" y1="2" x2="11" y2="13"/>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                          </svg>
+                        )}
+                      </button>
+                    </div>
+                  </form>
+                </>
+              ) : (
+                <div className="no-chat-selected">
+                  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                  </svg>
+                  <h3>No conversation selected</h3>
+                  <p>Click "Message" on someone's profile to start chatting</p>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
