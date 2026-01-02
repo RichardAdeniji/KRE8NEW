@@ -156,11 +156,6 @@ const GigsPage = () => {
     }
   };
 
-  const handleApplyToGig = (gigId) => {
-    // Navigate to gig details page to apply
-    navigate(`/gigs/${gigId}`);
-  };
-
   const handleSearch = () => {
     // Trigger search with current filters
     setPage(1); // Reset to first page

@@ -1,5 +1,5 @@
 import React from 'react';
-import { FaBookmark, FaMapMarkerAlt, FaClock } from 'react-icons/fa';
+import { FaBookmark, FaMapMarkerAlt } from 'react-icons/fa';
 
 const GigCard = ({
   id,

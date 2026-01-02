@@ -2,13 +2,8 @@
 .messages-page {
   min-height: 100vh;
   max-height: 100vh;
-<<<<<<< HEAD
   background: linear-gradient(135deg, var(--color-black) 0%, var(--color-black-light) 100%);
   color: var(--color-white);
-=======
-  background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%);
-  color: #ffffff;
->>>>>>> d5d967b415a4571ded4e5a61ccc8b03b0c4cabe1
   overflow: hidden;
 }
 
