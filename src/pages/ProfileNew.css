@@ -725,6 +725,12 @@
     gap: 1.5rem;
   }
 
+  /* On mobile, make all cards direct children for ordering to work */
+  .profile-sidebar,
+  .profile-main-content {
+    display: contents;
+  }
+
   .profile-tabs {
     order: 0;
   }
