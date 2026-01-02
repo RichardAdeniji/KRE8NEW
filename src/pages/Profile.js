@@ -390,6 +390,29 @@ const Profile = () => {
 
       if (response.ok) {
         toast.success(`Conversation started with ${profileUser.fullName}`);
+        
+        // Send an initial "Hello" message
+        try {
+          const messageResponse = await fetch(buildApiUrl(`/messages/conversations/${data.conversation.id}/messages`), {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({
+              content: `Hi ${profileUser.fullName}! 👋`
+            })
+          });
+
+          if (messageResponse.ok) {
+            console.log('Initial hello message sent successfully');
+          } else {
+            console.error('Failed to send initial message');
+          }
+        } catch (messageError) {
+          console.error('Error sending initial message:', messageError);
+        }
+        
         // Navigate to messages with the new conversation ID for auto-selection
         navigate(`/messages?conversation=${data.conversation.id}`);
       } else {
