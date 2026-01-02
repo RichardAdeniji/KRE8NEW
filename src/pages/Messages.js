@@ -112,7 +112,10 @@ const Messages = () => {
 
   const fetchMessages = async (conversationId) => {
     try {
+      console.log('Fetching messages for conversation:', conversationId);
       const token = localStorage.getItem('kre8_token');
+      console.log('Messages fetch token exists:', !!token);
+      
       const response = await fetch(`/api/messages/conversations/${conversationId}/messages`, {
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -120,11 +123,17 @@ const Messages = () => {
         }
       });
 
+      console.log('Fetch messages response status:', response.status);
+      
       if (response.ok) {
         const data = await response.json();
+        console.log('Messages data received:', data);
         setMessages(data.messages || []);
+        console.log('Messages set:', data.messages?.length || 0, 'messages');
       } else {
-        console.error('Failed to fetch messages');
+        const errorText = await response.text();
+        console.error('Failed to fetch messages - status:', response.status);
+        console.error('Failed to fetch messages - response:', errorText);
         setMessages([]);
       }
     } catch (error) {

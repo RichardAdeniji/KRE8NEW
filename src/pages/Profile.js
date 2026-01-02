@@ -394,6 +394,9 @@ const Profile = () => {
         // Send an initial "Hello" message
         try {
           console.log('Sending initial message to conversation:', data.conversation.id);
+          console.log('Token:', token ? 'exists' : 'missing');
+          console.log('Message content:', `Hi ${profileUser.fullName}! 👋`);
+          
           const messageResponse = await fetch(buildApiUrl(`/messages/conversations/${data.conversation.id}/messages`), {
             method: 'POST',
             headers: {
@@ -406,9 +409,13 @@ const Profile = () => {
           });
 
           console.log('Message response status:', messageResponse.status);
+          console.log('Message response headers:', messageResponse.headers);
+          
+          const responseText = await messageResponse.text();
+          console.log('Message response body:', responseText);
           
           if (messageResponse.ok) {
-            const messageData = await messageResponse.json();
+            const messageData = JSON.parse(responseText);
             console.log('Initial hello message sent successfully:', messageData);
             toast.info('👋 Initial greeting sent!');
             
@@ -417,9 +424,14 @@ const Profile = () => {
               navigate(`/messages?conversation=${data.conversation.id}&refresh=true`);
             }, 500);
           } else {
-            const errorData = await messageResponse.json();
-            console.error('Failed to send initial message:', errorData);
-            toast.warning('Conversation started, but greeting failed to send');
+            try {
+              const errorData = JSON.parse(responseText);
+              console.error('Failed to send initial message:', errorData);
+              toast.warning(`Failed to send greeting: ${errorData.message || 'Unknown error'}`);
+            } catch {
+              console.error('Failed to send initial message - raw response:', responseText);
+              toast.warning('Failed to send greeting - server error');
+            }
             navigate(`/messages?conversation=${data.conversation.id}`);
           }
         } catch (messageError) {
