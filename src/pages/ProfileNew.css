@@ -735,10 +735,12 @@
   .mobile-order-5 { order: 5 !important; }
   .mobile-order-6 { order: 6 !important; }
   .mobile-order-7 { order: 7 !important; }
+  .mobile-order-8 { order: 8 !important; }
 
   .profile-user-card,
   .profile-stats-card,
   .profile-connect-card,
+  .profile-logout-card,
   .content-card {
     padding: 1.5rem;
   }
