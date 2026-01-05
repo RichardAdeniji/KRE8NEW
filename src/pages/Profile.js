@@ -8,12 +8,10 @@ import Navbar from '../components/Navbar';
 import EditProfileModal from '../components/EditProfileModal';
 import MyGigs from '../components/MyGigs';
 import ApplicationsDashboard from '../components/ApplicationsDashboard';
-import InstagramPreviewModal from '../components/InstagramPreviewModal';
 import MyApplications from '../components/MyApplications';
 import '../components/Portfolio.css';
 import './ProfileNew.css';
 import './Admin.css';
-import '../components/InstagramPreviewModal.css';
 
 // Helper function to create a URL-friendly username
 const createFreelancername = (name) => {
@@ -42,10 +40,11 @@ const fetchUserProfile = async (username) => {
 };
 
 // Instagram Post Preview Component
-const InstagramPostPreview = ({ url, postId, title, onPreviewClick }) => {
+const InstagramPostPreview = ({ url, postId, title }) => {
   const handlePreviewClick = (e) => {
     e.preventDefault();
-    onPreviewClick({ url, postId, title });
+    // Open directly in Instagram instead of showing preview modal
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -188,7 +187,6 @@ const Profile = () => {
   const [profileUser, setProfileUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isCurrentUser, setIsCurrentUser] = useState(false);
-  const [instagramPreview, setInstagramPreview] = useState(null);
   
   // Helper function to extract Instagram post ID
   const getInstagramPostId = (url) => {
@@ -768,7 +766,7 @@ const Profile = () => {
                   {user.portfolio && (
                     <div className="portfolio-item">
                       {isInstagramPost(user.portfolio) ? (
-                        <InstagramPostPreview url={user.portfolio} postId={getInstagramPostId(user.portfolio)} onPreviewClick={setInstagramPreview} />
+                        <InstagramPostPreview url={user.portfolio} postId={getInstagramPostId(user.portfolio)} />
                       ) : isYoutubeVideo(user.portfolio) ? (
                         <YoutubeVideoPreview url={user.portfolio} videoId={getYoutubeVideoId(user.portfolio)} />
                       ) : (
@@ -781,7 +779,7 @@ const Profile = () => {
                   {user.portfolioLinks && user.portfolioLinks.map((link, index) => (
                     <div key={index} className="portfolio-item">
                       {isInstagramPost(link.url) ? (
-                        <InstagramPostPreview url={link.url} postId={getInstagramPostId(link.url)} title={link.title} onPreviewClick={setInstagramPreview} />
+                        <InstagramPostPreview url={link.url} postId={getInstagramPostId(link.url)} title={link.title} />
                       ) : isYoutubeVideo(link.url) ? (
                         <YoutubeVideoPreview url={link.url} videoId={getYoutubeVideoId(link.url)} title={link.title} />
                       ) : (
@@ -855,17 +853,6 @@ const Profile = () => {
           isOpen={isEditModalOpen}
           onClose={handleCloseModal}
           user={profileUser || currentUser}
-        />
-      )}
-      
-      {/* Instagram Preview Modal */}
-      {instagramPreview && (
-        <InstagramPreviewModal
-          url={instagramPreview.url}
-          postId={instagramPreview.postId}
-          title={instagramPreview.title}
-          isOpen={!!instagramPreview}
-          onClose={() => setInstagramPreview(null)}
         />
       )}
     </div>
