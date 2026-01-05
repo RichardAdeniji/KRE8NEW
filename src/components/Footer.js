@@ -68,8 +68,8 @@ const Footer = () => {
         </div>
         
         <div className="copyright">
-          <span>©{new Date().getFullYear()} KRE8 by LegionNG. All Rights Reserved.</span>
-          <span>KRE8® is a registered trademark of LegionNG Limited</span>
+          <span>©{new Date().getFullYear()} KRE8 by MONARCHLTD. All Rights Reserved.</span>
+          <span>KRE8® is a registered trademark of MONARCHLTD Limited</span>
         </div>
       </div>
     </footer>
