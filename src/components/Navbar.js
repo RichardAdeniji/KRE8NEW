@@ -68,7 +68,7 @@ const Navbar = () => {
       <div className="navbar-container">
         <Link to="/" className="navbar-logo">
           <div className="navbar-logo-icon">
-            <img src="/Logo.png" alt="KRE8" width="24" height="24" style={{ display: 'block' }} />
+            <img src="/Logo.png" alt="KRE8" />
           </div>
           <span className="navbar-logo-text">KRE8</span>
         </Link>

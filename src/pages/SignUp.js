@@ -247,14 +247,7 @@ const SignUp = () => {
           <div className="signup-content">
             <div className="logo-section">
               <div className="logo-icon">
-                <svg width="32" height="32" viewBox="0 0 400 400" fill="none">
-                  <path d="M240 40 L60 240 L180 240 L140 360 L320 160 L200 160 L240 40 Z" 
-                        fill="#00ff88" 
-                        stroke="#00ff88" 
-                        strokeWidth="8" 
-                        strokeLinejoin="miter"/>
-                  <ellipse cx="280" cy="110" rx="20" ry="15" fill="#ff6b35" transform="rotate(-30 280 110)"/>
-                </svg>
+                <img src="/Logo.png" alt="KRE8" />
               </div>
               <h1 className="logo-text">KRE8</h1>
             </div>

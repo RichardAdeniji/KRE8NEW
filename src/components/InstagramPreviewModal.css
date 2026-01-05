@@ -1,0 +1,246 @@
+/* Instagram Preview Modal */
+.instagram-preview-modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 1rem;
+  box-sizing: border-box;
+}
+
+.instagram-preview-modal {
+  background: #000;
+  border-radius: 12px;
+  max-width: 600px;
+  max-height: 90vh;
+  width: 100%;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  animation: modalFadeIn 0.3s ease-out;
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.instagram-preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  border-bottom: 1px solid #333;
+}
+
+.instagram-preview-user {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.instagram-preview-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(45deg, #f58529, #dd2a7b, #8134af, #515bd4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.instagram-preview-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.instagram-preview-username {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.instagram-preview-title {
+  font-size: 0.75rem;
+  color: #999;
+}
+
+.instagram-preview-close {
+  background: transparent;
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  padding: 0.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease;
+}
+
+.instagram-preview-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.instagram-preview-content {
+  position: relative;
+  width: 100%;
+  height: 500px;
+  max-height: 60vh;
+}
+
+.instagram-preview-image-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.instagram-preview-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.instagram-preview-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.8), transparent);
+  padding: 1.5rem 1rem;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.instagram-preview-image-container:hover .instagram-preview-overlay {
+  opacity: 1;
+}
+
+.instagram-preview-actions {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.instagram-preview-likes,
+.instagram-preview-comments,
+.instagram-preview-share {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #fff;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.instagram-preview-likes:hover,
+.instagram-preview-comments:hover,
+.instagram-preview-share:hover {
+  transform: scale(1.1);
+}
+
+.instagram-preview-footer {
+  padding: 1rem;
+  border-top: 1px solid #333;
+  display: flex;
+  justify-content: center;
+}
+
+.instagram-preview-view-instagram {
+  background: linear-gradient(45deg, #f58529, #dd2a7b, #8134af, #515bd4);
+  color: #fff;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.instagram-preview-view-instagram:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(245, 133, 41, 0.3);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .instagram-preview-modal {
+    max-width: 100%;
+    max-height: 100vh;
+    border-radius: 0;
+    height: 100vh;
+  }
+  
+  .instagram-preview-content {
+    height: calc(100vh - 140px);
+  }
+  
+  .instagram-preview-overlay {
+    padding: 1rem;
+  }
+  
+  .instagram-preview-actions {
+    gap: 1rem;
+  }
+  
+  .instagram-preview-likes,
+  .instagram-preview-comments,
+  .instagram-preview-share {
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .instagram-preview-header {
+    padding: 0.75rem;
+  }
+  
+  .instagram-preview-avatar {
+    width: 28px;
+    height: 28px;
+  }
+  
+  .instagram-preview-username {
+    font-size: 0.75rem;
+  }
+  
+  .instagram-preview-title {
+    font-size: 0.6875rem;
+  }
+  
+  .instagram-preview-overlay {
+    padding: 0.75rem;
+  }
+  
+  .instagram-preview-actions {
+    gap: 0.75rem;
+  }
+  
+  .instagram-preview-likes,
+  .instagram-preview-comments,
+  .instagram-preview-share {
+    font-size: 0.6875rem;
+  }
+  
+  .instagram-preview-view-instagram {
+    padding: 0.625rem 1.25rem;
+    font-size: 0.75rem;
+  }
+}

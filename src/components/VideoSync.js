@@ -1,105 +1,76 @@
-import React, { useRef, createContext, useContext } from 'react';
+import React, { useRef, useState } from 'react';
 
-// Create a context for video synchronization
-const VideoContext = createContext();
-
-// Video provider component to manage shared video state
+// Simple video component without synchronization
 export const VideoProvider = ({ children }) => {
-  const videoRefs = useRef({});
-  const syncInterval = useRef(null);
-
-  const registerVideo = (id, ref) => {
-    videoRefs.current[id] = ref;
-  };
-
-  const syncVideos = () => {
-    const videos = Object.values(videoRefs.current).filter(Boolean);
-    if (videos.length > 1) {
-      const masterVideo = videos[0];
-      const time = masterVideo.currentTime;
-      
-      videos.forEach(video => {
-        if (video !== masterVideo && Math.abs(video.currentTime - time) > 0.5) {
-          video.currentTime = time;
-        }
-      });
-    }
-  };
-
-  // Start continuous sync
-  React.useEffect(() => {
-    syncInterval.current = setInterval(() => {
-      syncVideos();
-    }, 100); // Sync every 100ms
-
-    return () => {
-      if (syncInterval.current) {
-        clearInterval(syncInterval.current);
-      }
-    };
-  }, []);
-
-  return (
-    <VideoContext.Provider value={{ registerVideo, syncVideos }}>
-      {children}
-    </VideoContext.Provider>
-  );
+  return children;
 };
 
-export const useVideoSync = () => useContext(VideoContext);
+export const useVideoSync = () => ({ registerVideo: () => {}, syncVideos: () => {} });
 
-// Synchronized video component
+// Simple video component
 export const SynchronizedVideo = ({ className, id = 'hero-video' }) => {
   const videoRef = useRef(null);
-  const { registerVideo, syncVideos } = useVideoSync();
+  const [hasError, setHasError] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
-  React.useEffect(() => {
-    if (videoRef.current) {
-      registerVideo(id, videoRef.current);
-    }
-  }, [id, registerVideo]);
-
-  React.useEffect(() => {
+  const handlePlayClick = () => {
     const video = videoRef.current;
-    if (!video) return;
-
-    const handleTimeUpdate = () => {
-      syncVideos();
-    };
-
-    const handlePlay = () => {
-      syncVideos();
-    };
-
-    video.addEventListener('timeupdate', handleTimeUpdate);
-    video.addEventListener('play', handlePlay);
-
-    return () => {
-      video.removeEventListener('timeupdate', handleTimeUpdate);
-      video.removeEventListener('play', handlePlay);
-    };
-  }, [syncVideos]);
+    if (video) {
+      video.play().catch(e => console.error('Play failed:', e));
+    }
+  };
 
   return (
-    <video
-      ref={videoRef}
-      className={className}
-      autoPlay
-      muted
-      loop
-      playsInline
-      onError={(e) => {
-        console.error('Video failed to load:', e);
-      }}
-      onLoadedData={() => {
-        console.log(`Video ${id} loaded successfully`);
-        syncVideos();
-      }}
-    >
-      <source src="/hero-demo.mp4" type="video/mp4" />
-      <div style={{ padding: '20px', textAlign: 'center', color: '#666' }}>
-        Video preview not available
-      </div>
-    </video>
+    <div className="video-container" style={{ position: 'relative', width: '100%', height: '100%' }}>
+      {isLoading && (
+        <div style={{ 
+          position: 'absolute', 
+          top: '50%', 
+          left: '50%', 
+          transform: 'translate(-50%, -50%)',
+          color: '#666',
+          textAlign: 'center'
+        }}>
+          Loading video...
+        </div>
+      )}
+      
+      {hasError && (
+        <div style={{ 
+          position: 'absolute', 
+          top: '50%', 
+          left: '50%', 
+          transform: 'translate(-50%, -50%)',
+          color: '#666',
+          textAlign: 'center',
+          cursor: 'pointer'
+        }} onClick={handlePlayClick}>
+          Click to play video
+        </div>
+      )}
+      
+      <video
+        ref={videoRef}
+        className={className}
+        autoPlay
+        muted
+        loop
+        playsInline
+        onError={(e) => {
+          console.error('Video failed to load:', e);
+          setHasError(true);
+          setIsLoading(false);
+        }}
+        onLoadedData={() => {
+          console.log(`Video ${id} loaded successfully`);
+          setIsLoading(false);
+        }}
+      >
+        <source src="/hero-demo.mp4" type="video/mp4" />
+        <div style={{ padding: '20px', textAlign: 'center', color: '#666' }}>
+          Video preview not available
+        </div>
+      </video>
+    </div>
   );
 };
