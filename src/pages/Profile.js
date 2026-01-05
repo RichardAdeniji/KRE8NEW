@@ -42,10 +42,10 @@ const fetchUserProfile = async (username) => {
 };
 
 // Instagram Post Preview Component
-const InstagramPostPreview = ({ url, postId, title }) => {
+const InstagramPostPreview = ({ url, postId, title, onPreviewClick }) => {
   const handlePreviewClick = (e) => {
     e.preventDefault();
-    setInstagramPreview({ url, postId, title });
+    onPreviewClick({ url, postId, title });
   };
 
   return (
@@ -768,7 +768,7 @@ const Profile = () => {
                   {user.portfolio && (
                     <div className="portfolio-item">
                       {isInstagramPost(user.portfolio) ? (
-                        <InstagramPostPreview url={user.portfolio} postId={getInstagramPostId(user.portfolio)} />
+                        <InstagramPostPreview url={user.portfolio} postId={getInstagramPostId(user.portfolio)} onPreviewClick={setInstagramPreview} />
                       ) : isYoutubeVideo(user.portfolio) ? (
                         <YoutubeVideoPreview url={user.portfolio} videoId={getYoutubeVideoId(user.portfolio)} />
                       ) : (
@@ -781,7 +781,7 @@ const Profile = () => {
                   {user.portfolioLinks && user.portfolioLinks.map((link, index) => (
                     <div key={index} className="portfolio-item">
                       {isInstagramPost(link.url) ? (
-                        <InstagramPostPreview url={link.url} postId={getInstagramPostId(link.url)} title={link.title} />
+                        <InstagramPostPreview url={link.url} postId={getInstagramPostId(link.url)} title={link.title} onPreviewClick={setInstagramPreview} />
                       ) : isYoutubeVideo(link.url) ? (
                         <YoutubeVideoPreview url={link.url} videoId={getYoutubeVideoId(link.url)} title={link.title} />
                       ) : (

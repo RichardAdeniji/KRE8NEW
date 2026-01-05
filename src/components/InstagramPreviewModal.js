@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 
 const InstagramPreviewModal = ({ url, postId, title, isOpen, onClose }) => {
   if (!isOpen) return null;
@@ -19,7 +19,7 @@ const InstagramPreviewModal = ({ url, postId, title, isOpen, onClose }) => {
     }
   };
 
-  React.useEffect(() => {
+  useEffect(() => {
     const handleEscape = (e) => {
       if (e.key === 'Escape') {
         onClose();
