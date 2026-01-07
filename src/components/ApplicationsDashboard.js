@@ -121,8 +121,8 @@ const ApplicationsDashboard = ({ userId }) => {
 
       if (response.ok) {
         toast.success(`Conversation started with ${applicantName}`);
-        // Navigate to the messages tab in profile
-        navigate('/profile?tab=messages');
+        // Navigate to the dedicated messages page
+        navigate('/messages');
       } else {
         toast.error(data.message || 'Failed to start conversation');
       }
@@ -213,7 +213,7 @@ const ApplicationsDashboard = ({ userId }) => {
                   </div>
                   <div className="gig-stats">
                     <span className="applications-count">
-                      <FaUser /> {gig.applications?.length || 0} applications
+                      <FaUser /> {gig._count?.applications || 0} applications
                     </span>
                   </div>
                 </div>

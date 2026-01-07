@@ -196,6 +196,9 @@ const GigDetails = () => {
           action: `/profile`
         });
         
+        // Redirect to gigs page after successful application
+        navigate('/gigs');
+        
         setShowApplicationForm(false);
         setApplicationMessage('');
         setProposedRate('');
