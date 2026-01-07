@@ -48,7 +48,8 @@ async function buildAndSetup() {
             secondarySkill: 'System Management',
             location: 'Lagos, Nigeria',
             bio: 'Platform administrator responsible for managing users, content, and platform operations.',
-            agreeToTerms: true
+            agreeToTerms: true,
+            portfolioLinks: [] // Initialize with empty array
           }
         });
         
@@ -85,7 +86,8 @@ async function buildAndSetup() {
             secondarySkill: 'JavaScript',
             location: 'Lagos, Nigeria',
             bio: 'Test user for development and testing purposes.',
-            agreeToTerms: true
+            agreeToTerms: true,
+            portfolioLinks: [] // Initialize with empty array
           }
         });
         
