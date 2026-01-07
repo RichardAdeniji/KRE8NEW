@@ -244,36 +244,9 @@ async function setupDatabase() {
     
     console.log('✅ Database tables created');
     
-    // Don't auto-create admin user in production
-    // Admin should be created manually through proper setup process
-    console.log('📝 Admin user creation skipped - must be created manually');
-    
-    console.log('👤 Creating test user...');
-    const testHashedPassword = await bcrypt.hash('password123', 10);
-    
-    const testUser = await prisma.user.create({
-      data: {
-        fullName: 'Test User',
-        username: 'testuser',
-        email: 'test@kre8.com',
-        password: testHashedPassword,
-        userType: 'professional',
-        role: 'user',
-        status: 'active',
-        profileComplete: true,
-        primarySkill: 'Web Development',
-        secondarySkill: 'JavaScript',
-        location: 'Lagos, Nigeria',
-        bio: 'Test user for development and testing purposes.',
-        agreeToTerms: true
-      }
-    });
-    
-    console.log('✅ Test user created successfully');
-    console.log('🔑 Test User Credentials:');
-    console.log(`   Email: ${testUser.email}`);
-    console.log(`   Password: password123`);
-    console.log(`   Username: ${testUser.username}`);
+    // Don't auto-create admin or test users in production
+    // Users should be created manually through proper setup process
+    console.log('📝 Admin and test user creation skipped - must be created manually');
     
     console.log('💼 Creating sample gig...');
     const sampleGig = await prisma.gig.create({
