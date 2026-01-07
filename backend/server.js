@@ -2,6 +2,7 @@ const express = require('express');
 const { PrismaClient } = require('@prisma/client');
 const cors = require('cors');
 const session = require('express-session');
+const bcrypt = require('bcryptjs');
 require('dotenv').config();
 
 // Import passport configuration
