@@ -24,45 +24,11 @@ async function buildAndSetup() {
       await prisma.$connect();
       console.log('✅ Connected to database');
       
-      // Check if admin user exists
-      const adminExists = await prisma.user.findFirst({
-        where: { role: 'admin' }
-      });
+      // Don't auto-create admin user in production
+      // Admin should be created manually through proper setup process
+      console.log('📝 Admin user creation skipped - must be created manually');
       
-      if (!adminExists) {
-        console.log('👑 Creating admin user...');
-        
-        const hashedPassword = await bcrypt.hash('admin123', 10);
-        
-        const adminUser = await prisma.user.create({
-          data: {
-            fullName: 'Admin User',
-            username: 'admin',
-            email: 'admin@kre8.com',
-            password: hashedPassword,
-            userType: 'professional',
-            role: 'admin',
-            status: 'active',
-            profileComplete: true,
-            primarySkill: 'Platform Administration',
-            secondarySkill: 'System Management',
-            location: 'Lagos, Nigeria',
-            bio: 'Platform administrator responsible for managing users, content, and platform operations.',
-            agreeToTerms: true,
-            portfolioLinks: [] // Initialize with empty array
-          }
-        });
-        
-        console.log('✅ Admin user created successfully');
-        console.log('🔑 Admin Login Credentials:');
-        console.log(`   Email: ${adminUser.email}`);
-        console.log(`   Password: admin123`);
-        console.log(`   Username: ${adminUser.username}`);
-      } else {
-        console.log('✅ Admin user already exists');
-      }
-      
-      // Create a test user
+      // Check if test user exists
       const testUserExists = await prisma.user.findFirst({
         where: { email: 'test@kre8.com' }
       });
@@ -105,6 +71,7 @@ async function buildAndSetup() {
         where: { title: 'Sample Web Development Project' }
       });
       
+      if (!gigExists) {
       if (!gigExists && adminExists) {
         console.log('💼 Creating sample gig...');
         

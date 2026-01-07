@@ -243,34 +243,9 @@ async function setupDatabase() {
     
     console.log('✅ Database tables created');
     
-    console.log('👑 Creating admin user...');
-    const bcrypt = require('bcryptjs');
-    const hashedPassword = await bcrypt.hash('admin123', 10);
-    
-    const adminUser = await prisma.user.create({
-      data: {
-        fullName: 'Admin User',
-        username: 'admin',
-        email: 'admin@kre8.com',
-        password: hashedPassword,
-        userType: 'professional',
-        role: 'admin',
-        status: 'active',
-        profileComplete: true,
-        primarySkill: 'Platform Administration',
-        secondarySkill: 'System Management',
-        location: 'Lagos, Nigeria',
-        bio: 'Platform administrator responsible for managing users, content, and platform operations.',
-        agreeToTerms: true,
-        portfolioLinks: [] // Initialize with empty array instead of undefined
-      }
-    });
-    
-    console.log('✅ Admin user created successfully');
-    console.log('🔑 Admin Login Credentials:');
-    console.log(`   Email: ${adminUser.email}`);
-    console.log(`   Password: admin123`);
-    console.log(`   Username: ${adminUser.username}`);
+    // Don't auto-create admin user in production
+    // Admin should be created manually through proper setup process
+    console.log('📝 Admin user creation skipped - must be created manually');
     
     console.log('👤 Creating test user...');
     const testHashedPassword = await bcrypt.hash('password123', 10);
