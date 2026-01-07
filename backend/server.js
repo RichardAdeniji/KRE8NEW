@@ -248,27 +248,8 @@ async function setupDatabase() {
     // Users should be created manually through proper setup process
     console.log('📝 Admin and test user creation skipped - must be created manually');
     
-    console.log('💼 Creating sample gig...');
-    const sampleGig = await prisma.gig.create({
-      data: {
-        title: 'Sample Web Development Project',
-        description: 'This is a sample gig created for testing purposes. Perfect for developers looking to showcase their skills.',
-        category: 'web-development',
-        price: 500.00,
-        deliveryTime: 7,
-        requirements: 'HTML, CSS, JavaScript, React',
-        skills: 'Frontend Development, React, JavaScript',
-        priceRange: '$400-$600',
-        negotiable: true,
-        location: 'Remote',
-        workArrangement: 'Remote',
-        status: 'active',
-        createdById: adminUser.id
-      }
-    });
-    
-    console.log('✅ Sample gig created successfully');
-    console.log('🎉 Database setup completed successfully!');
+    console.log('\n🎉 Database setup completed successfully!');
+    console.log('🚀 Your application is ready to deploy!');
     
   } catch (error) {
     console.error('❌ Database setup failed:', error);
