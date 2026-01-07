@@ -82,6 +82,14 @@ async function setupDatabase() {
   try {
     console.log('🗄️  Creating database tables...');
     
+    // First, ensure portfolioLinks column exists
+    try {
+      await prisma.$executeRaw`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "portfolioLinks" JSON;`;
+      console.log('✅ portfolioLinks column ensured');
+    } catch (alterError) {
+      console.log('⚠️ portfolioLinks column already exists or failed to add:', alterError.message);
+    }
+    
     // Use Prisma's migrate command to sync schema with database
     const { execSync } = require('child_process');
     try {
@@ -92,7 +100,7 @@ async function setupDatabase() {
       
       try {
         execSync('npx prisma db push', { stdio: 'inherit' });
-        console.log('✅ Database schema synchronized with push');
+          console.log('✅ Database schema synchronized with push');
       } catch (pushError) {
         console.log('⚠️ Push failed, trying manual table creation...');
         
