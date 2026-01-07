@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { FaBell, FaCheck, FaTrash, FaTimes } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../context/NotificationContext';
@@ -20,13 +20,13 @@ const NotificationDropdown = () => {
   const unreadCount = getUnreadCount();
 
   // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
-    };
+  const handleClickOutside = (event) => {
+    if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+      setIsOpen(false);
+    }
+  };
 
+  React.useEffect(() => {
     document.addEventListener('mousedown', handleClickOutside);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
@@ -35,7 +35,7 @@ const NotificationDropdown = () => {
 
   const formatTimeAgo = (timestamp) => {
     const now = new Date();
-    const diff = now - timestamp;
+    const diff = now - new Date(timestamp);
     const minutes = Math.floor(diff / 60000);
     const hours = Math.floor(diff / 3600000);
     const days = Math.floor(diff / 86400000);
@@ -48,16 +48,14 @@ const NotificationDropdown = () => {
 
   const getNotificationIcon = (type) => {
     switch (type) {
-      case 'success':
-        return '✅';
-      case 'error':
-        return '❌';
-      case 'warning':
-        return '⚠️';
-      case 'info':
-        return 'ℹ️';
-      default:
-        return '🔔';
+      case 'success': return <FaCheck style={{ color: '#00ff88' }} />;
+      case 'error': return <FaTimes style={{ color: '#ff4444' }} />;
+      case 'warning': return '!';
+      case 'info': return 'i';
+      case 'new_application': return <FaCheck style={{ color: '#00ff88' }} />;
+      case 'application_accepted': return <FaCheck style={{ color: '#00ff88' }} />;
+      case 'application_rejected': return <FaTimes style={{ color: '#ff4444' }} />;
+      default: return <FaBell />;
     }
   };
 
@@ -66,7 +64,6 @@ const NotificationDropdown = () => {
       markAsRead(notification.id);
     }
     
-    // Handle navigation if needed
     if (notification.action) {
       navigate(notification.action);
       setIsOpen(false);

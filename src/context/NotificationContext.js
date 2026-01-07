@@ -1,7 +1,5 @@
-import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
-import { useUser } from './UserContext';
-import { buildApiUrl } from '../utils/api';
 
 const NotificationContext = createContext();
 
@@ -14,54 +12,52 @@ export const useNotifications = () => {
 };
 
 export const NotificationProvider = ({ children }) => {
-  const [notifications, setNotifications] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const { user } = useUser();
-
-  // Fetch notifications from backend
-  const fetchNotifications = useCallback(async () => {
-    if (!user) return;
-    
-    try {
-      setLoading(true);
-      const token = localStorage.getItem('kre8_token');
-      const response = await fetch(buildApiUrl('/notifications'), {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setNotifications(data.notifications || []);
-      }
-    } catch (error) {
-      console.error('Error fetching notifications:', error);
-    } finally {
-      setLoading(false);
+  const [notifications, setNotifications] = useState([
+    {
+      id: 1,
+      message: "New application received for 'Logo Design' gig",
+      type: 'new_application',
+      timestamp: new Date(Date.now() - 5 * 60000),
+      read: false,
+      action: '/gig/1/applications'
+    },
+    {
+      id: 2,
+      message: "Your application for 'Web Development' was accepted!",
+      type: 'application_accepted',
+      timestamp: new Date(Date.now() - 2 * 3600000),
+      read: false,
+      action: '/messages'
+    },
+    {
+      id: 3,
+      message: "Profile viewed by 5 potential clients today",
+      type: 'info',
+      timestamp: new Date(Date.now() - 4 * 3600000),
+      read: true,
+      action: '/profile'
+    },
+    {
+      id: 4,
+      message: "Payment of $500 has been processed",
+      type: 'success',
+      timestamp: new Date(Date.now() - 24 * 3600000),
+      read: true,
+      action: '/dashboard'
+    },
+    {
+      id: 5,
+      message: "Gig 'Mobile App UI' expires in 2 days",
+      type: 'warning',
+      timestamp: new Date(Date.now() - 48 * 3600000),
+      read: true,
+      action: '/gig/2'
     }
-  }, [user]);
+  ]);
 
-  // Fetch notifications on mount and when user changes
-  useEffect(() => {
-    fetchNotifications();
-  }, [fetchNotifications]);
-
-  // Poll for new notifications every 30 seconds
-  useEffect(() => {
-    if (!user) return;
-    
-    const interval = setInterval(() => {
-      fetchNotifications();
-    }, 30000); // Poll every 30 seconds
-
-    return () => clearInterval(interval);
-  }, [user, fetchNotifications]);
-
-  const addNotification = useCallback((notification) => {
-    const id = Date.now() + Math.random();
+  const addNotification = (notification) => {
     const newNotification = {
-      id,
+      id: Date.now(),
       timestamp: new Date(),
       read: false,
       ...notification
@@ -69,7 +65,7 @@ export const NotificationProvider = ({ children }) => {
     
     setNotifications(prev => [newNotification, ...prev]);
     
-    // Show toast notification
+    // Show toast
     if (notification.type === 'success') {
       toast.success(notification.message);
     } else if (notification.type === 'error') {
@@ -78,103 +74,45 @@ export const NotificationProvider = ({ children }) => {
       toast.info(notification.message);
     } else if (notification.type === 'warning') {
       toast.warning(notification.message);
-    } else if (notification.type === 'new_application') {
-      toast.info(notification.message, {
-        onClick: () => {
-          if (notification.action) {
-            window.location.href = notification.action;
-          }
-        }
-      });
-    } else if (notification.type === 'application_accepted') {
-      toast.success(notification.message);
-    } else if (notification.type === 'application_rejected') {
-      toast.warning(notification.message);
     } else {
       toast(notification.message);
     }
-  }, []);
+  };
 
-  const markAsRead = useCallback(async (notificationId) => {
-    try {
-      const token = localStorage.getItem('kre8_token');
-      const response = await fetch(buildApiUrl(`/notifications/${notificationId}/read`), {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
+  const markAsRead = (id) => {
+    setNotifications(prev => 
+      prev.map(notification => 
+        notification.id === id ? { ...notification, read: true } : notification
+      )
+    );
+  };
 
-      if (response.ok) {
-        setNotifications(prev => 
-          prev.map(notification => 
-            notification.id === notificationId 
-              ? { ...notification, read: true }
-              : notification
-          )
-        );
-      }
-    } catch (error) {
-      console.error('Error marking notification as read:', error);
-    }
-  }, []);
+  const markAllAsRead = () => {
+    setNotifications(prev => 
+      prev.map(notification => ({ ...notification, read: true }))
+    );
+  };
 
-  const markAllAsRead = useCallback(async () => {
-    try {
-      const token = localStorage.getItem('kre8_token');
-      const response = await fetch(buildApiUrl('/notifications/mark-all-read'), {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
+  const removeNotification = (id) => {
+    setNotifications(prev => prev.filter(n => n.id !== id));
+  };
 
-      if (response.ok) {
-        setNotifications(prev => 
-          prev.map(notification => ({ ...notification, read: true }))
-        );
-      }
-    } catch (error) {
-      console.error('Error marking all notifications as read:', error);
-    }
-  }, []);
-
-  const removeNotification = useCallback(async (notificationId) => {
-    try {
-      const token = localStorage.getItem('kre8_token');
-      const response = await fetch(buildApiUrl(`/notifications/${notificationId}`), {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      if (response.ok) {
-        setNotifications(prev => prev.filter(n => n.id !== notificationId));
-      }
-    } catch (error) {
-      console.error('Error removing notification:', error);
-    }
-  }, []);
-
-  const clearAllNotifications = useCallback(() => {
+  const clearAllNotifications = () => {
     setNotifications([]);
-  }, []);
+  };
 
-  const getUnreadCount = useCallback(() => {
+  const getUnreadCount = () => {
     return notifications.filter(n => !n.read).length;
-  }, [notifications]);
+  };
 
   const value = {
     notifications,
-    loading,
     addNotification,
     markAsRead,
     markAllAsRead,
     removeNotification,
     clearAllNotifications,
-    getUnreadCount,
-    fetchNotifications
+    getUnreadCount
   };
 
   return (

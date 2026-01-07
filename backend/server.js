@@ -103,6 +103,7 @@ async function setupDatabase() {
         "instagram" TEXT,
         "twitter" TEXT,
         "portfolio" TEXT,
+        "portfolioLinks" JSON,
         "availability" TEXT DEFAULT 'available',
         "role" TEXT NOT NULL DEFAULT 'user',
         "status" TEXT NOT NULL DEFAULT 'active',
@@ -260,7 +261,8 @@ async function setupDatabase() {
         secondarySkill: 'System Management',
         location: 'Lagos, Nigeria',
         bio: 'Platform administrator responsible for managing users, content, and platform operations.',
-        agreeToTerms: true
+        agreeToTerms: true,
+        portfolioLinks: [] // Initialize with empty array instead of undefined
       }
     });
     
