@@ -41,7 +41,7 @@ const MobileLanding = () => {
         </h1>
 
         <p className="mobile-landing-description">
-          The ultimate freelancer marketplace for global talent. Turn your creativity into cash flow with gigs, collaborations, and community.
+          The global marketplace built for freelancers. Turn your skills into income through gigs, collaborations, and a powerful freelance network.
         </p>
 
         <div className="hero-actions mobile-landing-actions">
@@ -55,7 +55,7 @@ const MobileLanding = () => {
             <button className="post-gig-btn-hero" onClick={handlePostGigClick}>Post a Gig</button>
             <button className="find-job-btn" onClick={handleFindJobClick}>Find a Job</button>
           </div>
-          <button className="subscription-btn" onClick={handleViewPlansClick}>View Plans</button>
+          <button className="subscription-btn" onClick={handleViewPlansClick} disabled>View Plans</button>
         </div>
 
         <div className="hero-quote mobile-landing-quote">
