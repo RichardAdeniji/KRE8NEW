@@ -74,9 +74,11 @@ const NotificationDropdown = () => {
   };
 
   const handleBellClick = () => {
-    console.log('Bell clicked, isOpen:', isOpen);
+    console.log('Bell clicked! Current isOpen:', isOpen);
+    console.log('About to set isOpen to:', !isOpen);
     console.log('Notifications count:', notifications.length);
     setIsOpen(!isOpen);
+    console.log('After setIsOpen call');
   };
 
   console.log('NotificationDropdown render - unreadCount:', unreadCount, 'loading:', loading, 'notifications:', notifications.length);
@@ -95,7 +97,20 @@ const NotificationDropdown = () => {
       </button>
 
       {isOpen && (
-        <div className="notification-panel" style={{display: 'block', position: 'absolute', top: '100%', right: '0'}}>
+        <div 
+          className="notification-panel" 
+          style={{
+            display: 'block !important',
+            position: 'absolute',
+            top: '100%',
+            right: '0',
+            zIndex: 9999,
+            background: 'red',
+            border: '2px solid yellow',
+            minWidth: '300px',
+            minHeight: '200px'
+          }}
+        >
           <div className="notification-header">
             <h3>Notifications</h3>
             <div className="notification-actions">
