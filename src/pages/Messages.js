@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
+import { useNotifications } from '../context/NotificationContext';
 import { buildApiUrl } from '../utils/api';
 import Navbar from '../components/Navbar';
 import './Messages.css';
 
 const Messages = () => {
   const { user: currentUser, isAuthenticated } = useUser();
+  const { triggerMessageNotification } = useNotifications();
   const [searchParams] = useSearchParams();
   const [conversations, setConversations] = useState([]);
   const [selectedConversation, setSelectedConversation] = useState(null);
@@ -165,6 +167,17 @@ const Messages = () => {
         // If there are more messages from other users now, show notification
         if (otherUserMessages.length > currentOtherUserMessages.length && messages.length > 0) {
           const latestMessage = otherUserMessages[otherUserMessages.length - 1];
+          
+          // Trigger notification in the notification system
+          triggerMessageNotification({
+            id: latestMessage.id,
+            senderId: latestMessage.senderId,
+            senderName: latestMessage.sender?.fullName || latestMessage.sender?.username || 'Someone',
+            content: latestMessage.content,
+            conversationId: conversationId
+          });
+          
+          // Also show toast for immediate feedback
           toast.info(`📩 New message from ${latestMessage.sender?.fullName || 'someone'}`);
         }
         
