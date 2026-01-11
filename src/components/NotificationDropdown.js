@@ -10,6 +10,7 @@ const NotificationDropdown = () => {
   const navigate = useNavigate();
   const { 
     notifications, 
+    loading,
     markAsRead, 
     markAllAsRead, 
     removeNotification, 
@@ -55,11 +56,13 @@ const NotificationDropdown = () => {
       case 'new_application': return <FaCheck style={{ color: '#00ff88' }} />;
       case 'application_accepted': return <FaCheck style={{ color: '#00ff88' }} />;
       case 'application_rejected': return <FaTimes style={{ color: '#ff4444' }} />;
+      case 'new_message': return <FaBell style={{ color: '#4a90e2' }} />;
       default: return <FaBell />;
     }
   };
 
   const handleNotificationClick = (notification) => {
+    console.log('Notification clicked:', notification);
     if (!notification.read) {
       markAsRead(notification.id);
     }
@@ -70,11 +73,19 @@ const NotificationDropdown = () => {
     }
   };
 
+  const handleBellClick = () => {
+    console.log('Bell clicked, isOpen:', isOpen);
+    console.log('Notifications count:', notifications.length);
+    setIsOpen(!isOpen);
+  };
+
+  console.log('NotificationDropdown render - unreadCount:', unreadCount, 'loading:', loading, 'notifications:', notifications.length);
+
   return (
     <div className="notification-dropdown" ref={dropdownRef}>
       <button 
         className="notification-bell"
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={handleBellClick}
         aria-label="Notifications"
       >
         <FaBell />
@@ -84,7 +95,7 @@ const NotificationDropdown = () => {
       </button>
 
       {isOpen && (
-        <div className="notification-panel">
+        <div className="notification-panel" style={{display: 'block', position: 'absolute', top: '100%', right: '0'}}>
           <div className="notification-header">
             <h3>Notifications</h3>
             <div className="notification-actions">
@@ -117,7 +128,12 @@ const NotificationDropdown = () => {
           </div>
 
           <div className="notification-list">
-            {notifications.length === 0 ? (
+            {loading ? (
+              <div className="loading-notifications">
+                <FaBell className="loading-icon" />
+                <p>Loading notifications...</p>
+              </div>
+            ) : notifications.length === 0 ? (
               <div className="no-notifications">
                 <FaBell className="no-notifications-icon" />
                 <p>No notifications yet</p>
@@ -134,8 +150,11 @@ const NotificationDropdown = () => {
                   </div>
                   <div className="notification-content">
                     <p className="notification-message">{notification.message}</p>
+                    {notification.title && (
+                      <p className="notification-title">{notification.title}</p>
+                    )}
                     <span className="notification-time">
-                      {formatTimeAgo(notification.timestamp)}
+                      {formatTimeAgo(notification.createdAt)}
                     </span>
                   </div>
                   <button

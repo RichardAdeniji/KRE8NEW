@@ -62,8 +62,8 @@ const Hero = () => {
           </h1>
 
           <p className="hero-description">
-            The global marketplace built for freelancers. 
-            Turn your skills into income through gigs, collaborations, and a powerful freelance network.
+            The global marketplace built for organizations and the workforce they need. 
+            Turn your skills and specialties into income through gigs, freelancing, collaborations, and an effective job hub community.
           </p>
 
           <div className="hero-actions">
