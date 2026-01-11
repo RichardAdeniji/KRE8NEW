@@ -1,4 +1,5 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { FaBell, FaCheck, FaTrash, FaTimes } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../context/NotificationContext';
@@ -7,6 +8,9 @@ import './NotificationDropdown.css';
 const NotificationDropdown = () => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const panelRef = useRef(null);
+  const bellButtonRef = useRef(null);
+  const [panelStyle, setPanelStyle] = useState(null);
   const navigate = useNavigate();
   const { 
     notifications, 
@@ -21,18 +25,24 @@ const NotificationDropdown = () => {
   const unreadCount = getUnreadCount();
 
   // Close dropdown when clicking outside
-  const handleClickOutside = (event) => {
-    if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-      setIsOpen(false);
-    }
-  };
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        isOpen &&
+        bellButtonRef.current &&
+        panelRef.current &&
+        !bellButtonRef.current.contains(event.target) &&
+        !panelRef.current.contains(event.target)
+      ) {
+        setIsOpen(false);
+      }
+    };
 
-  React.useEffect(() => {
     document.addEventListener('mousedown', handleClickOutside);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, []);
+  }, [isOpen]);
 
   const formatTimeAgo = (timestamp) => {
     const now = new Date();
@@ -62,7 +72,6 @@ const NotificationDropdown = () => {
   };
 
   const handleNotificationClick = (notification) => {
-    console.log('Notification clicked:', notification);
     if (!notification.read) {
       markAsRead(notification.id);
     }
@@ -73,22 +82,55 @@ const NotificationDropdown = () => {
     }
   };
 
-  const handleBellClick = () => {
-    console.log('Bell clicked! Current isOpen:', isOpen);
-    console.log('About to set isOpen to:', !isOpen);
-    console.log('Notifications count:', notifications.length);
-    setIsOpen(!isOpen);
-    console.log('After setIsOpen call');
+  const toggleDropdown = () => {
+    setIsOpen((prev) => !prev);
   };
 
-  console.log('NotificationDropdown render - unreadCount:', unreadCount, 'loading:', loading, 'notifications:', notifications.length);
+  const updatePanelPosition = () => {
+    if (!bellButtonRef.current) return;
+    const rect = bellButtonRef.current.getBoundingClientRect();
+
+    const width = window.innerWidth <= 768 ? 320 : 400;
+    const margin = 8;
+
+    const desiredLeft = rect.right - width;
+    const clampedLeft = Math.max(margin, Math.min(desiredLeft, window.innerWidth - width - margin));
+    const top = rect.bottom + margin;
+
+    setPanelStyle({
+      position: 'fixed',
+      top: `${top}px`,
+      left: `${clampedLeft}px`,
+      width: `${width}px`,
+      maxHeight: '500px',
+      zIndex: 99999
+    });
+  };
+
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    updatePanelPosition();
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleReposition = () => updatePanelPosition();
+    window.addEventListener('resize', handleReposition);
+    window.addEventListener('scroll', handleReposition, true);
+    return () => {
+      window.removeEventListener('resize', handleReposition);
+      window.removeEventListener('scroll', handleReposition, true);
+    };
+  }, [isOpen]);
 
   return (
     <div className="notification-dropdown" ref={dropdownRef}>
       <button 
         className="notification-bell"
-        onClick={handleBellClick}
+        onClick={toggleDropdown}
         aria-label="Notifications"
+        ref={bellButtonRef}
       >
         <FaBell />
         {unreadCount > 0 && (
@@ -96,21 +138,8 @@ const NotificationDropdown = () => {
         )}
       </button>
 
-      {isOpen && (
-        <div 
-          className="notification-panel" 
-          style={{
-            display: 'block !important',
-            position: 'absolute',
-            top: '100%',
-            right: '0',
-            zIndex: 9999,
-            background: 'red',
-            border: '2px solid yellow',
-            minWidth: '300px',
-            minHeight: '200px'
-          }}
-        >
+      {isOpen && panelStyle && createPortal(
+        <div className="notification-panel" style={panelStyle} ref={panelRef}>
           <div className="notification-header">
             <h3>Notifications</h3>
             <div className="notification-actions">
@@ -164,12 +193,12 @@ const NotificationDropdown = () => {
                     {getNotificationIcon(notification.type)}
                   </div>
                   <div className="notification-content">
-                    <p className="notification-message">{notification.message}</p>
                     {notification.title && (
                       <p className="notification-title">{notification.title}</p>
                     )}
+                    <p className="notification-message">{notification.message}</p>
                     <span className="notification-time">
-                      {formatTimeAgo(notification.createdAt)}
+                      {formatTimeAgo(notification.createdAt || notification.timestamp)}
                     </span>
                   </div>
                   <button
@@ -186,11 +215,11 @@ const NotificationDropdown = () => {
               ))
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
 };
 
 export default NotificationDropdown;
-
