@@ -2,12 +2,14 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { FaClock, FaCheckCircle, FaTimesCircle, FaEye, FaComment, FaStar } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import { useNotifications } from '../context/NotificationContext';
 import './MyApplications.css';
 
 const MyApplications = ({ userId }) => {
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all'); // all, pending, accepted, rejected
+  const { addNotification } = useNotifications();
 
   const fetchMyApplications = useCallback(async () => {
     try {
@@ -20,7 +22,50 @@ const MyApplications = ({ userId }) => {
 
       if (response.ok) {
         const data = await response.json();
-        setApplications(data.applications || []);
+        const newApplications = data.applications || [];
+        
+        // Check for status changes to trigger notifications
+        if (applications.length > 0) {
+          newApplications.forEach(newApp => {
+            const oldApp = applications.find(app => app.id === newApp.id);
+            
+            // Check if application was accepted
+            if (oldApp && oldApp.status !== 'accepted' && newApp.status === 'accepted') {
+              addNotification({
+                type: 'success',
+                title: 'Application Accepted!',
+                message: `Your application for "${newApp.gig?.title || 'the gig'}" has been accepted!`,
+                action: `/gigs/${newApp.gigId}`,
+                metadata: { 
+                  type: 'application_accepted',
+                  gigId: newApp.gigId,
+                  applicationId: newApp.id
+                }
+              });
+              
+              // toast.success(`Application accepted for "${newApp.gig?.title || 'the gig'}"!`);
+            }
+            
+            // Check if application was rejected
+            if (oldApp && oldApp.status !== 'rejected' && newApp.status === 'rejected') {
+              addNotification({
+                type: 'error',
+                title: 'Application Rejected',
+                message: `Your application for "${newApp.gig?.title || 'the gig'}" was not selected.`,
+                action: `/gigs/${newApp.gigId}`,
+                metadata: { 
+                  type: 'application_rejected',
+                  gigId: newApp.gigId,
+                  applicationId: newApp.id
+                }
+              });
+              
+              // toast.error(`Application rejected for "${newApp.gig?.title || 'the gig'}"`);
+            }
+          });
+        }
+        
+        setApplications(newApplications);
       } else {
         toast.error('Failed to load your applications');
       }
@@ -30,10 +75,19 @@ const MyApplications = ({ userId }) => {
     } finally {
       setLoading(false);
     }
-  }, [userId]);
+  }, [userId, applications, addNotification]);
 
   useEffect(() => {
     fetchMyApplications();
+  }, [fetchMyApplications]);
+
+  // Poll for application status updates every 30 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchMyApplications();
+    }, 30000);
+
+    return () => clearInterval(interval);
   }, [fetchMyApplications]);
 
   const getStatusIcon = (status) => {

@@ -165,20 +165,12 @@ const Messages = () => {
         const currentOtherUserMessages = messages.filter(msg => msg.senderId !== currentUser?.id);
         
         // If there are more messages from other users now, show notification
-        if (otherUserMessages.length > currentOtherUserMessages.length && messages.length > 0) {
+        if (otherUserMessages.length > currentOtherUserMessages.length) {
           const latestMessage = otherUserMessages[otherUserMessages.length - 1];
           
-          // Trigger notification in the notification system
-          triggerMessageNotification({
-            id: latestMessage.id,
-            senderId: latestMessage.senderId,
-            senderName: latestMessage.sender?.fullName || latestMessage.sender?.username || 'Someone',
-            content: latestMessage.content,
-            conversationId: conversationId
-          });
-          
+          // Message notifications disabled
           // Also show toast for immediate feedback
-          toast.info(`📩 New message from ${latestMessage.sender?.fullName || 'someone'}`);
+          // toast.info(`New message from ${latestMessage.sender?.fullName || 'someone'}`);
         }
         
         setMessages(newMessages);

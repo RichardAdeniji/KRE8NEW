@@ -93,23 +93,6 @@ export const NotificationProvider = ({ children }) => {
     return () => clearInterval(interval);
   }, [isAuthenticated, user?.id]);
 
-  // Add a test notification for demonstration
-  useEffect(() => {
-    if (isAuthenticated && notifications.length === 0 && !loading) {
-      const testNotification = {
-        id: 'demo-' + Date.now(),
-        type: 'info',
-        title: 'Welcome to KRE8! 👋',
-        message: 'Your notification system is working! Click to test.',
-        read: false,
-        action: '/profile',
-        createdAt: new Date(),
-        metadata: { demo: true }
-      };
-      setNotifications([testNotification]);
-    }
-  }, [isAuthenticated, notifications.length, loading]);
-
   const addNotification = (notification) => {
     const newNotification = {
       id: Date.now(),
