@@ -20,6 +20,8 @@ import AuthCallback from './pages/AuthCallback';
 import Messages from './pages/Messages';
 import ErrorPage from './pages/ErrorPage';
 import Subscription from './pages/Subscription';
+import About from './pages/About';
+import Contact from './pages/Contact';
 import Footer from './components/Footer';
 import { useEffect } from 'react';
 
@@ -56,6 +58,8 @@ function App() {
             <Route path="/create-gig" element={<CreateGigPage />} />
             <Route path="/messages" element={<Messages />} />
             <Route path="/subscription" element={<Subscription />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/contact" element={<Contact />} />
             <Route path="/error" element={<ErrorPage />} />
             {/* Add other routes here */}
           </Routes>

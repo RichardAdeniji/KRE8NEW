@@ -105,6 +105,8 @@ const Navbar = () => {
             <div className="navbar-menu-panel" role="menu" aria-label="Mobile menu">
               <button className="navbar-menu-item" type="button" role="menuitem" onClick={() => { setIsMenuOpen(false); navigate('/'); }}>Home</button>
               <button className="navbar-menu-item" type="button" role="menuitem" onClick={() => { setIsMenuOpen(false); navigate('/profile'); }}>Profile</button>
+              <button className="navbar-menu-item" type="button" role="menuitem" onClick={() => { setIsMenuOpen(false); navigate('/about'); }}>About Us</button>
+              <button className="navbar-menu-item" type="button" role="menuitem" onClick={() => { setIsMenuOpen(false); toast.info('Contact coming soon'); }}>Contact</button>
               <button className="navbar-menu-item" type="button" role="menuitem" onClick={() => { setIsMenuOpen(false); toast.info('Settings coming soon'); }}>Settings</button>
               <div className="navbar-menu-separator" />
               <button className="navbar-menu-item danger" type="button" role="menuitem" onClick={() => { setIsMenuOpen(false); logout(); navigate('/'); }}>Logout</button>
