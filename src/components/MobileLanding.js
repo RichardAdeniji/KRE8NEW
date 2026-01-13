@@ -37,7 +37,7 @@ const MobileLanding = () => {
         <h1 className="mobile-landing-title">
           <span className="mobile-landing-title-line">Create.</span>
           <span className="mobile-landing-title-line">Collaborate.</span>
-          <span className="mobile-landing-title-line mobile-landing-title-accent">Cash Out.</span>
+          <span className="mobile-landing-title-line mobile-landing-title-accent">Capitalize.</span>
         </h1>
 
         <p className="mobile-landing-description">
