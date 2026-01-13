@@ -58,7 +58,7 @@ const Hero = () => {
           <h1 className="hero-title">
             <span className="title-line">Create.</span>
             <span className="title-line">Collaborate.</span>
-            <span className="title-line highlight">Cash Out.</span>
+            <span className="title-line highlight">Capitalize.</span>
           </h1>
 
           <p className="hero-description">

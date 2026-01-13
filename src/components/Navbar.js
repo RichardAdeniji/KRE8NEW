@@ -70,7 +70,7 @@ const Navbar = () => {
           <div className="navbar-logo-icon">
             <img src="/Logo.png" alt="KRE8" />
           </div>
-          <span className="navbar-logo-text">KRE8</span>
+          <span className="navbar-logo-text">KRE8 JOBS</span>
         </Link>
 
         <nav className="navbar-nav">
