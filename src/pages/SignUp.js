@@ -429,35 +429,29 @@ const SignUp = () => {
 
               <div className="form-group">
                 <label htmlFor="primarySkill">Primary Skill</label>
-                <select
+                <input
+                  type="text"
                   id="primarySkill"
                   name="primarySkill"
                   value={formData.primarySkill}
                   onChange={handleChange}
+                  placeholder="Enter your primary skill (e.g., Graphic Design, Web Development)"
                   className={errors.primarySkill ? 'error' : ''}
-                >
-                  <option value="">Select your primary skill</option>
-                  {skillOptions.map((skill) => (
-                    <option key={skill} value={skill}>{skill}</option>
-                  ))}
-                </select>
+                />
                 {errors.primarySkill && <span className="error-message">{errors.primarySkill}</span>}
               </div>
 
               <div className="form-group">
                 <label htmlFor="secondarySkill">Secondary Skill</label>
-                <select
+                <input
+                  type="text"
                   id="secondarySkill"
                   name="secondarySkill"
                   value={formData.secondarySkill}
                   onChange={handleChange}
+                  placeholder="Enter your secondary skill (e.g., Content Writing, Video Editing)"
                   className={errors.secondarySkill ? 'error' : ''}
-                >
-                  <option value="">Select your secondary skill</option>
-                  {skillOptions.map((skill) => (
-                    <option key={skill} value={skill}>{skill}</option>
-                  ))}
-                </select>
+                />
                 {errors.secondarySkill && <span className="error-message">{errors.secondarySkill}</span>}
               </div>
 
