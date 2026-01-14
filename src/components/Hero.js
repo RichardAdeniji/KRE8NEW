@@ -49,6 +49,10 @@ const Hero = () => {
     }
   };
 
+  const handleFindJobClick = () => {
+    navigate('/gigs');
+  };
+
   return (
     <section className="hero">
       <div className="hero-container">
@@ -74,9 +78,7 @@ const Hero = () => {
               </svg>
             </button>
             <button className="post-gig-btn-hero" onClick={handlePostGigClick}>Post a Gig</button>
-            <button className="subscription-btn" onClick={() => navigate('/subscription')} disabled>
-              View Plans
-            </button>
+            <button className="find-job-btn" onClick={handleFindJobClick}>Find a Job</button>
           </div>
 
           <div className="hero-quote">

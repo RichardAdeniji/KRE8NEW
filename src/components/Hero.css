@@ -304,6 +304,54 @@
   transform: translateY(-2px);
 }
 
+.find-job-btn {
+  background-color: transparent;
+  color: #f7931e;
+  border: 2px solid #f7931e;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s;
+  width: 100%;
+  max-width: 280px;
+  min-height: 40px;
+  box-sizing: border-box;
+}
+
+/* Progressive button sizing */
+@media (min-width: 375px) {
+  .find-job-btn {
+    font-size: 0.9rem;
+    padding: 0.8rem 1.25rem;
+    max-width: 300px;
+  }
+}
+
+@media (min-width: 414px) {
+  .find-job-btn {
+    font-size: 0.95rem;
+    padding: 0.85rem 1.5rem;
+    max-width: 320px;
+  }
+}
+
+@media (min-width: 768px) {
+  .find-job-btn {
+    font-size: 1rem;
+    padding: 1rem 2rem;
+    max-width: none;
+    width: auto;
+  }
+}
+
+.find-job-btn:hover {
+  background-color: #f7931e;
+  color: #0a0a0a;
+  transform: translateY(-2px);
+}
+
 .subscription-btn {
   background-color: transparent;
   color: #ffffff;

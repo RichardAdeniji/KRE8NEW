@@ -287,12 +287,10 @@ const SignUp = () => {
           <div className="signup-form-container">
             <div className="step-indicator">
               <div className={`step ${currentStep >= 1 ? 'active' : ''}`}>
-                <div className="step-number">1</div>
                 <span>Account Info</span>
               </div>
               <div className="step-line"></div>
               <div className={`step ${currentStep >= 2 ? 'active' : ''}`}>
-                <div className="step-number">2</div>
                 <span>Profile Setup</span>
               </div>
             </div>

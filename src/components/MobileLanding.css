@@ -259,6 +259,7 @@
     font-weight: var(--font-weight-bold);
     cursor: pointer;
     transition: var(--transition-base);
+    display: none; /* Hide View Plans button on mobile */
   }
 
   .mobile-landing-actions .subscription-btn:hover {
