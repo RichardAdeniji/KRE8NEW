@@ -122,16 +122,7 @@ const MyGigs = ({ userId, isCurrentUser = true }) => {
     ? gigs 
     : gigs.filter(gig => gig.status === filterStatus);
 
-  // Stats for header cards
-  const totalGigs = gigs.length;
-  const openGigs = gigs.filter(g => g.status === 'active').length;
-  const completedGigs = gigs.filter(g => g.status === 'completed').length;
-  const totalApplications = gigs.reduce((sum, g) => {
-    // Prefer count on object if available, else length, else 0
-    const count = (g._count && g._count.applications) ? g._count.applications : (Array.isArray(g.applications) ? g.applications.length : 0);
-    return sum + count;
-  }, 0);
-
+  
   const getStatusBadgeClass = (status) => {
     switch(status) {
       case 'active': return 'status-badge-active';
@@ -191,26 +182,7 @@ const MyGigs = ({ userId, isCurrentUser = true }) => {
         </div>
       </div>
 
-      {/* Stats header */}
-      <div className="my-gigs-stats">
-        <div className="stat-card">
-          <div className="stat-number">{totalGigs}</div>
-          <div className="stat-label">Total Gigs</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-number">{openGigs}</div>
-          <div className="stat-label">Open Gigs</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-number">{totalApplications}</div>
-          <div className="stat-label">Applications</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-number">{completedGigs}</div>
-          <div className="stat-label">Completed</div>
-        </div>
-      </div>
-
+      
       {filteredGigs.length === 0 ? (
         <div className="no-gigs-message">
           <p>No gigs found{filterStatus !== 'all' ? ` with status "${filterStatus}"` : ''}.</p>

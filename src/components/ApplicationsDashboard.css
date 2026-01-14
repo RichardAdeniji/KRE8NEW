@@ -494,11 +494,11 @@
   }
   
   .gigs-sidebar {
-    order: 2;
+    order: 1;
   }
   
   .applications-panel {
-    order: 1;
+    order: 2;
   }
 }
 
