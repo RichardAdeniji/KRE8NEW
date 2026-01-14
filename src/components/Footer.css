@@ -8,6 +8,13 @@
   line-height: 1.6;
 }
 
+/* Hide footer on mobile */
+@media (max-width: 767px) {
+  .footer {
+    display: none;
+  }
+}
+
 /* Footer Content Container */
 .footer-content {
   max-width: 1280px;

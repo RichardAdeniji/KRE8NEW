@@ -41,28 +41,29 @@ function App() {
     <UserProvider>
       <NotificationProvider>
         <Router>
-        <div className="App">
-          <ScrollToTop />
-          <Routes>
-            <Route path="/" element={<Landing />} />
-            <Route path="/signup" element={<SignUp />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/onboarding" element={<Onboarding />} />
-            <Route path="/auth/callback" element={<AuthCallback />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/profile/:username" element={<Profile />} />
-            <Route path="/explore" element={<Explore />} />
-            <Route path="/gigs" element={<GigsPage />} />
-            <Route path="/gig/:id" element={<GigDetails />} />
-            <Route path="/gig/:id/applications" element={<ApplicationManagement />} />
-            <Route path="/create-gig" element={<CreateGigPage />} />
-            <Route path="/messages" element={<Messages />} />
-            <Route path="/subscription" element={<Subscription />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/contact" element={<Contact />} />
-            <Route path="/error" element={<ErrorPage />} />
-            {/* Add other routes here */}
-          </Routes>
+          <div className="App">
+            <ScrollToTop />
+            <Routes>
+              <Route path="/" element={<Landing />} />
+              <Route path="/signup" element={<SignUp />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/onboarding" element={<Onboarding />} />
+              <Route path="/auth/callback" element={<AuthCallback />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/profile/:username" element={<Profile />} />
+              <Route path="/explore" element={<Explore />} />
+              <Route path="/gigs" element={<GigsPage />} />
+              <Route path="/gig/:id" element={<GigDetails />} />
+              <Route path="/gig/:id/applications" element={<ApplicationManagement />} />
+              <Route path="/create-gig" element={<CreateGigPage />} />
+              <Route path="/messages" element={<Messages />} />
+              <Route path="/subscription" element={<Subscription />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/error" element={<ErrorPage />} />
+              {/* Add other routes here */}
+            </Routes>
+          </div>
           <Footer />
           <ToastContainer
             position="top-right"
@@ -76,7 +77,6 @@ function App() {
             pauseOnHover
             theme="dark"
           />
-        </div>
         </Router>
       </NotificationProvider>
     </UserProvider>
