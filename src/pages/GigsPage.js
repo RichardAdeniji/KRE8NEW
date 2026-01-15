@@ -24,17 +24,16 @@ const GigsPage = () => {
   const categories = ['All Categories', 'Design', 'Development', 'Writing', 'Marketing', 'Video & Animation', 'Music & Audio', 'Business'];
   const budgets = ['All Budgets', 'Under $50', '$50 - $100', '$100 - $500', '$500+'];
 
-  // Redirect to login if not authenticated
-  useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
-      toast.info('Please log in to view gigs');
-      navigate('/login', { state: { from: '/gigs' } });
-    }
-  }, [isAuthenticated, authLoading, navigate]);
+  // Allow public access - no authentication redirect
+  // useEffect(() => {
+  //   if (!authLoading && !isAuthenticated) {
+  //     toast.info('Please log in to view gigs');
+  //     navigate('/login', { state: { from: '/gigs' } });
+  //   }
+  // }, [isAuthenticated, authLoading, navigate]);
 
   useEffect(() => {
-    if (!isAuthenticated) return; // Don't fetch if not authenticated
-    
+    // Fetch gigs regardless of authentication status
     const fetchData = async () => {
       try {
         setLoading(true);
@@ -106,10 +105,7 @@ const GigsPage = () => {
     );
   }
 
-  // Don't render if not authenticated (will redirect)
-  if (!isAuthenticated) {
-    return null;
-  }
+  // Render page for all users (authenticated or not)
 
   const handlePrevPage = () => {
     if (page > 1) setPage(page - 1);
@@ -122,6 +118,7 @@ const GigsPage = () => {
   const handleSaveGig = async (gigId) => {
     if (!user) {
       toast.info('Please log in to save gigs');
+      navigate('/login', { state: { from: '/gigs' } });
       return;
     }
     
@@ -185,7 +182,14 @@ const GigsPage = () => {
         <div className="gigs-header">
           <h1>Browse <span className="highlight">Gigs</span></h1>
           <p>Find your next creative opportunity. From quick projects to long-term collaborations.</p>
-          <button className="post-gig-btn" onClick={() => navigate('/create-gig')}>
+          <button className="post-gig-btn" onClick={() => {
+            if (user) {
+              navigate('/create-gig');
+            } else {
+              toast.info('Please log in to post a gig');
+              navigate('/login', { state: { from: '/gigs' } });
+            }
+          }}>
             + Post a Gig
           </button>
         </div>
@@ -269,7 +273,14 @@ const GigsPage = () => {
           ) : (
             <div className="no-gigs">
               <p>No gigs found. Be the first to create one!</p>
-              <button className="create-gig-btn" onClick={() => navigate('/create-gig')}>Create a Gig</button>
+              <button className="create-gig-btn" onClick={() => {
+                if (user) {
+                  navigate('/create-gig');
+                } else {
+                  toast.info('Please log in to create a gig');
+                  navigate('/login', { state: { from: '/gigs' } });
+                }
+              }}>Create a Gig</button>
             </div>
           )}
         </div>

@@ -543,12 +543,19 @@ const GigDetails = () => {
               Delivery in {gig.deliveryTime} {gig.deliveryTime === 1 ? 'day' : 'days'}
             </p>
 
-            {user && gig.createdById !== user.id ? (
+            {!user || gig.createdById !== user.id ? (
               <>
                 {!showApplicationForm ? (
                   <button
                     className="apply-button"
-                    onClick={() => setShowApplicationForm(true)}
+                    onClick={() => {
+                      if (!user) {
+                        toast.info('Please log in to apply for gigs');
+                        navigate('/login', { state: { from: `/gig/${id}` } });
+                      } else {
+                        setShowApplicationForm(true);
+                      }
+                    }}
                   >
                     <FaPaperPlane /> Apply Now
                   </button>
