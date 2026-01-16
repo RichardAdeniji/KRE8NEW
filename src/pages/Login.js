@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { useNotifications } from '../context/NotificationContext';
+import { buildApiUrl } from '../utils/api';
 import './Login.css';
 
 const Login = () => {
@@ -164,7 +165,11 @@ const Login = () => {
               type="button"
               className="google-signin-btn"
               onClick={() => {
-                window.location.href = 'http://localhost:5000/auth/google';
+                const googleUrl = buildApiUrl('/auth/google');
+                console.log('Google OAuth URL:', googleUrl);
+                console.log('API_URL from api.js:', process.env.REACT_APP_API_URL);
+                alert(`Redirecting to: ${googleUrl}`);
+                window.location.href = googleUrl;
               }}
             >
               <svg width="20" height="20" viewBox="0 0 24 24">

@@ -7,6 +7,55 @@ const { PrismaClient } = require('@prisma/client');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this-in-production';
 
+// Google OAuth Routes
+router.get('/google', passport.authenticate('google', { scope: ['profile', 'email'] }));
+
+router.get('/google/callback', 
+  passport.authenticate('google', { failureRedirect: '/login?error=google-auth-failed' }),
+  async (req, res) => {
+    try {
+      // Generate JWT token for the authenticated user
+      const token = jwt.sign(
+        { userId: req.user.id, email: req.user.email },
+        JWT_SECRET,
+        { expiresIn: '7d' }
+      );
+
+      // Redirect to frontend with token
+      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+      res.redirect(`${frontendUrl}/auth/callback?token=${token}&success=true`);
+    } catch (error) {
+      console.error('Google OAuth callback error:', error);
+      res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:3000'}/login?error=auth-failed`);
+    }
+  }
+);
+
+// Auth callback endpoint for frontend to handle token
+router.get('/callback', (req, res) => {
+  const { token, success } = req.query;
+  
+  if (success && token) {
+    // Store token in localStorage via HTML response
+    res.send(`
+      <html>
+        <head>
+          <title>Authentication Successful</title>
+          <script>
+            localStorage.setItem('kre8_token', '${token}');
+            window.location.href = '/profile';
+          </script>
+        </head>
+        <body>
+          <p>Authentication successful! Redirecting...</p>
+        </body>
+      </html>
+    `);
+  } else {
+    res.redirect('/login?error=auth-failed');
+  }
+});
+
 // Check if email exists
 router.get('/check-email', async (req, res) => {
   try {
