@@ -58,7 +58,6 @@ passport.use(new GoogleStrategy({
             fullName: profile.displayName,
             email: profile.emails[0].value,
             username: profile.emails[0].value.split('@')[0] + Math.floor(Math.random() * 1000),
-            profilePicture: profile.photos[0]?.value,
             userType: 'professional', // Default user type
             agreeToTerms: true, // Assume user agrees via Google OAuth
             profileComplete: false
