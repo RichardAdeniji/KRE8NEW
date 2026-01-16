@@ -94,7 +94,18 @@ const getAllGigs = async (page = 1, limit = 10, filters = {}) => {
       where.category = filters.category;
     }
 
-    // Price filter
+    // Location filter
+    if (filters.location && filters.location !== 'All Locations') {
+      where.OR = [
+        ...(where.OR || []),
+        { location: { contains: filters.location, mode: 'insensitive' } },
+        { 
+          createdBy: {
+            location: { contains: filters.location, mode: 'insensitive' }
+          }
+        }
+      ];
+    }
     if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
       where.price = {};
       if (filters.minPrice !== undefined) {

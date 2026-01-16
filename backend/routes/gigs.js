@@ -88,6 +88,11 @@ router.get('/', async (req, res) => {
       }
     }
     
+    // Location filter
+    if (req.query.location) {
+      filters.location = req.query.location;
+    }
+    
     const result = await getAllGigs(page, limit, filters);
     
     if (result.success) {

@@ -13,6 +13,7 @@ const Explore = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSpecialty, setSelectedSpecialty] = useState('All Specialties');
+  const [selectedLocation, setSelectedLocation] = useState('All Locations');
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -56,10 +57,15 @@ const Explore = () => {
       freelancer.primarySkill === selectedSpecialty ||
       freelancer.secondarySkill === selectedSpecialty;
 
-    return matchesSearch && matchesSpecialty;
+    const matchesLocation = 
+      selectedLocation === 'All Locations' ||
+      (freelancer.location && freelancer.location.toLowerCase().includes(selectedLocation.toLowerCase()));
+
+    return matchesSearch && matchesSpecialty && matchesLocation;
   });
 
   const allSpecialties = ['All Specialties', ...new Set(freelancers.flatMap(c => [c.primarySkill, c.secondarySkill]))];
+  const allLocations = ['All Locations', ...new Set(freelancers.map(c => c.location).filter(Boolean))];
 
   const getTimeSinceJoined = (createdAt) => {
     const now = new Date();
@@ -133,31 +139,15 @@ const Explore = () => {
             </select>
           </div>
 
-          <button className="filter-btn">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="4" y1="21" x2="4" y2="14"/>
-              <line x1="4" y1="10" x2="4" y2="3"/>
-              <line x1="12" y1="21" x2="12" y2="12"/>
-              <line x1="12" y1="8" x2="12" y2="3"/>
-              <line x1="20" y1="21" x2="20" y2="16"/>
-              <line x1="20" y1="12" x2="20" y2="3"/>
-              <line x1="1" y1="14" x2="7" y2="14"/>
-              <line x1="9" y1="8" x2="15" y2="8"/>
-              <line x1="17" y1="16" x2="23" y2="16"/>
-            </svg>
-          </button>
-
-          <button className="view-toggle">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-              <rect x="3" y="3" width="7" height="7"/>
-              <rect x="14" y="3" width="7" height="7"/>
-              <rect x="3" y="14" width="7" height="7"/>
-              <rect x="14" y="14" width="7" height="7"/>
-            </svg>
-          </button>
+          <div className="location-filter">
+            <label>Location</label>
+            <select value={selectedLocation} onChange={(e) => setSelectedLocation(e.target.value)}>
+              {allLocations.map(location => (
+                <option key={location} value={location}>{location}</option>
+              ))}
+            </select>
+          </div>
         </div>
-
-        {/* Results Count */}
         <div className="results-count">
           Showing {filteredCreators.length} freelancer{filteredCreators.length !== 1 ? 's' : ''}
         </div>

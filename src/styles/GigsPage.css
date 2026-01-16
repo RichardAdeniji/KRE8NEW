@@ -97,82 +97,80 @@
 
 .search-filters-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
-  gap: var(--space-4);
-  align-items: end;
+  grid-template-columns: minmax(750px, 3fr) minmax(140px, 0.8fr) minmax(140px, 0.8fr);
+  gap: 1.25rem;
+  align-items: center;
 }
 
 .search-field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 0.5rem;
+  align-self: stretch;
 }
 
 .search-field label {
-  font-size: var(--font-size-sm);
-  color: var(--color-gray-300);
-  font-weight: var(--font-weight-medium);
+  font-size: 0.9rem;
+  color: white;
+  font-weight: 600;
+  line-height: 1;
   margin: 0;
 }
 
 .search-input-wrapper {
   position: relative;
+  display: flex;
+  align-items: center;
 }
 
 .search-icon {
   position: absolute;
-  left: var(--space-3);
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--color-gray-500);
-  font-size: var(--font-size-base);
-  z-index: 2;
+  left: 1rem;
+  color: #666;
 }
 
 .search-input {
   width: 100%;
-  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-10);
-  border: 1px solid var(--color-black-lighter);
-  border-radius: var(--radius-lg);
-  font-size: var(--font-size-base);
-  background-color: var(--color-black);
-  color: var(--color-white);
-  transition: var(--transition-base);
-  min-height: 48px;
+  min-width: 750px;
+  padding: 0.875rem 1rem 0.875rem 3rem;
+  border: 2px solid #2a2a2a;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  background-color: #1a1a1a;
+  color: white;
+  transition: border-color 0.2s;
 }
 
 .search-input::placeholder {
-  color: var(--color-gray-500);
+  color: #666;
 }
 
 .search-input:focus {
   outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(0, 255, 136, 0.2);
+  border-color: #00ff88;
 }
 
 .filter-select {
   width: 100%;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-black-lighter);
-  border-radius: var(--radius-lg);
-  font-size: var(--font-size-base);
-  background-color: var(--color-black);
-  color: var(--color-white);
-  transition: var(--transition-base);
-  min-height: 48px;
+  padding: 0.75rem 0.5rem;
+  border: 2px solid #2a2a2a;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  background-color: #1a1a1a;
+  color: white;
   cursor: pointer;
+  min-width: 130px;
+  transition: border-color 0.2s;
 }
 
 .filter-select:focus {
   outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(0, 255, 136, 0.2);
+  border-color: #00ff88;
 }
 
 .filter-select option {
-  background-color: var(--color-black);
-  color: var(--color-white);
+  background-color: #1a1a1a;
+  color: white;
 }
 
 .search-actions {
@@ -182,38 +180,44 @@
 }
 
 .search-btn {
-  background: var(--color-primary);
-  color: var(--color-black);
-  border: none;
-  padding: var(--space-3) var(--space-6);
-  border-radius: var(--radius-lg);
-  font-weight: var(--font-weight-semibold);
+  align-self: flex-end;
+  padding: 0.875rem 1rem;
+  border: 2px solid #2a2a2a;
+  border-radius: 8px;
+  background-color: #1a1a1a;
+  color: white;
   cursor: pointer;
-  transition: var(--transition-base);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
   min-height: 48px;
 }
 
 .search-btn:hover {
-  background: var(--color-primary-dark);
-  transform: translateY(-2px);
+  border-color: #00ff88;
+  background-color: #0f2f1f;
   box-shadow: var(--shadow-primary);
 }
 
 .reset-btn {
-  background: transparent;
-  color: var(--color-gray-300);
-  border: 1px solid var(--color-gray-500);
-  padding: var(--space-3) var(--space-6);
-  border-radius: var(--radius-lg);
-  font-weight: var(--font-weight-medium);
+  align-self: flex-end;
+  padding: 0.875rem 1rem;
+  border: 2px solid #2a2a2a;
+  border-radius: 8px;
+  background-color: #1a1a1a;
+  color: white;
   cursor: pointer;
-  transition: var(--transition-base);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
   min-height: 48px;
 }
 
 .reset-btn:hover {
-  background: var(--color-gray-500);
-  color: var(--color-white);
+  border-color: #00ff88;
+  background-color: #0f2f1f;
 }
 
 /* Gigs Count */
