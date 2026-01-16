@@ -95,7 +95,6 @@ const Subscription = () => {
     }
 
     if (plan.id === 'free') {
-      toast.success('Welcome to KRE8 Starter! You can start creating and applying to gigs right away.');
       navigate('/profile');
       return;
     }

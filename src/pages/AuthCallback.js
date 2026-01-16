@@ -59,8 +59,6 @@ const AuthCallback = () => {
             const isNewUser = !userData.user.profileComplete || !userData.user.primarySkill;
             
             if (isNewUser) {
-              toast.success(`Welcome to KRE8, ${userData.user.fullName.split(' ')[0]}! 🎉`);
-              
               addNotification({
                 type: 'success',
                 message: `Welcome to KRE8! Let's complete your profile to get started.`,
@@ -70,8 +68,6 @@ const AuthCallback = () => {
               // New user - go to profile to complete setup
               navigate('/profile');
             } else {
-              toast.success(`Welcome back, ${userData.user.fullName.split(' ')[0]}! 👋`);
-              
               addNotification({
                 type: 'success',
                 message: `Welcome back! Ready to explore new opportunities?`,

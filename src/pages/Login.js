@@ -62,7 +62,6 @@ const Login = () => {
       
       if (result.success) {
         console.log('Login successful:', result.user);
-        toast.success(`Welcome back, ${result.user.fullName.split(' ')[0]}! 👋`);
         
         // Add welcome notification
         addNotification({

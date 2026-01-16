@@ -225,7 +225,6 @@ const SignUp = () => {
       
       if (result.success) {
         console.log('Account created:', result.user);
-        toast.success('🎉 Account created successfully! Welcome to KRE8!');
         setTimeout(() => navigate('/profile'), 1500);
       } else {
         toast.error(result.message || 'Registration failed. Please try again.');

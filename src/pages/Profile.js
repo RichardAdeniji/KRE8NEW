@@ -186,7 +186,7 @@ const Profile = () => {
   const [isApplicationsOpen, setIsApplicationsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('profile'); // profile, gigs, applications, messages
   const [profileUser, setProfileUser] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [isCurrentUser, setIsCurrentUser] = useState(false);
   
   // Helper function to extract Instagram post ID
@@ -232,6 +232,24 @@ const Profile = () => {
   const [adminLoading, setAdminLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Immediately set profileUser from currentUser when available for instant display
+  useEffect(() => {
+    console.log('Immediate sync useEffect triggered:', {
+      hasCurrentUser: !!currentUser,
+      currentUserEmail: currentUser?.email,
+      isAuthenticated,
+      hasProfileUser: !!profileUser,
+      username,
+      loading
+    });
+    
+    if (currentUser && isAuthenticated && !profileUser && !username) {
+      console.log('Immediately setting profileUser from currentUser for instant display');
+      setProfileUser(currentUser);
+      setIsCurrentUser(true);
+    }
+  }, [currentUser, isAuthenticated, profileUser, username]);
+
   // Determine if we're viewing the current user's profile or someone else's
   useEffect(() => {
     console.log('Profile useEffect triggered', { 
@@ -260,16 +278,21 @@ const Profile = () => {
             setIsCurrentUser(true);
             setIsLoading(false);
             
-            // Optionally fetch fresh data in background
-            fetchUserProfile(currentUser.username || currentUser.email)
-              .then(freshUserData => {
-                if (freshUserData) {
-                  setProfileUser(freshUserData);
-                }
-              })
-              .catch(error => {
-                console.log('Background refresh failed, using cached data:', error);
-              });
+            // Only fetch fresh data if we have a proper username, not email
+            if (currentUser.username && currentUser.username !== currentUser.email) {
+              console.log('Fetching fresh profile data using username:', currentUser.username);
+              fetchUserProfile(currentUser.username)
+                .then(freshUserData => {
+                  if (freshUserData) {
+                    setProfileUser(freshUserData);
+                  }
+                })
+                .catch(error => {
+                  console.log('Background refresh failed, using cached data:', error);
+                });
+            } else {
+              console.log('No valid username available, skipping background refresh');
+            }
             return;
           } else {
             // Wait for currentUser to be available
@@ -372,8 +395,16 @@ const Profile = () => {
   };
 
   // If no profile data is available or still loading
-  if (!profileUser || isLoading || loading) {
-    if (!profileUser && !isLoading && !loading) {
+  console.log('Conditional rendering check:', {
+    hasProfileUser: !!profileUser,
+    hasCurrentUser: !!currentUser,
+    isLoading,
+    loading,
+    shouldShowLoading: (!profileUser && !currentUser) || isLoading || loading
+  });
+  
+  if ((!profileUser && !currentUser) || isLoading || loading) {
+    if (!profileUser && !currentUser && !isLoading && !loading) {
       return (
         <div className="profile-page">
           <Navbar />
@@ -398,12 +429,16 @@ const Profile = () => {
     );
   }
 
-  // Use the profile user data
-  const user = profileUser;
+  // Use the profile user data, fallback to currentUser if profileUser is not set yet
+  const user = profileUser || currentUser;
+  console.log('Final user data for rendering:', {
+    userEmail: user?.email,
+    userName: user?.fullName,
+    dataSource: profileUser ? 'profileUser' : 'currentUser'
+  });
 
   const handleLogout = () => {
     logout();
-    toast.info('👋 Logged out successfully. See you soon!');
     setTimeout(() => navigate('/'), 1000);
   };
 

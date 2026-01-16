@@ -40,6 +40,7 @@ export const UserProvider = ({ children }) => {
       if (response.ok) {
         const data = await response.json();
         console.log('Profile data received:', data);
+        console.log('Profile user data fields:', Object.keys(data.user || {}));
         console.log('Setting user and isAuthenticated to true');
         setUser(data.user);
         setIsAuthenticated(true);
@@ -103,6 +104,8 @@ export const UserProvider = ({ children }) => {
 
       if (response.ok) {
         localStorage.setItem('kre8_token', data.token);
+        console.log('Login successful, user data:', data.user);
+        console.log('User data fields:', Object.keys(data.user || {}));
         setUser(data.user);
         setIsAuthenticated(true);
         return { success: true, user: data.user };
