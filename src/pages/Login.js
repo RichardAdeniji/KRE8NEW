@@ -165,11 +165,7 @@ const Login = () => {
               type="button"
               className="google-signin-btn"
               onClick={() => {
-                const googleUrl = buildApiUrl('/auth/google');
-                console.log('Google OAuth URL:', googleUrl);
-                console.log('API_URL from api.js:', process.env.REACT_APP_API_URL);
-                alert(`Redirecting to: ${googleUrl}`);
-                window.location.href = googleUrl;
+                window.location.href = buildApiUrl('/auth/google');
               }}
             >
               <svg width="20" height="20" viewBox="0 0 24 24">
