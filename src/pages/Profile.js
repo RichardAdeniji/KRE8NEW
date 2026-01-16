@@ -237,8 +237,15 @@ const Profile = () => {
       username, 
       isAuthenticated, 
       hasCurrentUser: !!currentUser,
-      currentUserEmail: currentUser?.email 
+      currentUserEmail: currentUser?.email,
+      loading
     });
+    
+    // Don't run profile loading logic while authentication is still loading
+    if (loading) {
+      console.log('Still loading authentication state, skipping profile load');
+      return;
+    }
     
     const loadProfile = async () => {
       setIsLoading(true);
@@ -280,7 +287,7 @@ const Profile = () => {
     };
 
     loadProfile();
-  }, [username, isAuthenticated, navigate]);
+  }, [username, isAuthenticated, loading, navigate]);
 
   // Handle tab parameter from URL
   useEffect(() => {

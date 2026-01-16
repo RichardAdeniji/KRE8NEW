@@ -40,8 +40,10 @@ export const UserProvider = ({ children }) => {
       if (response.ok) {
         const data = await response.json();
         console.log('Profile data received:', data);
+        console.log('Setting user and isAuthenticated to true');
         setUser(data.user);
         setIsAuthenticated(true);
+        console.log('User state set, isAuthenticated should now be true');
       } else {
         console.log('Profile fetch failed, removing token. Status:', response.status);
         localStorage.removeItem('kre8_token');
