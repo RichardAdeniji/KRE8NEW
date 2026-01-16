@@ -38,7 +38,14 @@
 .apply-gig-meta { list-style: none; padding: 0; margin: 0.75rem 0; display: grid; gap: 6px; }
 .apply-gig-meta .meta-label { color: #9aa7bd; font-size: 12px; margin-right: 6px; }
 .apply-gig-meta .meta-value { color: #fff; font-weight: 600; font-size: 14px; }
-.apply-gig-description { color: #cbd5e1; font-size: 14px; line-height: 1.5; margin: 0.5rem 0; }
+.apply-gig-description { 
+  color: #cbd5e1; 
+  font-size: 14px; 
+  line-height: 1.6; 
+  margin: 0.75rem 0; 
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
 
 .apply-required-skills .section-label { color: #9aa7bd; font-size: 12px; margin-bottom: 6px; }
 .apply-required-skills .skills-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -67,6 +74,12 @@
 
 @media (max-width: 1024px) {
   .apply-grid { grid-template-columns: 1fr; }
+  
+  .apply-gig-description {
+    font-size: 15px;
+    line-height: 1.7;
+    margin: 1rem 0;
+  }
 }
 /* Gig Details Page */
 .gig-details-container {

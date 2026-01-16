@@ -21,7 +21,6 @@ const GigDetails = () => {
   const [showApplicationForm, setShowApplicationForm] = useState(false);
   const [applicationMessage, setApplicationMessage] = useState('');
   const [proposedRate, setProposedRate] = useState('');
-  const [proposedDeliveryTime, setProposedDeliveryTime] = useState('');
   const [portfolioLink, setPortfolioLink] = useState('');
   const [isApplying, setIsApplying] = useState(false);
 
@@ -179,7 +178,6 @@ const GigDetails = () => {
         body: JSON.stringify({
           message: applicationMessage.trim(),
           proposedRate: proposedRate ? parseFloat(proposedRate) : null,
-          proposedDeliveryTime: proposedDeliveryTime ? parseInt(proposedDeliveryTime) : null,
           portfolioLink: portfolioLink.trim() || null
         })
       });
@@ -202,7 +200,6 @@ const GigDetails = () => {
         setShowApplicationForm(false);
         setApplicationMessage('');
         setProposedRate('');
-        setProposedDeliveryTime('');
         setPortfolioLink('');
       } else {
         toast.error(data.message || 'Failed to submit application');
@@ -286,7 +283,7 @@ const GigDetails = () => {
 
               {gig.description && (
                 <p className="apply-gig-description">
-                  {gig.description.length > 300 ? `${gig.description.slice(0, 300)}…` : gig.description}
+                  {gig.description}
                 </p>
               )}
 
@@ -373,16 +370,6 @@ const GigDetails = () => {
                     onChange={(e) => setProposedRate(e.target.value)}
                     min="0"
                     step="1"
-                  />
-                </div>
-                <div className="form-group half-width">
-                  <label>Delivery Time (days)</label>
-                  <input
-                    type="number"
-                    placeholder="e.g., 7"
-                    value={proposedDeliveryTime}
-                    onChange={(e) => setProposedDeliveryTime(e.target.value)}
-                    min="1"
                   />
                 </div>
               </div>
@@ -591,18 +578,6 @@ const GigDetails = () => {
                         />
                         <small>Optional - leave blank to use gig price</small>
                       </div>
-                      
-                      <div className="form-group half-width">
-                        <label>Delivery Time (days)</label>
-                        <input
-                          type="number"
-                          placeholder="e.g., 7"
-                          value={proposedDeliveryTime}
-                          onChange={(e) => setProposedDeliveryTime(e.target.value)}
-                          min="1"
-                        />
-                        <small>Optional - leave blank to use gig timeline</small>
-                      </div>
                     </div>
 
                     <div className="form-group">
@@ -623,7 +598,6 @@ const GigDetails = () => {
                           setShowApplicationForm(false);
                           setApplicationMessage('');
                           setProposedRate('');
-                          setProposedDeliveryTime('');
                           setPortfolioLink('');
                         }}
                         disabled={isApplying}

@@ -123,8 +123,7 @@ const CreateGig = () => {
           location: formData.location,
           workArrangement: formData.workArrangement,
           // Temporary compatibility with backend expected fields
-          price: formData.negotiable ? 0 : parseFloat(formData.priceMin),
-          deliveryTime: 7
+          price: formData.negotiable ? 0 : parseFloat(formData.priceMin)
         })
       });
       
