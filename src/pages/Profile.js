@@ -348,28 +348,28 @@ const Profile = () => {
     }
   };
 
-  // Show loading state
-  if (isLoading) {
+  // If no profile data is available or still loading
+  if (!profileUser || isLoading || loading) {
+    if (!profileUser && !isLoading && !loading) {
+      return (
+        <div className="profile-page">
+          <Navbar />
+          <div className="not-found">
+            <h2>Profile Not Found</h2>
+            <p>The profile you're looking for doesn't exist or has been removed.</p>
+            <Link to="/explore" className="btn-primary">Browse Freelancers</Link>
+          </div>
+        </div>
+      );
+    }
+    
+    // Show loading state
     return (
       <div className="profile-page">
         <Navbar />
         <div className="loading-state">
           <div className="spinner"></div>
           <p>Loading profile...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // If no profile data is available
-  if (!profileUser) {
-    return (
-      <div className="profile-page">
-        <Navbar />
-        <div className="not-found">
-          <h2>Profile Not Found</h2>
-          <p>The profile you're looking for doesn't exist or has been removed.</p>
-          <Link to="/explore" className="btn-primary">Browse Freelancers</Link>
         </div>
       </div>
     );
