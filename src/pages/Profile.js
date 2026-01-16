@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { useErrorNavigation } from '../utils/errorHandler';
@@ -177,7 +177,8 @@ const WebsiteLinkPreview = ({ url, title, type }) => {
 const Profile = () => {
   const navigate = useNavigate();
   const { username } = useParams();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
   const { user: currentUser, isAuthenticated, loading, logout } = useUser();
   const navigateToError = useErrorNavigation();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -253,10 +254,21 @@ const Profile = () => {
         // If no username is provided and user is authenticated, show their own profile
         if (!username && isAuthenticated) {
           if (currentUser) {
-            setProfileUser(currentUser);
-            setIsCurrentUser(true);
-            setIsLoading(false);
-            return;
+            // For current user's profile, fetch fresh data from API instead of using cached currentUser
+            console.log('Fetching fresh profile data for current user');
+            const freshUserData = await fetchUserProfile(currentUser.username || currentUser.email);
+            if (freshUserData) {
+              setProfileUser(freshUserData);
+              setIsCurrentUser(true);
+              setIsLoading(false);
+              return;
+            } else {
+              // Fallback to currentUser if fresh fetch fails
+              setProfileUser(currentUser);
+              setIsCurrentUser(true);
+              setIsLoading(false);
+              return;
+            }
           } else {
             // Wait for currentUser to be available
             console.log('User is authenticated but currentUser not yet available, waiting...');
@@ -295,6 +307,36 @@ const Profile = () => {
 
     loadProfile();
   }, [username, isAuthenticated, currentUser, loading, navigate]);
+
+  // Force refresh when navigating to profile route
+  useEffect(() => {
+    if (location.pathname === '/profile' && isAuthenticated && currentUser) {
+      console.log('Profile route detected, forcing fresh data fetch');
+      const refreshProfile = async () => {
+        setIsLoading(true);
+        try {
+          const freshUserData = await fetchUserProfile(currentUser.username || currentUser.email);
+          if (freshUserData) {
+            setProfileUser(freshUserData);
+            setIsCurrentUser(true);
+          } else {
+            // Fallback to currentUser if fresh fetch fails
+            setProfileUser(currentUser);
+            setIsCurrentUser(true);
+          }
+        } catch (error) {
+          console.error('Error refreshing profile:', error);
+          // Fallback to currentUser on error
+          setProfileUser(currentUser);
+          setIsCurrentUser(true);
+        } finally {
+          setIsLoading(false);
+        }
+      };
+      
+      refreshProfile();
+    }
+  }, [location.pathname, isAuthenticated, currentUser]);
 
   // Handle tab parameter from URL
   useEffect(() => {
