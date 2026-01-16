@@ -12,11 +12,14 @@ const AuthCallback = () => {
 
   useEffect(() => {
     const handleAuthCallback = async () => {
-      // Get token and success flag from URL parameters
-      const urlParams = new URLSearchParams(window.location.search);
+      // Get token and success flag from URL parameters (HashRouter format)
+      const hash = window.location.hash;
+      const urlParams = new URLSearchParams(hash.split('?')[1] || '');
       const token = urlParams.get('token');
       const success = urlParams.get('success');
       const error = urlParams.get('error');
+
+      console.log('Auth callback params:', { token, success, error, hash });
 
       if (error || success !== 'true') {
         toast.error('Authentication failed. Please try again.');
@@ -68,8 +71,10 @@ const AuthCallback = () => {
         navigate('/login');
       }
 
-      // Clean up URL
-      window.history.replaceState({}, document.title, window.location.pathname);
+      // Clean up URL (remove hash parameters)
+      if (window.location.hash.includes('?')) {
+        window.history.replaceState({}, document.title, window.location.pathname + window.location.hash.split('?')[0]);
+      }
     };
 
     handleAuthCallback();
