@@ -50,8 +50,12 @@ export const UserProvider = ({ children }) => {
     } catch (error) {
       console.error('Error fetching profile:', error);
       // Don't remove token on network errors, just set loading to false
-      setIsAuthenticated(false);
-      localStorage.removeItem('kre8_token');
+      // Only remove token if it's a 401/403 authentication error
+      if (error.message && (error.message.includes('401') || error.message.includes('403'))) {
+        console.log('Authentication error, removing token');
+        localStorage.removeItem('kre8_token');
+        setIsAuthenticated(false);
+      }
     } finally {
       setLoading(false);
     }
@@ -147,7 +151,10 @@ export const UserProvider = ({ children }) => {
 
   const updateProfile = async (updates) => {
     try {
+      console.log('Updating profile with:', updates);
       const token = localStorage.getItem('kre8_token');
+      console.log('Token exists:', !!token);
+      
       const response = await fetch(buildApiUrl('/users/profile'), {
         method: 'PUT',
         headers: {
@@ -157,12 +164,16 @@ export const UserProvider = ({ children }) => {
         body: JSON.stringify(updates)
       });
 
+      console.log('Update profile response status:', response.status);
       const data = await response.json();
+      console.log('Update profile response data:', data);
 
       if (response.ok) {
+        console.log('Profile update successful, updating user state');
         setUser(data.user);
         return { success: true, user: data.user };
       } else {
+        console.log('Profile update failed:', data.message);
         return { success: false, message: data.message };
       }
     } catch (error) {

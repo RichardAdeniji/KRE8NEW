@@ -22,7 +22,19 @@ const AuthCallback = () => {
       console.log('Auth callback params:', { token, success, error, hash });
 
       if (error || success !== 'true') {
-        toast.error('Authentication failed. Please try again.');
+        console.log('Auth callback error detected:', { error, success });
+        
+        let errorMessage = 'Authentication failed. Please try again.';
+        
+        if (error === 'google-auth-failed') {
+          errorMessage = 'Google authentication failed. Please try again.';
+        } else if (error === 'no-user') {
+          errorMessage = 'Unable to create user account. Please contact support.';
+        } else if (error === 'auth-failed') {
+          errorMessage = 'Authentication failed. Please try again.';
+        }
+        
+        toast.error(errorMessage);
         navigate('/login');
         return;
       }

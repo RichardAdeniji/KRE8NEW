@@ -237,7 +237,7 @@ const Profile = () => {
       setIsLoading(true);
       try {
         // If no username is provided and user is authenticated, show their own profile
-        if (!username && isAuthenticated) {
+        if (!username && isAuthenticated && currentUser) {
           setProfileUser(currentUser);
           setIsCurrentUser(true);
           setIsLoading(false);
@@ -273,7 +273,7 @@ const Profile = () => {
     };
 
     loadProfile();
-  }, [username, isAuthenticated, currentUser, navigate]);
+  }, [username, isAuthenticated, navigate]);
 
   // Handle tab parameter from URL
   useEffect(() => {

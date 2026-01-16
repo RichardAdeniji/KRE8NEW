@@ -7,13 +7,42 @@ const { PrismaClient } = require('@prisma/client');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this-in-production';
 
+// Add environment variable checking
+console.log('Environment variables check:', {
+  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ? 'SET' : 'MISSING',
+  GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET ? 'SET' : 'MISSING',
+  GOOGLE_CALLBACK_URL: process.env.GOOGLE_CALLBACK_URL,
+  FRONTEND_URL: process.env.FRONTEND_URL,
+  JWT_SECRET: process.env.JWT_SECRET ? 'SET' : 'MISSING'
+});
+
 // Google OAuth Routes
-router.get('/google', passport.authenticate('google', { scope: ['profile', 'email'] }));
+router.get('/google', (req, res, next) => {
+  console.log('Google OAuth initiation - Request URL:', req.originalUrl);
+  console.log('Google OAuth initiation - Headers:', req.headers);
+  console.log('Google OAuth initiation - Environment:', {
+    GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ? 'SET' : 'MISSING',
+    GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET ? 'SET' : 'MISSING',
+    GOOGLE_CALLBACK_URL: process.env.GOOGLE_CALLBACK_URL
+  });
+  
+  passport.authenticate('google', { scope: ['profile', 'email'] })(req, res, next);
+});
 
 router.get('/google/callback', 
-  passport.authenticate('google', { failureRedirect: '/login?error=google-auth-failed' }),
+  passport.authenticate('google', { 
+    failureRedirect: '/login?error=google-auth-failed',
+    failureMessage: true 
+  }),
   async (req, res) => {
     try {
+      console.log('Google OAuth callback - User authenticated:', req.user);
+      
+      if (!req.user) {
+        console.error('No user in request after Google authentication');
+        return res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:3000'}/#/login?error=no-user`);
+      }
+
       // Generate JWT token for the authenticated user
       const token = jwt.sign(
         { userId: req.user.id, email: req.user.email },
@@ -21,9 +50,14 @@ router.get('/google/callback',
         { expiresIn: '7d' }
       );
 
+      console.log('Generated JWT token for user:', req.user.email);
+
       // Redirect to frontend with token
       const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-      res.redirect(`${frontendUrl}/#/auth/callback?token=${token}&success=true`);
+      const redirectUrl = `${frontendUrl}/#/auth/callback?token=${token}&success=true`;
+      console.log('Redirecting to:', redirectUrl);
+      
+      res.redirect(redirectUrl);
     } catch (error) {
       console.error('Google OAuth callback error:', error);
       res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:3000'}/#/login?error=auth-failed`);
@@ -435,6 +469,24 @@ router.post('/admin/login', async (req, res) => {
       message: 'Internal server error'
     });
   }
+});
+
+// Error handling middleware for auth routes
+router.use((error, req, res, next) => {
+  console.error('Auth route error:', error);
+  console.error('Error stack:', error.stack);
+  
+  // If this is a Google OAuth error, redirect with error info
+  if (req.path.includes('google')) {
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    return res.redirect(`${frontendUrl}/#/login?error=google-auth-failed&details=${encodeURIComponent(error.message)}`);
+  }
+  
+  res.status(500).json({
+    success: false,
+    message: 'Internal server error',
+    error: process.env.NODE_ENV === 'development' ? error.message : undefined
+  });
 });
 
 module.exports = router;

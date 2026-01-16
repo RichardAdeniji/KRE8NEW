@@ -14,12 +14,25 @@ passport.use(new GoogleStrategy({
   scope: ['profile', 'email']
 }, async (accessToken, refreshToken, profile, done) => {
   try {
-    // Check if user already exists
+    console.log('Google OAuth profile received:', {
+      id: profile.id,
+      displayName: profile.displayName,
+      email: profile.emails?.[0]?.value,
+      hasEmail: !!profile.emails?.[0]?.value
+    });
+
+    if (!profile.emails || !profile.emails[0]) {
+      console.error('No email found in Google profile');
+      return done(new Error('Email is required from Google account'), null);
+    }
+
+    // Check if user already exists with Google ID
     let user = await prisma.user.findUnique({
       where: { googleId: profile.id }
     });
 
     if (user) {
+      console.log('Existing Google user found:', user.email);
       // User exists, return user
       return done(null, user);
     } else {
@@ -29,6 +42,7 @@ passport.use(new GoogleStrategy({
       });
 
       if (user) {
+        console.log('Existing user with same email found, linking Google account:', user.email);
         // Link Google account to existing user
         user = await prisma.user.update({
           where: { id: user.id },
@@ -36,6 +50,7 @@ passport.use(new GoogleStrategy({
         });
         return done(null, user);
       } else {
+        console.log('Creating new user from Google account:', profile.emails[0].value);
         // Create new user
         const newUser = await prisma.user.create({
           data: {
@@ -49,10 +64,12 @@ passport.use(new GoogleStrategy({
             profileComplete: false
           }
         });
+        console.log('New user created successfully:', newUser.email);
         return done(null, newUser);
       }
     }
   } catch (error) {
+    console.error('Google OAuth strategy error:', error);
     return done(error, null);
   }
 }));
