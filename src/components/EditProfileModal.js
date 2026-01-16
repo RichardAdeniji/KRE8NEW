@@ -11,7 +11,6 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
     phoneNumber: '',
     location: 'Lagos, Nigeria',
     bio: '',
-    hourlyRate: '',
     primarySkill: '',
     secondarySkill: '',
     additionalSkills: '',
@@ -34,7 +33,6 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
         phoneNumber: user.phoneNumber || '',
         location: user.location || 'Lagos, Nigeria',
         bio: user.bio || '',
-        hourlyRate: user.hourlyRate || '',
         primarySkill: user.primarySkill || '',
         secondarySkill: user.secondarySkill || '',
         additionalSkills: user.additionalSkills || '',
@@ -269,19 +267,6 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
                   value={formData.additionalSkills}
                   onChange={handleChange}
                   placeholder="e.g., Figma, Photoshop, Illustrator"
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="hourlyRate">Hourly Rate ($)</label>
-                <input
-                  type="number"
-                  id="hourlyRate"
-                  name="hourlyRate"
-                  value={formData.hourlyRate}
-                  onChange={handleChange}
-                  placeholder="e.g., 45"
-                  min="0"
                 />
               </div>
             </div>
