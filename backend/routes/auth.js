@@ -23,10 +23,10 @@ router.get('/google/callback',
 
       // Redirect to frontend with token
       const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-      res.redirect(`${frontendUrl}/auth/callback?token=${token}&success=true`);
+      res.redirect(`${frontendUrl}/#/auth/callback?token=${token}&success=true`);
     } catch (error) {
       console.error('Google OAuth callback error:', error);
-      res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:3000'}/login?error=auth-failed`);
+      res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:3000'}/#/login?error=auth-failed`);
     }
   }
 );
