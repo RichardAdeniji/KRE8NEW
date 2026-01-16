@@ -251,11 +251,18 @@ const Profile = () => {
       setIsLoading(true);
       try {
         // If no username is provided and user is authenticated, show their own profile
-        if (!username && isAuthenticated && currentUser) {
-          setProfileUser(currentUser);
-          setIsCurrentUser(true);
-          setIsLoading(false);
-          return;
+        if (!username && isAuthenticated) {
+          if (currentUser) {
+            setProfileUser(currentUser);
+            setIsCurrentUser(true);
+            setIsLoading(false);
+            return;
+          } else {
+            // Wait for currentUser to be available
+            console.log('User is authenticated but currentUser not yet available, waiting...');
+            setIsLoading(false);
+            return;
+          }
         }
         
         // If no username and not authenticated, redirect to login
