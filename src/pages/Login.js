@@ -13,7 +13,8 @@ const Login = () => {
   const { addNotification } = useNotifications();
   
   // Get the page user was trying to access before login
-  const from = location.state?.from || '/profile';
+  // If coming from home page, keep them on home page after login
+  const from = location.state?.from !== undefined ? location.state.from : '/profile';
   const [formData, setFormData] = useState({
     email: '',
     password: '',

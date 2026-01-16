@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import NotificationDropdown from './NotificationDropdown';
@@ -7,6 +7,7 @@ import './Navbar.css';
 
 const Navbar = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isAuthenticated, user, logout } = useUser();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -144,7 +145,7 @@ const Navbar = () => {
             </>
           ) : (
             <>
-              <button className="navbar-login-btn" onClick={() => navigate('/login')}>Login</button>
+              <button className="navbar-login-btn" onClick={() => navigate('/login', { state: { from: location.pathname } })}>Login</button>
               <button className="navbar-signup-btn" onClick={() => navigate('/signup')}>Sign Up</button>
             </>
           )}
