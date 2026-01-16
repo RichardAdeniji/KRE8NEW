@@ -178,7 +178,7 @@ const Profile = () => {
   const navigate = useNavigate();
   const { username } = useParams();
   const [searchParams] = useSearchParams();
-  const { user: currentUser, isAuthenticated, logout } = useUser();
+  const { user: currentUser, isAuthenticated, loading, logout } = useUser();
   const navigateToError = useErrorNavigation();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isManageGigsOpen, setIsManageGigsOpen] = useState(false);
