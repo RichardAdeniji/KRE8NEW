@@ -287,7 +287,7 @@ const Profile = () => {
     };
 
     loadProfile();
-  }, [username, isAuthenticated, loading, navigate]);
+  }, [username, isAuthenticated, currentUser, loading, navigate]);
 
   // Handle tab parameter from URL
   useEffect(() => {
