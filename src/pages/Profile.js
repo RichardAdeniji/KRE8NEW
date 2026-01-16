@@ -254,21 +254,23 @@ const Profile = () => {
         // If no username is provided and user is authenticated, show their own profile
         if (!username && isAuthenticated) {
           if (currentUser) {
-            // For current user's profile, fetch fresh data from API instead of using cached currentUser
-            console.log('Fetching fresh profile data for current user');
-            const freshUserData = await fetchUserProfile(currentUser.username || currentUser.email);
-            if (freshUserData) {
-              setProfileUser(freshUserData);
-              setIsCurrentUser(true);
-              setIsLoading(false);
-              return;
-            } else {
-              // Fallback to currentUser if fresh fetch fails
-              setProfileUser(currentUser);
-              setIsCurrentUser(true);
-              setIsLoading(false);
-              return;
-            }
+            // Use currentUser data immediately for better UX
+            console.log('Using currentUser data for profile display');
+            setProfileUser(currentUser);
+            setIsCurrentUser(true);
+            setIsLoading(false);
+            
+            // Optionally fetch fresh data in background
+            fetchUserProfile(currentUser.username || currentUser.email)
+              .then(freshUserData => {
+                if (freshUserData) {
+                  setProfileUser(freshUserData);
+                }
+              })
+              .catch(error => {
+                console.log('Background refresh failed, using cached data:', error);
+              });
+            return;
           } else {
             // Wait for currentUser to be available
             console.log('User is authenticated but currentUser not yet available, waiting...');
@@ -306,37 +308,16 @@ const Profile = () => {
     };
 
     loadProfile();
-  }, [username, isAuthenticated, currentUser, loading, navigate]);
+  }, [username, isAuthenticated, loading, navigate]);
 
   // Force refresh when navigating to profile route
   useEffect(() => {
-    if (location.pathname === '/profile' && isAuthenticated && currentUser) {
-      console.log('Profile route detected, forcing fresh data fetch');
-      const refreshProfile = async () => {
-        setIsLoading(true);
-        try {
-          const freshUserData = await fetchUserProfile(currentUser.username || currentUser.email);
-          if (freshUserData) {
-            setProfileUser(freshUserData);
-            setIsCurrentUser(true);
-          } else {
-            // Fallback to currentUser if fresh fetch fails
-            setProfileUser(currentUser);
-            setIsCurrentUser(true);
-          }
-        } catch (error) {
-          console.error('Error refreshing profile:', error);
-          // Fallback to currentUser on error
-          setProfileUser(currentUser);
-          setIsCurrentUser(true);
-        } finally {
-          setIsLoading(false);
-        }
-      };
-      
-      refreshProfile();
+    if (location.pathname === '/profile' && isAuthenticated && currentUser && !profileUser) {
+      console.log('Profile route detected with no profile data, setting from currentUser');
+      setProfileUser(currentUser);
+      setIsCurrentUser(true);
     }
-  }, [location.pathname, isAuthenticated, currentUser]);
+  }, [location.pathname, isAuthenticated, currentUser, profileUser]);
 
   // Handle tab parameter from URL
   useEffect(() => {
