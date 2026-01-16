@@ -233,6 +233,13 @@ const Profile = () => {
 
   // Determine if we're viewing the current user's profile or someone else's
   useEffect(() => {
+    console.log('Profile useEffect triggered', { 
+      username, 
+      isAuthenticated, 
+      hasCurrentUser: !!currentUser,
+      currentUserEmail: currentUser?.email 
+    });
+    
     const loadProfile = async () => {
       setIsLoading(true);
       try {

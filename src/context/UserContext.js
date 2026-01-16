@@ -43,7 +43,7 @@ export const UserProvider = ({ children }) => {
         setUser(data.user);
         setIsAuthenticated(true);
       } else {
-        console.log('Profile fetch failed, removing token');
+        console.log('Profile fetch failed, removing token. Status:', response.status);
         localStorage.removeItem('kre8_token');
         setIsAuthenticated(false);
       }
@@ -170,7 +170,9 @@ export const UserProvider = ({ children }) => {
 
       if (response.ok) {
         console.log('Profile update successful, updating user state');
+        console.log('Updated user data:', data.user);
         setUser(data.user);
+        console.log('User state updated, isAuthenticated should remain true');
         return { success: true, user: data.user };
       } else {
         console.log('Profile update failed:', data.message);
