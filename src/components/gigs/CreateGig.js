@@ -15,8 +15,7 @@ const CreateGig = () => {
     location: '',
     workArrangement: 'remote', // onsite, remote, hybrid
     requirements: '',
-    skills: '',
-    deliveryTime: '7' // Default delivery time in days
+    skills: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
@@ -113,7 +112,6 @@ const CreateGig = () => {
           negotiable: !!formData.negotiable,
           location: formData.location,
           workArrangement: formData.workArrangement,
-          deliveryTime: parseInt(formData.deliveryTime),
           requirements: formData.requirements
         })
       });
@@ -193,7 +191,7 @@ const CreateGig = () => {
           
           <div className="form-row">
             <div className="form-group full-width">
-              <label htmlFor="price">Price ($) *</label>
+              <label htmlFor="price">Price (₦) *</label>
               <input
                 type="number"
                 id="price"
@@ -204,6 +202,7 @@ const CreateGig = () => {
                 step="5"
                 placeholder="e.g., 250"
                 className={errors.price ? 'error' : ''}
+                disabled={formData.negotiable}
               />
               {errors.price && <span className="error-message">{errors.price}</span>}
             </div>
@@ -221,19 +220,6 @@ const CreateGig = () => {
             </label>
           </div>
 
-          <div className="form-group">
-            <label htmlFor="deliveryTime">Delivery Time (days)</label>
-            <input
-              type="number"
-              id="deliveryTime"
-              name="deliveryTime"
-              value={formData.deliveryTime}
-              onChange={handleChange}
-              min="1"
-              max="365"
-              placeholder="e.g., 7"
-            />
-          </div>
 
           <div className="form-row">
             <div className="form-group half-width">
