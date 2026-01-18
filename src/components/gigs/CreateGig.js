@@ -71,10 +71,12 @@ const CreateGig = () => {
       newErrors.description = 'Description should be at least 50 characters';
     }
     
-    if (!formData.price || isNaN(formData.price)) {
-      newErrors.price = 'Price is required';
-    } else if (parseFloat(formData.price) < 5) {
-      newErrors.price = 'Minimum price is $5';
+    if (!formData.negotiable) {
+      if (!formData.price || isNaN(formData.price)) {
+        newErrors.price = 'Price is required';
+      } else if (parseFloat(formData.price) < 5) {
+        newErrors.price = 'Minimum price is ₦5';
+      }
     }
     
     setErrors(newErrors);
@@ -92,33 +94,39 @@ const CreateGig = () => {
     
     try {
       const token = localStorage.getItem('kre8_token');
+      
+      const requestData = {
+        title: formData.title,
+        category: formData.category,
+        description: formData.description,
+        // Persist skills as a comma-separated string (backend stores text)
+        skills: formData.skills
+          .split(',')
+          .map(s => s.trim())
+          .filter(Boolean)
+          .join(','),
+        price: formData.negotiable ? 0 : parseFloat(formData.price),
+        negotiable: !!formData.negotiable,
+        location: formData.location,
+        workArrangement: formData.workArrangement,
+        requirements: formData.requirements
+      };
+      
+      console.log('Sending gig data:', requestData);
+      
       const response = await fetch(buildApiUrl('/gigs'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({
-          title: formData.title,
-          category: formData.category,
-          description: formData.description,
-          // Persist skills as a comma-separated string (backend stores text)
-          skills: formData.skills
-            .split(',')
-            .map(s => s.trim())
-            .filter(Boolean)
-            .join(','),
-          price: parseFloat(formData.price),
-          negotiable: !!formData.negotiable,
-          location: formData.location,
-          workArrangement: formData.workArrangement,
-          requirements: formData.requirements
-        })
+        body: JSON.stringify(requestData)
       });
       
       const data = await response.json();
       
       if (!response.ok) {
+        console.error('Backend error response:', data);
         throw new Error(data.message || 'Failed to create gig');
       }
       
