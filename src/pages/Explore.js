@@ -242,54 +242,13 @@ const Explore = () => {
                 {/* Actions */}
                 <div className="card-actions">
                   <button 
-                    className="view-profile-btn" 
+                    className="view-profile-btn"
                     onClick={(e) => {
                       e.stopPropagation();
-                      const profileIdentifier = freelancer.username || freelancer.id;
-                      if (!profileIdentifier) {
-                        console.error('No username or ID found for freelancer:', freelancer);
-                        toast.error('Could not view this profile');
-                        return;
-                      }
-                      navigate(`/profile/${profileIdentifier}`);
+                      navigate(`/profile/${freelancer.username}`);
                     }}
                   >
                     View Profile
-                  </button>
-                  <button 
-                    className="message-btn"
-                    onClick={async (e) => {
-                      e.stopPropagation();
-                      try {
-                        const token = localStorage.getItem('kre8_token');
-                        if (!token) {
-                          toast.info('Please log in to send messages');
-                          navigate('/login', { state: { from: '/explore' } });
-                          return;
-                        }
-                        // Create or get a conversation with this freelancer
-                        const resp = await fetch(buildApiUrl('/messages/conversations'), {
-                          method: 'POST',
-                          headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${token}`
-                          },
-                          body: JSON.stringify({ participantIds: [freelancer.id] })
-                        });
-                        const data = await resp.json();
-                        if (!resp.ok) {
-                          toast.error(data.message || 'Failed to start conversation');
-                          return;
-                        }
-                        toast.success(`Messaging ${freelancer.fullName}`);
-                        navigate('/profile?tab=messages');
-                      } catch (err) {
-                        console.error('Error starting conversation:', err);
-                        toast.error('Network error. Please try again.');
-                      }
-                    }}
-                  >
-                    Message
                   </button>
                 </div>
                 </div>

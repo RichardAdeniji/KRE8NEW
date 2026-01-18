@@ -10,7 +10,7 @@ const createGig = async (gigData) => {
         description: gigData.description,
         category: gigData.category,
         price: gigData.price,
-        deliveryTime: gigData.deliveryTime,
+        deliveryTime: gigData.deliveryTime || 7, // Default to 7 days if not provided
         requirements: gigData.requirements,
         skills: gigData.skills || null,
         priceRange: gigData.priceRange || null,
