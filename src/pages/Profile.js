@@ -7,8 +7,6 @@ import { buildApiUrl } from '../utils/api';
 import Navbar from '../components/Navbar';
 import EditProfileModal from '../components/EditProfileModal';
 import MyGigs from '../components/MyGigs';
-import ApplicationsDashboard from '../components/ApplicationsDashboard';
-import MyApplications from '../components/MyApplications';
 import '../components/Portfolio.css';
 import './ProfileNew.css';
 import './Admin.css';
@@ -183,7 +181,6 @@ const Profile = () => {
   const navigateToError = useErrorNavigation();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isManageGigsOpen, setIsManageGigsOpen] = useState(false);
-  const [isApplicationsOpen, setIsApplicationsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('profile'); // profile, gigs, applications, messages
   const [profileUser, setProfileUser] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -345,7 +342,7 @@ const Profile = () => {
   // Handle tab parameter from URL
   useEffect(() => {
     const tabParam = searchParams.get('tab');
-    if (tabParam && ['profile', 'gigs', 'applications', 'messages'].includes(tabParam)) {
+    if (tabParam && ['profile', 'gigs'].includes(tabParam)) {
       setActiveTab(tabParam);
     }
   }, [searchParams]);
@@ -578,12 +575,6 @@ const Profile = () => {
             >
               My Gigs
             </button>
-            <button 
-              className={`tab-button ${activeTab === 'applications' ? 'active' : ''}`}
-              onClick={() => setActiveTab('applications')}
-            >
-              {user.userType === 'entrepreneur' ? 'Applications Received' : 'My Applications'}
-            </button>
             {user.role === 'admin' && (
               <button 
                 className={`tab-button ${activeTab === 'platform-management' ? 'active' : ''}`}
@@ -599,8 +590,8 @@ const Profile = () => {
         {!isCurrentUser || activeTab === 'profile' ? (
           /* Two Column Layout */
           <div className="profile-two-column">
-          {/* Left Sidebar */}
-          <div className="profile-sidebar">
+            {/* Left Sidebar */}
+            <div className="profile-sidebar">
             {/* Profile Card */}
             <div className="profile-user-card mobile-order-2">
               <div className="profile-avatar-circle">
@@ -893,21 +884,17 @@ const Profile = () => {
             
           </div>
         </div>
-        ) : isCurrentUser && activeTab === 'gigs' ? (
-          /* My Gigs Tab */
+        ) : null}
+        
+        {/* My Gigs Tab */}
+        {isCurrentUser && activeTab === 'gigs' && (
           <div className="tab-content">
             <MyGigs userId={profileUser?.id || currentUser?.id} isCurrentUser={isCurrentUser} />
           </div>
-        ) : isCurrentUser && activeTab === 'applications' ? (
-          /* Applications Tab */
-          <div className="tab-content">
-            {user.userType === 'entrepreneur' ? (
-              <ApplicationsDashboard userId={profileUser?.id || currentUser?.id} />
-            ) : (
-              <MyApplications userId={profileUser?.id || currentUser?.id} />
-            )}
-          </div>
-        ) : isCurrentUser && activeTab === 'platform-management' ? (
+        )}
+        
+        {/* Admin Tab */}
+        {isCurrentUser && activeTab === 'platform-management' && (
           /* Admin Tab */
           <div className="tab-content">
             <div className="admin-container">
@@ -920,7 +907,7 @@ const Profile = () => {
               </div>
             </div>
           </div>
-        ) : null}
+        )}
       </div>
       
       {/* Edit Profile Modal - moved outside main container */}
