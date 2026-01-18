@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { buildApiUrl } from '../utils/api';
 import { Link, useNavigate } from 'react-router-dom';
-import { FaEdit, FaEye, FaPlay, FaPause, FaCheckCircle, FaTrash } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import './MyGigs.css';
 
@@ -9,8 +8,7 @@ const MyGigs = ({ userId, isCurrentUser = true }) => {
   const navigate = useNavigate();
   const [gigs, setGigs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [updatingGigId, setUpdatingGigId] = useState(null);
-  const [filterStatus, setFilterStatus] = useState('all'); // all, active, paused, completed
+  const [filterStatus, setFilterStatus] = useState('all');
 
   useEffect(() => {
     fetchUserGigs();
@@ -18,7 +16,6 @@ const MyGigs = ({ userId, isCurrentUser = true }) => {
 
   const fetchUserGigs = async () => {
     if (!userId) {
-      console.error('No userId provided');
       setLoading(false);
       return;
     }
@@ -27,8 +24,6 @@ const MyGigs = ({ userId, isCurrentUser = true }) => {
       setLoading(true);
       const token = localStorage.getItem('kre8_token');
       
-      console.log('Fetching gigs for user:', userId);
-      
       const response = await fetch(buildApiUrl(`/gigs/user/${userId}`), {
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -36,60 +31,24 @@ const MyGigs = ({ userId, isCurrentUser = true }) => {
         }
       });
       
-      console.log('Response status:', response.status);
-      
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       
       const data = await response.json();
-      console.log('Received data:', data);
       
       if (data.success) {
         setGigs(data.gigs || []);
-        console.log('Loaded gigs:', data.gigs?.length || 0);
       } else {
-        console.error('Failed to load gigs:', data.message);
         toast.error(data.message || 'Failed to load gigs');
       }
     } catch (error) {
-      console.error('Error fetching user gigs:', error);
-      toast.error(`Failed to load gigs: ${error.message}`);
+      toast.error('Failed to load gigs');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleStatusUpdate = async (gigId, newStatus) => {
-    try {
-      setUpdatingGigId(gigId);
-      const response = await fetch(buildApiUrl(`/gigs/${gigId}/status`), {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('kre8_token')}`
-        },
-        body: JSON.stringify({ status: newStatus })
-      });
-
-      const data = await response.json();
-      
-      if (data.success) {
-        // Update the gig in the local state
-        setGigs(gigs.map(gig => 
-          gig.id === gigId ? { ...gig, status: newStatus } : gig
-        ));
-        toast.success(data.message);
-      } else {
-        toast.error(data.message || 'Failed to update gig status');
-      }
-    } catch (error) {
-      console.error('Error updating gig status:', error);
-      toast.error('Failed to update gig status');
-    } finally {
-      setUpdatingGigId(null);
-    }
-  };
 
   const handleDeleteGig = async (gigId, gigTitle) => {
     if (!window.confirm(`Are you sure you want to delete "${gigTitle}"? This action cannot be undone.`)) {
@@ -123,29 +82,11 @@ const MyGigs = ({ userId, isCurrentUser = true }) => {
     : gigs.filter(gig => gig.status === filterStatus);
 
   
-  const getStatusBadgeClass = (status) => {
-    switch(status) {
-      case 'active': return 'status-badge-active';
-      case 'paused': return 'status-badge-paused';
-      case 'completed': return 'status-badge-completed';
-      default: return '';
-    }
-  };
-
-  const getStatusIcon = (status) => {
-    switch(status) {
-      case 'active': return '🟢';
-      case 'paused': return '⏸️';
-      case 'completed': return '✅';
-      default: return '';
-    }
-  };
 
   if (loading) {
     return (
       <div className="my-gigs-loading">
-        <div className="spinner"></div>
-        <p>Loading your gigs...</p>
+        <p>Loading gigs...</p>
       </div>
     );
   }
@@ -159,25 +100,19 @@ const MyGigs = ({ userId, isCurrentUser = true }) => {
             className={`filter-btn ${filterStatus === 'all' ? 'active' : ''}`}
             onClick={() => setFilterStatus('all')}
           >
-            All ({gigs.length})
+            All
           </button>
           <button 
             className={`filter-btn ${filterStatus === 'active' ? 'active' : ''}`}
             onClick={() => setFilterStatus('active')}
           >
-            Active ({gigs.filter(g => g.status === 'active').length})
-          </button>
-          <button 
-            className={`filter-btn ${filterStatus === 'paused' ? 'active' : ''}`}
-            onClick={() => setFilterStatus('paused')}
-          >
-            Paused ({gigs.filter(g => g.status === 'paused').length})
+            Active
           </button>
           <button 
             className={`filter-btn ${filterStatus === 'completed' ? 'active' : ''}`}
             onClick={() => setFilterStatus('completed')}
           >
-            Completed ({gigs.filter(g => g.status === 'completed').length})
+            Completed
           </button>
         </div>
       </div>
@@ -188,7 +123,7 @@ const MyGigs = ({ userId, isCurrentUser = true }) => {
           <p>No gigs found{filterStatus !== 'all' ? ` with status "${filterStatus}"` : ''}.</p>
           {isCurrentUser && (
             <Link to="/create-gig" className="create-gig-link">
-              Create Your First Gig
+              Create Gig
             </Link>
           )}
         </div>
@@ -207,21 +142,18 @@ const MyGigs = ({ userId, isCurrentUser = true }) => {
                     <p className="gig-description">{gig.description}</p>
                   )}
                   <div className="gig-specs-row">
-                    <div className="spec"><span className="label">Budget</span><span className="value">${gig.price}</span></div>
-                    <div className="spec"><span className="label">Deadline</span><span className="value">{gig.deadline ? new Date(gig.deadline).toLocaleDateString() : '—'}</span></div>
-                    <div className="spec"><span className="label">Applications</span><span className="value">{(gig._count && gig._count.applications) ? gig._count.applications : (gig.applications ? gig.applications.length : 0)} total</span></div>
-                    <div className="spec"><span className="label">Posted</span><span className="value">{new Date(gig.createdAt).toLocaleDateString()}</span></div>
+                    <div className="spec"><span className="value">${gig.price}</span></div>
+                    <div className="spec"><span className="value">{gig.deadline ? new Date(gig.deadline).toLocaleDateString() : '—'}</span></div>
                   </div>
                 </div>
                 <div className="gig-actions-column">
                   {isCurrentUser ? (
                     <>
-                      <button className="btn-outline" onClick={() => navigate(`/gig/${gig.id}/applications`)}>View Apps</button>
-                      <button className="btn-light" onClick={() => navigate(`/gig/${gig.id}/edit`)}>Edit</button>
+                      <button className="btn-outline" onClick={() => navigate(`/gig/${gig.id}/edit`)}>Edit</button>
                       <button className="btn-danger" onClick={() => handleDeleteGig(gig.id, gig.title)}>Delete</button>
                     </>
                   ) : (
-                    <button className="btn-primary" onClick={() => navigate(`/gig/${gig.id}`)}>View Gig</button>
+                    <button className="btn-primary" onClick={() => navigate(`/gig/${gig.id}`)}>View</button>
                   )}
                 </div>
               </div>

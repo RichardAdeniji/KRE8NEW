@@ -10,13 +10,13 @@ const CreateGig = () => {
     title: '',
     category: '',
     description: '',
-    priceMin: '',
-    priceMax: '',
+    price: '',
     negotiable: false,
     location: '',
     workArrangement: 'remote', // onsite, remote, hybrid
     requirements: '',
-    skills: ''
+    skills: '',
+    deliveryTime: '7' // Default delivery time in days
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
@@ -72,19 +72,10 @@ const CreateGig = () => {
       newErrors.description = 'Description should be at least 50 characters';
     }
     
-    if (!formData.negotiable) {
-      if (!formData.priceMin || isNaN(formData.priceMin)) {
-        newErrors.priceMin = 'Enter min price or choose negotiable';
-      }
-      if (!formData.priceMax || isNaN(formData.priceMax)) {
-        newErrors.priceMax = 'Enter max price or choose negotiable';
-      }
-      if (!newErrors.priceMin && !newErrors.priceMax) {
-        const min = parseFloat(formData.priceMin);
-        const max = parseFloat(formData.priceMax);
-        if (min < 5) newErrors.priceMin = 'Minimum price is $5';
-        if (max < min) newErrors.priceMax = 'Max must be >= min';
-      }
+    if (!formData.price || isNaN(formData.price)) {
+      newErrors.price = 'Price is required';
+    } else if (parseFloat(formData.price) < 5) {
+      newErrors.price = 'Minimum price is $5';
     }
     
     setErrors(newErrors);
@@ -118,12 +109,12 @@ const CreateGig = () => {
             .map(s => s.trim())
             .filter(Boolean)
             .join(','),
-          priceRange: formData.negotiable ? null : `${parseFloat(formData.priceMin)} - ${parseFloat(formData.priceMax)}`,
+          price: parseFloat(formData.price),
           negotiable: !!formData.negotiable,
           location: formData.location,
           workArrangement: formData.workArrangement,
-          // Temporary compatibility with backend expected fields
-          price: formData.negotiable ? 0 : parseFloat(formData.priceMin)
+          deliveryTime: parseInt(formData.deliveryTime),
+          requirements: formData.requirements
         })
       });
       
@@ -201,38 +192,20 @@ const CreateGig = () => {
           </div>
           
           <div className="form-row">
-            <div className="form-group half-width">
-              <label htmlFor="priceMin">Price Range (Min) *</label>
+            <div className="form-group full-width">
+              <label htmlFor="price">Price ($) *</label>
               <input
                 type="number"
-                id="priceMin"
-                name="priceMin"
-                value={formData.priceMin}
+                id="price"
+                name="price"
+                value={formData.price}
                 onChange={handleChange}
                 min="5"
                 step="5"
-                placeholder="e.g., 100"
-                className={errors.priceMin ? 'error' : ''}
-                disabled={formData.negotiable}
+                placeholder="e.g., 250"
+                className={errors.price ? 'error' : ''}
               />
-              {errors.priceMin && <span className="error-message">{errors.priceMin}</span>}
-            </div>
-
-            <div className="form-group half-width">
-              <label htmlFor="priceMax">Price Range (Max) *</label>
-              <input
-                type="number"
-                id="priceMax"
-                name="priceMax"
-                value={formData.priceMax}
-                onChange={handleChange}
-                min="5"
-                step="5"
-                placeholder="e.g., 500"
-                className={errors.priceMax ? 'error' : ''}
-                disabled={formData.negotiable}
-              />
-              {errors.priceMax && <span className="error-message">{errors.priceMax}</span>}
+              {errors.price && <span className="error-message">{errors.price}</span>}
             </div>
           </div>
 
@@ -246,6 +219,20 @@ const CreateGig = () => {
               />{' '}
               Negotiable
             </label>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="deliveryTime">Delivery Time (days)</label>
+            <input
+              type="number"
+              id="deliveryTime"
+              name="deliveryTime"
+              value={formData.deliveryTime}
+              onChange={handleChange}
+              min="1"
+              max="365"
+              placeholder="e.g., 7"
+            />
           </div>
 
           <div className="form-row">

@@ -181,7 +181,7 @@ const Profile = () => {
   const navigateToError = useErrorNavigation();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isManageGigsOpen, setIsManageGigsOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('profile'); // profile, gigs, applications, messages
+  const [activeTab, setActiveTab] = useState('profile'); // profile, gigs
   const [profileUser, setProfileUser] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isCurrentUser, setIsCurrentUser] = useState(false);
@@ -443,89 +443,8 @@ const Profile = () => {
     console.log('handleEditProfile called', { profileUser, isEditModalOpen });
     setIsEditModalOpen(true);
   };
-
   const handleCloseModal = () => {
     setIsEditModalOpen(false);
-  };
-
-  const handleMessageUser = async () => {
-    if (!profileUser) return;
-    
-    try {
-      const token = localStorage.getItem('kre8_token');
-      
-      // Create a conversation with the profile user
-      const response = await fetch(buildApiUrl('/messages/conversations'), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ 
-          participantIds: [profileUser.id] // Backend will add current user automatically
-        })
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        toast.success(`Conversation started with ${profileUser.fullName}`);
-        
-        // Send an initial "Hello" message
-        try {
-          console.log('Sending initial message to conversation:', data.conversation.id);
-          console.log('Token:', token ? 'exists' : 'missing');
-          console.log('Message content:', `Hi ${profileUser.fullName}! 👋`);
-          
-          const messageResponse = await fetch(buildApiUrl(`/messages/conversations/${data.conversation.id}/messages`), {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify({
-              content: `Hi ${profileUser.fullName}! 👋`
-            })
-          });
-
-          console.log('Message response status:', messageResponse.status);
-          console.log('Message response headers:', messageResponse.headers);
-          
-          const responseText = await messageResponse.text();
-          console.log('Message response body:', responseText);
-          
-          if (messageResponse.ok) {
-            const messageData = JSON.parse(responseText);
-            console.log('Initial hello message sent successfully:', messageData);
-            toast.info('👋 Initial greeting sent!');
-            
-            // Add a small delay to ensure the message is saved before navigation
-            setTimeout(() => {
-              navigate(`/messages?conversation=${data.conversation.id}&refresh=true`);
-            }, 500);
-          } else {
-            try {
-              const errorData = JSON.parse(responseText);
-              console.error('Failed to send initial message:', errorData);
-              toast.warning(`Failed to send greeting: ${errorData.message || 'Unknown error'}`);
-            } catch {
-              console.error('Failed to send initial message - raw response:', responseText);
-              toast.warning('Failed to send greeting - server error');
-            }
-            navigate(`/messages?conversation=${data.conversation.id}`);
-          }
-        } catch (messageError) {
-          console.error('Error sending initial message:', messageError);
-          toast.warning('Conversation started, but greeting failed to send');
-          navigate(`/messages?conversation=${data.conversation.id}`);
-        }
-      } else {
-        toast.error(data.message || 'Failed to start conversation');
-      }
-    } catch (error) {
-      console.error('Error starting conversation:', error);
-      toast.error('Network error. Please try again.');
-    }
   };
 
   return (
@@ -549,13 +468,6 @@ const Profile = () => {
                 <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10z"/>
               </svg>
               Edit Profile
-            </button>
-          ) : !isCurrentUser ? (
-            <button className="message-user-button" onClick={handleMessageUser}>
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4zm-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10z"/>
-              </svg>
-              Message
             </button>
           ) : null}
         </div>
