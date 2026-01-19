@@ -28,22 +28,26 @@ router.get('/platform', async (req, res) => {
     const prisma = req.prisma;
     
     const totalUsers = await prisma.user.count();
-    const entrepreneurs = await prisma.user.count({
-      where: { userType: 'entrepreneur' }
-    });
-    const professionals = await prisma.user.count({
-      where: { userType: 'professional' }
-    });
-    
-    res.json({
-      success: true,
-      stats: {
-        totalUsers,
-        entrepreneurs,
-        professionals,
-        activeCreators: totalUsers // For now, all users are considered active
-      }
-    });
+-  const entrepreneurs = await prisma.user.count({
+-    where: { userType: 'entrepreneur' }
+-  });
++  const companies = await prisma.user.count({
++    where: { userType: 'company' }
++  });
+   const professionals = await prisma.user.count({
+     where: { userType: 'professional' }
+   });
+   
+   res.json({
+     success: true,
+     stats: {
+       totalUsers,
+-      entrepreneurs,
++      companies,
+       professionals,
+       activeCreators: totalUsers // For now, all users are considered active
+     }
+   });
   } catch (error) {
     console.error('Get platform stats error:', error);
     res.status(500).json({ 

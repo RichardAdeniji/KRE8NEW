@@ -45,7 +45,8 @@ router.get('/stats', async (req, res) => {
     const [
       totalUsers,
       creators,
-      entrepreneurs,
+-     entrepreneurs,
++     companies,
       admins,
       totalGigs,
       activeGigs,
@@ -56,7 +57,8 @@ router.get('/stats', async (req, res) => {
     ] = await Promise.all([
       prisma.user.count(),
       prisma.user.count({ where: { userType: 'professional' } }),
-      prisma.user.count({ where: { userType: 'entrepreneur' } }),
+-     prisma.user.count({ where: { userType: 'entrepreneur' } }),
++     prisma.user.count({ where: { userType: 'company' } }),
       prisma.user.count({ where: { role: 'admin' } }),
       prisma.gig.count(),
       prisma.gig.count({ where: { status: 'active' } }),
@@ -134,7 +136,8 @@ router.get('/stats', async (req, res) => {
     const stats = {
       totalUsers,
       creators,
-      clients: entrepreneurs,
+-     clients: entrepreneurs,
++     clients: companies,
       admins,
       totalGigs,
       postedGigs: totalGigs,

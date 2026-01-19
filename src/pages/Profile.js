@@ -57,7 +57,7 @@ const InstagramPostPreview = ({ url, postId, title }) => {
           alt={title || 'Instagram post'}
           className="instagram-post-image"
           onError={(e) => {
-            e.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjMwMCIgdmlld0JveD0iMCAwIDI0IDI0IGZpbGw9Im5vbmUiPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCIgcng9IjUiIHJ5PSI1IiBmaWxsPSJ1cmwoI2luc3RhZ3JhbS1ncmFkaWVudCkiLz48Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSI0IiBzdHJva2U9IndoaXRlIiBzdHJva2VXaWR0aD0iMiIgZmlsbD0ibm9uZSIvPjxjaXJjbGUgY3g9IjE4LjUiIGN5PSI1LjUiIHI9IjEuNSIgZmlsbD0id2hpdGUiLz48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9Imluc3RhZ3JhbS1ncmFkaWVudCIgeDE9IjAlIiB5MT0iMTAwJSIgeDI9IjEwMCUiIHkyPSIwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3BDb2xvcjogI0ZENTk0OSwgc3RvcE9wYWNpdHk6IDEiIC8+PHN0b3Agb2Zmc2V0PSI1MCUiIHN0eWxlPSJzdG9wQ29sb3I6ICNENjI0OUYsIHN0b3BPYWNpdHk6IDEiIC8+PHN0b3Agb2Zmc2V0PSIxMDAlIiBzdHlsZT0ic3RvcENvbG9yOiAjMjg1QUVCLCBzdG9wT3BhY2l0eTogMSIgLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48L3N2Zz==';
+            e.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDI0IDI0IGZpbGw9Im5vbmUiPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCIgcng9IjUiIHJ5PSI1IiBmaWxsPSJ1cmwoI2luc3RhZ3JhbS1ncmFkaWVudCkiLz48Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSI0IiBzdHJva2U9IndoaXRlIiBzdHJva2VXaWR0aD0iMiIgZmlsbD0ibm9uZSIvPjxjaXJjbGUgY3g9IjE4LjUiIGN5PSI1LjUiIHI9IjEuNSIgZmlsbD0id2hpdGUiLz48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9Imluc3RhZ3JhbS1ncmFkaWVudCIgeDE9IjAlIiB5MT0iMTAwJSIgeDI9IjEwMCUiIHkyPSIwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3BDb2xvcjogI0ZENTk0OSwgc3RvcE9wYWNpdHk6IDEiIC8+PHN0b3Agb2Zmc2V0PSI1MCUiIHN0eWxlPSJzdG9wQ29sb3I6ICNENjI0OUYsIHN0b3BPYWNpdHk6IDEiIC8+PHN0b3Agb2Zmc2V0PSIxMDAlIiBzdHlsZT0ic3RvcENvbG9yOiAjMjg1QUVCLCBzdG9wT3BhY2l0eTogMSIgLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48L3N2Zz==';
           }}
         />
         <div className="instagram-post-overlay">
@@ -686,7 +686,7 @@ const Profile = () => {
             {/* About Me */}
             <div className="content-card mobile-order-3">
               <p className="about-me-text">
-                {user.bio || `Award-winning ${user.userType === 'entrepreneur' ? 'entrepreneur' : 'professional'} crafting digital experiences that matter. Passionate about ${user.primarySkill} and solving problems through ${user.secondarySkill}.`}
+                {user.bio || `Award-winning ${user.userType === 'company' ? 'company' : 'professional'} crafting digital experiences that matter. Passionate about ${user.primarySkill} and solving problems through ${user.secondarySkill}.`}
               </p>
               {!user.bio && isCurrentUser && (
                 <p style={{color: '#666', fontSize: '0.85rem', marginTop: '1rem', fontStyle: 'italic'}}>
@@ -698,7 +698,8 @@ const Profile = () => {
             {/* Specialties & Skills */}
             <div className="content-card mobile-order-4">
               <h3 className="content-card-title">
-                {user.userType === 'entrepreneur' ? 'Looking For' : 'Specialties & Skills'}
+-                {user.userType === 'entrepreneur' ? 'Looking For' : 'Specialties & Skills'}
++                {user.userType === 'company' ? 'Looking For' : 'Specialties & Skills'}
               </h3>
               
               <div className="skills-section">
@@ -713,7 +714,8 @@ const Profile = () => {
 
               <div className="skills-section">
                 <h4 className="skills-section-title">
-                  {user.userType === 'entrepreneur' ? 'Additional Skills' : 'Tools & Technologies'}
+-                  {user.userType === 'entrepreneur' ? 'Additional Skills' : 'Tools & Technologies'}
++                  {user.userType === 'company' ? 'Additional Skills' : 'Tools & Technologies'}
                 </h4>
                 <div className="skills-tags">
                   {user.additionalSkills ? (
@@ -735,7 +737,8 @@ const Profile = () => {
             {/* Enhanced Portfolio */}
             <div className="content-card mobile-order-5">
               <h3 className="content-card-title">
-                {user.userType === 'entrepreneur' ? 'Projects' : 'Portfolio'}
+-                {user.userType === 'entrepreneur' ? 'Projects' : 'Portfolio'}
++                {user.userType === 'company' ? 'Projects' : 'Portfolio'}
               </h3>
               
               {/* Portfolio Items Grid */}
@@ -787,7 +790,7 @@ const Profile = () => {
                   </div>
                   {isCurrentUser && (
                     <p style={{color: '#666', fontSize: '0.85rem', marginTop: '1rem', textAlign: 'center'}}>
-                      Click "Edit Profile" to add {user.userType === 'entrepreneur' ? 'projects' : 'portfolio'} URLs
+                      Click "Edit Profile" to add {user.userType === 'company' ? 'projects' : 'portfolio'} URLs
                     </p>
                   )}
                 </>

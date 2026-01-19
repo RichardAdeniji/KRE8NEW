@@ -171,12 +171,12 @@ const Onboarding = () => {
                   <input
                     type="radio"
                     name="userType"
-                    value="entrepreneur"
-                    checked={formData.userType === 'entrepreneur'}
+                    value="company"
+                    checked={formData.userType === 'company'}
                     onChange={handleInputChange}
                     required
                   />
-                  <span className="radio-label">Entrepreneur</span>
+                  <span className="radio-label">Company</span>
                   <small>Looking to hire professionals</small>
                 </label>
                 <label className="radio-option">
@@ -189,7 +189,7 @@ const Onboarding = () => {
                     required
                   />
                   <span className="radio-label">Professional</span>
-                  <small>Offering services to entrepreneurs</small>
+                  <small>Offering services to companies</small>
                 </label>
               </div>
             </div>

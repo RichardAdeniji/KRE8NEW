@@ -41,7 +41,7 @@ const SignUp = () => {
     phoneNumber: '',
     password: '',
     confirmPassword: '',
-    userType: 'entrepreneur',
+    userType: 'company',
     primarySkill: '',
     secondarySkill: '',
     agreeToTerms: false
@@ -399,12 +399,12 @@ const SignUp = () => {
                     <input
                       type="radio"
                       name="userType"
-                      value="entrepreneur"
-                      checked={formData.userType === 'entrepreneur'}
+                      value="company"
+                      checked={formData.userType === 'company'}
                       onChange={handleChange}
                     />
                     <div className="radio-label-content">
-                      <span>Entrepreneur</span>
+                      <span>Company</span>
                       <small>- Hire talented professionals</small>
                     </div>
                   </label>
