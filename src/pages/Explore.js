@@ -243,15 +243,6 @@ const Explore = () => {
 
                 {/* Actions */}
                 <div className="card-actions">
-                  <button 
-                    className="view-profile-btn"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate(`/profile/${freelancer.username}`);
-                    }}
-                  >
-                    View Profile
-                  </button>
                 </div>
                 </div>
               </div>
