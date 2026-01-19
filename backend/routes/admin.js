@@ -45,8 +45,7 @@ router.get('/stats', async (req, res) => {
     const [
       totalUsers,
       creators,
--     entrepreneurs,
-+     companies,
+      companies,
       admins,
       totalGigs,
       activeGigs,
@@ -57,8 +56,7 @@ router.get('/stats', async (req, res) => {
     ] = await Promise.all([
       prisma.user.count(),
       prisma.user.count({ where: { userType: 'professional' } }),
--     prisma.user.count({ where: { userType: 'entrepreneur' } }),
-+     prisma.user.count({ where: { userType: 'company' } }),
+      prisma.user.count({ where: { userType: 'company' } }),
       prisma.user.count({ where: { role: 'admin' } }),
       prisma.gig.count(),
       prisma.gig.count({ where: { status: 'active' } }),
@@ -82,14 +80,14 @@ router.get('/stats', async (req, res) => {
     const growthRate = totalUsers > 0 ? Math.round((weeklyUsers / totalUsers) * 100) : 0;
 
     // Calculate real revenue data from completed gigs
-    const completedGigsWithBudget = await prisma.gig.findMany({
+    const completedGigsWithPrice = await prisma.gig.findMany({
       where: { status: 'completed' },
-      select: { budget: true }
+      select: { price: true }
     });
     
-    const totalRevenue = completedGigsWithBudget.reduce((sum, gig) => {
-      const budget = parseFloat(gig.budget) || 0;
-      return sum + budget;
+    const totalRevenue = completedGigsWithPrice.reduce((sum, gig) => {
+      const price = parseFloat(gig.price) || 0;
+      return sum + price;
     }, 0);
     
     const commission = Math.floor(totalRevenue * 0.1); // 10% platform commission
@@ -136,8 +134,7 @@ router.get('/stats', async (req, res) => {
     const stats = {
       totalUsers,
       creators,
--     clients: entrepreneurs,
-+     clients: companies,
+      clients: companies,
       admins,
       totalGigs,
       postedGigs: totalGigs,
