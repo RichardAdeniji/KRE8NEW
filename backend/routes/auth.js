@@ -196,19 +196,19 @@ router.post('/register', async (req, res) => {
       }
     });
 
-+   // If user is a company, create a Company record linked to the user
-+   if (user.userType === 'company') {
-+     try {
-+       await prisma.company.create({
-+         data: {
-+           companyName: fullName,
-+           user: { connect: { id: user.id } }
-+         }
-+       });
-+     } catch (e) {
-+       console.error('Company creation error:', e);
-+     }
-+   }
+// If user is a company, create a Company record linked to the user
+    if (user.userType === 'company') {
+      try {
+        await prisma.company.create({
+          data: {
+            companyName: fullName,
+            user: { connect: { id: user.id } }
+          }
+        });
+      } catch (e) {
+        console.error('Company creation error:', e);
+      }
+    }
 
     // Generate JWT token
     const token = jwt.sign(

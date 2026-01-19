@@ -17,22 +17,6 @@ const SignUp = () => {
     'Voice Over', 'Music Production', '3D Modeling', 'Game Development'
   ];
 
-  const companyTypes = [
-    'Technology Startup',
-    'E-commerce Business',
-    'Marketing Agency',
-    'Consulting Firm',
-    'Creative Agency',
-    'Real Estate',
-    'Healthcare',
-    'Education',
-    'Finance',
-    'Retail',
-    'Hospitality',
-    'Manufacturing',
-    'Other'
-  ];
-
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState({
     fullName: '',
