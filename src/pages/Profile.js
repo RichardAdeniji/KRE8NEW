@@ -718,27 +718,29 @@ const Profile = () => {
                 </div>
               </div>
 
-              <div className="skills-section">
-                <h4 className="skills-section-title">
-                  {user.userType === 'company' ? 'Additional Services' : 'Tools & Technologies'}
-                </h4>
-                <div className="skills-tags">
-                  {user.additionalSkills ? (
-                    user.additionalSkills.split(',').map((skill, index) => (
-                      <span key={index} className={`skill-tag gray ${user.role === 'admin' ? 'admin' : ''}`}>{skill.trim()}</span>
-                    ))
-                  ) : isCurrentUser ? (
-                    <span className={`skill-tag gray ${user.role === 'admin' ? 'admin' : ''}`} style={{opacity: 0.5}}>
-                      {user.userType === 'company' ? 'Add more services' : 'Add more skills'}
-                    </span>
-                  ) : null}
+              {(user.additionalSkills || isCurrentUser) && (
+                <div className="skills-section">
+                  <h4 className="skills-section-title">
+                    {user.userType === 'company' ? 'Additional Services' : 'Tools & Technologies'}
+                  </h4>
+                  <div className="skills-tags">
+                    {user.additionalSkills ? (
+                      user.additionalSkills.split(',').map((skill, index) => (
+                        <span key={index} className={`skill-tag gray ${user.role === 'admin' ? 'admin' : ''}`}>{skill.trim()}</span>
+                      ))
+                    ) : isCurrentUser ? (
+                      <span className={`skill-tag gray ${user.role === 'admin' ? 'admin' : ''}`} style={{opacity: 0.5}}>
+                        {user.userType === 'company' ? 'Add more services' : 'Add more skills'}
+                      </span>
+                    ) : null}
+                  </div>
+                  {!user.additionalSkills && isCurrentUser && (
+                    <p style={{color: '#666', fontSize: '0.85rem', marginTop: '0.5rem'}}>
+                      Click "Edit Profile" to {user.userType === 'company' ? 'add more services' : 'add more skills'}
+                    </p>
+                  )}
                 </div>
-                {!user.additionalSkills && isCurrentUser && (
-                  <p style={{color: '#666', fontSize: '0.85rem', marginTop: '0.5rem'}}>
-                    Click "Edit Profile" to {user.userType === 'company' ? 'add more services' : 'add more skills'}
-                  </p>
-                )}
-              </div>
+              )}
             </div>
 
             {/* Enhanced Portfolio */}
