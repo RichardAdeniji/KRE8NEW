@@ -520,6 +520,13 @@ const Profile = () => {
                     </svg>
                     Entrepreneur
                   </>
+                ) : user.userType === 'company' ? (
+                  <>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                    </svg>
+                    Company
+                  </>
                 ) : (
                   <>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -698,13 +705,12 @@ const Profile = () => {
             {/* Specialties & Skills */}
             <div className="content-card mobile-order-4">
               <h3 className="content-card-title">
--                {user.userType === 'entrepreneur' ? 'Looking For' : 'Specialties & Skills'}
-+                {user.userType === 'company' ? 'Looking For' : 'Specialties & Skills'}
+                {user.userType === 'company' ? 'Services Offered' : 'Specialties & Skills'}
               </h3>
               
               <div className="skills-section">
                 <h4 className="skills-section-title">
-                  Primary Skills
+                  {user.userType === 'company' ? '' : 'Skills'}
                 </h4>
                 <div className="skills-tags">
                   <span className={`skill-tag purple ${user.role === 'admin' ? 'admin' : ''}`}>{user.primarySkill}</span>
@@ -714,8 +720,7 @@ const Profile = () => {
 
               <div className="skills-section">
                 <h4 className="skills-section-title">
--                  {user.userType === 'entrepreneur' ? 'Additional Skills' : 'Tools & Technologies'}
-+                  {user.userType === 'company' ? 'Additional Skills' : 'Tools & Technologies'}
+                  {user.userType === 'company' ? 'Additional Services' : 'Tools & Technologies'}
                 </h4>
                 <div className="skills-tags">
                   {user.additionalSkills ? (
@@ -723,12 +728,14 @@ const Profile = () => {
                       <span key={index} className={`skill-tag gray ${user.role === 'admin' ? 'admin' : ''}`}>{skill.trim()}</span>
                     ))
                   ) : (
-                    <span className={`skill-tag gray ${user.role === 'admin' ? 'admin' : ''}`} style={{opacity: 0.5}}>Add more skills</span>
+                    <span className={`skill-tag gray ${user.role === 'admin' ? 'admin' : ''}`} style={{opacity: 0.5}}>
+                      {user.userType === 'company' ? 'Add more services' : 'Add more skills'}
+                    </span>
                   )}
                 </div>
                 {!user.additionalSkills && isCurrentUser && (
                   <p style={{color: '#666', fontSize: '0.85rem', marginTop: '0.5rem'}}>
-                    Click "Edit Profile" to add more skills
+                    Click "Edit Profile" to {user.userType === 'company' ? 'add more services' : 'add more skills'}
                   </p>
                 )}
               </div>
@@ -737,8 +744,7 @@ const Profile = () => {
             {/* Enhanced Portfolio */}
             <div className="content-card mobile-order-5">
               <h3 className="content-card-title">
--                {user.userType === 'entrepreneur' ? 'Projects' : 'Portfolio'}
-+                {user.userType === 'company' ? 'Projects' : 'Portfolio'}
+                {user.userType === 'company' ? 'Projects' : 'Portfolio'}
               </h3>
               
               {/* Portfolio Items Grid */}
