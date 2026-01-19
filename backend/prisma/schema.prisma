@@ -12,21 +12,21 @@ datasource db {
 }
 
 model User {
-  id               String   @id @default(uuid())
-  fullName         String
-  username         String   @unique
-  email            String   @unique
-  phoneNumber      String?
-  password         String?
-  userType         String?
-  primarySkill     String?
-  secondarySkill   String?
-  agreeToTerms     Boolean  @default(false)
-  profileComplete  Boolean  @default(false)
-  
+  id              String  @id @default(uuid())
+  fullName        String
+  username        String  @unique
+  email           String  @unique
+  phoneNumber     String?
+  password        String?
+  userType        String?
+  primarySkill    String?
+  secondarySkill  String?
+  agreeToTerms    Boolean @default(false)
+  profileComplete Boolean @default(false)
+
   // Google OAuth fields
-  googleId         String?  @unique
-  
+  googleId String? @unique
+
   // Additional profile fields
   location         String?
   bio              String?
@@ -35,56 +35,57 @@ model User {
   instagram        String?
   twitter          String?
   portfolio        String?
-  portfolioLinks   Json?    // Array of portfolio link objects
-  availability     String?  @default("available")
-  
+  portfolioLinks   Json? // Array of portfolio link objects
+  availability     String? @default("available")
+
   // Admin fields
-  role             String   @default("user") // user, admin, moderator
-  status           String   @default("active") // active, inactive, suspended, pending
+  role             String  @default("user") // user, admin, moderator
+  status           String  @default("active") // active, inactive, suspended, pending
   suspensionReason String?
-  
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  gigs             Gig[]
+  gigApplications  GigApplication[]
+  savedGigs        SavedGig[]
+  notifications    Notification[]
+  reportsSubmitted Report[]                  @relation("ReportReporter") // Reports submitted by this user
+  reportsAgainst   Report[]                  @relation("ReportReported") // Reports submitted against this user
+  conversations    ConversationParticipant[]
+  messages         Message[]
+  company          Company?
 
   @@map("users")
-  
-  // Relations
-  gigs               Gig[]
-  gigApplications     GigApplication[]
-  savedGigs          SavedGig[]
-  notifications       Notification[]
-  reportsSubmitted    Report[] @relation("ReportReporter") // Reports submitted by this user
-  reportsAgainst     Report[] @relation("ReportReported") // Reports submitted against this user
-  conversations      ConversationParticipant[]
-  messages           Message[]
 }
 
 model Gig {
-  id          String   @id @default(uuid())
-  title       String
-  description String
-  category    String
-  price       Float
-  deliveryTime Int
-  requirements String?
-  skills       String?
-  priceRange   String?
-  negotiable   Boolean  @default(false)
-  location     String?
+  id              String   @id @default(uuid())
+  title           String
+  description     String
+  category        String
+  price           Float
+  deliveryTime    Int
+  requirements    String?
+  skills          String?
+  priceRange      String?
+  negotiable      Boolean  @default(false)
+  location        String?
   workArrangement String?
-  status      String   @default("active") // active, paused, completed, flagged, removed
-  adminNotes  String?  // Admin notes for moderation
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  
+  status          String   @default("active") // active, paused, completed, flagged, removed
+  adminNotes      String? // Admin notes for moderation
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
   // Relations
-  createdBy   User       @relation(fields: [createdById], references: [id])
-  createdById  String
-  savedBy     SavedGig[]
-  applications GigApplication[]
+  createdBy     User             @relation(fields: [createdById], references: [id])
+  createdById   String
+  savedBy       SavedGig[]
+  applications  GigApplication[]
   conversations Conversation[]
-  reports     Report[]
-  
+  reports       Report[]
+
   @@map("gigs")
 }
 
@@ -96,27 +97,27 @@ model SavedGig {
   updatedAt DateTime @updatedAt
 
   // Relations
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  gig       Gig      @relation(fields: [gigId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gig  Gig  @relation(fields: [gigId], references: [id], onDelete: Cascade)
 
   @@unique([userId, gigId])
   @@map("saved_gigs")
 }
 
 model GigApplication {
-  id          String   @id @default(uuid())
-  gigId       String
-  applicantId String
-  message     String?
-  proposedRate Float?
+  id                   String   @id @default(uuid())
+  gigId                String
+  applicantId          String
+  message              String?
+  proposedRate         Float?
   proposedDeliveryTime Int?
-  status      String   @default("pending") // pending, accepted, rejected
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  status               String   @default("pending") // pending, accepted, rejected
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 
   // Relations
-  gig         Gig      @relation(fields: [gigId], references: [id], onDelete: Cascade)
-  applicant   User     @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+  gig       Gig  @relation(fields: [gigId], references: [id], onDelete: Cascade)
+  applicant User @relation(fields: [applicantId], references: [id], onDelete: Cascade)
 
   @@unique([gigId, applicantId])
   @@map("gig_applications")
@@ -125,31 +126,31 @@ model GigApplication {
 model Notification {
   id        String   @id @default(uuid())
   userId    String
-  type      String   // success, error, warning, info, application_accepted, application_rejected, new_message
+  type      String // success, error, warning, info, application_accepted, application_rejected, new_message
   title     String
   message   String
   read      Boolean  @default(false)
-  action    String?  // URL or route to navigate to
-  metadata  String?  // JSON string for additional data
+  action    String? // URL or route to navigate to
+  metadata  String? // JSON string for additional data
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   // Relations
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("notifications")
 }
 
 model Conversation {
   id        String   @id @default(uuid())
-  gigId     String?  // Optional - for gig-related conversations
+  gigId     String? // Optional - for gig-related conversations
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   // Relations
-  gig       Gig?     @relation(fields: [gigId], references: [id], onDelete: Cascade)
+  gig          Gig?                      @relation(fields: [gigId], references: [id], onDelete: Cascade)
   participants ConversationParticipant[]
-  messages  Message[]
+  messages     Message[]
 
   @@map("conversations")
 }
@@ -162,8 +163,8 @@ model ConversationParticipant {
   lastReadAt     DateTime @default(now())
 
   // Relations
-  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([conversationId, userId])
   @@map("conversation_participants")
@@ -180,31 +181,57 @@ model Message {
   updatedAt      DateTime @updatedAt
 
   // Relations
-  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
 
   @@map("messages")
 }
 
 model Report {
-  id          String   @id @default(uuid())
-  type        String   // user, gig, message, content
-  reason      String   // spam, harassment, inappropriate_content, fraud, etc.
-  description String
-  status      String   @default("pending") // pending, reviewed, resolved, dismissed
-  adminNotes  String?
-  reviewedAt  DateTime?
-  reviewedBy  String?
-  reporterId  String
+  id             String    @id @default(uuid())
+  type           String // user, gig, message, content
+  reason         String // spam, harassment, inappropriate_content, fraud, etc.
+  description    String
+  status         String    @default("pending") // pending, reviewed, resolved, dismissed
+  adminNotes     String?
+  reviewedAt     DateTime?
+  reviewedBy     String?
+  reporterId     String
   reportedUserId String?
-  gigId       String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  gigId          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   // Relations
-  reporter    User     @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
-  reportedUser User?   @relation("ReportReported", fields: [reportedUserId], references: [id], onDelete: Cascade)
-  gig         Gig?     @relation(fields: [gigId], references: [id], onDelete: Cascade)
+  reporter     User  @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUser User? @relation("ReportReported", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  gig          Gig?  @relation(fields: [gigId], references: [id], onDelete: Cascade)
 
   @@map("reports")
+}
+
+model Company {
+  id                 String   @id @default(uuid())
+  userId             String   @unique
+  companyName        String
+  industry           String?
+  companySize        String?
+  website            String?
+  description        String?
+  location           String?
+  foundedYear        Int?
+  registrationNumber String?
+  taxId              String?
+  logo               String?
+  linkedin           String?
+  twitter            String?
+  isVerified         Boolean  @default(false)
+  verificationDocs   String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("companies")
 }
