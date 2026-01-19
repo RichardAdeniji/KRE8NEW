@@ -108,6 +108,21 @@
   min-width: 0;
 }
 
+.three-quarters-width {
+  flex: 3;
+  min-width: 0;
+}
+
+.quarter-width {
+  flex: 1;
+  min-width: 0;
+  padding-top: 0.5rem;
+}
+
+.quarter-width input[type="checkbox"] {
+  margin-right: 0.5rem;
+}
+
 /* Price Input */
 .price-input {
   position: relative;
@@ -191,6 +206,16 @@
   
   .half-width {
     width: 100%;
+  }
+  
+  .three-quarters-width {
+    width: 100%;
+  }
+  
+  .quarter-width {
+    width: 100%;
+    align-items: flex-start;
+    padding-top: 0.5rem;
   }
   
   .gig-form-card {

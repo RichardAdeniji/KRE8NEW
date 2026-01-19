@@ -198,7 +198,7 @@ const CreateGig = () => {
           </div>
           
           <div className="form-row">
-            <div className="form-group full-width">
+            <div className="form-group three-quarters-width">
               <label htmlFor="price">Price (₦) *</label>
               <input
                 type="number"
@@ -214,18 +214,19 @@ const CreateGig = () => {
               />
               {errors.price && <span className="error-message">{errors.price}</span>}
             </div>
-          </div>
 
-          <div className="form-group">
-            <label>
-              <input
-                type="checkbox"
-                name="negotiable"
-                checked={formData.negotiable}
-                onChange={(e) => setFormData(prev => ({ ...prev, negotiable: e.target.checked }))}
-              />{' '}
-              Negotiable
-            </label>
+            <div className="form-group quarter-width">
+              <div style={{ display: 'flex', alignItems: 'center', marginTop: '30px' }}>
+                <input
+                  type="checkbox"
+                  name="negotiable"
+                  checked={formData.negotiable}
+                  onChange={(e) => setFormData(prev => ({ ...prev, negotiable: e.target.checked }))}
+                  style={{ marginRight: window.innerWidth <= 768 ? '0.5rem' : '-160px' }}
+                />
+                <label htmlFor="negotiable" style={{ marginTop: '5px' }}>Negotiable</label>
+              </div>
+            </div>
           </div>
 
 
