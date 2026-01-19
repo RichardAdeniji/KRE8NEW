@@ -329,7 +329,7 @@ const SignUp = () => {
               <div className="form-group">
                 <label>I want to join as:</label>
                 <div className="radio-group">
-                  <label className="radio-label">
+                  <label className={`radio-label ${formData.userType === 'company' ? 'selected' : ''}`}>
                     <input
                       type="radio"
                       name="userType"
@@ -338,11 +338,11 @@ const SignUp = () => {
                       onChange={handleChange}
                     />
                     <div className="radio-label-content">
-                      <span>🏢 Company</span>
+                      <span>Company</span>
                       <small>Hire talented professionals for your projects</small>
                     </div>
                   </label>
-                  <label className="radio-label">
+                  <label className={`radio-label ${formData.userType === 'professional' ? 'selected' : ''}`}>
                     <input
                       type="radio"
                       name="userType"
@@ -351,7 +351,7 @@ const SignUp = () => {
                       onChange={handleChange}
                     />
                     <div className="radio-label-content">
-                      <span>🎨 Professional</span>
+                      <span>Professional</span>
                       <small>Offer your creative services and skills</small>
                     </div>
                   </label>
