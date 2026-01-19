@@ -17,8 +17,7 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
     instagram: '',
     twitter: '',
     portfolio: '',
-    portfolioLinks: [],
-    availability: 'available'
+    portfolioLinks: []
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -39,8 +38,7 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
         instagram: user.instagram || '',
         twitter: user.twitter || '',
         portfolio: user.portfolio || '',
-        portfolioLinks: user.portfolioLinks || [],
-        availability: user.availability || 'available'
+        portfolioLinks: user.portfolioLinks || []
       });
     }
   }, [user]);
@@ -196,20 +194,6 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
                   onChange={handleChange}
                   placeholder="e.g., Lagos, Nigeria"
                 />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="availability">Availability Status</label>
-                <select
-                  id="availability"
-                  name="availability"
-                  value={formData.availability}
-                  onChange={handleChange}
-                >
-                  <option value="available">Available</option>
-                  <option value="busy">Busy</option>
-                  <option value="unavailable">Unavailable</option>
-                </select>
               </div>
             </div>
 

@@ -194,7 +194,9 @@ const Explore = () => {
                     </svg>
                   </div>
                   {freelancer.availability === 'available' && (
-                    <span className="verified-badge">Verified</span>
+                    <span className="verified-badge">
+                      {freelancer.userType === 'company' ? 'Company' : 'Professional'}
+                    </span>
                   )}
                 </div>
 
