@@ -173,9 +173,11 @@
 }
 
 .step-line {
-  width: 60px;
+  width: 40px;
   height: 2px;
   background-color: #2a2a2a;
+  flex: 1;
+  max-width: 60px;
 }
 
 .form-title {

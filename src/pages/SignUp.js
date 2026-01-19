@@ -17,7 +17,7 @@ const SignUp = () => {
     'Voice Over', 'Music Production', '3D Modeling', 'Game Development'
   ];
 
-  const [currentStep, setCurrentStep] = useState(1);
+  const [currentStep, setCurrentStep] = useState(0); // Start at step 0 for user type selection
   const [formData, setFormData] = useState({
     fullName: '',
     username: '',
@@ -25,7 +25,7 @@ const SignUp = () => {
     phoneNumber: '',
     password: '',
     confirmPassword: '',
-    userType: 'company',
+    userType: '', // Start empty - must be selected first
     primarySkill: '',
     secondarySkill: '',
     agreeToTerms: false
@@ -115,6 +115,15 @@ const SignUp = () => {
     }
   };
 
+  const validateStep0 = () => {
+    const newErrors = {};
+    if (!formData.userType) {
+      newErrors.userType = 'Please select whether you are a Company or Professional';
+    }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
   const validateStep1 = () => {
     const newErrors = {};
 
@@ -160,15 +169,21 @@ const SignUp = () => {
     const newErrors = {};
 
     if (!formData.primarySkill) {
-      newErrors.primarySkill = 'Primary skill is required';
+      newErrors.primarySkill = formData.userType === 'company' 
+        ? 'Primary service area is required' 
+        : 'Primary skill is required';
     }
 
     if (!formData.secondarySkill) {
-      newErrors.secondarySkill = 'Secondary skill is required';
+      newErrors.secondarySkill = formData.userType === 'company'
+        ? 'Secondary service area is required'
+        : 'Secondary skill is required';
     }
 
     if (formData.primarySkill && formData.secondarySkill && formData.primarySkill === formData.secondarySkill) {
-      newErrors.secondarySkill = 'Secondary skill must be different from primary skill';
+      newErrors.secondarySkill = formData.userType === 'company'
+        ? 'Secondary service area must be different from primary'
+        : 'Secondary skill must be different from primary skill';
     }
 
     if (!formData.agreeToTerms) {
@@ -181,14 +196,20 @@ const SignUp = () => {
 
   const handleNext = (e) => {
     e.preventDefault();
-    if (validateStep1()) {
+    if (currentStep === 0 && validateStep0()) {
+      setCurrentStep(1);
+      setErrors({});
+    } else if (currentStep === 1 && validateStep1()) {
       setCurrentStep(2);
+      setErrors({});
     }
   };
 
   const handleBack = () => {
-    setCurrentStep(1);
-    setErrors({});
+    if (currentStep > 0) {
+      setCurrentStep(currentStep - 1);
+      setErrors({});
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -235,9 +256,19 @@ const SignUp = () => {
               <h1 className="logo-text">KRE8</h1>
             </div>
 
-            <h2 className="signup-title">Join the Freelancer Revolution</h2>
+            <h2 className="signup-title">
+              {formData.userType === 'company' 
+                ? 'Find Top Creative Talent' 
+                : formData.userType === 'professional'
+                ? 'Join the Creator Revolution'
+                : 'Join the KRE8 Community'}
+            </h2>
             <p className="signup-subtitle">
-              Create your account and start turning your creativity into cash flow
+              {formData.userType === 'company'
+                ? 'Connect with skilled professionals and bring your projects to life'
+                : formData.userType === 'professional'
+                ? 'Create your account and start turning your creativity into cash flow'
+                : 'Create your account and start your creative journey'}
             </p>
 
             <div className="features-list">
@@ -269,6 +300,10 @@ const SignUp = () => {
         <div className="signup-right">
           <div className="signup-form-container">
             <div className="step-indicator">
+              <div className={`step ${currentStep >= 0 ? 'active' : ''}`}>
+                <span>Choose Type</span>
+              </div>
+              <div className="step-line"></div>
               <div className={`step ${currentStep >= 1 ? 'active' : ''}`}>
                 <span>Account Info</span>
               </div>
@@ -279,21 +314,66 @@ const SignUp = () => {
             </div>
 
             <h3 className="form-title">
-              {currentStep === 1 ? 'Create Your Account' : 'Complete Your Profile'}
+              {currentStep === 0 
+                ? 'Welcome to KRE8' 
+                : currentStep === 1 
+                ? 'Create Your Account' 
+                : formData.userType === 'company'
+                ? 'Complete Your Company Profile'
+                : 'Complete Your Professional Profile'}
             </h3>
             
-            <form onSubmit={currentStep === 1 ? handleNext : handleSubmit} className="signup-form">
+            <form onSubmit={currentStep < 2 ? handleNext : handleSubmit} className="signup-form">
+              {currentStep === 0 && (
+                <>
+              <div className="form-group">
+                <label>I want to join as:</label>
+                <div className="radio-group">
+                  <label className="radio-label">
+                    <input
+                      type="radio"
+                      name="userType"
+                      value="company"
+                      checked={formData.userType === 'company'}
+                      onChange={handleChange}
+                    />
+                    <div className="radio-label-content">
+                      <span>🏢 Company</span>
+                      <small>Hire talented professionals for your projects</small>
+                    </div>
+                  </label>
+                  <label className="radio-label">
+                    <input
+                      type="radio"
+                      name="userType"
+                      value="professional"
+                      checked={formData.userType === 'professional'}
+                      onChange={handleChange}
+                    />
+                    <div className="radio-label-content">
+                      <span>🎨 Professional</span>
+                      <small>Offer your creative services and skills</small>
+                    </div>
+                  </label>
+                </div>
+                {errors.userType && <span className="error-message">{errors.userType}</span>}
+              </div>
+                </>
+              )}
+
               {currentStep === 1 && (
                 <>
               <div className="form-group">
-                <label htmlFor="fullName">Full Name</label>
+                <label htmlFor="fullName">
+                  {formData.userType === 'company' ? 'Company/Contact Name' : 'Full Name'}
+                </label>
                 <input
                   type="text"
                   id="fullName"
                   name="fullName"
                   value={formData.fullName}
                   onChange={handleChange}
-                  placeholder="Enter your full name"
+                  placeholder={formData.userType === 'company' ? "Enter company or contact name" : "Enter your full name"}
                   className={errors.fullName ? 'error' : ''}
                 />
                 {errors.fullName && <span className="error-message">{errors.fullName}</span>}
@@ -377,60 +457,40 @@ const SignUp = () => {
               {currentStep === 2 && (
                 <>
               <div className="form-group">
-                <label>I want to join as:</label>
-                <div className="radio-group">
-                  <label className="radio-label">
-                    <input
-                      type="radio"
-                      name="userType"
-                      value="company"
-                      checked={formData.userType === 'company'}
-                      onChange={handleChange}
-                    />
-                    <div className="radio-label-content">
-                      <span>Company</span>
-                      <small>- Hire talented professionals</small>
-                    </div>
-                  </label>
-                  <label className="radio-label">
-                    <input
-                      type="radio"
-                      name="userType"
-                      value="professional"
-                      checked={formData.userType === 'professional'}
-                      onChange={handleChange}
-                    />
-                    <div className="radio-label-content">
-                      <span>Professional</span>
-                      <small>- Offer your services and skills</small>
-                    </div>
-                  </label>
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="primarySkill">Primary Skill</label>
+                <label htmlFor="primarySkill">
+                  {formData.userType === 'company' ? 'Primary Service Area' : 'Primary Skill'}
+                </label>
                 <input
                   type="text"
                   id="primarySkill"
                   name="primarySkill"
                   value={formData.primarySkill}
                   onChange={handleChange}
-                  placeholder="Enter your primary skill (e.g., Graphic Design, Web Development)"
+                  placeholder={
+                    formData.userType === 'company'
+                      ? "What services do you typically need? (e.g., Web Development, Graphic Design)"
+                      : "Enter your primary skill (e.g., Graphic Design, Web Development)"
+                  }
                   className={errors.primarySkill ? 'error' : ''}
                 />
                 {errors.primarySkill && <span className="error-message">{errors.primarySkill}</span>}
               </div>
 
               <div className="form-group">
-                <label htmlFor="secondarySkill">Secondary Skill</label>
+                <label htmlFor="secondarySkill">
+                  {formData.userType === 'company' ? 'Secondary Service Area' : 'Secondary Skill'}
+                </label>
                 <input
                   type="text"
                   id="secondarySkill"
                   name="secondarySkill"
                   value={formData.secondarySkill}
                   onChange={handleChange}
-                  placeholder="Enter your secondary skill (e.g., Content Writing, Video Editing)"
+                  placeholder={
+                    formData.userType === 'company'
+                      ? "What other services do you need? (e.g., Content Writing, Video Editing)"
+                      : "Enter your secondary skill (e.g., Content Writing, Video Editing)"
+                  }
                   className={errors.secondarySkill ? 'error' : ''}
                 />
                 {errors.secondarySkill && <span className="error-message">{errors.secondarySkill}</span>}
@@ -454,13 +514,13 @@ const SignUp = () => {
               )}
 
               <div className="form-actions">
-                {currentStep === 2 && (
+                {currentStep > 0 && (
                   <button type="button" onClick={handleBack} className="back-btn">
                     Back
                   </button>
                 )}
                 <button type="submit" className="submit-btn">
-                  {currentStep === 1 ? 'Next' : 'Create Account'}
+                  {currentStep === 0 ? 'Continue' : currentStep === 1 ? 'Next' : 'Create Account'}
                 </button>
               </div>
             </form>
