@@ -212,8 +212,7 @@ const Explore = () => {
                   </p>
 
                   <p className="freelancer-bio">
--                    {freelancer.bio || `${freelancer.userType === 'professional' ? 'Professional' : 'Entrepreneur'} specializing in ${freelancer.primarySkill} and ${freelancer.secondarySkill}.`}
-+                    {freelancer.bio || `${freelancer.userType === 'professional' ? 'Professional' : 'Company'} specializing in ${freelancer.primarySkill} and ${freelancer.secondarySkill}.`}
+                    {freelancer.bio || `${freelancer.userType === 'professional' ? 'Professional' : 'Company'} specializing in ${freelancer.primarySkill} and ${freelancer.secondarySkill}.`}
                   </p>
 
                   {/* Skills */}
