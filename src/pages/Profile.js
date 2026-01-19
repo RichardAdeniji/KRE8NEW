@@ -727,11 +727,11 @@ const Profile = () => {
                     user.additionalSkills.split(',').map((skill, index) => (
                       <span key={index} className={`skill-tag gray ${user.role === 'admin' ? 'admin' : ''}`}>{skill.trim()}</span>
                     ))
-                  ) : (
+                  ) : isCurrentUser ? (
                     <span className={`skill-tag gray ${user.role === 'admin' ? 'admin' : ''}`} style={{opacity: 0.5}}>
                       {user.userType === 'company' ? 'Add more services' : 'Add more skills'}
                     </span>
-                  )}
+                  ) : null}
                 </div>
                 {!user.additionalSkills && isCurrentUser && (
                   <p style={{color: '#666', fontSize: '0.85rem', marginTop: '0.5rem'}}>
