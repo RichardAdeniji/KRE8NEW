@@ -28,23 +28,19 @@ router.get('/platform', async (req, res) => {
     const prisma = req.prisma;
     
     const totalUsers = await prisma.user.count();
--  const entrepreneurs = await prisma.user.count({
--    where: { userType: 'entrepreneur' }
--  });
-+  const companies = await prisma.user.count({
-+    where: { userType: 'company' }
-+  });
-   const professionals = await prisma.user.count({
-     where: { userType: 'professional' }
-   });
+    const companies = await prisma.user.count({
+      where: { userType: 'company' }
+    });
+    const professionals = await prisma.user.count({
+      where: { userType: 'professional' }
+    });
    
-   res.json({
-     success: true,
-     stats: {
-       totalUsers,
--      entrepreneurs,
-+      companies,
-       professionals,
+    res.json({
+      success: true,
+      stats: {
+        totalUsers,
+        companies,
+        professionals,
        activeCreators: totalUsers // For now, all users are considered active
      }
    });

@@ -5,7 +5,16 @@ const bcrypt = require('bcryptjs');
 const passport = require('passport');
 const { PrismaClient } = require('@prisma/client');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this-in-production';
+const JWT_SECRET = process.env.JWT_SECRET;
+
+if (!JWT_SECRET) {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET environment variable is required in production');
+  }
+  console.warn('⚠️  WARNING: JWT_SECRET not set, using default (NOT SECURE FOR PRODUCTION)');
+}
+
+const SECRET_KEY = JWT_SECRET || 'your-secret-key-change-this-in-production';
 
 // Add environment variable checking
 console.log('Environment variables check:', {
@@ -46,7 +55,7 @@ router.get('/google/callback',
       // Generate JWT token for the authenticated user
       const token = jwt.sign(
         { userId: req.user.id, email: req.user.email },
-        JWT_SECRET,
+        SECRET_KEY,
         { expiresIn: '7d' }
       );
 
@@ -213,7 +222,7 @@ router.post('/register', async (req, res) => {
     // Generate JWT token
     const token = jwt.sign(
       { userId: user.id, email: user.email },
-      JWT_SECRET,
+      SECRET_KEY,
       { expiresIn: '7d' }
     );
 
@@ -290,7 +299,7 @@ router.post('/login', async (req, res) => {
     // Generate JWT token
     const token = jwt.sign(
       { userId: user.id, email: user.email },
-      JWT_SECRET,
+      SECRET_KEY,
       { expiresIn: '7d' }
     );
 
@@ -379,7 +388,7 @@ router.post('/admin/signup', async (req, res) => {
         email: adminUser.email,
         role: adminUser.role
       },
-      JWT_SECRET,
+      SECRET_KEY,
       { expiresIn: '7d' }
     );
 
@@ -461,7 +470,7 @@ router.post('/admin/login', async (req, res) => {
         email: user.email,
         role: user.role
       },
-      JWT_SECRET,
+      SECRET_KEY,
       { expiresIn: '7d' }
     );
 
