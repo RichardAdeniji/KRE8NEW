@@ -57,7 +57,10 @@ const GigCard = ({
   const formatPrice = () => {
     if (negotiable) return 'Negotiable';
     if (priceRange) return priceRange;
-    if (price) return `₦${price}`;
+    if (price) {
+      const numPrice = parseFloat(price);
+      return numPrice >= 1000 ? `₦${numPrice.toLocaleString()}` : `₦${numPrice.toLocaleString()}`;
+    }
     return 'Contact for Price';
   };
 
