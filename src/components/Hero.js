@@ -66,7 +66,7 @@ const Hero = () => {
           </h1>
 
           <p className="hero-description">
-            The global marketplace built for organizations and the workforce they need. 
+           Discover jobs and opportunities built for your skills. 
             Turn your skills and specialties into income through gigs, freelancing, collaborations, and an effective job hub community.
           </p>
 
