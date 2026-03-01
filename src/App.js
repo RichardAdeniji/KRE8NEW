@@ -22,6 +22,8 @@ import ErrorPage from './pages/ErrorPage';
 import Subscription from './pages/Subscription';
 import About from './pages/About';
 import Contact from './pages/Contact';
+import Admin from './pages/Admin';
+import AdminAuth from './pages/AdminAuth';
 import Footer from './components/Footer';
 import { useEffect } from 'react';
 
@@ -60,6 +62,8 @@ function App() {
               <Route path="/subscription" element={<Subscription />} />
               <Route path="/about" element={<About />} />
               <Route path="/contact" element={<Contact />} />
+              <Route path="/admin" element={<Admin />} />
+              <Route path="/admin/login" element={<AdminAuth />} />
               <Route path="/error" element={<ErrorPage />} />
               {/* Add other routes here */}
             </Routes>

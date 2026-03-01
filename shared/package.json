@@ -1,0 +1,29 @@
+{
+  "name": "@kre8/shared",
+  "version": "1.0.0",
+  "description": "Shared logic for KRE8 web and mobile applications",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "test": "jest",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "eslint": "^8.0.0",
+    "jest": "^29.0.0"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0"
+  },
+  "keywords": [
+    "kre8",
+    "shared",
+    "api",
+    "hooks",
+    "utils"
+  ],
+  "author": "KRE8 Team",
+  "license": "MIT"
+}

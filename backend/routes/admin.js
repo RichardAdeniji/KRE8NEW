@@ -117,19 +117,22 @@ router.get('/stats', async (req, res) => {
       ...recentUsers.map(user => ({
         icon: '👤',
         description: `New user ${user.username} signed up`,
-        time: getTimeAgo(user.createdAt)
+        time: getTimeAgo(user.createdAt),
+        date: user.createdAt
       })),
       ...recentGigs.map(gig => ({
         icon: '💼',
         description: `New gig "${gig.title}" posted`,
-        time: getTimeAgo(gig.createdAt)
+        time: getTimeAgo(gig.createdAt),
+        date: gig.createdAt
       })),
       ...recentCompletedGigs.map(gig => ({
         icon: '✅',
         description: `Gig "${gig.title}" completed`,
-        time: getTimeAgo(gig.updatedAt)
+        time: getTimeAgo(gig.updatedAt),
+        date: gig.updatedAt
       }))
-    ].sort((a, b) => new Date(b.time) - new Date(a.time)).slice(0, 4);
+    ].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 4);
 
     const stats = {
       totalUsers,
