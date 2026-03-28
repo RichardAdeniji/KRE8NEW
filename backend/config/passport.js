@@ -69,8 +69,7 @@ passport.use(new GoogleStrategy({
             username: profile.emails[0].value.split('@')[0] + Math.floor(Math.random() * 1000),
             userType: 'professional', // Default user type
             agreeToTerms: true, // Assume user agrees via Google OAuth
-            profileComplete: false,
-            profilePicture: profile.photos && profile.photos[0] ? profile.photos[0].value : null
+            profileComplete: false
           }
         });
         console.log('New user created successfully:', newUser.email);
