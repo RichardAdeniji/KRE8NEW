@@ -507,7 +507,20 @@ const Profile = () => {
             {/* Profile Card */}
             <div className="profile-user-card mobile-order-2">
               <div className="profile-avatar-circle">
-                {user.fullName.charAt(0).toUpperCase()}
+                {user.profilePicture ? (
+                  <img 
+                    src={user.profilePicture} 
+                    alt={user.fullName}
+                    className="profile-avatar-image"
+                    onError={(e) => {
+                      e.target.style.display = 'none';
+                      e.target.nextSibling.style.display = 'flex';
+                    }}
+                  />
+                ) : null}
+                <div className="profile-avatar-fallback" style={{display: user.profilePicture ? 'none' : 'flex'}}>
+                  {user.fullName.charAt(0).toUpperCase()}
+                </div>
               </div>
               <h2 className="profile-user-fullname">{user.fullName}</h2>
               <p className="profile-user-handle">@{user.username}</p>

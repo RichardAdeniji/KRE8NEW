@@ -17,11 +17,13 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
     instagram: '',
     twitter: '',
     portfolio: '',
-    portfolioLinks: []
+    portfolioLinks: [],
+    profilePicture: ''
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hoveredVideo, setHoveredVideo] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState(null);
 
   // Initialize form data when user prop changes
   useEffect(() => {
@@ -38,8 +40,10 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
         instagram: user.instagram || '',
         twitter: user.twitter || '',
         portfolio: user.portfolio || '',
-        portfolioLinks: user.portfolioLinks || []
+        portfolioLinks: user.portfolioLinks || [],
+        profilePicture: user.profilePicture || ''
       });
+      setAvatarPreview(user.profilePicture || null);
     }
   }, [user]);
 
@@ -57,6 +61,69 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
       ...prev,
       [name]: value
     }));
+  };
+
+  // Avatar upload handlers
+  const handleAvatarChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      // Enhanced validation
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+      
+      // Validate file type
+      if (!allowedTypes.includes(file.type)) {
+        toast.error('Only JPEG, PNG, GIF, and WebP images are allowed');
+        return;
+      }
+
+      // Validate file size (5MB limit)
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error('File size must be less than 5MB');
+        return;
+      }
+
+      // Validate file name length
+      if (file.name.length > 255) {
+        toast.error('File name is too long');
+        return;
+      }
+
+      // Create preview with validation
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        
+        // Additional validation: check if the data URL is valid
+        if (!dataUrl.startsWith('data:image/')) {
+          toast.error('Invalid image file');
+          return;
+        }
+        
+        setAvatarPreview(dataUrl);
+        setFormData(prev => ({
+          ...prev,
+          profilePicture: dataUrl
+        }));
+        
+        toast.success('Avatar preview loaded');
+      };
+      
+      reader.onerror = () => {
+        toast.error('Failed to read image file');
+      };
+      
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const removeAvatar = () => {
+    setAvatarPreview(null);
+    setFormData(prev => ({
+      ...prev,
+      profilePicture: ''
+    }));
+    // Reset file input
+    document.getElementById('avatar').value = '';
   };
 
   // Portfolio links management functions
@@ -159,6 +226,46 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
             {/* Basic Info */}
             <div className="form-section">
               <h3 className="section-title">Basic Information</h3>
+              
+              {/* Avatar Upload */}
+              <div className="form-group avatar-upload-group">
+                <label>Profile Picture</label>
+                <div className="avatar-upload-container">
+                  <div className="avatar-preview">
+                    {avatarPreview ? (
+                      <img src={avatarPreview} alt="Avatar preview" className="avatar-preview-image" />
+                    ) : (
+                      <div className="avatar-preview-placeholder">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                        </svg>
+                        <span>No avatar</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="avatar-upload-controls">
+                    <input
+                      type="file"
+                      id="avatar"
+                      accept="image/*"
+                      onChange={handleAvatarChange}
+                      className="avatar-input"
+                    />
+                    <label htmlFor="avatar" className="avatar-upload-btn">
+                      Choose File
+                    </label>
+                    {avatarPreview && (
+                      <button
+                        type="button"
+                        onClick={removeAvatar}
+                        className="avatar-remove-btn"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
               
               <div className="form-group">
                 <label htmlFor="fullName">Full Name</label>

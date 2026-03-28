@@ -188,10 +188,23 @@ const Explore = () => {
                 {/* Card Image/Header */}
                 <div className="card-header">
                   <div className="card-image-placeholder">
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
-                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                      <circle cx="12" cy="7" r="4"/>
-                    </svg>
+                    {freelancer.profilePicture ? (
+                      <img 
+                        src={freelancer.profilePicture} 
+                        alt={freelancer.fullName}
+                        className="freelancer-avatar"
+                        onError={(e) => {
+                          e.target.style.display = 'none';
+                          e.target.nextSibling.style.display = 'flex';
+                        }}
+                      />
+                    ) : null}
+                    <div className="avatar-placeholder" style={{display: freelancer.profilePicture ? 'none' : 'flex'}}>
+                      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                      </svg>
+                    </div>
                   </div>
                   {freelancer.availability === 'available' && (
                     <span className="verified-badge">

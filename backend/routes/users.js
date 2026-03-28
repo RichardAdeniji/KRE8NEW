@@ -1,6 +1,25 @@
 const express = require('express');
 const router = express.Router();
 const { authenticateToken } = require('../middleware/auth');
+const multer = require('multer');
+const path = require('path');
+
+// Configure multer for file uploads
+const storage = multer.memoryStorage();
+const upload = multer({
+  storage: storage,
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    // Allow only image files
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'), false);
+    }
+  }
+});
 
 // Get all users (for explore page)
 router.get('/all', async (req, res) => {
@@ -26,7 +45,8 @@ router.get('/all', async (req, res) => {
         portfolio: true,
         // portfolioLinks: true, // Temporarily commented out during database setup
         availability: true,
-        createdAt: true
+        createdAt: true,
+        profilePicture: true
       },
       orderBy: {
         createdAt: 'desc'
@@ -95,7 +115,8 @@ router.put('/profile', authenticateToken, async (req, res) => {
       twitter,
       portfolio,
       portfolioLinks,
-      availability
+      availability,
+      profilePicture
     } = req.body;
     const prisma = req.prisma;
 
@@ -114,7 +135,8 @@ router.put('/profile', authenticateToken, async (req, res) => {
         ...(twitter !== undefined && { twitter }),
         ...(portfolio !== undefined && { portfolio }),
         ...(portfolioLinks !== undefined && { portfolioLinks }),
-        ...(availability !== undefined && { availability })
+        ...(availability !== undefined && { availability }),
+        ...(profilePicture !== undefined && { profilePicture })
       }
     });
 
@@ -131,6 +153,67 @@ router.put('/profile', authenticateToken, async (req, res) => {
     res.status(500).json({ 
       success: false, 
       message: 'Failed to update profile' 
+    });
+  }
+});
+
+// Upload avatar
+router.post('/avatar', authenticateToken, upload.single('avatar'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: 'No file uploaded'
+      });
+    }
+
+    const prisma = req.prisma;
+    
+    // Enhanced validation
+    const allowedMimeTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+    if (!allowedMimeTypes.includes(req.file.mimetype)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Only JPEG, PNG, GIF, and WebP images are allowed'
+      });
+    }
+
+    // Check file dimensions (optional - would need image processing library)
+    // For now, we'll just validate size and format
+    
+    // For now, we'll store the image as base64
+    // In production, you should use cloud storage (AWS S3, Cloudinary, etc.)
+    const base64Image = req.file.buffer.toString('base64');
+    const mimeType = req.file.mimetype;
+    const dataUrl = `data:${mimeType};base64,${base64Image}`;
+
+    // Optimize: If image is too large, we could compress it here
+    // For now, we'll just store it as-is with size validation already done by multer
+
+    // Update user's profile picture
+    const user = await prisma.user.update({
+      where: { id: req.user.userId },
+      data: { profilePicture: dataUrl }
+    });
+
+    // Remove password from response
+    const { password, ...userWithoutPassword } = user;
+
+    res.json({
+      success: true,
+      message: 'Avatar uploaded successfully',
+      user: userWithoutPassword,
+      metadata: {
+        size: req.file.size,
+        mimetype: req.file.mimetype,
+        originalName: req.file.originalname
+      }
+    });
+  } catch (error) {
+    console.error('Avatar upload error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to upload avatar'
     });
   }
 });
@@ -166,7 +249,8 @@ router.get('/:username', async (req, res) => {
         portfolioLinks: true,
         availability: true,
         createdAt: true,
-        username: true
+        username: true,
+        profilePicture: true
       }
     });
 

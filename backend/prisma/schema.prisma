@@ -37,6 +37,7 @@ model User {
   portfolio        String?
   portfolioLinks   Json? // Array of portfolio link objects
   availability     String? @default("available")
+  profilePicture   String? // Profile picture URL
 
   // Admin fields
   role             String  @default("user") // user, admin, moderator

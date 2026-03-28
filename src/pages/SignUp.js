@@ -271,30 +271,7 @@ const SignUp = () => {
                 : 'Create your account and start your creative journey'}
             </p>
 
-            <div className="features-list">
-              <div className="feature-item">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                  <circle cx="10" cy="10" r="8" fill="#00ff88"/>
-                  <path d="M6 10l3 3 5-6" stroke="#0a0a0a" strokeWidth="2" fill="none"/>
-                </svg>
-                <span>Connect with global talent</span>
-              </div>
-              <div className="feature-item">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                  <circle cx="10" cy="10" r="8" fill="#00ff88"/>
-                  <path d="M6 10l3 3 5-6" stroke="#0a0a0a" strokeWidth="2" fill="none"/>
-                </svg>
-                <span>Monetize your skills</span>
-              </div>
-              <div className="feature-item">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                  <circle cx="10" cy="10" r="8" fill="#00ff88"/>
-                  <path d="M6 10l3 3 5-6" stroke="#0a0a0a" strokeWidth="2" fill="none"/>
-                </svg>
-                <span>Build your portfolio</span>
-              </div>
-            </div>
-          </div>
+                      </div>
         </div>
 
         <div className="signup-right">
