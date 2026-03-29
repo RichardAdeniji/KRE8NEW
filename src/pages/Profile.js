@@ -9,7 +9,6 @@ import EditProfileModal from '../components/EditProfileModal';
 import MyGigs from '../components/MyGigs';
 import '../components/Portfolio.css';
 import './ProfileNew.css';
-import './Admin.css';
 
 // Helper function to create a URL-friendly username
 const createFreelancername = (name) => {
@@ -522,16 +521,17 @@ const Profile = () => {
                   {user.fullName.charAt(0).toUpperCase()}
                 </div>
               </div>
+              
               <h2 className="profile-user-fullname">{user.fullName}</h2>
               <p className="profile-user-handle">@{user.username}</p>
               <p className="profile-user-type" style={{display: 'flex', alignItems: 'center', gap: '0.5rem', justifyContent: 'center', color: '#999', fontSize: '0.9rem', margin: '0.5rem 0'}}>
-                {user.userType === 'entrepreneur' ? (
+                {user.userType === 'professional' ? (
                   <>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
-                      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16a2 2 0 0 2z"/>
                     </svg>
-                    Entrepreneur
+                    Professional
                   </>
                 ) : user.userType === 'company' ? (
                   <>
@@ -540,14 +540,7 @@ const Profile = () => {
                     </svg>
                     Company
                   </>
-                ) : (
-                  <>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-                    </svg>
-                    Professional
-                  </>
-                )}
+                ) : null}
               </p>
               <p className="profile-user-location">
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
@@ -802,7 +795,7 @@ const Profile = () => {
                           <polyline points="21 15 16 10 5 21"/>
                         </svg>
                         <p style={{color: '#666', fontSize: '0.9rem', marginTop: '1rem'}}>
-                          {user.userType === 'entrepreneur' 
+                          {user.userType === 'company' 
                             ? 'No projects yet' 
                             : 'No portfolio items yet'}
                         </p>

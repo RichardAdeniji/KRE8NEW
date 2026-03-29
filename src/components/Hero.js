@@ -36,10 +36,7 @@ const Hero = () => {
     fetchUserCount();
   }, []);
 
-  const handleExploreClick = () => {
-    navigate('/explore');
-  };
-
+  
   const handlePostGigClick = () => {
     if (isAuthenticated) {
       navigate('/create-gig');
@@ -71,14 +68,20 @@ const Hero = () => {
           </p>
 
           <div className="hero-actions">
-            <button className="explore-btn" onClick={handleExploreClick}>
-              Explore Freelancers
+            <button className="find-gig-btn" onClick={handleFindJobClick}>
+              Find Gigs
               <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                 <path d="M8 1l1 1-5 5h11v2H4l5 5-1 1-7-7 7-7z" transform="rotate(180 8 8)"/>
               </svg>
             </button>
-            <button className="post-gig-btn-hero" onClick={handlePostGigClick}>Post a Gig</button>
-            <button className="find-job-btn" onClick={handleFindJobClick}>Find a Job</button>
+            <button className="post-gig-btn" onClick={handlePostGigClick}>
+              Post a Gig
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
+                <path d="M12 22V8"/>
+                <path d="M12 8H2"/>
+              </svg>
+            </button>
           </div>
 
           <div className="hero-quote">

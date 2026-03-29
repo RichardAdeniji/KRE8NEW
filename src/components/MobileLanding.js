@@ -14,10 +14,7 @@ const MobileLanding = () => {
     navigate('/gigs');
   };
 
-  const handleExploreClick = () => {
-    navigate('/explore');
-  };
-
+  
   const handlePostGigClick = () => {
     if (isAuthenticated) {
       navigate('/create-gig');
@@ -45,12 +42,6 @@ const MobileLanding = () => {
         </p>
 
         <div className="hero-actions mobile-landing-actions">
-          <button className="explore-btn" onClick={handleExploreClick}>
-            Explore Freelancers
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-              <path d="M8 1l1 1-5 5h11v2H4l5 5-1 1-7-7 7-7z" transform="rotate(180 8 8)" />
-            </svg>
-          </button>
           <div className="mobile-landing-button-row">
             <button className="post-gig-btn-hero" onClick={handlePostGigClick}>Post a Gig</button>
             <button className="find-job-btn" onClick={handleFindJobClick}>Find a Job</button>

@@ -74,17 +74,6 @@ export const NotificationProvider = ({ children }) => {
     return notifications.filter((n) => !n.read).length;
   }, [notifications]);
 
-  // Convenience helper used by Messages and other features
-  const triggerMessageNotification = useCallback((opts = {}) => {
-    const { conversationId, title, message } = opts;
-    addNotification({
-      type: 'new_message',
-      title: title || 'New message',
-      message: message || 'You have a new message',
-      action: conversationId ? `/messages?conversation=${encodeURIComponent(conversationId)}` : '/messages',
-    });
-  }, [addNotification]);
-
   const value = {
     notifications,
     loading,
@@ -94,7 +83,6 @@ export const NotificationProvider = ({ children }) => {
     markAsRead,
     markAllAsRead,
     getUnreadCount,
-    triggerMessageNotification,
   };
 
   return <NotificationContext.Provider value={value}>{children}</NotificationContext.Provider>;

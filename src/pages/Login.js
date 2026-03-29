@@ -61,7 +61,6 @@ const Login = () => {
       toast.dismiss(loadingToast);
       
       if (result.success) {
-        console.log('Login successful:', result.user);
         
         // Add welcome notification
         addNotification({

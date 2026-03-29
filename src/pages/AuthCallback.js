@@ -19,10 +19,8 @@ const AuthCallback = () => {
       const success = urlParams.get('success');
       const error = urlParams.get('error');
 
-      console.log('Auth callback params:', { token, success, error, hash });
 
       if (error || success !== 'true') {
-        console.log('Auth callback error detected:', { error, success });
         
         let errorMessage = 'Authentication failed. Please try again.';
         
@@ -81,7 +79,6 @@ const AuthCallback = () => {
             throw new Error('Failed to fetch user data');
           }
         } catch (error) {
-          console.error('Error fetching user:', error);
           toast.error('Login successful, but failed to load user data');
           navigate('/login');
         }

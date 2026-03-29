@@ -118,7 +118,7 @@ const SignUp = () => {
   const validateStep0 = () => {
     const newErrors = {};
     if (!formData.userType) {
-      newErrors.userType = 'Please select whether you are a Company or Professional';
+      newErrors.userType = 'Please select whether you are a Freelancer or Company';
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -259,19 +259,18 @@ const SignUp = () => {
             <h2 className="signup-title">
               {formData.userType === 'company' 
                 ? 'Find Top Creative Talent' 
-                : formData.userType === 'professional'
+                : formData.userType === 'freelancer'
                 ? 'Join the Creator Revolution'
                 : 'Join the KRE8 Community'}
             </h2>
             <p className="signup-subtitle">
               {formData.userType === 'company'
                 ? 'Connect with skilled professionals and bring your projects to life'
-                : formData.userType === 'professional'
+                : formData.userType === 'freelancer'
                 ? 'Create your account and start turning your creativity into cash flow'
                 : 'Create your account and start your creative journey'}
             </p>
-
-                      </div>
+          </div>
         </div>
 
         <div className="signup-right">
@@ -297,7 +296,7 @@ const SignUp = () => {
                 ? 'Create Your Account' 
                 : formData.userType === 'company'
                 ? 'Complete Your Company Profile'
-                : 'Complete Your Professional Profile'}
+                : 'Complete Your Freelancer Profile'}
             </h3>
             
             <form onSubmit={currentStep < 2 ? handleNext : handleSubmit} className="signup-form">
@@ -315,21 +314,29 @@ const SignUp = () => {
                       onChange={handleChange}
                     />
                     <div className="radio-label-content">
-                      <span>Company</span>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+                        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16a2 2 0 0 2z"/>
+                      </svg>
+                      <strong>Company</strong>
                       <small>Hire talented professionals for your projects</small>
                     </div>
                   </label>
-                  <label className={`radio-label ${formData.userType === 'professional' ? 'selected' : ''}`}>
+                  <label className={`radio-label ${formData.userType === 'freelancer' ? 'selected' : ''}`}>
                     <input
                       type="radio"
                       name="userType"
-                      value="professional"
-                      checked={formData.userType === 'professional'}
+                      value="freelancer"
+                      checked={formData.userType === 'freelancer'}
                       onChange={handleChange}
                     />
                     <div className="radio-label-content">
-                      <span>Professional</span>
-                      <small>Offer your creative services and skills</small>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                      </svg>
+                      <strong>Freelancer</strong>
+                      <small>Offer your services and find clients</small>
                     </div>
                   </label>
                 </div>

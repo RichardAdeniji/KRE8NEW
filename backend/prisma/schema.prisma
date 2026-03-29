@@ -18,7 +18,7 @@ model User {
   email           String  @unique
   phoneNumber     String?
   password        String?
-  userType        String?
+  userType        String? @enum([freelancer, professional])
   primarySkill    String?
   secondarySkill  String?
   agreeToTerms    Boolean @default(false)
@@ -38,11 +38,6 @@ model User {
   portfolioLinks   Json? // Array of portfolio link objects
   availability     String? @default("available")
   profilePicture   String? // Profile picture URL
-
-  // Admin fields
-  role             String  @default("user") // user, admin, moderator
-  status           String  @default("active") // active, inactive, suspended, pending
-  suspensionReason String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
