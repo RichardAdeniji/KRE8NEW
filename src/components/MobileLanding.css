@@ -171,7 +171,7 @@
 
   .mobile-landing-actions .explore-btn,
   .mobile-landing-actions .post-gig-btn-hero,
-  .mobile-landing-actions .find-job-btn,
+  .mobile-landing-actions .find-gig-btn,
   .mobile-landing-actions .subscription-btn {
     width: 100%;
     max-width: 360px;
@@ -189,7 +189,7 @@
   }
 
   .mobile-landing-button-row .post-gig-btn-hero,
-  .mobile-landing-button-row .find-job-btn {
+  .mobile-landing-button-row .find-gig-btn {
     flex: 1;
     width: auto;
     max-width: none;
@@ -229,7 +229,7 @@
     box-shadow: var(--shadow-primary);
   }
 
-  .mobile-landing-actions .find-job-btn {
+  .mobile-landing-actions .find-gig-btn {
     background-color: transparent;
     color: var(--color-white);
     border: 2px solid var(--color-primary);
@@ -242,7 +242,7 @@
     box-sizing: border-box;
   }
 
-  .mobile-landing-actions .find-job-btn:hover {
+  .mobile-landing-actions .find-gig-btn:hover {
     background-color: var(--color-primary);
     color: var(--color-black);
     transform: translateY(-2px);

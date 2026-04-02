@@ -38,13 +38,14 @@ const MobileLanding = () => {
         </h1>
 
         <p className="mobile-landing-description">
-          The global marketplace built for organizations and the workforce they need. Turn your skills and specialties into income through gigs, freelancing, collaborations, and an effective job hub community.
+          Discover jobs and opportunities built for your skills. 
+            Turn your skills and specialties into income through gigs, freelancing, collaborations, and an effective job hub community.
         </p>
 
         <div className="hero-actions mobile-landing-actions">
           <div className="mobile-landing-button-row">
             <button className="post-gig-btn-hero" onClick={handlePostGigClick}>Post a Gig</button>
-            <button className="find-job-btn" onClick={handleFindJobClick}>Find a Job</button>
+            <button className="find-gig-btn" onClick={handleFindJobClick}>Find Gigs</button>
           </div>
           <button className="subscription-btn" onClick={handleViewPlansClick} disabled>View Plans</button>
         </div>
