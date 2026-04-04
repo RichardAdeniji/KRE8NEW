@@ -10,7 +10,7 @@
   flex: 1;
   display: flex;
   align-items: center;
-  padding: var(--space-20) 0;
+  padding: var(--space-20) 0 var(--space-16) 0;
 }
 
 .contact-container {
@@ -215,6 +215,96 @@
   }
 }
 
+/* About Page Specific Styles */
+.features-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: var(--space-6);
+  text-align: center;
+}
+
+.features-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin-bottom: var(--space-8);
+}
+
+.feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background-color: var(--color-gray-50);
+  border-radius: var(--radius-lg);
+  transition: all var(--transition-fast);
+}
+
+.feature-item:hover {
+  background-color: var(--color-primary-soft);
+  transform: translateY(-2px);
+}
+
+.feature-icon {
+  width: 40px;
+  height: 40px;
+  background-color: var(--color-primary);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.feature-content h4 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 0 0 var(--space-2) 0;
+}
+
+.feature-content p {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.contact-info-section {
+  border-top: 1px solid var(--color-gray-200);
+  padding-top: var(--space-6);
+}
+
+.contact-info-section h4 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 0 0 var(--space-4) 0;
+}
+
+.mini-contact-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.mini-info-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.mini-icon {
+  font-size: 1rem;
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
 @media (max-width: 576px) {
   .contact-main {
     padding: var(--space-12) 0;
@@ -232,7 +322,17 @@
     font-size: 2rem;
   }
 
-  .contact-subtitle {
-    font-size: 1.1rem;
+  .features-title {
+    font-size: 1.3rem;
+  }
+
+  .feature-item {
+    flex-direction: column;
+    text-align: center;
+    gap: var(--space-3);
+  }
+
+  .mini-info-item {
+    justify-content: center;
   }
 }

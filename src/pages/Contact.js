@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import Navbar from '../components/Navbar';
-import Footer from '../components/Footer';
 import { LuMail, LuMapPin, LuGlobe, LuSend } from 'react-icons/lu';
 import './Contact.css';
 
@@ -144,7 +143,6 @@ const Contact = () => {
           </div>
         </div>
       </main>
-      <Footer />
     </div>
   );
 };
