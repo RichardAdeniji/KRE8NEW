@@ -515,23 +515,40 @@ router.post('/admin/login', async (req, res) => {
 // Check if admin exists
 router.get('/check-admin', async (req, res) => {
   try {
-    const prisma = new PrismaClient();
+    const { PrismaClient } = require('@prisma/client');
+    const prisma = req.prisma || new PrismaClient();
     
-    const adminCount = await prisma.user.count({
-      where: {
-        userType: {
-          in: ['admin', 'super_admin']
+    // Check if there are any users with admin-related types
+    // Using raw query as a fallback if the enum mapping fails
+    let adminExists = false;
+    try {
+      const adminCount = await prisma.user.count({
+        where: {
+          userType: {
+            in: ['admin', 'super_admin']
+          }
         }
-      }
-    });
+      });
+      adminExists = adminCount > 0;
+    } catch (prismaError) {
+      console.error('Prisma admin count failed, trying raw query:', prismaError.message);
+      // Fallback to raw query if enum values are mismatched in Prisma client
+      const rawResult = await prisma.$queryRawUnsafe(`
+        SELECT COUNT(*)::int as count FROM "users" 
+        WHERE "userType"::text IN ('admin', 'super_admin')
+      `);
+      adminExists = rawResult[0].count > 0;
+    }
     
     res.json({
-      exists: adminCount > 0
+      exists: adminExists
     });
   } catch (error) {
-    console.error('Error checking admin existence:', error);
-    res.status(500).json({
-      exists: true // Default to true to hide admin signup on error
+    console.error('Error checking admin existence:', error.message);
+    // If everything fails, return true to hide admin signup for safety
+    res.json({
+      exists: true,
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
   }
 });
