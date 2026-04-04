@@ -36,7 +36,7 @@ const AdminSignUp = () => {
   useEffect(() => {
     const checkAdminExists = async () => {
       try {
-        const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/auth/check-admin`);
+        const response = await fetch(buildApiUrl('/auth/check-admin'));
         const data = await response.json();
         
         if (data.exists) {
