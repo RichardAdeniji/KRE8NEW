@@ -210,6 +210,9 @@ router.post('/register', async (req, res) => {
 
     // Check if this is the first admin and assign super_admin role
     let finalUserType = userType;
+    let finalRole = 'user';
+    let finalStatus = 'active';
+
     if (userType === 'admin') {
       const existingAdmins = await prisma.user.count({
         where: {
@@ -221,7 +224,10 @@ router.post('/register', async (req, res) => {
       
       if (existingAdmins === 0) {
         finalUserType = 'super_admin';
+        finalRole = 'admin';
         console.log('Creating first super admin:', email);
+      } else {
+        finalRole = 'admin'; // Other admins also get admin role
       }
     }
 
@@ -231,6 +237,8 @@ router.post('/register', async (req, res) => {
       username,
       email,
       userType: finalUserType,
+      role: finalRole,
+      status: finalStatus,
       agreeToTerms: !!agreeToTerms
     });
 
@@ -242,6 +250,8 @@ router.post('/register', async (req, res) => {
         phoneNumber: phoneNumber || null,
         password: hashedPassword,
         userType: finalUserType,
+        role: finalRole,
+        status: finalStatus,
         primarySkill: primarySkill || null,
         secondarySkill: secondarySkill || null,
         agreeToTerms: !!agreeToTerms
@@ -265,7 +275,7 @@ router.post('/register', async (req, res) => {
 
     // Generate JWT token
     const token = jwt.sign(
-      { userId: user.id, email: user.email },
+      { userId: user.id, email: user.email, role: user.role, userType: user.userType },
       SECRET_KEY,
       { expiresIn: '7d' }
     );
@@ -319,7 +329,9 @@ router.post('/login', async (req, res) => {
         fullName: true,
         email: true,
         password: true,
-        userType: true
+        userType: true,
+        role: true,
+        status: true
         // portfolioLinks excluded - doesn't exist in database yet
       }
     });
@@ -342,7 +354,7 @@ router.post('/login', async (req, res) => {
 
     // Generate JWT token
     const token = jwt.sign(
-      { userId: user.id, email: user.email },
+      { userId: user.id, email: user.email, role: user.role, userType: user.userType },
       SECRET_KEY,
       { expiresIn: '7d' }
     );

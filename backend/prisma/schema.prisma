@@ -16,6 +16,8 @@ enum UserType {
   company
   admin
   super_admin
+  professional
+  client
 }
 
 model User {
@@ -44,6 +46,11 @@ model User {
   portfolio        String?
   portfolioLinks   Json? // Array of portfolio link objects
   availability     String? @default("available")
+
+  // Admin fields
+  role             String  @default("user") // user, admin, moderator
+  status           String  @default("active") // active, inactive, suspended, pending
+  suspensionReason String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

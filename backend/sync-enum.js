@@ -30,7 +30,7 @@ async function syncUserTypeEnum() {
     const existingValues = existingValuesResult.map(r => r.enumlabel);
     console.log('📊 Existing enum values:', existingValues);
 
-    const requiredValues = ['freelancer', 'company', 'admin', 'super_admin', 'professional'];
+    const requiredValues = ['freelancer', 'company', 'admin', 'super_admin', 'professional', 'client'];
     
     // 2. Add missing values
     for (const val of requiredValues) {
@@ -58,7 +58,7 @@ async function syncUserTypeEnum() {
       console.log('💡 UserType enum does not exist. Creating it now...');
       try {
         await prisma.$executeRawUnsafe(`
-          CREATE TYPE "UserType" AS ENUM ('freelancer', 'company', 'admin', 'super_admin', 'professional');
+          CREATE TYPE "UserType" AS ENUM ('freelancer', 'company', 'admin', 'super_admin', 'professional', 'client');
         `);
         console.log('✅ UserType enum created with all values.');
       } catch (createError) {
