@@ -200,31 +200,37 @@ const CreateGig = () => {
           <div className="form-row">
             <div className="form-group three-quarters-width">
               <label htmlFor="price">Price (₦) *</label>
-              <input
-                type="number"
-                id="price"
-                name="price"
-                value={formData.price}
-                onChange={handleChange}
-                min="5"
-                step="5"
-                placeholder="e.g., 250"
-                className={errors.price ? 'error' : ''}
-                disabled={formData.negotiable}
-              />
+              <div className="price-input-wrapper">
+                <span className="currency-symbol">₦</span>
+                <input
+                  type="number"
+                  id="price"
+                  name="price"
+                  value={formData.price}
+                  onChange={handleChange}
+                  min="5"
+                  step="5"
+                  placeholder="e.g., 250"
+                  className={errors.price ? 'error' : ''}
+                  disabled={formData.negotiable}
+                />
+              </div>
               {errors.price && <span className="error-message">{errors.price}</span>}
             </div>
 
             <div className="form-group quarter-width">
-              <div style={{ display: 'flex', alignItems: 'center', marginTop: '30px' }}>
+              <div className="negotiable-container" onClick={() => setFormData(prev => ({ ...prev, negotiable: !prev.negotiable }))}>
                 <input
                   type="checkbox"
                   name="negotiable"
+                  id="negotiable"
                   checked={formData.negotiable}
-                  onChange={(e) => setFormData(prev => ({ ...prev, negotiable: e.target.checked }))}
-                  style={{ marginRight: window.innerWidth <= 768 ? '0.5rem' : '-160px' }}
+                  onChange={(e) => {
+                    e.stopPropagation();
+                    setFormData(prev => ({ ...prev, negotiable: e.target.checked }));
+                  }}
                 />
-                <label htmlFor="negotiable" style={{ marginTop: '5px' }}>Negotiable</label>
+                <label htmlFor="negotiable">Negotiable</label>
               </div>
             </div>
           </div>

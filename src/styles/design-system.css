@@ -126,8 +126,8 @@ body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
   font-size: var(--font-size-base);
   line-height: var(--line-height-normal);
-  color: var(--color-white);
-  background-color: var(--color-black);
+  color: var(--text-main);
+  background-color: var(--background-main);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

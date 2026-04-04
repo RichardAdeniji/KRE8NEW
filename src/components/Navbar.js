@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
-import NotificationDropdown from './NotificationDropdown';
 import './Navbar.css';
 
 const Navbar = () => {
@@ -16,12 +15,6 @@ const Navbar = () => {
       return;
     }
     navigate('/login', { state: { from: targetPath } });
-  };
-
-  const handleLogout = () => {
-    setIsMenuOpen(false);
-    logout();
-    navigate('/');
   };
 
   return (
@@ -40,14 +33,12 @@ const Navbar = () => {
           
           {isAuthenticated ? (
             <div className="navbar-actions-auth">
-              <NotificationDropdown />
               <button 
                 className="navbar-profile-btn" 
                 onClick={() => navigate('/profile')}
               >
                 {user?.fullName?.split(' ')[0] || 'Profile'}
               </button>
-              <button className="navbar-logout-btn-nav" onClick={handleLogout}>Logout</button>
             </div>
           ) : (
             <Link to="/signup" className="get-started-btn">
@@ -74,7 +65,6 @@ const Navbar = () => {
           {isAuthenticated ? (
             <>
               <Link to="/profile" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>Profile</Link>
-              <button className="mobile-nav-link logout-btn" onClick={handleLogout}>Logout</button>
             </>
           ) : (
             <>
