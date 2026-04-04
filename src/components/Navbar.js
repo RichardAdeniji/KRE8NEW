@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import NotificationDropdown from './NotificationDropdown';
 import './Navbar.css';
@@ -11,51 +10,12 @@ const Navbar = () => {
   const { isAuthenticated, user, logout } = useUser();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const handleNavClick = (e, page, path) => {
-    e.preventDefault();
-    if (isAuthenticated) {
-      navigate(path);
-    } else {
-      toast.warning(`Please log in to access ${page}`);
-      setTimeout(() => navigate('/login'), 1500);
-    }
-  };
-
-  const handlePostGig = (e) => {
-    if (!isAuthenticated) {
-      e.preventDefault();
-      toast.warning('Please log in to post a gig');
-      setTimeout(() => navigate('/login', { state: { from: '/create-gig' } }), 1500);
-    }
-  };
-
   const requireAuthOrLogin = (targetPath) => {
     if (isAuthenticated) {
       navigate(targetPath);
       return;
     }
-
-    toast.warning('Please log in to continue');
-    setTimeout(() => navigate('/login', { state: { from: targetPath } }), 800);
-  };
-
-  const handleHome = () => {
-    setIsMenuOpen(false);
-    navigate('/');
-  };
-
-  const handleProfile = () => {
-    setIsMenuOpen(false);
-    requireAuthOrLogin('/profile');
-  };
-
-  const handleSettings = () => {
-    setIsMenuOpen(false);
-    if (!isAuthenticated) {
-      requireAuthOrLogin('/settings');
-      return;
-    }
-    toast.info('Settings coming soon');
+    navigate('/login', { state: { from: targetPath } });
   };
 
   const handleLogout = () => {
@@ -69,76 +29,61 @@ const Navbar = () => {
       <div className="navbar-container">
         <Link to="/" className="navbar-logo">
           <div className="navbar-logo-icon">
-            <img src="/Logo.png" alt="KRE8" />
+            <span className="logo-initial">K</span>
           </div>
-          <span className="navbar-logo-text">KRE8 JOBS</span>
+          <span className="navbar-logo-text">KRE8</span>
         </Link>
 
-        <nav className="navbar-nav">
-          <Link to="/" className="navbar-link">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-              <path d="M8 1l7 6v8H1V7l7-6z"/>
-            </svg>
-            Home
-          </Link>
-          <Link to="/gigs" className="navbar-link">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M20 14.66V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5.34"></path>
-              <polygon points="18 2 22 6 12 16 8 16 8 12 18 2"></polygon>
-            </svg>
-            Gigs
-          </Link>
-        </nav>
-
-        <div className="navbar-actions">
-          {isMenuOpen && (
-            <div className="navbar-menu-overlay" onClick={() => setIsMenuOpen(false)} />
-          )}
-
-          {isMenuOpen && (
-            <div className="navbar-menu-panel" role="menu" aria-label="Mobile menu">
-              <button className="navbar-menu-item" type="button" role="menuitem" onClick={() => { setIsMenuOpen(false); navigate('/'); }}>Home</button>
-              <button className="navbar-menu-item" type="button" role="menuitem" onClick={() => { setIsMenuOpen(false); navigate('/profile'); }}>Profile</button>
-              <button className="navbar-menu-item" type="button" role="menuitem" onClick={() => { setIsMenuOpen(false); navigate('/about'); }}>About Us</button>
-              <button className="navbar-menu-item" type="button" role="menuitem" onClick={() => { setIsMenuOpen(false); navigate('/contact'); }}>Contact</button>
-              <button className="navbar-menu-item" type="button" role="menuitem" onClick={() => { setIsMenuOpen(false); toast.info('Settings coming soon'); }}>Settings</button>
-              <div className="navbar-menu-separator" />
-              <button className="navbar-menu-item danger" type="button" role="menuitem" onClick={() => { setIsMenuOpen(false); logout(); navigate('/'); }}>Logout</button>
-            </div>
-          )}
-
+        <nav className="navbar-nav-desktop">
+          <Link to="/gigs" className="navbar-link">Browse Gigs</Link>
+          <Link to="/about" className="navbar-link">About</Link>
+          
           {isAuthenticated ? (
-            <>
+            <div className="navbar-actions-auth">
               <NotificationDropdown />
-              <button
-                className="navbar-hamburger"
-                type="button"
-                aria-label="Open menu"
-                aria-expanded={isMenuOpen}
-                onClick={() => setIsMenuOpen(!isMenuOpen)}
-              >
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  <line x1="4" y1="7" x2="20" y2="7" />
-                  <line x1="4" y1="12" x2="20" y2="12" />
-                  <line x1="4" y1="17" x2="20" y2="17" />
-                </svg>
-              </button>
               <button 
                 className="navbar-profile-btn" 
                 onClick={() => navigate('/profile')}
-                title="View Profile"
               >
                 {user?.fullName?.split(' ')[0] || 'Profile'}
               </button>
+              <button className="navbar-logout-btn-nav" onClick={handleLogout}>Logout</button>
+            </div>
+          ) : (
+            <Link to="/signup" className="get-started-btn">
+              Get Started
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </Link>
+          )}
+        </nav>
+
+        <button className="mobile-menu-toggle" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d={isMenuOpen ? "M18 6L6 18M6 6l12 12" : "M3 12h18M3 6h18M3 18h18"} />
+          </svg>
+        </button>
+      </div>
+
+      {isMenuOpen && (
+        <div className="navbar-mobile-menu">
+          <Link to="/gigs" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>Browse Gigs</Link>
+          <Link to="/about" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>About</Link>
+          {isAuthenticated ? (
+            <>
+              <Link to="/profile" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>Profile</Link>
+              <button className="mobile-nav-link logout-btn" onClick={handleLogout}>Logout</button>
             </>
           ) : (
             <>
-              <button className="navbar-login-btn" onClick={() => navigate('/login', { state: { from: location.pathname } })}>Login</button>
-              <button className="navbar-signup-btn" onClick={() => navigate('/signup')}>Sign Up</button>
+              <Link to="/login" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>Login</Link>
+              <Link to="/signup" className="mobile-get-started-btn" onClick={() => setIsMenuOpen(false)}>Get Started</Link>
             </>
           )}
         </div>
-      </div>
+      )}
     </header>
   );
 };

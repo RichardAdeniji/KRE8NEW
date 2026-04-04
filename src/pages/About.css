@@ -1,8 +1,8 @@
 /* About Us Page Styles */
 .about-us-page {
   min-height: 100vh;
-  background: #0a0a0a;
-  color: #ffffff;
+  background-color: var(--background-main);
+  color: var(--text-main);
   padding-top: 60px;
   padding-left: 20px;
   padding-right: 20px;
@@ -16,11 +16,11 @@
 }
 
 .mission-content {
-  background-color: #1a1a1a;
+  background-color: var(--color-white);
   border-radius: 16px;
   padding: 2rem;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  border: 1px solid #333;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--color-gray-100);
   text-align: center;
 }
 
@@ -28,13 +28,13 @@
   font-size: 1.5rem;
   font-weight: 700;
   margin-bottom: 24px;
-  color: #ffffff;
+  color: var(--text-main);
 }
 
 .mission-content p {
   font-size: 1rem;
   line-height: 1.6;
-  color: #999;
+  color: var(--text-muted);
   margin: 0;
 }
 
@@ -49,7 +49,7 @@
   font-size: 1.5rem;
   font-weight: 700;
   margin-bottom: 32px;
-  color: #ffffff;
+  color: var(--text-main);
 }
 
 .how-it-works-grid {
@@ -59,30 +59,31 @@
 }
 
 .how-it-works-item {
-  background-color: #1a1a1a;
+  background-color: var(--color-white);
   border-radius: 16px;
   padding: 2rem;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  border: 1px solid #333;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--color-gray-100);
   text-align: center;
   transition: all 0.3s ease;
 }
 
 .how-it-works-item:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--color-white-dark);
   transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
 }
 
 .step-number {
   display: inline-block;
   width: 50px;
   height: 50px;
-  background: linear-gradient(135deg, #ff6b35, #00ff88);
+  background: linear-gradient(135deg, var(--color-secondary), var(--color-primary));
   border-radius: 50%;
   line-height: 50px;
   font-size: 1.5rem;
   font-weight: 700;
-  color: #0a0a0a;
+  color: white;
   margin-bottom: 20px;
 }
 
@@ -90,13 +91,13 @@
   font-size: 1.3rem;
   font-weight: 700;
   margin-bottom: 16px;
-  color: #ffffff;
+  color: var(--text-main);
 }
 
 .how-it-works-item p {
   font-size: 0.95rem;
   line-height: 1.5;
-  color: #999;
+  color: var(--text-muted);
   margin: 0;
 }
 

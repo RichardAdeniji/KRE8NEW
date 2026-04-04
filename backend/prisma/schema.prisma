@@ -11,6 +11,11 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum UserType {
+  freelancer
+  professional
+}
+
 model User {
   id              String  @id @default(uuid())
   fullName        String
@@ -18,7 +23,7 @@ model User {
   email           String  @unique
   phoneNumber     String?
   password        String?
-  userType        String? @enum([freelancer, professional])
+  userType        UserType?
   primarySkill    String?
   secondarySkill  String?
   agreeToTerms    Boolean @default(false)

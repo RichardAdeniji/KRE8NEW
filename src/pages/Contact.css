@@ -1,8 +1,8 @@
 /* Contact Page Styles */
 .contact-page {
   min-height: 100vh;
-  background: #0a0a0a;
-  color: #ffffff;
+  background-color: var(--background-main);
+  color: var(--text-main);
   padding-top: 10px;
   padding-left: 20px;
   padding-right: 20px;
@@ -25,13 +25,13 @@
   font-size: var(--font-size-4xl);
   font-weight: var(--font-weight-bold);
   margin-bottom: var(--space-4);
-  color: #ffffff;
+  color: var(--text-main);
 }
 
 .contact-header p {
   font-size: var(--font-size-lg);
   line-height: var(--line-height-relaxed);
-  color: var(--color-gray-400);
+  color: var(--text-muted);
   max-width: 600px;
   margin: 0 auto;
 }
@@ -51,11 +51,11 @@
 }
 
 .contact-form-card {
-  background-color: #1a1a1a;
+  background-color: var(--color-white);
   border-radius: 16px;
   padding: 2.5rem;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  border: 1px solid #333;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--color-gray-100);
   max-width: 600px;
   width: 100%;
 }
@@ -64,7 +64,7 @@
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
   margin-bottom: var(--space-6);
-  color: #ffffff;
+  color: var(--text-main);
   text-align: center;
 }
 
@@ -93,18 +93,18 @@
 .form-group label {
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-medium);
-  color: #ffffff;
+  color: var(--text-main);
   margin-bottom: var(--space-2);
 }
 
-.form-group input,
-.form-group textarea {
-  background-color: #2a2a2a;
-  border: 1px solid #444;
+.form-group textarea,
+.form-group input {
+  background-color: var(--color-white-dark);
+  border: 1px solid var(--color-gray-200);
   border-radius: 8px;
   padding: var(--space-3) var(--space-4);
   font-size: var(--font-size-base);
-  color: #ffffff;
+  color: var(--text-main);
   transition: all 0.3s ease;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
   width: 100%;
@@ -114,13 +114,13 @@
 .form-group input:focus,
 .form-group textarea:focus {
   outline: none;
-  border-color: #ff6b35;
-  background-color: #333;
+  border-color: var(--color-primary);
+  background-color: var(--color-white);
 }
 
 .form-group input::placeholder,
 .form-group textarea::placeholder {
-  color: #666;
+  color: var(--color-gray-400);
 }
 
 .form-group textarea {
@@ -130,22 +130,22 @@
 
 /* Submit Button */
 .submit-btn {
-  background-color: var(--color-gray-700);
-  border: 1px solid var(--color-gray-600);
+  background-color: var(--color-primary);
+  border: none;
   border-radius: 8px;
   padding: var(--space-3) var(--space-6);
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
-  color: #ffffff;
+  color: white;
   cursor: pointer;
   transition: all 0.3s ease;
   margin-top: var(--space-2);
 }
 
 .submit-btn:hover {
-  background-color: var(--color-gray-600);
-  border-color: var(--color-gray-500);
+  background-color: var(--color-primary-dark);
   transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 179, 107, 0.2);
 }
 
 .submit-btn:active {
@@ -164,38 +164,39 @@
 }
 
 .info-card {
-  background-color: #1a1a1a;
+  background-color: var(--color-white);
   border-radius: 16px;
   padding: 2rem;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  border: 1px solid #333;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--color-gray-100);
   text-align: center;
   transition: all 0.3s ease;
 }
 
 .info-card:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--color-white-dark);
   transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
 }
 
 .info-icon {
   width: 60px;
   height: 60px;
-  background-color: #1a1a1a;
-  border: 2px solid var(--color-gray-600);
+  background-color: var(--color-white-dark);
+  border: 2px solid var(--color-gray-200);
   border-radius: 50%;
   margin: 0 auto 24px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: var(--color-primary);
 }
 
 .info-card h3 {
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
   margin-bottom: var(--space-3);
-  color: #ffffff;
+  color: var(--text-main);
 }
 
 .info-card p {

@@ -1,10 +1,11 @@
-/* KRE8 Design System - Global Variables and Base Styles */
+/* KRE8 Design System - Light Theme Rebrand */
 
 :root {
   /* Color System */
-  --color-primary: #00ff88;
-  --color-primary-dark: #00cc6a;
-  --color-primary-light: #00ffaa;
+  --color-primary: #00b36b;
+  --color-primary-dark: #008f56;
+  --color-primary-light: #00d680;
+  --color-primary-soft: rgba(0, 179, 107, 0.1);
   
   --color-secondary: #ff6b35;
   --color-secondary-dark: #ff5722;
@@ -14,14 +15,14 @@
   --color-accent-dark: #7c4dff;
   --color-accent-light: #b39ddb;
   
-  /* Neutral Colors */
-  --color-black: #0a0a0a;
-  --color-black-light: #1a1a1a;
-  --color-black-lighter: #2a2a2a;
+  /* Neutral Colors (Light Theme) */
+  --color-black: #1a1a1a;
+  --color-black-light: #333333;
+  --color-black-lighter: #4d4d4d;
   
   --color-white: #ffffff;
-  --color-white-dark: #f5f5f5;
-  --color-white-darker: #e0e0e0;
+  --color-white-dark: #f9fbf9;
+  --color-white-darker: #f0f2f0;
   
   --color-gray-100: #f5f5f5;
   --color-gray-200: #e0e0e0;
@@ -32,6 +33,10 @@
   --color-gray-700: #333333;
   --color-gray-800: #222222;
   --color-gray-900: #111111;
+  
+  --background-main: var(--color-white-dark);
+  --text-main: var(--color-black);
+  --text-muted: var(--color-gray-600);
   
   /* Typography Scale */
   --font-size-xs: 0.75rem;    /* 12px */

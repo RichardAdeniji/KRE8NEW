@@ -8,7 +8,7 @@
   position: relative;
   background: none;
   border: none;
-  color: #b3b3b3;
+  color: var(--text-muted);
   font-size: 1.2rem;
   cursor: pointer;
   padding: 0.5rem;
@@ -20,8 +20,8 @@
 }
 
 .notification-bell:hover {
-  color: #fff;
-  background: #333;
+  color: var(--color-primary);
+  background: var(--color-white-dark);
 }
 
 .notification-badge {
@@ -39,7 +39,7 @@
   align-items: center;
   justify-content: center;
   transform: translate(25%, -25%);
-  border: 2px solid #0a0a0a;
+  border: 2px solid var(--color-white);
 }
 
 .notification-panel {
@@ -48,10 +48,10 @@
   right: 0;
   width: 400px;
   max-height: 500px;
-  background: #1a1a1a;
-  border: 1px solid #2a2a2a;
+  background: var(--color-white);
+  border: 1px solid var(--color-gray-200);
   border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
   z-index: 9999;
   overflow: hidden;
   margin-top: 0.5rem;
@@ -62,12 +62,12 @@
   justify-content: space-between;
   align-items: center;
   padding: 1rem 1.5rem;
-  border-bottom: 1px solid #2a2a2a;
-  background: #1a1a1a;
+  border-bottom: 1px solid var(--color-gray-100);
+  background: var(--color-white);
 }
 
 .notification-header h3 {
-  color: #fff;
+  color: var(--text-main);
   font-size: 1.1rem;
   font-weight: 600;
   margin: 0;
@@ -81,7 +81,7 @@
 .notification-actions button {
   background: none;
   border: none;
-  color: #888;
+  color: var(--text-muted);
   cursor: pointer;
   padding: 0.25rem;
   border-radius: 4px;
@@ -90,12 +90,12 @@
 }
 
 .notification-actions button:hover {
-  color: #fff;
-  background: #333;
+  color: var(--text-main);
+  background: var(--color-white-dark);
 }
 
 .mark-all-read:hover {
-  color: #00ff88 !important;
+  color: var(--color-primary) !important;
 }
 
 .clear-all:hover {

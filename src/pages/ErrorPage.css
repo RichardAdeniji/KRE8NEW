@@ -3,6 +3,7 @@
   min-height: calc(100vh - 80px);
   display: flex;
   align-items: center;
+  background-color: var(--background-main);
 }
 
 .hero-container {
@@ -57,13 +58,13 @@
 
 .title-line {
   display: block;
-  color: white;
+  color: var(--text-main);
 }
 
 .hero-description {
   font-size: 1.1rem;
   line-height: 1.7;
-  color: #999;
+  color: var(--text-muted);
   max-width: 500px;
 }
 
@@ -77,8 +78,8 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  background-color: #00ff88;
-  color: #0a0a0a;
+  background-color: var(--color-primary);
+  color: white;
   border: none;
   padding: 1rem 2rem;
   border-radius: 8px;
@@ -89,9 +90,9 @@
 }
 
 .explore-btn:hover {
-  background-color: #00e67a;
+  background-color: var(--color-primary-dark);
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 255, 136, 0.3);
+  box-shadow: 0 8px 20px rgba(0, 179, 107, 0.2);
 }
 
 .post-gig-btn-hero {

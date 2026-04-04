@@ -79,85 +79,81 @@ const Login = () => {
 
   return (
     <div className="login-page">
-      <div className="login-container">
-        <div className="login-left">
-          <Link to="/" className="back-to-home">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-              <path d="M10 1l-9 9h6v9h6v-9h6l-9-9z" transform="rotate(270 10 10)"/>
-            </svg>
-            Back to Home
-          </Link>
-
-          <div className="login-content">
-            <div className="logo-section">
-              <div className="logo-icon">
-                <img src="/Logo.png" alt="KRE8" />
-              </div>
-              <h1 className="logo-text">KRE8</h1>
-            </div>
-
-            <h2 className="login-title">Welcome Back!</h2>
-            <p className="login-subtitle">
-              Login to continue your creative journey
-            </p>
-          </div>
+      <div className="login-card">
+        <div className="login-header">
+          <h1 className="login-heading">Sign in to KRE8</h1>
+          <p className="login-subheading">
+            Don&apos;t have an account? <Link to="/signup">Create one free</Link>
+          </p>
         </div>
 
-        <div className="login-right">
-          <div className="login-form-container">
-            <h3 className="form-title">Login to Your Account</h3>
-            
-            <form onSubmit={handleSubmit} className="login-form">
-              <div className="form-group">
-                <label htmlFor="email">Email Address</label>
-                <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  placeholder="Enter your email"
-                  className={errors.email ? 'error' : ''}
-                />
-                {errors.email && <span className="error-message">{errors.email}</span>}
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="password">Password</label>
-                <input
-                  type="password"
-                  id="password"
-                  name="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  placeholder="Enter your password"
-                  className={errors.password ? 'error' : ''}
-                />
-                {errors.password && <span className="error-message">{errors.password}</span>}
-              </div>
-
-              <div className="form-options">
-                <label className="checkbox-label">
-                  <input
-                    type="checkbox"
-                    name="rememberMe"
-                    checked={formData.rememberMe}
-                    onChange={handleChange}
-                  />
-                  <span>Remember me</span>
-                </label>
-                <a href="#forgot" className="forgot-link">Forgot password?</a>
-              </div>
-
-              <button type="submit" className="submit-btn">
-                Login
-              </button>
-            </form>
-
-            <div className="form-footer">
-              <p>Don't have an account? <Link to="/signup">Sign Up</Link></p>
-            </div>
+        <form onSubmit={handleSubmit} className="login-form">
+          <div className="form-group">
+            <label htmlFor="email">Email address</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              value={formData.email}
+              onChange={handleChange}
+              placeholder="you@example.com"
+              className={errors.email ? 'error' : ''}
+            />
+            {errors.email && <span className="error-message">{errors.email}</span>}
           </div>
+
+          <div className="form-group">
+            <div className="label-row">
+              <label htmlFor="password">Password</label>
+              <a href="#forgot" className="forgot-link">Forgot password?</a>
+            </div>
+            <div className="password-input">
+              <input
+                type="password"
+                id="password"
+                name="password"
+                value={formData.password}
+                onChange={handleChange}
+                placeholder="Enter your password"
+                className={errors.password ? 'error' : ''}
+              />
+              <button className="password-toggle" type="button" aria-label="Toggle password visibility">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+            {errors.password && <span className="error-message">{errors.password}</span>}
+          </div>
+
+          <div className="form-options">
+            <label className="checkbox-label">
+              <input
+                type="checkbox"
+                name="rememberMe"
+                checked={formData.rememberMe}
+                onChange={handleChange}
+              />
+              <span>Remember me for 30 days</span>
+            </label>
+          </div>
+
+          <button type="submit" className="submit-btn">
+            Sign In
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
+            </svg>
+          </button>
+        </form>
+
+        <p className="terms-text">
+          By signing in, you agree to our <a href="#terms">Terms of Service</a> and <a href="#privacy">Privacy Policy</a>.
+        </p>
+
+        <div className="back-row">
+          <Link to="/" className="back-link">&larr; Back to homepage</Link>
         </div>
       </div>
     </div>

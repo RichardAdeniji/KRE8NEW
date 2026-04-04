@@ -1,103 +1,72 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
-import { useUser } from '../context/UserContext';
-import { buildApiUrl } from '../utils/api';
-import { SynchronizedVideo } from './VideoSync';
 import './Hero.css';
 
 const Hero = () => {
   const navigate = useNavigate();
-  const { isAuthenticated } = useUser();
-  const [userCount, setUserCount] = useState(0);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    // Fetch real-time user count from backend
-    const fetchUserCount = async () => {
-      try {
-        const response = await fetch(buildApiUrl('/stats/users'));
-        if (response.ok) {
-          const data = await response.json();
-          setUserCount(data.count);
-        } else {
-          console.warn('Failed to fetch user count, using fallback');
-          setUserCount(0);
-        }
-      } catch (error) {
-        console.error('Error fetching user count:', error);
-        // Don't set error state, just use fallback
-        setUserCount(0);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchUserCount();
-  }, []);
-
-  
-  const handlePostGigClick = () => {
-    if (isAuthenticated) {
-      navigate('/create-gig');
-    } else {
-      toast.warning('Please log in to post a gig');
-      setTimeout(() => navigate('/login', { state: { from: '/create-gig' } }), 1500);
-    }
+  const handleFindWorkClick = () => {
+    navigate('/gigs');
   };
 
-  const handleFindJobClick = () => {
-    navigate('/gigs');
+  const handleHireCreatorsClick = () => {
+    navigate('/signup?type=client');
   };
 
   return (
     <section className="hero">
       <div className="hero-container">
-        <div className="hero-content">
-        {/* badge removed */}
-
-          <h1 className="hero-title">
-            <span className="title-line">Create.</span>
-            <span className="title-line">Collaborate.</span>
-            <span className="title-line highlight">Capitalize.</span>
-          </h1>
-
-          <p className="hero-description">
-           Discover jobs and opportunities built for your skills. 
-            Turn your skills and specialties into income through gigs, freelancing, collaborations, and an effective job hub community.
-          </p>
-
-          <div className="hero-actions">
-            <button className="find-gig-btn" onClick={handleFindJobClick}>
-              Find Gigs
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                <path d="M8 1l1 1-5 5h11v2H4l5 5-1 1-7-7 7-7z" transform="rotate(180 8 8)"/>
-              </svg>
-            </button>
-            <button className="post-gig-btn" onClick={handlePostGigClick}>
-              Post a Gig
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
-                <path d="M12 22V8"/>
-                <path d="M12 8H2"/>
-              </svg>
-            </button>
-          </div>
-
-          <div className="hero-quote">
-            "You don't wait for opportunities. You <span className="quote-highlight">KRE8</span> them."
-          </div>
+        <div className="hero-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+          </svg>
+          <span>The creator economy, reimagined</span>
         </div>
 
-        <div className="hero-images">
-          <div className="image-card large">
-            <SynchronizedVideo className="card-video" id="hero-video-desktop" />
-            <div className="stats-badge">
-              <div className="stats-number">
-                {loading ? '...' : userCount > 0 ? `${(userCount * 10).toLocaleString()}+` : '0'}
-              </div>
-              <div className="stats-label">Active Users</div>
-            </div>
+        <h1 className="hero-title">
+          Create. <span className="highlight">Collaborate.</span> <br />
+          Cash Out.
+        </h1>
+
+        <p className="hero-description">
+          KRE8 is the premium marketplace where top freelancers meet ambitious companies. 
+          Find work, build your portfolio, and grow your creative career.
+        </p>
+
+        <div className="hero-actions">
+          <button className="btn-primary" onClick={handleFindWorkClick}>
+            Find Work
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </button>
+          <button className="btn-secondary" onClick={handleHireCreatorsClick}>
+            Hire Creators
+          </button>
+        </div>
+
+        <div className="hero-stats">
+          <div className="stat-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <span className="stat-text">10k+ Creators</span>
+          </div>
+          <div className="stat-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+              <line x1="8" y1="21" x2="16" y2="21"></line>
+              <line x1="12" y1="17" x2="12" y2="21"></line>
+            </svg>
+            <span className="stat-text">5k+ Gigs Posted</span>
+          </div>
+          <div className="stat-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 4.64 12 7.76 7.76 14.12 4.64 16.24 7.76"></polygon>
+            </svg>
+            <span className="stat-text">80+ Countries</span>
           </div>
         </div>
       </div>

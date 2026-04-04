@@ -1,6 +1,6 @@
 /* My Gigs Component */
 .my-gigs-container {
-  background: #0a0a0a;
+  background: var(--color-white);
   border-radius: 8px;
   padding: 1.5rem;
   margin-top: 1rem;
@@ -18,7 +18,7 @@
 .my-gigs-header h2 {
   margin: 0;
   font-size: 1.8rem;
-  color: #ffffff;
+  color: var(--text-main);
   font-weight: 700;
 }
 
@@ -30,12 +30,12 @@
 
 .filter-btn {
   padding: 0.5rem 1rem;
-  border: 1px solid #2a2a2a;
-  background: #1a1a1a;
+  border: 1px solid var(--color-gray-200);
+  background: var(--color-white-dark);
   border-radius: 20px;
   font-size: 0.85rem;
   font-weight: 500;
-  color: #999999;
+  color: var(--text-muted);
   cursor: pointer;
   transition: all 0.2s ease;
   min-width: 80px;
@@ -43,15 +43,15 @@
 }
 
 .filter-btn:hover {
-  background: #2a2a2a;
-  border-color: #00ff88;
-  color: #00ff88;
+  background: var(--color-white);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 
 .filter-btn.active {
-  background: #00ff88;
-  color: #0a0a0a;
-  border-color: #00ff88;
+  background: var(--color-primary);
+  color: white;
+  border-color: var(--color-primary);
 }
 
 /* Loading State */
@@ -64,7 +64,7 @@
 }
 
 .my-gigs-loading p {
-  color: #999999;
+  color: var(--text-muted);
   font-size: 1rem;
 }
 
@@ -72,20 +72,20 @@
 .no-gigs-message {
   text-align: center;
   padding: 4rem 2rem;
-  color: #999999;
+  color: var(--text-muted);
 }
 
 .no-gigs-message p {
   margin-bottom: 2rem;
   font-size: 1.1rem;
-  color: #cccccc;
+  color: var(--text-main);
 }
 
 .create-gig-link {
   display: inline-block;
   padding: 0.75rem 2rem;
-  background: #00ff88;
-  color: #0a0a0a;
+  background: var(--color-primary);
+  color: white;
   text-decoration: none;
   border-radius: 25px;
   font-weight: 600;
@@ -93,7 +93,7 @@
 }
 
 .create-gig-link:hover {
-  background: #00cc6a;
+  background: var(--color-primary-dark);
   transform: translateY(-1px);
 }
 

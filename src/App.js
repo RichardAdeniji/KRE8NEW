@@ -30,6 +30,21 @@ const ScrollToTop = () => {
   return null;
 };
 
+// Component to conditionally render footer
+const ConditionalFooter = () => {
+  const { pathname } = useLocation();
+  
+  // Pages that should NOT show footer
+  const noFooterPages = ['/login', '/signup', '/auth/callback'];
+  
+  // Don't show footer on login, signup, and auth callback pages
+  if (noFooterPages.some(page => pathname.startsWith(page))) {
+    return null;
+  }
+  
+  return <Footer />;
+};
+
 function App() {
   return (
     <UserProvider>
@@ -52,7 +67,7 @@ function App() {
               {/* Add other routes here */}
             </Routes>
           </div>
-          <Footer />
+          <ConditionalFooter />
           <ToastContainer
             position="top-right"
             autoClose={2000}

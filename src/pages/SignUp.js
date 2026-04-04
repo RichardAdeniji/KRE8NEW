@@ -239,67 +239,39 @@ const SignUp = () => {
 
   return (
     <div className="signup-page">
-      <div className="signup-container">
-        <div className="signup-left">
-          <Link to="/" className="back-to-home">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-              <path d="M10 1l-9 9h6v9h6v-9h6l-9-9z" transform="rotate(270 10 10)"/>
-            </svg>
-            Back to Home
-          </Link>
+      <div className="signup-card">
+        <div className="signup-header">
+          <h1 className="signup-heading">Create your account</h1>
+          <p className="signup-subheading">
+            Already have an account? <Link to="/login">Login</Link>
+          </p>
+        </div>
 
-          <div className="signup-content">
-            <div className="logo-section">
-              <div className="logo-icon">
-                <img src="/Logo.png" alt="KRE8" />
-              </div>
-              <h1 className="logo-text">KRE8</h1>
-            </div>
-
-            <h2 className="signup-title">
-              {formData.userType === 'company' 
-                ? 'Find Top Creative Talent' 
-                : formData.userType === 'freelancer'
-                ? 'Join the Creator Revolution'
-                : 'Join the KRE8 Community'}
-            </h2>
-            <p className="signup-subtitle">
-              {formData.userType === 'company'
-                ? 'Connect with skilled professionals and bring your projects to life'
-                : formData.userType === 'freelancer'
-                ? 'Create your account and start turning your creativity into cash flow'
-                : 'Create your account and start your creative journey'}
-            </p>
+        <div className="step-indicator">
+          <div className={`step ${currentStep >= 0 ? 'active' : ''}`}>
+            <span>Choose Type</span>
+          </div>
+          <div className="step-line"></div>
+          <div className={`step ${currentStep >= 1 ? 'active' : ''}`}>
+            <span>Account Info</span>
+          </div>
+          <div className="step-line"></div>
+          <div className={`step ${currentStep >= 2 ? 'active' : ''}`}>
+            <span>Profile Setup</span>
           </div>
         </div>
 
-        <div className="signup-right">
-          <div className="signup-form-container">
-            <div className="step-indicator">
-              <div className={`step ${currentStep >= 0 ? 'active' : ''}`}>
-                <span>Choose Type</span>
-              </div>
-              <div className="step-line"></div>
-              <div className={`step ${currentStep >= 1 ? 'active' : ''}`}>
-                <span>Account Info</span>
-              </div>
-              <div className="step-line"></div>
-              <div className={`step ${currentStep >= 2 ? 'active' : ''}`}>
-                <span>Profile Setup</span>
-              </div>
-            </div>
-
-            <h3 className="form-title">
-              {currentStep === 0 
-                ? 'Welcome to KRE8' 
-                : currentStep === 1 
-                ? 'Create Your Account' 
-                : formData.userType === 'company'
-                ? 'Complete Your Company Profile'
-                : 'Complete Your Freelancer Profile'}
-            </h3>
-            
-            <form onSubmit={currentStep < 2 ? handleNext : handleSubmit} className="signup-form">
+        <h3 className="form-title">
+          {currentStep === 0 
+            ? 'Welcome to KRE8' 
+            : currentStep === 1 
+            ? 'Create Your Account' 
+            : formData.userType === 'company'
+            ? 'Complete Your Company Profile'
+            : 'Complete Your Freelancer Profile'}
+        </h3>
+        
+        <form onSubmit={currentStep < 2 ? handleNext : handleSubmit} className="signup-form">
               {currentStep === 0 && (
                 <>
               <div className="form-group">
@@ -509,10 +481,12 @@ const SignUp = () => {
               </div>
             </form>
 
-            <div className="form-footer">
-              <p>Already have an account? <Link to="/login">Login</Link></p>
-            </div>
-          </div>
+        <p className="terms-text">
+          By signing up, you agree to our <a href="#terms">Terms of Service</a> and <a href="#privacy">Privacy Policy</a>.
+        </p>
+
+        <div className="back-row">
+          <Link to="/" className="back-link">&larr; Back to homepage</Link>
         </div>
       </div>
     </div>
