@@ -503,6 +503,62 @@ router.patch('/gigs/:gigId', async (req, res) => {
   }
 });
 
+// Application Management - Get all applications
+router.get('/applications', async (req, res) => {
+  try {
+    const { page = 1, limit = 50, status } = req.query;
+    const skip = (page - 1) * limit;
+
+    let whereClause = {};
+    
+    if (status && status !== 'all') {
+      whereClause.status = status;
+    }
+
+    const [applications, totalCount] = await Promise.all([
+      prisma.gigApplication.findMany({
+        where: whereClause,
+        skip: parseInt(skip),
+        take: parseInt(limit),
+        include: {
+          applicant: {
+            select: {
+              id: true,
+              fullName: true,
+              email: true,
+              userType: true
+            }
+          },
+          gig: {
+            select: {
+              id: true,
+              title: true,
+              price: true,
+              budget: true
+            }
+          }
+        },
+        orderBy: { createdAt: 'desc' }
+      }),
+      prisma.gigApplication.count({ where: whereClause })
+    ]);
+
+    res.json({
+      success: true,
+      applications,
+      totalCount,
+      currentPage: parseInt(page),
+      totalPages: Math.ceil(totalCount / limit)
+    });
+  } catch (error) {
+    console.error('Error fetching applications:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch applications'
+    });
+  }
+});
+
 // Reports & Complaints - Get all reports
 router.get('/reports', async (req, res) => {
   try {

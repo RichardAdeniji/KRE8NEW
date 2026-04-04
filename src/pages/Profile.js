@@ -513,7 +513,7 @@ const Profile = () => {
               
               <h2 className="profile-user-fullname">{user.fullName}</h2>
               <p className="profile-user-handle">@{user.username}</p>
-              <p className="profile-user-type" style={{display: 'flex', alignItems: 'center', gap: '0.5rem', justifyContent: 'center', color: '#999', fontSize: '0.9rem', margin: '0.5rem 0'}}>
+              <p className="profile-user-type" style={{display: 'flex', alignItems: 'center', gap: '0.5rem', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '0.9rem', margin: '0.5rem 0'}}>
                 {user.userType === 'professional' ? (
                   <>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -540,7 +540,7 @@ const Profile = () => {
             </div>
 
             {/* Contact Info Card */}
-            <div className="profile-stats-card mobile-order-6">
+            <div className="profile-stats-card mobile-order-3">
               <h3 className="sidebar-card-title">Contact Info</h3>
               
               {/* Show email to everyone if it exists */}
@@ -569,7 +569,7 @@ const Profile = () => {
               
               {/* Show message if no contact info */}
               {!user.email && !user.phoneNumber && (
-                <div className="stat-row" style={{color: '#999', fontStyle: 'italic'}}>
+                <div className="stat-row" style={{color: 'var(--text-muted)', fontStyle: 'italic'}}>
                   <span className="stat-row-value" style={{fontSize: '0.85rem'}}>
                     No contact information available
                   </span>
@@ -616,7 +616,7 @@ const Profile = () => {
                       </linearGradient>
                     </defs>
                   </svg>
-                  <span style={{color: '#666'}}>Add Instagram</span>
+                  <span style={{color: 'var(--text-muted)'}}>Add Instagram</span>
                 </div>
               )}
               
@@ -632,12 +632,12 @@ const Profile = () => {
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="#1DA1F2">
                     <path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"/>
                   </svg>
-                  <span style={{color: '#666'}}>Add Twitter</span>
+                  <span style={{color: 'var(--text-muted)'}}>Add Twitter</span>
                 </div>
               )}
               
               {!user.instagram && !user.twitter && isCurrentUser && (
-                <p style={{color: '#666', fontSize: '0.85rem', marginTop: '1rem', textAlign: 'center'}}>
+                <p style={{color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '1rem', textAlign: 'center'}}>
                   Click "Edit Profile" to add social links
                 </p>
               )}
@@ -652,8 +652,8 @@ const Profile = () => {
                     width: '100%',
                     padding: '0.75rem 1.5rem',
                     backgroundColor: 'transparent',
-                    border: '1px solid #ff6b35',
-                    color: '#ff6b35',
+                    border: '1px solid var(--color-secondary)',
+                    color: 'var(--color-secondary)',
                     borderRadius: '8px',
                     cursor: 'pointer',
                     fontSize: '0.9rem',
@@ -664,12 +664,12 @@ const Profile = () => {
                     transition: 'all 0.2s ease'
                   }}
                   onMouseOver={(e) => {
-                    e.target.style.backgroundColor = '#ff6b35';
+                    e.target.style.backgroundColor = 'var(--color-secondary)';
                     e.target.style.color = 'white';
                   }}
                   onMouseOut={(e) => {
                     e.target.style.backgroundColor = 'transparent';
-                    e.target.style.color = '#ff6b35';
+                    e.target.style.color = 'var(--color-secondary)';
                   }}
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -686,19 +686,19 @@ const Profile = () => {
           {/* Right Content */}
           <div className="profile-main-content">
             {/* About Me */}
-            <div className="content-card mobile-order-3">
+            <div className="content-card mobile-order-4">
               <p className="about-me-text">
                 {user.bio || `Award-winning ${user.userType === 'company' ? 'company' : 'professional'} crafting digital experiences that matter. Passionate about ${user.primarySkill} and solving problems through ${user.secondarySkill}.`}
               </p>
               {!user.bio && isCurrentUser && (
-                <p style={{color: '#666', fontSize: '0.85rem', marginTop: '1rem', fontStyle: 'italic'}}>
+                <p style={{color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '1rem', fontStyle: 'italic'}}>
                   Click "Edit Profile" to add your custom bio
                 </p>
               )}
             </div>
 
             {/* Specialties & Skills */}
-            <div className="content-card mobile-order-4">
+            <div className="content-card mobile-order-5">
               <h3 className="content-card-title">
                 {user.userType === 'company' ? 'Services Offered' : 'Specialties & Skills'}
               </h3>
@@ -730,7 +730,7 @@ const Profile = () => {
                     ) : null}
                   </div>
                   {!user.additionalSkills && isCurrentUser && (
-                    <p style={{color: '#666', fontSize: '0.85rem', marginTop: '0.5rem'}}>
+                    <p style={{color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '0.5rem'}}>
                       Click "Edit Profile" to {user.userType === 'company' ? 'add more services' : 'add more skills'}
                     </p>
                   )}
@@ -739,7 +739,7 @@ const Profile = () => {
             </div>
 
             {/* Enhanced Portfolio */}
-            <div className="content-card mobile-order-5">
+            <div className="content-card mobile-order-6">
               <h3 className="content-card-title">
                 {user.userType === 'company' ? 'Projects' : 'Portfolio'}
               </h3>
@@ -778,12 +778,12 @@ const Profile = () => {
                   <div className="portfolio-image-grid">
                     <div className="portfolio-image-item">
                       <div className="portfolio-image-placeholder">
-                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2">
                           <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
                           <circle cx="8.5" cy="8.5" r="1.5"/>
                           <polyline points="21 15 16 10 5 21"/>
                         </svg>
-                        <p style={{color: '#666', fontSize: '0.9rem', marginTop: '1rem'}}>
+                        <p style={{color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '1rem'}}>
                           {user.userType === 'company' 
                             ? 'No projects yet' 
                             : 'No portfolio items yet'}
@@ -792,7 +792,7 @@ const Profile = () => {
                     </div>
                   </div>
                   {isCurrentUser && (
-                    <p style={{color: '#666', fontSize: '0.85rem', marginTop: '1rem', textAlign: 'center'}}>
+                    <p style={{color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '1rem', textAlign: 'center'}}>
                       Click "Edit Profile" to add {user.userType === 'company' ? 'projects' : 'portfolio'} URLs
                     </p>
                   )}
