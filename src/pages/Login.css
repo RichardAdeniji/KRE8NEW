@@ -216,6 +216,33 @@
   color: var(--color-black);
 }
 
+.back-row {
+  margin-top: 1rem;
+}
+
+.admin-info {
+  background-color: var(--color-gray-100);
+  border-radius: 10px;
+  padding: 1.5rem;
+  margin: 1.5rem 0;
+}
+
+.admin-info h3 {
+  color: var(--color-black);
+  margin-bottom: 1rem;
+  font-size: 1.1rem;
+}
+
+.admin-info p {
+  color: var(--color-gray-700);
+  margin-bottom: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.admin-info strong {
+  color: var(--color-black);
+}
+
 @media (max-width: 968px) {
   .login-page {
     padding-top: 2.5rem;

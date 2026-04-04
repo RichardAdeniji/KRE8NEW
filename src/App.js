@@ -16,6 +16,9 @@ import GigDetails from './pages/GigDetails';
 import ApplicationManagement from './pages/ApplicationManagement';
 import AuthCallback from './pages/AuthCallback';
 import ErrorPage from './pages/ErrorPage';
+import AdminLogin from './pages/AdminLogin';
+import AdminSignUp from './pages/AdminSignUp';
+import AdminDashboard from './pages/AdminDashboard';
 import Footer from './components/Footer';
 import { useEffect } from 'react';
 
@@ -35,7 +38,7 @@ const ConditionalFooter = () => {
   const { pathname } = useLocation();
   
   // Pages that should NOT show footer
-  const noFooterPages = ['/login', '/signup', '/auth/callback'];
+  const noFooterPages = ['/login', '/signup', '/auth/callback', '/admin/login', '/admin/signup', '/admin/dashboard'];
   
   // Don't show footer on login, signup, and auth callback pages
   if (noFooterPages.some(page => pathname.startsWith(page))) {
@@ -56,6 +59,9 @@ function App() {
               <Route path="/" element={<Landing />} />
               <Route path="/signup" element={<SignUp />} />
               <Route path="/login" element={<Login />} />
+              <Route path="/admin/login" element={<AdminLogin />} />
+              <Route path="/admin/signup" element={<AdminSignUp />} />
+              <Route path="/admin/dashboard" element={<AdminDashboard />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/profile/:username" element={<Profile />} />

@@ -90,14 +90,19 @@ export const UserProvider = ({ children }) => {
     }
   };
 
-  const login = async (email, password) => {
+  const login = async (credentials, userType = 'user') => {
     try {
-      const response = await fetch(buildApiUrl('/auth/login'), {
+      const endpoint = userType === 'admin' ? '/auth/admin/login' : '/auth/login';
+      const payload = userType === 'admin' 
+        ? { email: credentials.email, password: credentials.password }
+        : { email: credentials.email, password: credentials.password };
+
+      const response = await fetch(buildApiUrl(endpoint), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify(payload)
       });
 
       const data = await response.json();

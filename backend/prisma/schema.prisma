@@ -13,7 +13,9 @@ datasource db {
 
 enum UserType {
   freelancer
-  professional
+  company
+  admin
+  super_admin
 }
 
 model User {

@@ -55,7 +55,7 @@ const Login = () => {
       // Show loading toast
       const loadingToast = toast.loading('Logging you in...');
       
-      const result = await login(formData.email, formData.password);
+      const result = await login(formData, 'user');
       
       // Dismiss loading toast
       toast.dismiss(loadingToast);

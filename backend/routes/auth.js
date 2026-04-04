@@ -190,6 +190,23 @@ router.post('/register', async (req, res) => {
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    // Check if this is the first admin and assign super_admin role
+    let finalUserType = userType;
+    if (userType === 'admin') {
+      const existingAdmins = await prisma.user.count({
+        where: {
+          userType: {
+            in: ['admin', 'super_admin']
+          }
+        }
+      });
+      
+      if (existingAdmins === 0) {
+        finalUserType = 'super_admin';
+        console.log('Creating first super admin:', email);
+      }
+    }
+
     // Create new user
     const user = await prisma.user.create({
       data: {
@@ -198,7 +215,7 @@ router.post('/register', async (req, res) => {
         email,
         phoneNumber,
         password: hashedPassword,
-        userType,
+        userType: finalUserType,
         primarySkill,
         secondarySkill,
         agreeToTerms
@@ -438,8 +455,8 @@ router.post('/admin/login', async (req, res) => {
       });
     }
 
-    // Check if user is admin
-    if (user.role !== 'admin') {
+    // Check if user is admin or super admin
+    if (!['admin', 'super_admin'].includes(user.userType)) {
       return res.status(403).json({
         success: false,
         message: 'Access denied. Admin privileges required.'
@@ -455,21 +472,9 @@ router.post('/admin/login', async (req, res) => {
       });
     }
 
-    // Check if user is active
-    if (user.status !== 'active') {
-      return res.status(403).json({
-        success: false,
-        message: 'Account is suspended. Please contact support.'
-      });
-    }
-
     // Generate JWT token
     const token = jwt.sign(
-      { 
-        userId: user.id, 
-        email: user.email,
-        role: user.role
-      },
+      { userId: user.id, email: user.email, userType: user.userType },
       SECRET_KEY,
       { expiresIn: '7d' }
     );
@@ -482,7 +487,7 @@ router.post('/admin/login', async (req, res) => {
         id: user.id,
         fullName: user.fullName,
         email: user.email,
-        role: user.role
+        userType: user.userType
       }
     });
   } catch (error) {
@@ -490,6 +495,30 @@ router.post('/admin/login', async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Internal server error'
+    });
+  }
+});
+
+// Check if admin exists
+router.get('/check-admin', async (req, res) => {
+  try {
+    const prisma = new PrismaClient();
+    
+    const adminCount = await prisma.user.count({
+      where: {
+        userType: {
+          in: ['admin', 'super_admin']
+        }
+      }
+    });
+    
+    res.json({
+      exists: adminCount > 0
+    });
+  } catch (error) {
+    console.error('Error checking admin existence:', error);
+    res.status(500).json({
+      exists: true // Default to true to hide admin signup on error
     });
   }
 });
