@@ -465,7 +465,7 @@ const AdminDashboard = () => {
       {/* Sidebar */}
       <aside className="admin-sidebar">
         <div className="admin-sidebar-logo">
-          <div className="logo-circle">K</div>
+          <img src="/Logo.png" alt="KRE8 Logo" className="admin-logo-img" />
           <span className="logo-text">KRE8</span>
           <span className="admin-badge">Admin</span>
         </div>

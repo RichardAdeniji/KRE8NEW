@@ -21,9 +21,7 @@ const Navbar = () => {
     <header className="navbar">
       <div className="navbar-container">
         <Link to="/" className="navbar-logo">
-          <div className="navbar-logo-icon">
-            <span className="logo-initial">K</span>
-          </div>
+          <img src="/Logo.png" alt="KRE8 Logo" className="navbar-logo-img" />
           <span className="navbar-logo-text">KRE8</span>
         </Link>
 
