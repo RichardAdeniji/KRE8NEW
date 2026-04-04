@@ -1,6 +1,13 @@
 -- KRE8 Platform Database Setup for Render PostgreSQL
 -- Run this script in your Render PostgreSQL database
 
+-- Create UserType enum if it doesn't exist
+DO $$ BEGIN
+    CREATE TYPE "UserType" AS ENUM ('freelancer', 'professional');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
 -- Create users table
 CREATE TABLE IF NOT EXISTS "users" (
     "id" TEXT NOT NULL PRIMARY KEY,
@@ -9,7 +16,7 @@ CREATE TABLE IF NOT EXISTS "users" (
     "email" TEXT NOT NULL UNIQUE,
     "phoneNumber" TEXT,
     "password" TEXT,
-    "userType" TEXT,
+    "userType" "UserType",
     "primarySkill" TEXT,
     "secondarySkill" TEXT,
     "agreeToTerms" BOOLEAN NOT NULL DEFAULT false,
@@ -181,6 +188,16 @@ CREATE INDEX IF NOT EXISTS "idx_gigs_category" ON "gigs"("category");
 CREATE INDEX IF NOT EXISTS "idx_notifications_userId" ON "notifications"("userId");
 CREATE INDEX IF NOT EXISTS "idx_messages_conversationId" ON "messages"("conversationId");
 CREATE INDEX IF NOT EXISTS "idx_reports_status" ON "reports"("status");
+
+-- Fix UserType if it exists but is text
+DO $$ BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'users' AND column_name = 'userType' AND data_type = 'text'
+    ) THEN
+        ALTER TABLE "users" ALTER COLUMN "userType" TYPE "UserType" USING "userType"::"UserType";
+    END IF;
+END $$;
 
 -- Success message
 SELECT 'Database setup completed successfully!' as message;

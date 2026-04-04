@@ -20,6 +20,7 @@
     "db:migrate": "node migrate-to-postgresql.js",
     "test:admin": "node test-admin-features.js",
     "setup:render": "node setup-database-render.js",
+    "fix:enum": "node fix-enum.js",
     "debug:db": "node debug-database.js",
     "test:auth": "node test-auth-endpoints.js",
     "init:new-db": "node init-new-database.js",
