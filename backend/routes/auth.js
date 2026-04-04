@@ -285,7 +285,7 @@ router.post('/register', async (req, res) => {
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
-    const prisma = req.prisma;
+    const prisma = req.prisma || new PrismaClient();
 
     // Find user by email
     const user = await prisma.user.findUnique({

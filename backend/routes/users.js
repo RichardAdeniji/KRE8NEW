@@ -24,7 +24,8 @@ const upload = multer({
 // Get all users (for explore page)
 router.get('/all', async (req, res) => {
   try {
-    const prisma = req.prisma;
+    const { PrismaClient } = require('@prisma/client');
+    const prisma = req.prisma || new PrismaClient();
     
     const users = await prisma.user.findMany({
       select: {
@@ -70,7 +71,8 @@ router.get('/all', async (req, res) => {
 // Get current user profile
 router.get('/profile', authenticateToken, async (req, res) => {
   try {
-    const prisma = req.prisma;
+    const { PrismaClient } = require('@prisma/client');
+    const prisma = req.prisma || new PrismaClient();
     
     const user = await prisma.user.findUnique({
       where: { id: req.user.userId }
@@ -118,7 +120,8 @@ router.put('/profile', authenticateToken, async (req, res) => {
       availability,
       profilePicture
     } = req.body;
-    const prisma = req.prisma;
+    const { PrismaClient } = require('@prisma/client');
+    const prisma = req.prisma || new PrismaClient();
 
     const user = await prisma.user.update({
       where: { id: req.user.userId },

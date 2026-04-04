@@ -3,6 +3,7 @@ import { FaClock, FaCheckCircle, FaTimesCircle, FaEye, FaComment, FaStar } from 
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useNotifications } from '../context/NotificationContext';
+import { buildApiUrl } from '../utils/api';
 import './MyApplications.css';
 
 const MyApplications = ({ userId }) => {
@@ -14,7 +15,7 @@ const MyApplications = ({ userId }) => {
   const fetchMyApplications = useCallback(async () => {
     try {
       const token = localStorage.getItem('kre8_token');
-      const response = await fetch('http://localhost:5000/api/gigs/my-applications', {
+      const response = await fetch(buildApiUrl('/gigs/my-applications'), {
         headers: {
           'Authorization': `Bearer ${token}`
         }
