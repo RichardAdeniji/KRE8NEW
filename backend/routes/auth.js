@@ -153,10 +153,25 @@ router.get('/check-username', async (req, res) => {
 router.post('/register', async (req, res) => {
   try {
     const { fullName, username, email, phoneNumber, password, userType, primarySkill, secondarySkill, agreeToTerms } = req.body;
+    const { PrismaClient } = require('@prisma/client');
     const prisma = req.prisma || new PrismaClient();
 
     // Log request body for debugging
-    console.log('Registration attempt for:', email, 'Type:', userType);
+    console.log('Registration attempt:', { 
+      email, 
+      username, 
+      userType, 
+      hasPassword: !!password,
+      agreeToTerms 
+    });
+
+    // Basic validation
+    if (!email || !password || !username || !fullName) {
+      return res.status(400).json({
+        success: false,
+        message: 'Missing required fields: email, password, username, and full name are required.'
+      });
+    }
 
     // Check if email already exists
     const existingEmail = await prisma.user.findUnique({
@@ -211,19 +226,28 @@ router.post('/register', async (req, res) => {
     }
 
     // Create new user
+    console.log('Creating user with data:', {
+      fullName,
+      username,
+      email,
+      userType: finalUserType,
+      agreeToTerms: !!agreeToTerms
+    });
+
     const user = await prisma.user.create({
       data: {
         fullName,
         username,
         email,
-        phoneNumber,
+        phoneNumber: phoneNumber || null,
         password: hashedPassword,
         userType: finalUserType,
-        primarySkill,
-        secondarySkill,
-        agreeToTerms
+        primarySkill: primarySkill || null,
+        secondarySkill: secondarySkill || null,
+        agreeToTerms: !!agreeToTerms
       }
     });
+    console.log('User created successfully:', user.id);
 
 // If user is a company, create a Company record linked to the user
     if (user.userType === 'company') {
