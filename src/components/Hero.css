@@ -2,7 +2,7 @@
 
 .hero {
   background-color: var(--color-white);
-  min-height: 100vh;
+  min-height: calc(100vh - 70px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -15,15 +15,15 @@
 .hero-container {
   max-width: 1200px;
   width: 100%;
-  padding: 0 2rem;
+  padding: var(--space-12) 2rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
   margin: 0 auto;
-  min-height: 100vh;
-  gap: 1.5rem;
+  min-height: calc(100vh - 70px);
+  gap: 2rem;
 }
 
 /* Badge */
@@ -39,7 +39,7 @@
   font-size: 0.9rem;
   font-weight: 600;
   line-height: 1;
-  margin-bottom: 1rem;
+  margin: 0;
 }
 
 .hero-badge svg {
@@ -52,11 +52,10 @@
 .hero-title {
   font-size: 4.5rem;
   font-weight: 800;
-  line-height: 1.05;
+  line-height: 1.1;
   color: var(--color-black);
   letter-spacing: -2px;
   margin: 0;
-  margin-bottom: 1rem;
   text-align: center;
 }
 
@@ -66,12 +65,11 @@
 
 /* Description */
 .hero-description {
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   color: var(--color-gray-600);
   line-height: 1.6;
-  max-width: 700px;
+  max-width: 720px;
   margin: 0;
-  margin-bottom: 2rem;
   text-align: center;
 }
 
@@ -81,7 +79,7 @@
   gap: 1rem;
   flex-wrap: wrap;
   justify-content: center;
-  margin-bottom: 3rem;
+  margin: 0.5rem 0;
 }
 
 .btn-primary {
@@ -159,29 +157,29 @@
 /* Mobile Responsive */
 @media (max-width: 768px) {
   .hero {
-    min-height: 90vh;
+    min-height: calc(100vh - 60px);
     padding: 1rem;
   }
   
   .hero-container {
-    padding: 0 1rem;
+    padding: var(--space-8) 1.5rem;
     gap: 1.5rem;
+    min-height: calc(100vh - 60px);
   }
   
   .hero-title {
-    font-size: 2.5rem;
+    font-size: 2.75rem;
     letter-spacing: -1px;
-    margin-bottom: 1rem;
+    line-height: 1.15;
   }
   
   .hero-description {
     font-size: 1.1rem;
-    margin-bottom: 1.5rem;
   }
   
   .hero-actions {
     gap: 0.75rem;
-    margin-bottom: 2rem;
+    margin: 0.5rem 0;
   }
   
   .btn-primary,
@@ -210,7 +208,7 @@
 
 @media (max-width: 480px) {
   .hero-title {
-    font-size: 2rem;
+    font-size: 2.25rem;
   }
   
   .hero-description {
@@ -220,7 +218,8 @@
   .hero-actions {
     flex-direction: column;
     width: 100%;
-    max-width: 300px;
+    max-width: 280px;
+    margin: 0.5rem 0;
   }
   
   .btn-primary,

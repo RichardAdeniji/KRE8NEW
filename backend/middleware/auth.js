@@ -44,7 +44,10 @@ const isAdmin = (req, res, next) => {
     });
   }
   
-  if (req.user.role !== 'admin') {
+  // Check both 'role' and 'userType' for admin privileges
+  const isAdminUser = req.user.role === 'admin' || ['admin', 'super_admin'].includes(req.user.userType);
+  
+  if (!isAdminUser) {
     return res.status(403).json({ 
       success: false, 
       message: 'Admin privileges required' 

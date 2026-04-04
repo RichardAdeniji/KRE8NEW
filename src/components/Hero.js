@@ -24,8 +24,7 @@ const Hero = () => {
         </div>
 
         <h1 className="hero-title">
-          Create. <span className="highlight">Collaborate.</span> <br />
-          Cash Out.
+          Create. <span className="highlight">Collaborate.</span> Cash Out.
         </h1>
 
         <p className="hero-description">

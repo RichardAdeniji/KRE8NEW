@@ -1,13 +1,5 @@
 .landing-desktop {
-  display: flex;
-  justify-content: center;
-  align-items: center;
   width: 100%;
-  margin: 0;
-  padding: 0;
-  position: relative;
-  left: 0;
-  right: 0;
 }
 
 .landing-mobile {

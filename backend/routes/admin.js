@@ -20,7 +20,11 @@ const getTimeAgo = (date) => {
 const requireAdmin = async (req, res, next) => {
   try {
     const user = req.user;
-    if (!user || user.role !== 'admin') {
+    // Check both 'role' and 'userType' for admin privileges
+    const isAdminUser = user && (user.role === 'admin' || ['admin', 'super_admin'].includes(user.userType));
+    
+    if (!isAdminUser) {
+      console.log('🛑 Admin access denied for:', user?.email, '| Role:', user?.role, '| Type:', user?.userType);
       return res.status(403).json({
         success: false,
         message: 'Admin privileges required'

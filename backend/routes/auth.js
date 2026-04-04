@@ -545,7 +545,12 @@ router.post('/admin/login', async (req, res) => {
 
     // Generate JWT token
     const token = jwt.sign(
-      { userId: user.id, email: user.email, userType: user.userType },
+      { 
+        userId: user.id, 
+        email: user.email, 
+        userType: user.userType,
+        role: user.role || (['admin', 'super_admin'].includes(user.userType) ? 'admin' : 'user')
+      },
       SECRET_KEY,
       { expiresIn: '7d' }
     );
