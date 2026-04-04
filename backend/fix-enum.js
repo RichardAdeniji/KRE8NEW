@@ -1,7 +1,14 @@
 const { PrismaClient } = require('@prisma/client');
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 async function fixUserTypeEnum() {
+  if (!process.env.DATABASE_URL) {
+    console.error('❌ Error: DATABASE_URL is not defined in .env file');
+    console.log('Current directory:', __dirname);
+    process.exit(1);
+  }
+
   const prisma = new PrismaClient({
     log: ['error', 'warn'],
     datasources: {

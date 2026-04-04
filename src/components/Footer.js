@@ -30,7 +30,7 @@ const Footer = () => {
           <div className="footer-links">
             <Link to="/about" className="footer-link">About Us</Link>
             <Link to="/contact" className="footer-link">Contact</Link>
-            <Link to="/terms" className="footer-link" onClick={(e) => { e.preventDefault(); alert('Terms of Service coming soon!'); }}>Terms of Service</Link>
+            <Link to="/terms" className="footer-link">Terms of Service</Link>
           </div>
         </div>
 

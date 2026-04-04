@@ -1,0 +1,258 @@
+.terms-page {
+  min-height: 100vh;
+  background-color: var(--color-gray-50);
+  padding: 2rem 1rem;
+}
+
+.terms-container {
+  max-width: 800px;
+  margin: 0 auto;
+  background-color: white;
+  border-radius: 15px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.terms-header {
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+  color: white;
+  padding: 2rem;
+  text-align: center;
+}
+
+.terms-header .back-link {
+  position: absolute;
+  top: 2rem;
+  left: 2rem;
+  color: white;
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: opacity 0.3s ease;
+}
+
+.terms-header .back-link:hover {
+  opacity: 0.8;
+}
+
+.terms-heading {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  margin-top: 1rem;
+}
+
+.terms-subheading {
+  font-size: 1rem;
+  opacity: 0.9;
+  margin: 0;
+}
+
+.terms-content {
+  padding: 3rem 2rem;
+}
+
+.terms-section {
+  margin-bottom: 3rem;
+}
+
+.terms-section:last-child {
+  margin-bottom: 0;
+}
+
+.terms-section h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--color-black);
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--color-primary);
+}
+
+.terms-subsection {
+  margin-bottom: 1.5rem;
+}
+
+.terms-subsection:last-child {
+  margin-bottom: 0;
+}
+
+.terms-subsection h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--color-gray-800);
+  margin-bottom: 0.75rem;
+}
+
+.terms-section p,
+.terms-subsection p {
+  line-height: 1.6;
+  color: var(--color-gray-700);
+  margin-bottom: 1rem;
+}
+
+.terms-section ul {
+  margin: 1rem 0;
+  padding-left: 2rem;
+}
+
+.terms-section li {
+  line-height: 1.6;
+  color: var(--color-gray-700);
+  margin-bottom: 0.5rem;
+}
+
+.terms-section strong {
+  color: var(--color-black);
+  font-weight: 600;
+}
+
+.contact-info {
+  background-color: var(--color-gray-100);
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-top: 1rem;
+}
+
+.contact-info p {
+  margin-bottom: 0.5rem;
+}
+
+.terms-footer {
+  background-color: var(--color-gray-100);
+  padding: 2rem;
+  text-align: center;
+  border-top: 1px solid var(--color-gray-200);
+}
+
+.terms-note {
+  color: var(--color-gray-600);
+  font-size: 0.9rem;
+  margin-bottom: 1.5rem;
+  line-height: 1.5;
+}
+
+.terms-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.btn {
+  padding: 0.75rem 2rem;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+  display: inline-block;
+  border: none;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background-color: var(--color-primary);
+  color: white;
+}
+
+.btn-primary:hover {
+  background-color: var(--color-primary-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.btn-secondary {
+  background-color: var(--color-gray-200);
+  color: var(--color-gray-800);
+}
+
+.btn-secondary:hover {
+  background-color: var(--color-gray-300);
+  transform: translateY(-2px);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .terms-page {
+    padding: 1rem 0.5rem;
+  }
+
+  .terms-container {
+    border-radius: 10px;
+  }
+
+  .terms-header {
+    padding: 1.5rem 1rem;
+    position: relative;
+  }
+
+  .terms-header .back-link {
+    position: relative;
+    top: auto;
+    left: auto;
+    margin-bottom: 1rem;
+    align-self: flex-start;
+  }
+
+  .terms-heading {
+    font-size: 2rem;
+    margin-top: 0;
+  }
+
+  .terms-content {
+    padding: 2rem 1.5rem;
+  }
+
+  .terms-section h2 {
+    font-size: 1.3rem;
+  }
+
+  .terms-subsection h3 {
+    font-size: 1.1rem;
+  }
+
+  .terms-footer {
+    padding: 1.5rem 1rem;
+  }
+
+  .terms-actions {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .btn {
+    width: 100%;
+    max-width: 250px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .terms-heading {
+    font-size: 1.75rem;
+  }
+
+  .terms-content {
+    padding: 1.5rem 1rem;
+  }
+
+  .terms-section {
+    margin-bottom: 2rem;
+  }
+
+  .terms-section h2 {
+    font-size: 1.2rem;
+  }
+
+  .terms-section ul {
+    padding-left: 1.5rem;
+  }
+
+  .contact-info {
+    padding: 1rem;
+  }
+}

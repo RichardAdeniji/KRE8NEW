@@ -381,7 +381,7 @@ const AdminSignUp = () => {
                     onChange={handleChange}
                   />
                   <span>
-                    I agree to the <a href="#terms">Terms of Service</a> and <a href="#privacy">Privacy Policy</a> and acknowledge that I will have administrative privileges.
+                    I agree to the <Link to="/terms" target="_blank">Terms of Service</Link> and <Link to="/privacy" target="_blank">Privacy Policy</Link> and acknowledge that I will have administrative privileges.
                   </span>
                 </label>
                 {errors.agreeToTerms && <span className="error-message">{errors.agreeToTerms}</span>}

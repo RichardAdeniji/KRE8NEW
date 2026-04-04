@@ -149,7 +149,7 @@ const Login = () => {
         </form>
 
         <p className="terms-text">
-          By signing in, you agree to our <a href="#terms">Terms of Service</a> and <a href="#privacy">Privacy Policy</a>.
+          By signing in, you agree to our <Link to="/terms" target="_blank">Terms of Service</Link> and <Link to="/privacy" target="_blank">Privacy Policy</Link>.
         </p>
 
         <div className="back-row">

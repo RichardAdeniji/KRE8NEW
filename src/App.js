@@ -19,6 +19,7 @@ import ErrorPage from './pages/ErrorPage';
 import AdminLogin from './pages/AdminLogin';
 import AdminSignUp from './pages/AdminSignUp';
 import AdminDashboard from './pages/AdminDashboard';
+import TermsOfService from './pages/TermsOfService';
 import Footer from './components/Footer';
 import { useEffect } from 'react';
 
@@ -63,6 +64,7 @@ function App() {
               <Route path="/admin/signup" element={<AdminSignUp />} />
               <Route path="/admin/dashboard" element={<AdminDashboard />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
+              <Route path="/terms" element={<TermsOfService />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/profile/:username" element={<Profile />} />
                             <Route path="/gigs" element={<GigsPage />} />
