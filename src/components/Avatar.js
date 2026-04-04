@@ -43,19 +43,10 @@ const Avatar = ({
 
   return (
     <div className={avatarClass}>
-      {user?.profilePicture ? (
-        <img 
-          src={user.profilePicture} 
-          alt={alt || user?.fullName || 'User avatar'}
-          className="avatar-image"
-          onError={handleImageError}
-        />
-      ) : null}
-      
       {showFallback && (
         <div 
           className="avatar-fallback" 
-          style={{ display: user?.profilePicture ? 'none' : 'flex' }}
+          style={{ display: 'flex' }}
         >
           {getFallbackText()}
         </div>

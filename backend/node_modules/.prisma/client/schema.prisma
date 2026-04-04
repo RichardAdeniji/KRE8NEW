@@ -44,7 +44,6 @@ model User {
   portfolio        String?
   portfolioLinks   Json? // Array of portfolio link objects
   availability     String? @default("available")
-  profilePicture   String? // Profile picture URL
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

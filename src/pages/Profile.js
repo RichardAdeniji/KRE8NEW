@@ -506,18 +506,7 @@ const Profile = () => {
             {/* Profile Card */}
             <div className="profile-user-card mobile-order-2">
               <div className="profile-avatar-circle">
-                {user.profilePicture ? (
-                  <img 
-                    src={user.profilePicture} 
-                    alt={user.fullName}
-                    className="profile-avatar-image"
-                    onError={(e) => {
-                      e.target.style.display = 'none';
-                      e.target.nextSibling.style.display = 'flex';
-                    }}
-                  />
-                ) : null}
-                <div className="profile-avatar-fallback" style={{display: user.profilePicture ? 'none' : 'flex'}}>
+                <div className="profile-avatar-fallback" style={{display: 'flex'}}>
                   {user.fullName.charAt(0).toUpperCase()}
                 </div>
               </div>
