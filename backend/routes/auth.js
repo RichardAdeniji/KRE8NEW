@@ -345,7 +345,8 @@ router.post('/login', async (req, res) => {
 router.post('/admin/signup', async (req, res) => {
   try {
     const { fullName, email, password } = req.body;
-    const prisma = req.prisma;
+    const { PrismaClient } = require('@prisma/client');
+    const prisma = req.prisma || new PrismaClient();
 
     // Validation
     if (!fullName || !email || !password) {
@@ -424,10 +425,10 @@ router.post('/admin/signup', async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Admin signup error:', error);
+    console.error('Admin signup error:', error.message);
     res.status(500).json({
       success: false,
-      message: 'Internal server error'
+      message: 'Internal server error: ' + (error.message || 'Unknown error')
     });
   }
 });
@@ -436,7 +437,8 @@ router.post('/admin/signup', async (req, res) => {
 router.post('/admin/login', async (req, res) => {
   try {
     const { email, password } = req.body;
-    const prisma = req.prisma;
+    const { PrismaClient } = require('@prisma/client');
+    const prisma = req.prisma || new PrismaClient();
 
     // Validation
     if (!email || !password) {
@@ -446,12 +448,16 @@ router.post('/admin/login', async (req, res) => {
       });
     }
 
+    // Log login attempt
+    console.log('Admin login attempt for:', email);
+
     // Find user
     const user = await prisma.user.findUnique({
       where: { email }
     });
 
     if (!user) {
+      console.log('Admin login failed: User not found -', email);
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials'
@@ -459,7 +465,9 @@ router.post('/admin/login', async (req, res) => {
     }
 
     // Check if user is admin or super admin
+    console.log('User found, checking userType:', user.userType);
     if (!['admin', 'super_admin'].includes(user.userType)) {
+      console.log('Admin login failed: Access denied for type -', user.userType);
       return res.status(403).json({
         success: false,
         message: 'Access denied. Admin privileges required.'
@@ -469,6 +477,7 @@ router.post('/admin/login', async (req, res) => {
     // Check password
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
+      console.log('Admin login failed: Invalid password for -', email);
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials'
@@ -482,6 +491,7 @@ router.post('/admin/login', async (req, res) => {
       { expiresIn: '7d' }
     );
 
+    console.log('Admin login successful for:', email);
     res.json({
       success: true,
       message: 'Login successful',
@@ -494,10 +504,10 @@ router.post('/admin/login', async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Admin login error:', error);
+    console.error('Admin login error:', error.message);
     res.status(500).json({
       success: false,
-      message: 'Internal server error'
+      message: 'Internal server error: ' + (error.message || 'Unknown error')
     });
   }
 });
