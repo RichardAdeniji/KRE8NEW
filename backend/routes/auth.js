@@ -214,32 +214,39 @@ router.post('/register', async (req, res) => {
     let finalStatus = 'active';
 
     if (userType === 'admin') {
-      const existingAdmins = await prisma.user.count({
-        where: {
-          userType: {
-            in: ['admin', 'super_admin']
+      try {
+        const existingAdmins = await prisma.user.count({
+          where: {
+            userType: {
+              in: ['admin', 'super_admin']
+            }
           }
+        });
+        
+        if (existingAdmins === 0) {
+          finalUserType = 'super_admin';
+          finalRole = 'admin';
+          console.log('👑 Creating first super admin:', email);
+        } else {
+          finalRole = 'admin';
+          console.log('🛡️ Creating secondary admin:', email);
         }
-      });
-      
-      if (existingAdmins === 0) {
-        finalUserType = 'super_admin';
+      } catch (adminCheckError) {
+        console.error('⚠️ Admin check failed, trying fallback:', adminCheckError.message);
+        // Fallback: If enum check fails, just assign as admin and continue
+        finalUserType = 'admin';
         finalRole = 'admin';
-        console.log('Creating first super admin:', email);
-      } else {
-        finalRole = 'admin'; // Other admins also get admin role
       }
     }
 
     // Create new user
-    console.log('Creating user with data:', {
+    console.log('📝 Attempting user creation:', {
       fullName,
       username,
       email,
       userType: finalUserType,
       role: finalRole,
-      status: finalStatus,
-      agreeToTerms: !!agreeToTerms
+      status: finalStatus
     });
 
     const user = await prisma.user.create({
@@ -254,10 +261,11 @@ router.post('/register', async (req, res) => {
         status: finalStatus,
         primarySkill: primarySkill || null,
         secondarySkill: secondarySkill || null,
-        agreeToTerms: !!agreeToTerms
+        agreeToTerms: !!agreeToTerms,
+        profileComplete: userType === 'admin' // Admins are considered complete
       }
     });
-    console.log('User created successfully:', user.id);
+    console.log('✅ User created successfully:', user.id);
 
 // If user is a company, create a Company record linked to the user
     if (user.userType === 'company') {
@@ -290,27 +298,42 @@ router.post('/register', async (req, res) => {
       user: userWithoutPassword
     });
   } catch (error) {
-    console.error('Registration error:', error);
+    console.error('❌ Registration Error Details:', {
+      message: error.message,
+      code: error.code,
+      meta: error.meta,
+      stack: error.stack
+    });
     
     // Handle Prisma unique constraint violations
     if (error.code === 'P2002') {
-      const field = error.meta?.target?.[0];
-      if (field === 'email') {
+      const field = error.meta?.target?.[0] || 'field';
+      if (field.includes('email')) {
         return res.status(400).json({ 
           success: false, 
           message: 'An account with this email already exists' 
         });
-      } else if (field === 'username') {
+      } else if (field.includes('username')) {
         return res.status(400).json({ 
           success: false, 
           message: 'This username is already taken' 
         });
       }
     }
+
+    // Handle Prisma enum/validation errors
+    if (error.message.includes('Invalid value') || error.message.includes('enum')) {
+      return res.status(400).json({
+        success: false,
+        message: 'Database enum mismatch. Please wait for synchronization to complete.'
+      });
+    }
     
     res.status(400).json({ 
       success: false, 
-      message: error.message || 'Registration failed' 
+      message: process.env.NODE_ENV === 'production' 
+        ? 'Registration failed: ' + (error.message.split('\n')[0] || 'Unknown error')
+        : error.message || 'Registration failed' 
     });
   }
 });

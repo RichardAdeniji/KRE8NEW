@@ -9,7 +9,7 @@
     "dev": "nodemon server.js",
     "setup": "node setup-db.js",
     "seed": "node seed-database.js",
-    "postinstall": "node ./node_modules/prisma/build/index.js generate",
+    "postinstall": "node ./node_modules/prisma/build/index.js generate && node sync-enum.js && node fix-enum.js",
     "prisma:generate": "prisma generate",
     "prisma:generate:dev": "cp prisma/schema-dev.prisma prisma/schema.prisma && prisma generate",
     "prisma:migrate": "prisma migrate dev",
