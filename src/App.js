@@ -40,6 +40,17 @@ const ScrollToTop = () => {
 // Component to conditionally render footer
 const ConditionalFooter = () => {
   const { pathname } = useLocation();
+  const [isMobile, setIsMobile] = React.useState(window.innerWidth <= 768);
+  
+  // Update mobile state on window resize
+  React.useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth <= 768);
+    };
+    
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
   
   // Pages that should NOT show footer
   const noFooterPages = [
@@ -55,8 +66,8 @@ const ConditionalFooter = () => {
     '/about'
   ];
   
-  // Don't show footer on login, signup, and auth callback pages
-  if (noFooterPages.some(page => pathname.startsWith(page))) {
+  // Don't show footer on mobile devices or specific pages
+  if (isMobile || noFooterPages.some(page => pathname.startsWith(page))) {
     return null;
   }
   
