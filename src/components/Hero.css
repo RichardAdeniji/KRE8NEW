@@ -63,7 +63,6 @@
   letter-spacing: -1px;
   margin: 0 0 1.5rem 0;
   text-align: center;
-  white-space: nowrap;
 }
 
 .hero-title .highlight {
@@ -306,7 +305,7 @@
   }
   
   .hero-title {
-    font-size: 2.75rem;
+    font-size: 2.25rem;
     letter-spacing: -0.5px;
     margin-bottom: 1rem;
   }

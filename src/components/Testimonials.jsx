@@ -5,7 +5,7 @@ const Testimonials = () => {
   const testimonials = [
     {
       name: "Richard Adeniji",
-      role: "UI/UX Designer",
+      role: "CEO, KRE8",
       avatar: "RA",
       content: "KRE8 was built to empower freelancers and job seekers by connecting talent to real opportunities and making it easier to grow, collaborate, and earn."
     },

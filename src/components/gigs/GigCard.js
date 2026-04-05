@@ -1,5 +1,5 @@
 import React from 'react';
-import { FaBookmark, FaMapMarkerAlt } from 'react-icons/fa';
+import { FaMapMarkerAlt } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../../context/UserContext';
@@ -16,8 +16,7 @@ const GigCard = ({
   location,
   skills = [],
   onClick,
-  onApply,
-  onSave
+  onApply
 }) => {
   const { user } = useUser();
   const navigate = useNavigate();
@@ -30,16 +29,6 @@ const GigCard = ({
       return;
     }
     onApply?.(id);
-  };
-
-  const handleSave = (e) => {
-    e.stopPropagation();
-    if (!user) {
-      toast.info('Please log in to save gigs');
-      navigate('/login', { state: { from: '/gigs' } });
-      return;
-    }
-    onSave?.(id);
   };
   const displayTitle = typeof title === 'string' && title.length > 60
     ? `${title.slice(0, 60)}…`
@@ -119,9 +108,6 @@ const GigCard = ({
         <div className="gig-actions">
           <button className="gig-apply-btn" onClick={handleApply}>
             Apply for Gig
-          </button>
-          <button className="gig-save-btn" onClick={handleSave}>
-            <FaBookmark />
           </button>
         </div>
       </div>

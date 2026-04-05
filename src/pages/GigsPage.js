@@ -217,7 +217,7 @@ const GigsPage = () => {
             <div className="search-field">
               <label>Search gigs</label>
               <div className="search-input-wrapper">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="search-icon">
                   <circle cx="11" cy="11" r="8"/>
                   <path d="m21 21-4.35-4.35"/>
                 </svg>
@@ -281,7 +281,6 @@ const GigsPage = () => {
                 skills={gig.skills || ''}
                 onClick={() => navigate(`/gig/${gig.id}?apply=1`)}
                 onApply={() => navigate(`/gig/${gig.id}?apply=1`)}
-                onSave={() => handleSaveGig(gig.id)}
               />
             ))
           ) : (
