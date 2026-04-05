@@ -6,6 +6,63 @@
   background-color: var(--background-main);
 }
 
+/* Authentication Required */
+.auth-required {
+  text-align: center;
+  padding: 4rem 2rem;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  margin: 2rem auto;
+  max-width: 500px;
+}
+
+.auth-required h2 {
+  color: var(--color-black);
+  margin-bottom: 1rem;
+  font-size: 1.5rem;
+}
+
+.auth-required p {
+  color: var(--color-gray-600);
+  margin-bottom: 2rem;
+  font-size: 1rem;
+}
+
+.login-button,
+.signup-button {
+  padding: 0.875rem 2rem;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin: 0.5rem;
+}
+
+.login-button {
+  background-color: var(--color-primary);
+  color: white;
+}
+
+.login-button:hover {
+  background-color: #00a352;
+  transform: translateY(-1px);
+}
+
+.signup-button {
+  background-color: transparent;
+  color: var(--color-primary);
+  border: 2px solid var(--color-primary);
+}
+
+.signup-button:hover {
+  background-color: var(--color-primary);
+  color: white;
+  transform: translateY(-1px);
+}
+
 .apply-page-header h1 {
   color: var(--color-primary);
   margin: 0.25rem 0;

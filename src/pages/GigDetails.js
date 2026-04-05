@@ -227,30 +227,35 @@ const GigDetails = () => {
     return stars;
   };
 
-  // Show loading state while fetching gig data
+// Show loading state while fetching gig data
   if (loading) {
     return (
       <div className="gig-details-container">
         <div className="loading-state">
-          <div className="spinner"></div>
           <p>Loading gig details...</p>
         </div>
       </div>
     );
   }
 
-  // Show error state if gig is not found
-  if (!gig) {
+  // Require authentication to view gig details
+  if (!user) {
     return (
       <div className="gig-details-container">
-        <button onClick={() => navigate(-1)} className="back-button">
-          <FaArrowLeft /> Back
-        </button>
-        <div className="error-state">
-          <h2>Gig Not Found</h2>
-          <p>The gig you're looking for doesn't exist or has been removed.</p>
-          <button onClick={() => navigate('/gigs')} className="btn-primary">
-            Browse Gigs
+        <div className="auth-required">
+          <h2>Login Required</h2>
+          <p>You need to be logged in to view gig details.</p>
+          <button 
+            className="login-button"
+            onClick={() => navigate('/login', { state: { from: `/gig/${id}` } })}
+          >
+            Log In to View Gig
+          </button>
+          <button 
+            className="signup-button"
+            onClick={() => navigate('/signup', { state: { from: `/gig/${id}` } })}
+          >
+            Sign Up
           </button>
         </div>
       </div>
