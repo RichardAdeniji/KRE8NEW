@@ -183,7 +183,7 @@ const GigsPage = () => {
     return (
       <div className="gigs-loading">
         <div className="spinner"></div>
-        <p>Loading gigs...</p>
+        <p>Loading jobs...</p>
       </div>
     );
   }
@@ -193,8 +193,8 @@ const GigsPage = () => {
       <Navbar />
       <div className="gigs-page">
         <div className="gigs-header">
-          <h1>Browse <span className="highlight">Gigs</span></h1>
-          <p>Find your next creative opportunity. From quick projects to long-term collaborations.</p>
+          <h1>Browse <span className="highlight">Jobs</span></h1>
+          <p>Find your perfect job opportunity. From quick projects to long-term collaborations.</p>
           <button className="post-gig-btn" onClick={() => {
             if (user) {
               navigate('/create-gig');
@@ -209,13 +209,13 @@ const GigsPage = () => {
 
         <div className="search-filters-container">
           <div className="search-filters-header">
-            <h2>Find Your Perfect Gig</h2>
+            <h2>Find Your Perfect Job</h2>
             <p>Search through available opportunities and filter by category or budget</p>
           </div>
           
           <div className="search-filters-grid">
             <div className="search-field">
-              <label>Search gigs</label>
+              <label>Search jobs</label>
               <div className="search-input-wrapper">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="search-icon">
                   <circle cx="11" cy="11" r="8"/>
@@ -261,7 +261,7 @@ const GigsPage = () => {
         </div>
 
         <div className="gigs-count">
-          Showing {gigs.length} gigs
+          Showing {gigs.length} jobs
         </div>
 
         <div className="gigs-grid">

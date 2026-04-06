@@ -567,6 +567,23 @@
 /* Responsive Overrides */
 @media (max-width: 768px) {
   .profile-page-title { font-size: var(--font-size-3xl); }
-  .profile-two-column { grid-template-columns: 1fr; }
+  .profile-two-column {
+    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .profile-sidebar,
+  .profile-main-content {
+    display: contents;
+  }
+
+  .mobile-order-2 { order: 2; }
+  .mobile-order-4 { order: 3; }
+  .mobile-order-5 { order: 4; }
+  .mobile-order-6 { order: 5; }
+  .mobile-order-3 { order: 6; }
+  .mobile-order-7 { order: 7; }
+  .mobile-order-8 { order: 8; }
   .profile-main-wrapper { padding: var(--space-6) var(--space-4); }
 }

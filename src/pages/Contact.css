@@ -202,8 +202,10 @@
   }
 
   .contact-info-list {
-    align-items: flex-start;
-    text-align: left;
+    align-items: center;
+    text-align: center;
+    max-width: 500px;
+    margin: 0 auto;
   }
 
   .contact-form-col {
@@ -273,6 +275,110 @@
   line-height: 1.5;
 }
 
+/* CTA Card */
+.cta-card {
+  background-color: var(--color-white);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--color-gray-100);
+  margin-top: var(--space-6);
+  text-align: center;
+}
+
+.cta-content h4 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  margin: 0 0 var(--space-3) 0;
+}
+
+.cta-content p {
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  margin: 0 0 var(--space-5) 0;
+  line-height: 1.5;
+}
+
+.cta-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  background-color: var(--color-primary);
+  color: white;
+  padding: var(--space-3) var(--space-6);
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.cta-button:hover {
+  background-color: var(--color-primary-dark);
+  transform: translateY(-2px);
+}
+
+.cta-button svg {
+  transition: transform var(--transition-fast);
+}
+
+.cta-button:hover svg {
+  transform: translateX(2px);
+}
+
+/* CTA Section */
+.cta-section {
+  text-align: center;
+  padding: var(--space-8) 0;
+  border-top: 1px solid var(--color-gray-200);
+  border-bottom: 1px solid var(--color-gray-200);
+  margin: var(--space-8) 0;
+}
+
+.cta-section h4 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 0 0 var(--space-4) 0;
+}
+
+.cta-section p {
+  font-size: 1rem;
+  color: var(--text-muted);
+  margin: 0 0 var(--space-6) 0;
+  line-height: 1.6;
+}
+
+.cta-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  background-color: var(--color-primary);
+  color: white;
+  padding: var(--space-3) var(--space-6);
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.cta-button:hover {
+  background-color: var(--color-primary-dark);
+  transform: translateY(-2px);
+}
+
+.cta-button svg {
+  transition: transform var(--transition-fast);
+}
+
+.cta-button:hover svg {
+  transform: translateX(2px);
+}
+
 .contact-info-section {
   border-top: 1px solid var(--color-gray-200);
   padding-top: var(--space-6);
@@ -334,5 +440,21 @@
 
   .mini-info-item {
     justify-content: center;
+  }
+
+  .contact-info-list {
+    max-width: 100%;
+    padding: 0 var(--space-2);
+  }
+
+  .info-item {
+    flex-direction: column;
+    text-align: center;
+    gap: var(--space-2);
+  }
+
+  .contact-subtitle {
+    text-align: center;
+    padding: 0 var(--space-2);
   }
 }

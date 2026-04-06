@@ -1,6 +1,6 @@
 import React from 'react';
 import Navbar from '../components/Navbar';
-import { LuTarget, LuUsers, LuRocket, LuMail, LuMapPin, LuGlobe, LuStar, LuShield, LuZap } from 'react-icons/lu';
+import { LuTarget, LuUsers, LuRocket, LuZap, LuShield, LuStar, LuMail, LuMapPin, LuGlobe, LuPhone } from 'react-icons/lu';
 import './Contact.css';
 
 const About = () => {
@@ -13,10 +13,15 @@ const About = () => {
             {/* Left Column: Hero Content */}
             <div className="contact-info-col">
               <h1 className="contact-title">About KRE8</h1>
-              <p className="contact-subtitle">
-                We're building a creator-first freelance marketplace where talented individuals can showcase their
-                skills, connect with clients who need their expertise, and earn fairly for their work.
-              </p>
+              
+              <div className="contact-subtitle">
+                <p>We're building a freelancer ecosystem where talented individuals, freelancers and jobseekers can showcase their skills, connect with opportunities, and collaborate with brands that actually need them.</p>
+                
+                <p>This isn't just another job board.</p>
+                
+                <p>It's where creators turn skills into income.</p>         
+        
+              </div>
 
               {/* Core Values */}
               <div className="contact-info-list">
@@ -26,7 +31,7 @@ const About = () => {
                   </div>
                   <div className="info-text">
                     <label>Our Mission</label>
-                    <span>Empower creators to earn fairly while helping clients find the perfect talent for their projects</span>
+                    <span>To connect companies and clients with jobseekers and freelancers, creating a seamless ecosystem where businesses access skilled talent and individuals earn income through their abilities.</span>
                   </div>
                 </div>
 
@@ -36,7 +41,7 @@ const About = () => {
                   </div>
                   <div className="info-text">
                     <label>Community</label>
-                    <span>A thriving ecosystem of talented creators and ambitious clients working together</span>
+                    <span>A dynamic career ecosystem where talented individuals, jobseekers, freelancers, and companies connect, collaborate, and grow together.</span>
                   </div>
                 </div>
 
@@ -46,8 +51,23 @@ const About = () => {
                   </div>
                   <div className="info-text">
                     <label>Innovation</label>
-                    <span>Modern technology powering seamless connections and secure transactions</span>
+                    <span>Powered by modern technology that simplifies how people connect, collaborate, and get work done faster, smarter, and without unnecessary barriers.</span>
                   </div>
+                </div>
+              </div>
+
+              {/* CTA Card */}
+              <div className="cta-card">
+                <div className="cta-content">
+                  <h4>Ready to KRE8 your path?</h4>
+                  <p>Join a community of thousands already building their career on kre8</p>
+                  <button className="cta-button" onClick={() => window.location.href = '/signup'}>
+                    Get Started
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="5" y1="12" x2="19" y2="12"></line>
+                      <polyline points="12 5 19 12 12 19"></polyline>
+                    </svg>
+                  </button>
                 </div>
               </div>
             </div>
@@ -64,18 +84,18 @@ const About = () => {
                         <LuStar />
                       </div>
                       <div className="feature-content">
-                        <h4>Fair Pricing</h4>
-                        <p>Transparent fees and competitive rates ensure creators keep more of what they earn</p>
+                        <h4>Efficient Value Exchange</h4>
+                        <p>Get access to opportunities and talent without inflated costs or unnecessary middlemen.</p>
                       </div>
                     </div>
 
                     <div className="feature-item">
                       <div className="feature-icon">
-                        <LuShield />
+                        <LuUsers />
                       </div>
                       <div className="feature-content">
-                        <h4>Secure Platform</h4>
-                        <p>Escrow payments and verified profiles protect both creators and clients</p>
+                        <h4>Collaboration-Driven System</h4>
+                        <p>Built to support ongoing partnerships, not just one-time transactions.</p>
                       </div>
                     </div>
 
@@ -84,8 +104,8 @@ const About = () => {
                         <LuZap />
                       </div>
                       <div className="feature-content">
-                        <h4>Fast Matching</h4>
-                        <p>Smart algorithms connect the right talent with the right opportunities quickly</p>
+                        <h4>Precision Matching Engine</h4>
+                        <p>Find the right jobs or the right people quickly, based on real skills and needs.</p>
                       </div>
                     </div>
                   </div>
@@ -98,12 +118,12 @@ const About = () => {
                         <span>hello@kre8.com</span>
                       </div>
                       <div className="mini-info-item">
-                        <LuMapPin className="mini-icon" />
-                        <span>San Francisco, CA</span>
+                        <LuPhone className="mini-icon" />
+                        <span>07054304225</span>
                       </div>
                       <div className="mini-info-item">
-                        <LuGlobe className="mini-icon" />
-                        <span>@kre8 on all platforms</span>
+                        <LuMapPin className="mini-icon" />
+                        <span>Abuja, Nigeria</span>
                       </div>
                     </div>
                   </div>

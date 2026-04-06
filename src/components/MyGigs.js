@@ -86,7 +86,7 @@ const MyGigs = ({ userId, isCurrentUser = true }) => {
   if (loading) {
     return (
       <div className="my-gigs-loading">
-        <p>Loading gigs...</p>
+        <p>Loading jobs...</p>
       </div>
     );
   }

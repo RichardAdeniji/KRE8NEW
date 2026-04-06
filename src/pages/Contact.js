@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import Navbar from '../components/Navbar';
-import { LuMail, LuMapPin, LuGlobe, LuSend } from 'react-icons/lu';
+import { LuMail, LuMapPin, LuGlobe, LuSend, LuPhone } from 'react-icons/lu';
 import './Contact.css';
 
 const Contact = () => {
@@ -66,21 +66,21 @@ const Contact = () => {
 
                 <div className="info-item">
                   <div className="info-icon-box">
-                    <LuMapPin />
+                    <LuPhone />
                   </div>
                   <div className="info-text">
-                    <label>Location</label>
-                    <span>San Francisco, CA</span>
+                    <label>Phone</label>
+                    <span>07054304225</span>
                   </div>
                 </div>
 
                 <div className="info-item">
                   <div className="info-icon-box">
-                    <LuGlobe />
+                    <LuMapPin />
                   </div>
                   <div className="info-text">
-                    <label>Social</label>
-                    <span>@kre8 on all platforms</span>
+                    <label>Location</label>
+                    <span>Abuja, Nigeria</span>
                   </div>
                 </div>
               </div>

@@ -472,19 +472,13 @@ const Profile = () => {
         </div>
 
         {/* Tab Navigation - Only show tabs for current user */}
-        {isCurrentUser && (
+        {false && isCurrentUser && (
           <div className="profile-tabs">
             <button 
               className={`tab-button ${activeTab === 'profile' ? 'active' : ''}`}
               onClick={() => setActiveTab('profile')}
             >
               Profile
-            </button>
-            <button 
-              className={`tab-button ${activeTab === 'gigs' ? 'active' : ''}`}
-              onClick={() => setActiveTab('gigs')}
-            >
-              My Gigs
             </button>
             {user.role === 'admin' && (
               <button 
@@ -803,13 +797,6 @@ const Profile = () => {
           </div>
         </div>
         ) : null}
-        
-        {/* My Gigs Tab */}
-        {isCurrentUser && activeTab === 'gigs' && (
-          <div className="tab-content">
-            <MyGigs userId={profileUser?.id || currentUser?.id} isCurrentUser={isCurrentUser} />
-          </div>
-        )}
         
         {/* Admin Tab */}
         {isCurrentUser && activeTab === 'platform-management' && (
