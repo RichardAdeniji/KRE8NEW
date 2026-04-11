@@ -438,6 +438,10 @@
     gap: var(--space-3);
   }
 
+  .feature-icon {
+    display: none;
+  }
+
   .mini-info-item {
     justify-content: center;
   }

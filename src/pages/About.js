@@ -55,21 +55,6 @@ const About = () => {
                   </div>
                 </div>
               </div>
-
-              {/* CTA Card */}
-              <div className="cta-card">
-                <div className="cta-content">
-                  <h4>Ready to KRE8 your path?</h4>
-                  <p>Join a community of thousands already building their career on kre8</p>
-                  <button className="cta-button" onClick={() => window.location.href = '/signup'}>
-                    Get Started
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="5" y1="12" x2="19" y2="12"></line>
-                      <polyline points="12 5 19 12 12 19"></polyline>
-                    </svg>
-                  </button>
-                </div>
-              </div>
             </div>
 
             {/* Right Column: Features */}
@@ -128,6 +113,21 @@ const About = () => {
                     </div>
                   </div>
                 </div>
+              </div>
+            </div>
+
+            {/* CTA Card - Moved to bottom */}
+            <div className="cta-card">
+              <div className="cta-content">
+                <h4>Ready to KRE8 your path?</h4>
+                <p>Join a community of thousands already building their career on kre8</p>
+                <button className="cta-button" onClick={() => window.location.href = '/signup'}>
+                  Get Started
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                  </svg>
+                </button>
               </div>
             </div>
           </div>
