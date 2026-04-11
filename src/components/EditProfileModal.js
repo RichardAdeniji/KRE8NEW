@@ -305,7 +305,7 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
                   onChange={handleChange}
                   placeholder="https://yourportfolio.com"
                 />
-                <small style={{color: '#999', fontSize: '0.85rem', marginTop: '0.25rem', display: 'block'}}>
+                <small style={{color: 'var(--text-muted, #6b7280)', fontSize: '0.85rem', marginTop: '0.25rem', display: 'block'}}>
                   Your primary portfolio website (optional)
                 </small>
               </div>
@@ -313,28 +313,28 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
               {/* Multiple portfolio links */}
               <div className="portfolio-links-manager">
                 <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem'}}>
-                  <label style={{margin: 0, fontWeight: 600}}>Additional Portfolio Items</label>
+                  <label style={{margin: 0, fontWeight: 600, color: '#111827'}}>Additional Portfolio Items</label>
                   <button
                     type="button"
                     onClick={addPortfolioLink}
                     className="btn-add-link"
                     style={{
-                      background: '#00ff88',
-                      color: '#000',
+                      background: 'var(--color-primary, #00ff88)',
+                      color: 'var(--color-black, #000000)',
                       border: 'none',
                       padding: '0.5rem 1rem',
-                      borderRadius: '6px',
+                      borderRadius: 'var(--radius-base, 6px)',
                       fontSize: '0.85rem',
                       fontWeight: 600,
                       cursor: 'pointer',
                       transition: 'all 0.2s ease'
                     }}
                     onMouseOver={(e) => {
-                      e.target.style.background = '#00cc6a';
+                      e.target.style.background = 'var(--color-primary-dark, #00cc6a)';
                       e.target.style.transform = 'translateY(-1px)';
                     }}
                     onMouseOut={(e) => {
-                      e.target.style.background = '#00ff88';
+                      e.target.style.background = 'var(--color-primary, #00ff88)';
                       e.target.style.transform = 'translateY(0)';
                     }}
                   >
@@ -344,11 +344,12 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
 
                 {formData.portfolioLinks.map((link, index) => (
                   <div key={link.id || index} className="portfolio-link-item" style={{
-                    background: '#1a1a1a',
-                    border: '1px solid #2a2a2a',
-                    borderRadius: '8px',
+                    background: 'var(--color-white, #ffffff)',
+                    border: '1px solid var(--color-gray-200, #e5e7eb)',
+                    borderRadius: 'var(--radius-base, 8px)',
                     padding: '1rem',
-                    marginBottom: '0.75rem'
+                    marginBottom: '0.75rem',
+                    boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))'
                   }}>
                     <div style={{display: 'flex', gap: '0.75rem', marginBottom: '0.75rem'}}>
                       <div style={{flex: 1}}>
@@ -360,10 +361,10 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            background: '#252525',
-                            border: '1px solid #3a3a3a',
-                            borderRadius: '4px',
-                            color: '#fff',
+                            background: 'var(--color-white, #ffffff)',
+                            border: '1px solid var(--color-gray-200, #e5e7eb)',
+                            borderRadius: 'var(--radius-sm, 4px)',
+                            color: 'var(--text-main, #111827)',
                             fontSize: '0.9rem'
                           }}
                         />
@@ -384,10 +385,10 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
                             style={{
                               width: '100%',
                               padding: '0.5rem',
-                              background: '#252525',
-                              border: '1px solid #3a3a3a',
-                              borderRadius: '4px',
-                              color: '#fff',
+                              background: 'var(--color-white, #ffffff)',
+                              border: '1px solid var(--color-gray-200, #e5e7eb)',
+                              borderRadius: 'var(--radius-sm, 4px)',
+                              color: 'var(--text-main, #111827)',
                               fontSize: '0.9rem'
                             }}
                           />
@@ -401,11 +402,11 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
                               right: 0,
                               zIndex: 1000,
                               marginTop: '0.5rem',
-                              background: '#000',
-                              border: '2px solid #00ff88',
-                              borderRadius: '8px',
+                              background: 'var(--color-white, #ffffff)',
+                              border: '2px solid var(--color-primary, #00ff88)',
+                              borderRadius: 'var(--radius-base, 8px)',
                               overflow: 'hidden',
-                              boxShadow: '0 8px 32px rgba(0, 255, 136, 0.3)'
+                              boxShadow: 'var(--shadow-lg, 0 8px 32px rgba(0, 255, 136, 0.2))'
                             }}>
                               <div style={{aspectRatio: '16/9'}}>
                                 <img
@@ -427,21 +428,21 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
                                   transform: 'translate(-50%, -50%)',
                                   width: '60px',
                                   height: '40px',
-                                  background: 'rgba(255, 255, 255, 0.9)',
-                                  borderRadius: '8px',
+                                  background: 'rgba(0, 0, 0, 0.8)',
+                                  borderRadius: 'var(--radius-sm, 8px)',
                                   display: 'flex',
                                   alignItems: 'center',
                                   justifyContent: 'center'
                                 }}>
-                                  <svg width="24" height="24" viewBox="0 0 24 24" fill="#000">
+                                  <svg width="24" height="24" viewBox="0 0 24 24" fill="#ffffff">
                                     <path d="M8 5v14l11-7z"/>
                                   </svg>
                                 </div>
                               </div>
                               <div style={{
                                 padding: '0.5rem',
-                                background: 'rgba(0, 0, 0, 0.8)',
-                                color: '#fff',
+                                background: 'var(--color-gray-50, #f9fafb)',
+                                color: 'var(--text-main, #111827)',
                                 fontSize: '0.8rem',
                                 textAlign: 'center'
                               }}>
@@ -467,10 +468,10 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
                         style={{
                           width: '100%',
                           padding: '0.5rem',
-                          background: '#252525',
-                          border: '1px solid #3a3a3a',
-                          borderRadius: '4px',
-                          color: '#fff',
+                          background: 'var(--color-white, #ffffff)',
+                          border: '1px solid var(--color-gray-200, #e5e7eb)',
+                          borderRadius: 'var(--radius-sm, 4px)',
+                          color: 'var(--text-main, #111827)',
                           fontSize: '0.9rem',
                           minHeight: '60px',
                           resize: 'vertical'
@@ -479,7 +480,7 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
                       <div style={{
                         textAlign: 'right',
                         fontSize: '0.75rem',
-                        color: '#999',
+                        color: 'var(--text-muted, #6b7280)',
                         marginTop: '0.25rem'
                       }}>
                         {(link.description || '').length}/100
@@ -492,10 +493,10 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
                         onChange={(e) => updatePortfolioLink(index, 'type', e.target.value)}
                         style={{
                           padding: '0.5rem',
-                          background: '#252525',
-                          border: '1px solid #3a3a3a',
-                          borderRadius: '4px',
-                          color: '#fff',
+                          background: 'var(--color-white, #ffffff)',
+                          border: '1px solid var(--color-gray-200, #e5e7eb)',
+                          borderRadius: 'var(--radius-sm, 4px)',
+                          color: 'var(--text-main, #111827)',
                           fontSize: '0.85rem',
                           flex: 1
                         }}
@@ -514,21 +515,21 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
                         className="btn-remove-link"
                         style={{
                           background: 'transparent',
-                          color: '#ff4d4d',
-                          border: '1px solid #ff4d4d',
+                          color: 'var(--color-secondary, #ef4444)',
+                          border: '1px solid var(--color-secondary, #ef4444)',
                           padding: '0.5rem',
-                          borderRadius: '4px',
+                          borderRadius: 'var(--radius-sm, 4px)',
                           fontSize: '0.85rem',
                           cursor: 'pointer',
                           transition: 'all 0.2s ease'
                         }}
                         onMouseOver={(e) => {
-                          e.target.style.background = '#ff4d4d';
-                          e.target.style.color = '#fff';
+                          e.target.style.background = 'var(--color-secondary, #ef4444)';
+                          e.target.style.color = 'var(--color-white, #ffffff)';
                         }}
                         onMouseOut={(e) => {
                           e.target.style.background = 'transparent';
-                          e.target.style.color = '#ff4d4d';
+                          e.target.style.color = 'var(--color-secondary, #ef4444)';
                         }}
                       >
                         Remove
@@ -541,10 +542,10 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
                   <div style={{
                     textAlign: 'center',
                     padding: '2rem',
-                    background: '#1a1a1a',
-                    border: '1px dashed #3a3a3a',
-                    borderRadius: '8px',
-                    color: '#999',
+                    background: 'var(--color-gray-50, #f9fafb)',
+                    border: '1px dashed var(--color-gray-300, #d1d5db)',
+                    borderRadius: 'var(--radius-base, 8px)',
+                    color: 'var(--text-muted, #6b7280)',
                     fontSize: '0.9rem'
                   }}>
                     No additional portfolio links added yet.<br/>
