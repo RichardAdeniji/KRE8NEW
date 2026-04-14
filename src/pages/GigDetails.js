@@ -156,7 +156,7 @@ const GigDetails = () => {
 
   const handleApplyToGig = async () => {
     if (!user) {
-      toast.info('Please log in to apply for gigs');
+      toast.info('Please log in to apply for jobs');
       navigate('/login', { state: { from: `/gig/${id}` } });
       return;
     }
@@ -244,12 +244,12 @@ const GigDetails = () => {
       <div className="gig-details-container">
         <div className="auth-required">
           <h2>Login Required</h2>
-          <p>You need to be logged in to view gig details.</p>
+          <p>You need to be logged in to view Job details.</p>
           <button 
             className="login-button"
             onClick={() => navigate('/login', { state: { from: `/gig/${id}` } })}
           >
-            Log In to View Gig
+            Log In to View Job
           </button>
           <button 
             className="signup-button"
@@ -267,18 +267,18 @@ const GigDetails = () => {
     return (
       <div className="apply-page-container">
         <button onClick={() => navigate('/gigs')} className="back-button">
-          <FaArrowLeft /> Back to Gigs
+          <FaArrowLeft /> Back to Jobs
         </button>
 
         <div className="apply-page-header">
-          <h1>Apply for <span className="highlight">Gig</span></h1>
+          <h1>Apply for <span className="highlight">Job</span></h1>
           <p>Make your best pitch and land this opportunity</p>
         </div>
 
         <div className="apply-grid">
           {/* Left: Gig Details Card */}
           <aside className="apply-gig-card">
-            <h3>Gig Details</h3>
+            <h3>Job Details</h3>
             <div className="apply-gig-summary">
               <div className="apply-gig-title">
                 <span className="category-pill">{gig.category}</span>
@@ -542,7 +542,7 @@ const GigDetails = () => {
                     className="apply-button"
                     onClick={() => {
                       if (!user) {
-                        toast.info('Please log in to apply for gigs');
+                        toast.info('Please log in to apply for jobs');
                         navigate('/login', { state: { from: `/gig/${id}` } });
                       } else {
                         setShowApplicationForm(true);
@@ -553,7 +553,7 @@ const GigDetails = () => {
                   </button>
                 ) : (
                   <div className="application-form">
-                    <h4>Apply for this Gig</h4>
+                    <h4>Apply for this Job</h4>
                     
                     <div className="form-group">
                       <label>Cover Message *</label>

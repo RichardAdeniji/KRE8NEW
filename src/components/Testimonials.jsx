@@ -13,13 +13,13 @@ const Testimonials = () => {
       name: "Tunde Adebayo",
       role: "Full Stack Developer",
       avatar: "TA",
-      content: "The kind of gigs you see on KRE8 are on another level. I've increased my income and connected with solid clients I'm still working with today."
+      content: "The kind of jobs you see on KRE8 are on another level. I've increased my income and connected with solid clients I'm still working with today."
     },
     {
       name: "Chioma Obi",
       role: "Content Creator",
       avatar: "CO",
-      content: "Honestly, KRE8 just gets it. Messaging is clean and fast, and it's very easy to show off my work and attract clients."
+      content: "Honestly, KRE8 just gets it. Finding jobs has never been so smooth, and it's very easy to show off my work and attract clients."
     }
   ];
 

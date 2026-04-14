@@ -81,7 +81,7 @@ const Features = () => {
         <div className="features-header">
           <h2 className="features-title">Everything you need to thrive</h2>
           <p className="features-subtitle">
-            A complete toolkit for freelancers and companies to connect and collaborate.
+            A complete toolkit for users and companies to connect and collaborate.
           </p>
         </div>
         

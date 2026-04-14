@@ -25,7 +25,7 @@ const Hero = () => {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
             </svg>
-            <span>The creator economy, reimagined</span>
+            <span>Looking for a Job?</span>
           </div>
 
           <h1 className="hero-title">
@@ -33,8 +33,8 @@ const Hero = () => {
           </h1>
 
           <p className="hero-description">
-            KRE8 is the premium marketplace where top freelancers meet ambitious companies. 
-            Find work, build your portfolio, and grow your creative career.
+            KRE8 is the premium marketplace where anyone looking for work connects with ambitious companies. 
+            Discover opportunities, build your portfolio, and grow your career--freelance or full-time.
           </p>
 
           <div className="hero-actions">
@@ -46,7 +46,7 @@ const Hero = () => {
               </svg>
             </button>
             <button className="btn-secondary" onClick={handleHireFreelancersClick}>
-              Hire Freelancers
+              Hire Workers
             </button>
           </div>
         </div>
@@ -57,7 +57,7 @@ const Hero = () => {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
               </svg>
-              <span className="stat-text">10k+ Freelancers</span>
+              <span className="stat-text">10k+ Workers</span>
             </div>
             <div className="stat-item">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -65,25 +65,25 @@ const Hero = () => {
                 <line x1="8" y1="21" x2="16" y2="21"></line>
                 <line x1="12" y1="17" x2="12" y2="21"></line>
               </svg>
-              <span className="stat-text">5k+ Gigs Posted</span>
+              <span className="stat-text">5k+ Jobs</span>
             </div>
             <div className="stat-item">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10"></circle>
                 <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 4.64 12 7.76 7.76 14.12 4.64 16.24 7.76"></polygon>
               </svg>
-              <span className="stat-text">80+ Countries</span>
+              <span className="stat-text">50+ Companies</span>
             </div>
           </div>
 
           <div className="popular-categories">
-            <span className="popular-label">Popular:</span>
+            <span className="popular-label">Popular</span>
             <div className="popular-tags">
               <button className="popular-tag" onClick={() => handleCategoryClick('Design')}>Design</button>
               <button className="popular-tag" onClick={() => handleCategoryClick('Development')}>Development</button>
-              <button className="popular-tag" onClick={() => handleCategoryClick('Writing')}>Writing</button>
+              <button className="popular-tag" onClick={() => handleCategoryClick('Writing')}>Management</button>
               <button className="popular-tag" onClick={() => handleCategoryClick('Marketing')}>Marketing</button>
-              <button className="popular-tag" onClick={() => handleCategoryClick('Video')}>Video</button>
+              <button className="popular-tag" onClick={() => handleCategoryClick('Video')}>Video Editing</button>
               <button className="popular-tag" onClick={() => handleCategoryClick('Photography')}>Photography</button>
             </div>
           </div>

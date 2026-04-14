@@ -13,9 +13,9 @@ const CTA = () => {
     <section className="cta">
       <div className="cta-container">
         <div className="cta-content">
-          <h2 className="cta-title">Ready to start creating?</h2>
+          <h2 className="cta-title">Ready to start Job Hunting?</h2>
           <p className="cta-subtitle">
-            Join thousands of creators already building their careers on KRE8.
+            Join thousands of workers already building their careers on KRE8.
           </p>
           <button className="cta-button" onClick={handleGetStarted}>
             Get Started Now

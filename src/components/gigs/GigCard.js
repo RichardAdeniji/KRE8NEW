@@ -24,7 +24,7 @@ const GigCard = ({
   const handleApply = (e) => {
     e.stopPropagation();
     if (!user) {
-      toast.info('Please log in to apply for gigs');
+      toast.info('Please log in to apply for jobs');
       navigate('/login', { state: { from: `/gig/${id}?apply=1` } });
       return;
     }
@@ -107,7 +107,7 @@ const GigCard = ({
         {/* Action Buttons */}
         <div className="gig-actions">
           <button className="gig-apply-btn" onClick={handleApply}>
-            Apply for Gig
+            Apply for Job
           </button>
         </div>
       </div>
