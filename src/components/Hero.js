@@ -10,7 +10,7 @@ const Hero = () => {
   };
 
   const handleHireFreelancersClick = () => {
-    navigate('/signup?type=client');
+    navigate('/hire-talent');
   };
 
   const handleCategoryClick = (category) => {
