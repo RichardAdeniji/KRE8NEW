@@ -232,7 +232,7 @@ const GigDetails = () => {
     return (
       <div className="gig-details-container">
         <div className="loading-state">
-          <p>Loading gig details...</p>
+          <p>Loading job details...</p>
         </div>
       </div>
     );

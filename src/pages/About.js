@@ -15,11 +15,11 @@ const About = () => {
               <h1 className="contact-title">About KRE8</h1>
               
               <div className="contact-subtitle">
-                <p>We're building a freelancer ecosystem where talented individuals, freelancers and jobseekers can showcase their skills, connect with opportunities, and collaborate with brands that actually need them.</p>
+                <p>We’re building a dynamic career ecosystem where skilled individuals, freelancers, and job seekers can showcase their talents, discover real opportunities, and connect with companies that actually need them.</p>
                 
                 <p>This isn't just another job board.</p>
                 
-                <p>It's where creators turn skills into income.</p>         
+                <p>It’s a space where people turn their skills into income, grow their careers, and find work that moves them forward.</p>         
         
               </div>
 

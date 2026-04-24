@@ -203,7 +203,7 @@ const GigsPage = () => {
               navigate('/login', { state: { from: '/gigs' } });
             }
           }}>
-            + Post a Gig
+            + Post a Job
           </button>
         </div>
 

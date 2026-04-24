@@ -33,8 +33,8 @@ const Hero = () => {
           </h1>
 
           <p className="hero-description">
-            KRE8 is the premium marketplace where anyone looking for work connects with ambitious companies. 
-            Discover opportunities, build your portfolio, and grow your career--freelance or full-time.
+            KRE8 is the premium marketplace where anyone looking for work connects with companies. 
+            Discover opportunities, build your portfolio, and grow your career.
           </p>
 
           <div className="hero-actions">
@@ -46,7 +46,7 @@ const Hero = () => {
               </svg>
             </button>
             <button className="btn-secondary" onClick={handleHireFreelancersClick}>
-              Hire Workers
+              Hire Talent
             </button>
           </div>
         </div>
@@ -57,7 +57,7 @@ const Hero = () => {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
               </svg>
-              <span className="stat-text">10k+ Workers</span>
+              <span className="stat-text">10k+ Users</span>
             </div>
             <div className="stat-item">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

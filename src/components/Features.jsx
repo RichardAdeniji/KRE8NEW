@@ -13,7 +13,7 @@ const Features = () => {
         </svg>
       ),
       title: "The marketplace",
-      description: "Browse and apply to curated gigs from top companies. Filter by category, budget, and skills."
+      description: "Browse and apply to curated jobs from top companies. Filter by category, budget, and skills."
     },
     {
       icon: (
@@ -60,7 +60,7 @@ const Features = () => {
         </svg>
       ),
       title: "Quick applications",
-      description: "Apply to gigs in seconds with custom proposals and suggested rates. Track everything."
+      description: "Apply to jobs in seconds with custom proposals and suggested rates. Track everything."
     },
     {
       icon: (
