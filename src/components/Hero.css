@@ -114,23 +114,23 @@
 }
 
 .btn-secondary {
-  background-color: var(--color-black);
-  color: var(--color-white);
+  background-color: var(--color-white);
+  color: var(--color-primary);
   padding: 1rem 2rem;
   border-radius: 10px;
   font-size: 1rem;
   font-weight: 700;
-  border: none;
+  border: 2px solid var(--color-primary);
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
   text-decoration: none;
 }
 
 .btn-secondary:hover {
-  background-color: var(--color-black-light);
+  background-color: var(--color-primary-soft);
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+  box-shadow: 0 6px 16px rgba(0, 179, 107, 0.15);
 }
 
 /* Hero Sidebar */

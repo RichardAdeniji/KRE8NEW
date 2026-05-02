@@ -16,13 +16,12 @@ const GigsPage = () => {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All Categories');
-  const [selectedBudget, setSelectedBudget] = useState('All Budgets');
   const [selectedLocation, setSelectedLocation] = useState('All Locations');
   const limit = 9; // 3x3 grid
 
   const categories = ['All Categories', 'Design', 'Development', 'Writing', 'Marketing', 'Video & Animation', 'Music & Audio', 'Business'];
-  const budgets = ['All Budgets', 'Under $50', '$50 - $100', '$100 - $500', '$500+'];
   const locations = ['All Locations']; // Will be populated dynamically
 
   // Allow public access - no authentication redirect
@@ -32,6 +31,16 @@ const GigsPage = () => {
   //     navigate('/login', { state: { from: '/gigs' } });
   //   }
   // }, [isAuthenticated, authLoading, navigate]);
+
+  // Debounce search query
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+      setPage(1); // Reset to first page when search changes
+    }, 500); // Wait 500ms after user stops typing
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   useEffect(() => {
     // Fetch gigs regardless of authentication status
@@ -45,16 +54,12 @@ const GigsPage = () => {
           limit: limit.toString()
         });
         
-        if (searchQuery) {
-          params.append('search', searchQuery);
+        if (debouncedSearchQuery) {
+          params.append('search', debouncedSearchQuery);
         }
         
         if (selectedCategory !== 'All Categories') {
           params.append('category', selectedCategory);
-        }
-        
-        if (selectedBudget !== 'All Budgets') {
-          params.append('budget', selectedBudget);
         }
         
         if (selectedLocation !== 'All Locations') {
@@ -102,7 +107,7 @@ const GigsPage = () => {
     };
 
     fetchData();
-  }, [page, user, searchQuery, selectedCategory, selectedBudget, selectedLocation, isAuthenticated]);
+  }, [page, user, debouncedSearchQuery, selectedCategory, selectedLocation, isAuthenticated]);
 
   // Show loading while checking authentication
   if (authLoading) {
@@ -174,7 +179,6 @@ const GigsPage = () => {
   const handleReset = () => {
     setSearchQuery('');
     setSelectedCategory('All Categories');
-    setSelectedBudget('All Budgets');
     setSelectedLocation('All Locations');
     setPage(1); // Reset to first page
   };
@@ -210,7 +214,7 @@ const GigsPage = () => {
         <div className="search-filters-container">
           <div className="search-filters-header">
             <h2>Find Your Perfect Job</h2>
-            <p>Search through available opportunities and filter by category or budget</p>
+            <p>Search through available opportunities and filter by category or location</p>
           </div>
           
           <div className="search-filters-grid">
@@ -236,15 +240,6 @@ const GigsPage = () => {
               <select className="filter-select" value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
                 {categories.map(cat => (
                   <option key={cat} value={cat}>{cat}</option>
-                ))}
-              </select>
-            </div>
-            
-            <div className="search-field">
-              <label>Budget Range</label>
-              <select className="filter-select" value={selectedBudget} onChange={(e) => setSelectedBudget(e.target.value)}>
-                {budgets.map(budget => (
-                  <option key={budget} value={budget}>{budget}</option>
                 ))}
               </select>
             </div>

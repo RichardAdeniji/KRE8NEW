@@ -128,7 +128,7 @@ const HireTalent = () => {
       
       <main className="hire-talent-container">
         <div className="hire-talent-header">
-          <h1>Hire <span className="highlight">Creators</span></h1>
+          <h1>Hire <span className="highlight">Talent</span></h1>
           <p>Browse through for talent to add to your company</p>
         </div>
 
@@ -184,7 +184,7 @@ const HireTalent = () => {
         {loading ? (
           <div className="gigs-loading">
             <div className="spinner"></div>
-            <p>Loading creators...</p>
+            <p>Loading Talent...</p>
           </div>
         ) : (
           <>

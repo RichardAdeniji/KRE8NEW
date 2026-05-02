@@ -27,7 +27,6 @@ const Navbar = () => {
 
         <nav className="navbar-nav-desktop">
           <Link to="/gigs" className="navbar-link">Browse Jobs</Link>
-          <Link to="/hire-talent" className="navbar-link">Hire Talent</Link>
           <Link to="/about" className="navbar-link">About</Link>
           
           {isAuthenticated ? (
@@ -60,7 +59,6 @@ const Navbar = () => {
       {isMenuOpen && (
         <div className="navbar-mobile-menu">
           <Link to="/gigs" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>Browse Jobs</Link>
-          <Link to="/hire-talent" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>Hire Talent</Link>
           <Link to="/about" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>About</Link>
           {isAuthenticated ? (
             <>

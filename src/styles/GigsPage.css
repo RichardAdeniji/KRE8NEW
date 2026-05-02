@@ -97,9 +97,9 @@
 
 .search-filters-grid {
   display: grid;
-  grid-template-columns: minmax(750px, 3fr) minmax(140px, 0.8fr) minmax(140px, 0.8fr);
-  gap: 1.25rem;
-  align-items: center;
+  grid-template-columns: 1fr 220px 220px;
+  gap: 1.5rem;
+  align-items: end;
 }
 
 .search-field {
@@ -131,7 +131,6 @@
 
 .search-input {
   width: 100%;
-  min-width: 750px;
   padding: 0.875rem 1rem 0.875rem 3rem;
   border: 1px solid var(--color-gray-200);
   border-radius: 8px;
@@ -160,7 +159,7 @@
   background-color: var(--color-white-dark);
   color: var(--text-main);
   cursor: pointer;
-  min-width: 130px;
+  min-width: 160px;
   transition: border-color 0.2s;
 }
 

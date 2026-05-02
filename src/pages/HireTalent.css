@@ -278,4 +278,8 @@
   .creators-grid {
     grid-template-columns: 1fr;
   }
+
+  .skill-tags-section {
+    display: none;
+  }
 }

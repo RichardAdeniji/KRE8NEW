@@ -197,6 +197,18 @@
   background-color: var(--color-gray-100);
 }
 
+.radio-label.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background-color: #f9f9f9;
+  filter: grayscale(1);
+}
+
+.radio-label.disabled:hover {
+  background-color: #f9f9f9;
+  border-color: var(--color-gray-200);
+}
+
 .radio-label.selected {
   border-color: var(--color-primary);
   background-color: rgba(0, 179, 107, 0.08);
