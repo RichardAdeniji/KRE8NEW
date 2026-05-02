@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import VideoCard from './VideoCard';
 import './Hero.css';
 
 const Hero = () => {
@@ -76,6 +77,8 @@ const Hero = () => {
             </div>
           </div>
 
+          <VideoCard />
+          
           <div className="popular-categories">
             <span className="popular-label">Popular</span>
             <div className="popular-tags">

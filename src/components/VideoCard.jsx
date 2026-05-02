@@ -1,0 +1,35 @@
+import React from 'react';
+import './VideoCard.css';
+
+const VideoCard = () => {
+  return (
+    <div className="video-card">
+      <div className="video-container">
+        <video
+          className="hero-video"
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+        >
+          <source src="/hero-demo.mp4" type="video/mp4" />
+          Your browser does not support the video tag.
+        </video>
+      </div>
+      <div className="video-overlay">
+        <div className="video-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span>See KRE8 in Action</span>
+        </div>
+        <p className="video-description">
+          Watch how creators connect with opportunities and grow their careers
+        </p>
+      </div>
+    </div>
+  );
+};
+
+export default VideoCard;
