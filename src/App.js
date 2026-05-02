@@ -64,8 +64,7 @@ const ConditionalFooter = () => {
     '/terms',
     '/privacy',
     '/contact',
-    '/about',
-    '/hire-talent'
+    '/about'
   ];
   
   // Don't show footer on mobile devices or specific pages
