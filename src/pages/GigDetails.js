@@ -238,29 +238,23 @@ const GigDetails = () => {
     );
   }
 
-  // Require authentication to view gig details
-  if (!user) {
+  // Remove the requirement for authentication to view gig details
+  if (!gig) {
     return (
       <div className="gig-details-container">
-        <div className="auth-required">
-          <h2>Login Required</h2>
-          <p>You need to be logged in to view Job details.</p>
-          <button 
-            className="login-button"
-            onClick={() => navigate('/login', { state: { from: `/gig/${id}` } })}
-          >
-            Log In to View Job
-          </button>
-          <button 
-            className="signup-button"
-            onClick={() => navigate('/signup', { state: { from: `/gig/${id}` } })}
-          >
-            Sign Up
+        <div className="error-state">
+          <h2>Job Not Found</h2>
+          <p>The job you are looking for does not exist or has been removed.</p>
+          <button className="back-button" onClick={() => navigate('/gigs')}>
+            <FaArrowLeft /> Back to Jobs
           </button>
         </div>
       </div>
     );
   }
+
+  // Determine if current user is the owner
+  const isOwner = user && (user.id === gig.createdById);
 
   // Full-page Apply view
   if (showApplicationForm) {
@@ -283,7 +277,15 @@ const GigDetails = () => {
               <div className="apply-gig-title">
                 <span className="category-pill">{gig.category}</span>
                 <h4>{gig.title}</h4>
-                <div className="byline">by {gig.createdBy?.fullName || 'Unknown'}</div>
+                <div className="client-info">
+                  <div className="client-avatar">
+                    <FaUser />
+                  </div>
+                  <div className="client-details">
+                    <h4>{gig.isGuest ? gig.guestName : (gig.createdBy?.fullName || 'Anonymous Client')}</h4>
+                    <p className="client-location">{gig.location || gig.createdBy?.location || 'Remote'}</p>
+                  </div>
+                </div>
               </div>
 
               {gig.description && (
@@ -430,7 +432,7 @@ const GigDetails = () => {
           )}
         </div>
         <div className="gig-actions">
-          {user && gig.createdById === user.id ? (
+          {isOwner ? (
             <div className="owner-actions">
               {gig.status === 'active' && (
                 <>
@@ -535,7 +537,7 @@ const GigDetails = () => {
               Delivery in {gig.deliveryTime} {gig.deliveryTime === 1 ? 'day' : 'days'}
             </p>
 
-            {!user || gig.createdById !== user.id ? (
+            {!isOwner ? (
               <>
                 {!showApplicationForm ? (
                   <button
@@ -628,36 +630,36 @@ const GigDetails = () => {
           </div>
 
           <div className="freelancer-info">
-            <h3>About the Freelancers</h3>
+            <h3>About the Client</h3>
             <div className="freelancer-header">
-              <img 
-                src={gig.createdBy?.avatar || '/default-avatar.png'} 
-                alt={gig.createdBy?.fullName || 'Freelancers'}
-                className="freelancer-avatar"
-              />
+              <div className="client-avatar-large">
+                <FaUser />
+              </div>
               <div>
-                <h4>{gig.createdBy?.fullName || 'Unknown'}</h4>
-                <div className="freelancer-rating">
-                  {renderStars(5)}
-                  <span>(24)</span>
-                </div>
+                <h4>{gig.isGuest ? gig.guestName : (gig.createdBy?.fullName || 'Anonymous Client')}</h4>
+                {!gig.isGuest && (
+                  <div className="freelancer-rating">
+                    {renderStars(5)}
+                    <span>(New Client)</span>
+                  </div>
+                )}
               </div>
             </div>
             <p className="freelancer-bio">
-              {gig.createdBy?.bio || 'No bio available'}
+              {gig.isGuest ? 'This client is posting as a guest. All communications will be handled via email.' : (gig.createdBy?.bio || 'No bio available')}
             </p>
-            <div className="freelancer-meta">
-              <div className="meta-item">
-                <span className="meta-label">From</span>
-                <span className="meta-value">{gig.createdBy?.location || 'Not specified'}</span>
+            {!gig.isGuest && (
+              <div className="freelancer-stats">
+                <div className="stat-item">
+                  <span className="stat-label">Jobs Posted</span>
+                  <span className="stat-value">1</span>
+                </div>
+                <div className="stat-item">
+                  <span className="stat-label">Member since</span>
+                  <span className="stat-value">{new Date(gig.isGuest ? gig.createdAt : gig.createdBy?.createdAt).getFullYear()}</span>
+                </div>
               </div>
-              <div className="meta-item">
-                <span className="meta-label">Member since</span>
-                <span className="meta-value">
-                  {new Date(gig.createdBy?.createdAt).getFullYear() || 'N/A'}
-                </span>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       </div>

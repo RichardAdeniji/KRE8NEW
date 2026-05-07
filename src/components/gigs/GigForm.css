@@ -99,6 +99,28 @@
   font-weight: var(--font-weight-medium);
 }
 
+/* Guest Info Section */
+.guest-info-section {
+  background: var(--color-white-dark);
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-10);
+  border: 1px solid var(--color-gray-100);
+}
+
+.guest-info-section .section-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--text-main);
+  margin-bottom: var(--space-1);
+}
+
+.guest-info-section .section-subtitle {
+  font-size: var(--font-size-sm);
+  color: var(--text-muted);
+  margin-bottom: var(--space-6);
+}
+
 /* Form Layout */
 .form-row {
   display: flex;

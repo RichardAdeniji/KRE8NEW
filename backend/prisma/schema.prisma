@@ -84,12 +84,19 @@ model Gig {
   workArrangement String?
   status          String   @default("active") // active, paused, completed, flagged, removed
   adminNotes      String? // Admin notes for moderation
+  
+  // Guest poster fields
+  isGuest         Boolean  @default(false)
+  guestName       String?
+  guestEmail      String?
+  guestPhone      String?
+
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
   // Relations
-  createdBy     User             @relation(fields: [createdById], references: [id])
-  createdById   String
+  createdBy     User?            @relation(fields: [createdById], references: [id])
+  createdById   String?
   savedBy       SavedGig[]
   applications  GigApplication[]
   conversations Conversation[]

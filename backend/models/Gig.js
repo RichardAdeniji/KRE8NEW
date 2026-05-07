@@ -4,24 +4,35 @@ const prisma = new PrismaClient();
 // Create a new gig
 const createGig = async (gigData) => {
   try {
+    const data = {
+      title: gigData.title,
+      description: gigData.description,
+      category: gigData.category,
+      price: gigData.price,
+      deliveryTime: gigData.deliveryTime || 7, // Default to 7 days if not provided
+      requirements: gigData.requirements,
+      skills: gigData.skills || null,
+      priceRange: gigData.priceRange || null,
+      negotiable: !!gigData.negotiable,
+      location: gigData.location || null,
+      workArrangement: gigData.workArrangement || null,
+      status: 'active', // active, paused, completed
+    };
+
+    if (gigData.userId) {
+      data.createdBy = {
+        connect: { id: gigData.userId }
+      };
+      data.isGuest = false;
+    } else {
+      data.isGuest = true;
+      data.guestName = gigData.guestName;
+      data.guestEmail = gigData.guestEmail;
+      data.guestPhone = gigData.guestPhone;
+    }
+
     const gig = await prisma.gig.create({
-      data: {
-        title: gigData.title,
-        description: gigData.description,
-        category: gigData.category,
-        price: gigData.price,
-        deliveryTime: gigData.deliveryTime || 7, // Default to 7 days if not provided
-        requirements: gigData.requirements,
-        skills: gigData.skills || null,
-        priceRange: gigData.priceRange || null,
-        negotiable: !!gigData.negotiable,
-        location: gigData.location || null,
-        workArrangement: gigData.workArrangement || null,
-        status: 'active', // active, paused, completed
-        createdBy: {
-          connect: { id: gigData.userId }
-        }
-      }
+      data
     });
     return { success: true, gig };
   } catch (error) {
@@ -31,18 +42,37 @@ const createGig = async (gigData) => {
 };
 
 // Get gig by ID
-const getGigById = async (gigId) => {
+const getGigById = async (id) => {
   try {
     const gig = await prisma.gig.findUnique({
-      where: { id: gigId },
-      include: {
+      where: { id },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        category: true,
+        price: true,
+        deliveryTime: true,
+        requirements: true,
+        skills: true,
+        negotiable: true,
+        location: true,
+        workArrangement: true,
+        status: true,
+        isGuest: true,
+        guestName: true,
+        guestEmail: true,
+        guestPhone: true,
+        createdAt: true,
         createdBy: {
           select: {
             id: true,
             fullName: true,
             username: true,
             userType: true,
-            location: true
+            location: true,
+            bio: true,
+            createdAt: true
           }
         }
       }
@@ -119,7 +149,21 @@ const getAllGigs = async (page = 1, limit = 10, filters = {}) => {
     const [gigs, total] = await Promise.all([
       prisma.gig.findMany({
         where,
-        include: {
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          category: true,
+          price: true,
+          deliveryTime: true,
+          negotiable: true,
+          location: true,
+          status: true,
+          isGuest: true,
+          guestName: true,
+          guestEmail: true,
+          guestPhone: true,
+          createdAt: true,
           createdBy: {
             select: {
               id: true,

@@ -199,14 +199,7 @@ const GigsPage = () => {
         <div className="gigs-header">
           <h1>Browse <span className="highlight">Jobs</span></h1>
           <p>Find your perfect job opportunity. From quick projects to long-term collaborations.</p>
-          <button className="post-gig-btn" onClick={() => {
-            if (user) {
-              navigate('/create-gig');
-            } else {
-              toast.info('Please log in to post a gig');
-              navigate('/login', { state: { from: '/gigs' } });
-            }
-          }}>
+          <button className="post-gig-btn" onClick={() => navigate('/create-gig')}>
             + Post a Job
           </button>
         </div>
@@ -266,13 +259,13 @@ const GigsPage = () => {
                 key={gig.id}
                 id={gig.id}
                 title={gig.title}
-                client={gig.createdBy?.fullName || 'Unknown'}
+                client={gig.isGuest ? gig.guestName : (gig.createdBy?.fullName || 'Anonymous')}
                 description={gig.description}
                 category={gig.category}
                 price={gig.price}
                 priceRange={gig.priceRange}
                 negotiable={gig.negotiable}
-                location={gig.location || gig.createdBy?.location || ''}
+                location={gig.location || gig.createdBy?.location || 'Remote'}
                 skills={gig.skills || ''}
                 onClick={() => navigate(`/gig/${gig.id}?apply=1`)}
                 onApply={() => navigate(`/gig/${gig.id}?apply=1`)}
@@ -281,14 +274,7 @@ const GigsPage = () => {
           ) : (
             <div className="no-gigs">
               <p>No gigs found. Be the first to create one!</p>
-              <button className="create-gig-btn" onClick={() => {
-                if (user) {
-                  navigate('/create-gig');
-                } else {
-                  toast.info('Please log in to create a gig');
-                  navigate('/login', { state: { from: '/gigs' } });
-                }
-              }}>Create a Gig</button>
+              <button className="create-gig-btn" onClick={() => navigate('/create-gig')}>Create a Gig</button>
             </div>
           )}
         </div>

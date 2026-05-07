@@ -661,39 +661,32 @@
   align-items: center;
   gap: 1rem;
   margin-bottom: 1.25rem;
-}
-
 .freelancer-avatar {
   width: 60px;
   height: 60px;
   border-radius: 50%;
   object-fit: cover;
-  border: 1px solid #e4e5e7;
 }
 
-.freelancer-header h4 {
-  margin: 0 0 0.25rem 0;
-  font-size: 1.1rem;
-  color: #222325;
-}
-
-.freelancer-rating {
+.client-avatar-large {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--color-white-dark);
   display: flex;
   align-items: center;
-  gap: 0.25rem;
-  color: #ffb33e;
-  font-size: 0.9rem;
-}
-
-.freelancer-rating span {
-  color: #62646a;
-  margin-left: 0.5rem;
+  justify-content: center;
+  font-size: 1.5rem;
+  color: var(--color-gray-400);
+  border: 1px solid var(--color-gray-200);
 }
 
 .freelancer-bio {
   color: #62646a;
   line-height: 1.6;
   margin-bottom: 1.5rem;
+  font-size: 0.95rem;
+}
   font-size: 0.95rem;
 }
 

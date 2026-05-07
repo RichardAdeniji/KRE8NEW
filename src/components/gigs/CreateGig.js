@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { buildApiUrl } from '../../utils/api';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import { useUser } from '../../context/UserContext';
 import './GigForm.css';
 
 const CreateGig = () => {
   const navigate = useNavigate();
+  const { user, isAuthenticated } = useUser();
   const [formData, setFormData] = useState({
     title: '',
     category: '',
@@ -15,7 +17,11 @@ const CreateGig = () => {
     location: '',
     workArrangement: 'remote', // onsite, remote, hybrid
     requirements: '',
-    skills: ''
+    skills: '',
+    // Guest info
+    guestName: '',
+    guestEmail: '',
+    guestPhone: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
@@ -78,6 +84,17 @@ const CreateGig = () => {
         newErrors.price = 'Minimum price is ₦5';
       }
     }
+
+    if (!isAuthenticated) {
+      if (!formData.guestName.trim()) {
+        newErrors.guestName = 'Name is required for guest posting';
+      }
+      if (!formData.guestEmail.trim()) {
+        newErrors.guestEmail = 'Email is required for guest posting';
+      } else if (!/\S+@\S+\.\S+/.test(formData.guestEmail)) {
+        newErrors.guestEmail = 'Invalid email address';
+      }
+    }
     
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -109,7 +126,13 @@ const CreateGig = () => {
         negotiable: !!formData.negotiable,
         location: formData.location,
         workArrangement: formData.workArrangement,
-        requirements: formData.requirements
+        requirements: formData.requirements,
+        // Include guest info if not logged in
+        ...(!isAuthenticated && {
+          guestName: formData.guestName,
+          guestEmail: formData.guestEmail,
+          guestPhone: formData.guestPhone
+        })
       };
       
       console.log('Sending gig data:', requestData);
@@ -147,6 +170,55 @@ const CreateGig = () => {
         <p className="subtitle">Describe the job you need done and let professionals apply</p>
         
         <form onSubmit={handleSubmit}>
+          {!isAuthenticated && (
+            <div className="guest-info-section">
+              <h3 className="section-title">Contact Information</h3>
+              <p className="section-subtitle">You are posting as a guest. Please provide your contact details.</p>
+              
+              <div className="form-group">
+                <label htmlFor="guestName">Your Full Name *</label>
+                <input
+                  type="text"
+                  id="guestName"
+                  name="guestName"
+                  value={formData.guestName}
+                  onChange={handleChange}
+                  placeholder="e.g., John Doe"
+                  className={errors.guestName ? 'error' : ''}
+                />
+                {errors.guestName && <span className="error-message">{errors.guestName}</span>}
+              </div>
+
+              <div className="form-row">
+                <div className="form-group half-width">
+                  <label htmlFor="guestEmail">Email Address *</label>
+                  <input
+                    type="email"
+                    id="guestEmail"
+                    name="guestEmail"
+                    value={formData.guestEmail}
+                    onChange={handleChange}
+                    placeholder="e.g., john@example.com"
+                    className={errors.guestEmail ? 'error' : ''}
+                  />
+                  {errors.guestEmail && <span className="error-message">{errors.guestEmail}</span>}
+                </div>
+                <div className="form-group half-width">
+                  <label htmlFor="guestPhone">Phone Number (Optional)</label>
+                  <input
+                    type="tel"
+                    id="guestPhone"
+                    name="guestPhone"
+                    value={formData.guestPhone}
+                    onChange={handleChange}
+                    placeholder="e.g., +234 800 000 0000"
+                  />
+                </div>
+              </div>
+              <div className="divider" style={{ margin: '1.5rem 0' }}></div>
+            </div>
+          )}
+
           <div className="form-group">
             <label htmlFor="title">Job Title *</label>
             <input

@@ -22,20 +22,45 @@ const {
 
 const prisma = new PrismaClient();
 
-// Create a new gig
-router.post('/', authenticateToken, async (req, res) => {
+// Create a new gig (Supports both authenticated and guest users)
+router.post('/', async (req, res) => {
   try {
+    // Check for authentication token
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+    
+    let userId = null;
+    if (token) {
+      const jwt = require('jsonwebtoken');
+      try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key-change-this-in-production');
+        userId = decoded.userId;
+      } catch (err) {
+        console.log('Invalid token provided for gig creation, treating as guest');
+      }
+    }
+
     const gigData = {
       ...req.body,
-      userId: req.user.userId
+      userId
     };
     
+    // Validate guest info if not logged in
+    if (!userId) {
+      if (!gigData.guestName || !gigData.guestEmail) {
+        return res.status(400).json({
+          success: false,
+          message: 'Guest name and email are required for anonymous postings'
+        });
+      }
+    }
+
     const result = await createGig(gigData);
     
     if (result.success) {
       res.status(201).json({
         success: true,
-        message: 'Gig created successfully',
+        message: userId ? 'Gig created successfully' : 'Guest gig created successfully',
         gig: result.gig
       });
     } else {
