@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "deploy": "node ./node_modules/prisma/build/index.js migrate resolve --applied 20250509000000_init && node ./node_modules/prisma/build/index.js migrate deploy && node server.js",
+    "deploy": "node ./node_modules/prisma/build/index.js migrate deploy && node server.js",
     "build": "node build-and-setup.js",
     "dev": "nodemon server.js",
     "setup": "node setup-db.js",
