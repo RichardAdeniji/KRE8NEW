@@ -154,7 +154,7 @@ async function setupDatabase() {
             "adminNotes" TEXT,
             "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
             "updatedAt" TIMESTAMP(3) NOT NULL,
-            "createdById" TEXT NOT NULL
+            "createdById" TEXT
           );
         `;
         
