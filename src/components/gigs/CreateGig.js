@@ -111,7 +111,11 @@ const CreateGig = () => {
     
     try {
       const token = localStorage.getItem('kre8_token');
-      
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+
       const requestData = {
         title: formData.title,
         category: formData.category,
@@ -139,10 +143,7 @@ const CreateGig = () => {
       
       const response = await fetch(buildApiUrl('/gigs'), {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
+        headers,
         body: JSON.stringify(requestData)
       });
       
