@@ -28,6 +28,29 @@
   gap: 0.75rem;
 }
 
+.admin-brand-mark {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-brand-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.admin-sidebar-logo-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
 .admin-logo-img {
   height: 32px;
   width: auto;
@@ -67,6 +90,14 @@
   font-size: 0.95rem;
   transition: all 0.2s;
   border-left: 3px solid transparent;
+  border-right: none;
+  border-top: none;
+  border-bottom: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
 }
 
 .nav-item:hover {
@@ -149,6 +180,48 @@
   align-items: center;
   border-bottom: 1px solid #f1f3f5;
   gap: 1.5rem;
+}
+
+.filter-options {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-filter-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #6c757d;
+  white-space: nowrap;
+}
+
+.admin-role-select {
+  min-width: 8.75rem;
+  max-width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  color: #495057;
+  background-color: #fff;
+  cursor: pointer;
+}
+
+.admin-role-select:focus {
+  outline: none;
+  border-color: #00b36b;
+}
+
+.admin-role-select:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+@media (max-width: 1100px) {
+  .admin-table-users .admin-role-select {
+    min-width: 6.5rem;
+    font-size: 0.75rem;
+  }
 }
 
 .search-bar {
@@ -259,6 +332,9 @@
 .type-badge.freelancer { background-color: #eef2ff; color: #4f46e5; }
 .type-badge.company { background-color: #ecfdf5; color: #10b981; }
 .type-badge.admin { background-color: #fff7ed; color: #f59e0b; }
+.type-badge.super_admin { background-color: #fef3c7; color: #b45309; }
+.type-badge.professional { background-color: #e0f2fe; color: #0369a1; }
+.type-badge.client { background-color: #f3f4f6; color: #4b5563; }
 
 .status-pill {
   display: inline-flex;
@@ -472,8 +548,13 @@
 
 .progress-bar-fill {
   height: 100%;
-  background-color: #e9ecef; /* Placeholder color as seen in design */
+  background-color: #e9ecef;
   border-radius: 3px;
+  transition: width 0.35s ease;
+}
+
+.progress-bar-fill--accent {
+  background: linear-gradient(90deg, #00b36b 0%, #00d084 100%);
 }
 
 /* Application Status */

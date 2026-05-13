@@ -18,6 +18,27 @@ const createFreelancername = (name) => {
     .replace(/[^a-z0-9]/g, ''); // Remove special characters
 };
 
+function formatAccountTypeLabel(userType) {
+  if (!userType) return '';
+  const labels = {
+    freelancer: 'Freelancer',
+    company: 'Company',
+    professional: 'Professional',
+    client: 'Client',
+    admin: 'Admin',
+    super_admin: 'Super Admin'
+  };
+  return labels[userType] ||
+    String(userType).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function formatPlatformRoleLabel(role) {
+  if (!role || role === 'user') return '';
+  if (role === 'admin') return 'Staff · Admin';
+  if (role === 'moderator') return 'Moderator';
+  return role.replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 // Function to fetch user profile from the backend API
 const fetchUserProfile = async (username) => {
   try {
@@ -527,24 +548,39 @@ const Profile = () => {
               
               <h2 className="profile-user-fullname">{user.fullName}</h2>
               <p className="profile-user-handle">@{user.username}</p>
-              <p className="profile-user-type" style={{display: 'flex', alignItems: 'center', gap: '0.5rem', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '0.9rem', margin: '0.5rem 0'}}>
-                {user.userType === 'professional' ? (
-                  <>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
-                      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2z"/>
-                    </svg>
-                    Professional
-                  </>
-                ) : user.userType === 'company' ? (
-                  <>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-                    </svg>
-                    Company
-                  </>
-                ) : null}
-              </p>
+              {(user.userType || (user.role && user.role !== 'user')) ? (
+                <div className="profile-role-badges" aria-label="Account type and roles">
+                  {user.userType ? (
+                    <span
+                      className={`profile-badge profile-badge--account profile-badge--account-${String(user.userType).replace(/_/g, '-')}`}
+                    >
+                      {user.userType === 'professional' ? (
+                        <>
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2z"/>
+                          </svg>
+                          {formatAccountTypeLabel(user.userType)}
+                        </>
+                      ) : user.userType === 'company' ? (
+                        <>
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                          </svg>
+                          {formatAccountTypeLabel(user.userType)}
+                        </>
+                      ) : (
+                        formatAccountTypeLabel(user.userType)
+                      )}
+                    </span>
+                  ) : null}
+                  {user.role && user.role !== 'user' ? (
+                    <span className={`profile-badge profile-badge--platform profile-badge--platform-${user.role}`}>
+                      {formatPlatformRoleLabel(user.role)}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
               <p className="profile-user-location">
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
                   <path d="M8 0a5 5 0 0 0-5 5c0 3.5 5 11 5 11s5-7.5 5-11a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/>

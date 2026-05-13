@@ -188,7 +188,8 @@ router.get('/:username', async (req, res) => {
         portfolioLinks: true,
         availability: true,
         createdAt: true,
-        username: true
+        username: true,
+        role: true
       }
     });
 

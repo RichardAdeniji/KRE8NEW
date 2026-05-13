@@ -359,6 +359,55 @@
   margin: 0 0 var(--space-2) 0;
 }
 
+.profile-role-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-2) 0;
+}
+
+.profile-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.2;
+}
+
+.profile-badge--account {
+  background: var(--color-gray-100);
+  color: var(--text-main);
+  border: 1px solid var(--color-gray-200);
+}
+
+.profile-badge--account-admin,
+.profile-badge--account-super-admin {
+  background: #fff7ed;
+  color: #c2410c;
+  border-color: #fed7aa;
+}
+
+.profile-badge--platform {
+  border: 1px solid transparent;
+}
+
+.profile-badge--platform-admin {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  color: #047857;
+  border-color: #6ee7b7;
+}
+
+.profile-badge--platform-moderator {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
 .profile-user-location {
   display: flex;
   align-items: center;

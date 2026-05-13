@@ -50,24 +50,36 @@ router.get('/stats', async (req, res) => {
       totalUsers,
       creators,
       companies,
+      freelancersCount,
       admins,
       totalGigs,
       activeGigs,
       completedGigs,
       pendingVerifications,
       flaggedContent,
-      newReports
+      newReports,
+      applicationsTotal,
+      applicationsPending,
+      applicationsAccepted,
+      applicationsRejected
     ] = await Promise.all([
       prisma.user.count(),
       prisma.user.count({ where: { userType: 'professional' } }),
       prisma.user.count({ where: { userType: 'company' } }),
+      prisma.user.count({
+        where: { userType: { in: ['freelancer', 'professional'] } }
+      }),
       prisma.user.count({ where: { role: 'admin' } }),
       prisma.gig.count(),
       prisma.gig.count({ where: { status: 'active' } }),
       prisma.gig.count({ where: { status: 'completed' } }),
       prisma.user.count({ where: { status: 'pending' } }),
       prisma.gig.count({ where: { status: 'flagged' } }),
-      prisma.report.count({ where: { createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } } })
+      prisma.report.count({ where: { createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } } }),
+      prisma.gigApplication.count(),
+      prisma.gigApplication.count({ where: { status: 'pending' } }),
+      prisma.gigApplication.count({ where: { status: 'accepted' } }),
+      prisma.gigApplication.count({ where: { status: 'rejected' } })
     ]);
 
     // Calculate real growth rates based on actual data
@@ -142,13 +154,17 @@ router.get('/stats', async (req, res) => {
       totalUsers,
       creators,
       clients: companies,
+      freelancers: freelancersCount,
       admins,
       totalGigs,
       postedGigs: totalGigs,
       activeGigs,
       openGigs: activeGigs,
       completedGigs,
-      applications: await prisma.gigApplication.count(),
+      applications: applicationsTotal,
+      applicationsPending,
+      applicationsAccepted,
+      applicationsRejected,
       totalRevenue,
       commission,
       withdrawals,
@@ -230,6 +246,115 @@ router.get('/users', async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Failed to fetch users'
+    });
+  }
+});
+
+const ADMIN_USER_TYPES = ['admin', 'super_admin'];
+const ALLOWED_ADMIN_USER_TYPES = [
+  'freelancer',
+  'company',
+  'admin',
+  'super_admin',
+  'professional',
+  'client'
+];
+const ALLOWED_PLATFORM_ROLES = ['user', 'admin', 'moderator'];
+
+/** Assign account type (userType) and/or platform permission role (role) */
+router.patch('/users/:userId/roles', async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { userType, role } = req.body || {};
+
+    if (userType === undefined && role === undefined) {
+      return res.status(400).json({
+        success: false,
+        message: 'Provide userType and/or role to update'
+      });
+    }
+
+    if (userType !== undefined && !ALLOWED_ADMIN_USER_TYPES.includes(userType)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid userType. Allowed: ${ALLOWED_ADMIN_USER_TYPES.join(', ')}`
+      });
+    }
+
+    if (role !== undefined && !ALLOWED_PLATFORM_ROLES.includes(role)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid role. Allowed: ${ALLOWED_PLATFORM_ROLES.join(', ')}`
+      });
+    }
+
+    const actorId = req.user.userId || req.user.id;
+
+    const current = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { userType: true, role: true }
+    });
+
+    if (!current) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    const nextUserType =
+      userType !== undefined ? userType : current.userType;
+    const nextRole =
+      role !== undefined ? role : current.role;
+
+    const hadAdminDashboardAccess =
+      current.role === 'admin' ||
+      (current.userType && ADMIN_USER_TYPES.includes(current.userType));
+    const willHaveAdminDashboardAccess =
+      nextRole === 'admin' ||
+      (nextUserType && ADMIN_USER_TYPES.includes(nextUserType));
+
+    if (userId === actorId && hadAdminDashboardAccess && !willHaveAdminDashboardAccess) {
+      return res.status(400).json({
+        success: false,
+        message: 'You cannot remove your own admin access'
+      });
+    }
+
+    const updateData = {};
+    if (userType !== undefined) {
+      updateData.userType = userType;
+    }
+    if (role !== undefined) {
+      updateData.role = role;
+    }
+
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: updateData,
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        username: true,
+        userType: true,
+        role: true,
+        status: true,
+        createdAt: true
+      }
+    });
+
+    res.json({
+      success: true,
+      message: 'User roles updated successfully',
+      user
+    });
+  } catch (error) {
+    console.error('Error updating user roles:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to update user roles',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
   }
 });

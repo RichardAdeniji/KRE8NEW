@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { buildApiUrl } from '../utils/api';
 import { 
@@ -19,6 +20,30 @@ import {
 } from 'react-icons/lu';
 import './AdminDashboard.css';
 
+const ACCOUNT_TYPES = [
+  'freelancer',
+  'company',
+  'professional',
+  'client',
+  'admin',
+  'super_admin'
+];
+
+const PLATFORM_ROLES = ['user', 'admin', 'moderator'];
+
+function hasAdminDashboardAccess(u) {
+  if (!u) return false;
+  return (
+    u.role === 'admin' ||
+    (u.userType && ['admin', 'super_admin'].includes(u.userType))
+  );
+}
+
+function formatRoleLabel(value) {
+  if (!value) return 'Not set';
+  return value.replace(/_/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useUser();
@@ -27,16 +52,21 @@ const AdminDashboard = () => {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [userTypeFilter, setUserTypeFilter] = useState('all');
+  const [updatingRolesUserId, setUpdatingRolesUserId] = useState(null);
 
-  // Redirect if not authenticated or not admin
   useEffect(() => {
-    if (!isAuthenticated || !user || !['admin', 'super_admin'].includes(user.userType)) {
+    if (!isAuthenticated || !user || !hasAdminDashboardAccess(user)) {
       navigate('/admin/login');
-    } else {
-      setSearchQuery(''); // Clear search when switching tabs
-      fetchDashboardData();
+      return;
     }
-  }, [isAuthenticated, user, navigate, activeTab]);
+    fetchDashboardData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, user, navigate, activeTab, userTypeFilter]);
+
+  useEffect(() => {
+    setSearchQuery('');
+  }, [activeTab]);
 
   const fetchDashboardData = async () => {
     setLoading(true);
@@ -52,7 +82,11 @@ const AdminDashboard = () => {
 
       // Fetch specific tab data
       if (activeTab === 'users') {
-        const res = await fetch(buildApiUrl('/admin/users'), {
+        const usersQs =
+          userTypeFilter !== 'all'
+            ? `?role=${encodeURIComponent(userTypeFilter)}`
+            : '';
+        const res = await fetch(buildApiUrl(`/admin/users${usersQs}`), {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         const json = await res.json();
@@ -84,6 +118,36 @@ const AdminDashboard = () => {
     }
   };
 
+  const patchUserRoles = async (targetUserId, body) => {
+    setUpdatingRolesUserId(targetUserId);
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const res = await fetch(buildApiUrl(`/admin/users/${targetUserId}/roles`), {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(body)
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.message || 'Failed to update roles');
+        return;
+      }
+      toast.success(json.message || 'Roles updated');
+      setData((prev) =>
+        prev.map((row) =>
+          row.id === targetUserId ? { ...row, ...json.user } : row
+        )
+      );
+    } catch {
+      toast.error('Network error. Please try again.');
+    } finally {
+      setUpdatingRolesUserId(null);
+    }
+  };
+
   const handleSignOut = () => {
     logout();
     navigate('/admin/login');
@@ -106,7 +170,7 @@ const AdminDashboard = () => {
     return true;
   });
 
-  if (!isAuthenticated || !user) return null;
+  if (!isAuthenticated || !user || !hasAdminDashboardAccess(user)) return null;
 
   const renderOverview = () => (
     <>
@@ -158,12 +222,12 @@ const AdminDashboard = () => {
             <div className="breakdown-item">
               <div className="breakdown-info">
                 <span className="breakdown-label">Freelancers</span>
-                <span className="breakdown-value">{stats?.creators || 0}</span>
+                <span className="breakdown-value">{stats?.freelancers ?? stats?.creators ?? 0}</span>
               </div>
               <div className="progress-bar-bg">
                 <div 
-                  className="progress-bar-fill" 
-                  style={{ width: `${stats?.totalUsers > 0 ? (stats.creators / stats.totalUsers) * 100 : 0}%` }}
+                  className="progress-bar-fill progress-bar-fill--accent" 
+                  style={{ width: `${stats?.totalUsers > 0 ? ((stats?.freelancers ?? stats?.creators ?? 0) / stats.totalUsers) * 100 : 0}%` }}
                 ></div>
               </div>
             </div>
@@ -174,7 +238,7 @@ const AdminDashboard = () => {
               </div>
               <div className="progress-bar-bg">
                 <div 
-                  className="progress-bar-fill" 
+                  className="progress-bar-fill progress-bar-fill--accent" 
                   style={{ width: `${stats?.totalUsers > 0 ? (stats.clients / stats.totalUsers) * 100 : 0}%` }}
                 ></div>
               </div>
@@ -189,21 +253,21 @@ const AdminDashboard = () => {
               <div className="status-icon-circle pending">
                 <LuClock />
               </div>
-              <span className="status-value">0</span>
+              <span className="status-value">{stats?.applicationsPending ?? 0}</span>
               <span className="status-label">Pending</span>
             </div>
             <div className="status-icon-item">
               <div className="status-icon-circle accepted">
                 <LuCircleCheck />
               </div>
-              <span className="status-value">0</span>
+              <span className="status-value">{stats?.applicationsAccepted ?? 0}</span>
               <span className="status-label">Accepted</span>
             </div>
             <div className="status-icon-item">
               <div className="status-icon-circle rejected">
                 <LuCircleX />
               </div>
-              <span className="status-value">0</span>
+              <span className="status-value">{stats?.applicationsRejected ?? 0}</span>
               <span className="status-label">Rejected</span>
             </div>
           </div>
@@ -231,21 +295,32 @@ const AdminDashboard = () => {
             />
           </div>
           <div className="filter-options">
-            <select className="table-select">
-              <option value="all">All Roles</option>
-              <option value="freelancer">Freelancers</option>
-              <option value="company">Companies</option>
-              <option value="admin">Admins</option>
+            <label className="admin-filter-label" htmlFor="user-type-filter">
+              Filter by type
+            </label>
+            <select
+              id="user-type-filter"
+              className="table-select"
+              value={userTypeFilter}
+              onChange={(e) => setUserTypeFilter(e.target.value)}
+            >
+              <option value="all">All types</option>
+              {ACCOUNT_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {formatRoleLabel(t)}
+                </option>
+              ))}
             </select>
           </div>
         </div>
 
-        <table className="admin-table">
+        <table className="admin-table admin-table-users">
           <thead>
             <tr>
               <th>Name</th>
               <th>Email</th>
-              <th>Type</th>
+              <th>Account type</th>
+              <th>Platform role</th>
               <th>Status</th>
               <th>Joined</th>
               <th>Actions</th>
@@ -262,9 +337,41 @@ const AdminDashboard = () => {
                 </td>
                 <td>{u.email}</td>
                 <td>
-                  <span className={`type-badge ${u.userType}`}>
-                    {u.userType}
-                  </span>
+                  <select
+                    className="admin-role-select"
+                    value={u.userType || ''}
+                    disabled={updatingRolesUserId === u.id || loading}
+                    aria-label={`Account type for ${u.fullName}`}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      if (!next) return;
+                      patchUserRoles(u.id, { userType: next });
+                    }}
+                  >
+                    <option value="" disabled>
+                      Not set
+                    </option>
+                    {ACCOUNT_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {formatRoleLabel(t)}
+                      </option>
+                    ))}
+                  </select>
+                </td>
+                <td>
+                  <select
+                    className="admin-role-select"
+                    value={PLATFORM_ROLES.includes(u.role) ? u.role : 'user'}
+                    disabled={updatingRolesUserId === u.id || loading}
+                    aria-label={`Platform role for ${u.fullName}`}
+                    onChange={(e) => patchUserRoles(u.id, { role: e.target.value })}
+                  >
+                    {PLATFORM_ROLES.map((r) => (
+                      <option key={r} value={r}>
+                        {formatRoleLabel(r)}
+                      </option>
+                    ))}
+                  </select>
                 </td>
                 <td>
                   <span className={`status-pill ${u.status || 'active'}`}>
@@ -465,9 +572,13 @@ const AdminDashboard = () => {
       {/* Sidebar */}
       <aside className="admin-sidebar">
         <div className="admin-sidebar-logo">
-          <img src="/Logo.png" alt="KRE8 Logo" className="admin-logo-img" />
-          <span className="logo-text">KRE8</span>
-          <span className="admin-badge">Admin</span>
+          <div className="admin-brand-mark">
+            <img src="/Logo.png" alt="" className="admin-brand-logo-img" />
+          </div>
+          <div className="admin-sidebar-logo-text">
+            <span className="logo-text">KRE8</span>
+            <span className="admin-badge">Admin</span>
+          </div>
         </div>
 
         <nav className="admin-sidebar-nav">
