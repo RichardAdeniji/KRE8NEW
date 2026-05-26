@@ -17,7 +17,7 @@
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
-    "postinstall": "cd shared && npm install"
+    "postinstall": "test -d shared && (cd shared && npm install) || true"
   },
   "eslintConfig": {
     "extends": [
