@@ -23,7 +23,7 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftp
           port: 21
-          server-dir: ./public_html/          # Change to ./ if you want root
-          # exclude: |
-          #   **/.git*
-          #   **/.github*
+          server-dir: /          # ← This is the important fix
+          exclude: |
+            **/.git*
+            **/.github*
