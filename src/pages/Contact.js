@@ -60,7 +60,7 @@ const Contact = () => {
                   </div>
                   <div className="info-text">
                     <label>Email</label>
-                    <span>hello@kre8.com</span>
+                    <span>try.kre8@kre8.ng, support@kre8.ng</span>
                   </div>
                 </div>
 
