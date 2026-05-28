@@ -106,7 +106,7 @@ const GigCard = ({
 
         {/* Action Buttons */}
         <div className="gig-actions">
-          <button className="gig-apply-btn" onClick={handleApply}>
+          <button className="gig-apply-btn" onClick={handleApply} disabled>
             Apply for Job
           </button>
         </div>

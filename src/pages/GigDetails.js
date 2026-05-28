@@ -11,7 +11,7 @@ const GigDetails = () => {
   const { id } = useParams();
   const locationHook = useLocation();
   const navigate = useNavigate();
-  const { user } = useUser();
+  const { user, isAuthenticated, loading: authLoading } = useUser();
   const { addNotification } = useNotifications();
   const [gig, setGig] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -24,11 +24,27 @@ const GigDetails = () => {
   const [portfolioLink, setPortfolioLink] = useState('');
   const [isApplying, setIsApplying] = useState(false);
 
+  // Require login before viewing gig details
+  useEffect(() => {
+    if (authLoading) return;
+    if (!isAuthenticated || !user) {
+      toast.info('Please log in to view job details');
+      navigate('/login', { state: { from: `/gig/${id}${locationHook.search || ''}` } });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, isAuthenticated, user, id]);
+
   useEffect(() => {
     const fetchGigDetails = async () => {
       try {
+        if (authLoading) return;
+        if (!isAuthenticated || !user) return;
         setLoading(true);
-        const gigResponse = await fetch(buildApiUrl(`/gigs/${id}`));
+        const gigResponse = await fetch(buildApiUrl(`/gigs/${id}`), {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('kre8_token')}`
+          }
+        });
         
         // Only fetch saved gigs if user is authenticated
         let savedResponse = null;
@@ -81,7 +97,7 @@ const GigDetails = () => {
     };
 
     fetchGigDetails();
-  }, [id, navigate, user]);
+  }, [id, navigate, user, isAuthenticated, authLoading]);
 
   // If URL has ?apply=1, open the full apply view
   useEffect(() => {
@@ -393,7 +409,7 @@ const GigDetails = () => {
 
               <div className="apply-actions">
                 <div className="character-count">
-                  Applications via KRE8 websiteare temporarily disabled. Please check back later.
+                  Applications via KRE8 website are temporarily disabled. Please check back later.
                 </div>
               </div>
             </section>

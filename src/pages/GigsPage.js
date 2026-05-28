@@ -267,8 +267,18 @@ const GigsPage = () => {
                 negotiable={gig.negotiable}
                 location={gig.location || gig.createdBy?.location || 'Remote'}
                 skills={gig.skills || ''}
-                onClick={() => navigate(`/gig/${gig.id}?apply=1`)}
-                onApply={() => navigate(`/gig/${gig.id}?apply=1`)}
+                onClick={() => {
+                  if (authLoading) return;
+                  if (!isAuthenticated || !user) {
+                    toast.info('Please log in to view job details');
+                    navigate('/login', { state: { from: `/gig/${gig.id}?apply=1` } });
+                    return;
+                  }
+                  navigate(`/gig/${gig.id}?apply=1`);
+                }}
+                onApply={() => {
+                  toast.info('Applications are temporarily disabled');
+                }}
               />
             ))
           ) : (
