@@ -205,10 +205,10 @@ const PrivacyPolicy = () => {
               <p>If you have questions about this Privacy Policy or our data practices, please contact us:</p>
               <div className="contact-info">
                 <div className="contact-item">
-                  <strong>Email:</strong> privacy@kre8.com
+                  <strong>Email:</strong> use.kre8@gmail.com
                 </div>
                 <div className="contact-item">
-                  <strong>General Inquiries:</strong> hello@kre8.com
+                  <strong>General Inquiries:</strong> use.kre8@gmail.com
                 </div>
                 <div className="contact-item">
                   <strong>Response Time:</strong> We respond to privacy inquiries within 30 days
