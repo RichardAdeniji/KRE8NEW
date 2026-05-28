@@ -404,7 +404,7 @@ const AdminDashboard = () => {
                     <span className="user-name-cell">{u.fullName}</span>
                   </div>
                 </td>
-                <td>{u.email}</td>
+                <td><a href={`mailto:${u.email}`}>{u.email}</a></td>
                 <td>
                   <select
                     className="admin-role-select"
