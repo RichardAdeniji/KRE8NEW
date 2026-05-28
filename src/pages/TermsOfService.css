@@ -121,6 +121,18 @@
   margin-bottom: 0.5rem;
 }
 
+.contact-info a {
+  color: var(--color-primary);
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.3s ease;
+}
+
+.contact-info a:hover {
+  color: var(--color-primary-dark);
+  text-decoration: underline;
+}
+
 .terms-footer {
   background-color: var(--color-gray-100);
   padding: 2rem;

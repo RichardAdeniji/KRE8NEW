@@ -209,6 +209,18 @@
   margin-bottom: 0.25rem;
 }
 
+.contact-item a {
+  color: #00b36b;
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.3s ease;
+}
+
+.contact-item a:hover {
+  color: #009959;
+  text-decoration: underline;
+}
+
 /* Responsive Design */
 @media (max-width: 768px) {
   .privacy-header-content {

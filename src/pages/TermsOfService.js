@@ -171,7 +171,7 @@ const TermsOfService = () => {
               If you have any questions about these Terms of Service, please contact us at:
             </p>
             <div className="contact-info">
-              <p><strong>Email:</strong> use.kre8@gmail.com</p>
+              <p><strong>Email:</strong> <a href="mailto:use.kre8@gmail.com">use.kre8@gmail.com</a></p>
               <p><strong>Website:</strong> www.kre8.ng</p>
             </div>
           </section>

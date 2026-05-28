@@ -100,7 +100,7 @@ const About = () => {
                     <div className="mini-contact-info">
                       <div className="mini-info-item">
                         <LuMail className="mini-icon" />
-                        <span>use.kre8@gmail.com</span>
+                        <a href="mailto:use.kre8@gmail.com">use.kre8@gmail.com</a>
                       </div>
                       <div className="mini-info-item">
                         <LuPhone className="mini-icon" />

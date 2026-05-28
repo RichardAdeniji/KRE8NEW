@@ -93,6 +93,19 @@
   color: var(--text-muted);
 }
 
+.info-text a {
+  font-size: 1.1rem;
+  color: var(--color-primary);
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.3s ease;
+}
+
+.info-text a:hover {
+  color: var(--color-primary-dark);
+  text-decoration: underline;
+}
+
 /* Form Column */
 .contact-form-col {
   display: flex;
@@ -409,6 +422,18 @@
   font-size: 1rem;
   color: var(--color-primary);
   flex-shrink: 0;
+}
+
+.mini-info-item a {
+  color: var(--color-primary);
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.3s ease;
+}
+
+.mini-info-item a:hover {
+  color: var(--color-primary-dark);
+  text-decoration: underline;
 }
 
 @media (max-width: 576px) {
