@@ -156,9 +156,33 @@ router.get('/:id', async (req, res) => {
     
     if (result.success) {
       if (result.gig) {
+        // If requester is not authenticated, don't reveal the full description
+        // (Frontend should also gate it, but enforce it here too.)
+        const authHeader = req.headers['authorization'];
+        const token = authHeader && authHeader.split(' ')[1];
+        let isAuthenticated = false;
+
+        if (token) {
+          const jwt = require('jsonwebtoken');
+          try {
+            jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key-change-this-in-production');
+            isAuthenticated = true;
+          } catch {
+            isAuthenticated = false;
+          }
+        }
+
+        const safeGig = { ...result.gig };
+        if (!isAuthenticated) {
+          safeGig.description = null;
+          safeGig.requirements = null;
+          safeGig.guestEmail = null;
+          safeGig.guestPhone = null;
+        }
+
         res.json({
           success: true,
-          gig: result.gig
+          gig: safeGig
         });
       } else {
         res.status(404).json({

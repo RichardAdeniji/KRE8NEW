@@ -392,20 +392,9 @@ const GigDetails = () => {
               </div>
 
               <div className="apply-actions">
-                <button
-                  className="btn-secondary"
-                  onClick={() => setShowApplicationForm(false)}
-                  disabled={isApplying}
-                >
-                  Cancel
-                </button>
-                <button
-                  className="btn-primary submit-application"
-                  onClick={handleApplyToGig}
-                  disabled={isApplying || !applicationMessage.trim()}
-                >
-                  {isApplying ? 'Submitting...' : 'Submit Application'}
-                </button>
+                <div className="character-count">
+                  Applications via KRE8 websiteare temporarily disabled. Please check back later.
+                </div>
               </div>
             </section>
           </main>
@@ -506,7 +495,23 @@ const GigDetails = () => {
           
           <div className="gig-description">
             <h2>About This Gig</h2>
-            <p>{gig.description}</p>
+            {!user ? (
+              <div className="error-state">
+                <p>
+                  To view the full job description, please{' '}
+                  <Link to="/login" state={{ from: `/gig/${id}` }}>
+                    log in
+                  </Link>{' '}
+                  or{' '}
+                  <Link to="/signup" state={{ from: `/gig/${id}` }}>
+                    create an account
+                  </Link>
+                  .
+                </p>
+              </div>
+            ) : (
+              <p>{gig.description}</p>
+            )}
             
             <div className="gig-specs">
               <div className="spec-item">
@@ -520,7 +525,7 @@ const GigDetails = () => {
               <div className="spec-item">
                 <span className="spec-label">Requirements:</span>
                 <span className="spec-value">
-                  {gig.requirements || 'No specific requirements'}
+                  {!user ? 'Log in to view requirements' : (gig.requirements || 'No specific requirements')}
                 </span>
               </div>
             </div>
@@ -599,25 +604,9 @@ const GigDetails = () => {
                     </div>
 
                     <div className="application-form-actions">
-                      <button
-                        className="cancel-application"
-                        onClick={() => {
-                          setShowApplicationForm(false);
-                          setApplicationMessage('');
-                          setProposedRate('');
-                          setPortfolioLink('');
-                        }}
-                        disabled={isApplying}
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        className="submit-application"
-                        onClick={handleApplyToGig}
-                        disabled={isApplying || !applicationMessage.trim()}
-                      >
-                        {isApplying ? 'Submitting...' : 'Submit Application'}
-                      </button>
+                      <div className="character-count">
+                        Applications via KRE8 website are temporarily disabled. Please check back later.
+                      </div>
                     </div>
                   </div>
                 )}

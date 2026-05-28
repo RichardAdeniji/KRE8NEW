@@ -366,6 +366,16 @@ router.post('/login', async (req, res) => {
       });
     }
 
+    // Block suspended/inactive accounts
+    if (user.status && user.status !== 'active') {
+      return res.status(403).json({
+        success: false,
+        message: user.status === 'suspended'
+          ? 'Your account has been suspended. Please contact support.'
+          : 'Your account is not active. Please contact support.'
+      });
+    }
+
     // Check password
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
@@ -520,6 +530,16 @@ router.post('/admin/login', async (req, res) => {
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials'
+      });
+    }
+
+    // Block suspended/inactive accounts
+    if (user.status && user.status !== 'active') {
+      return res.status(403).json({
+        success: false,
+        message: user.status === 'suspended'
+          ? 'This admin account has been suspended.'
+          : 'This admin account is not active.'
       });
     }
 

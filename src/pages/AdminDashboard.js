@@ -148,6 +148,75 @@ const AdminDashboard = () => {
     }
   };
 
+  const suspendUser = async (targetUserId) => {
+    const reason = window.prompt('Reason for suspension (optional):', '') || '';
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const res = await fetch(buildApiUrl(`/admin/users/${targetUserId}/suspend`), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ reason })
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.message || 'Failed to suspend user');
+        return;
+      }
+      toast.success(json.message || 'User suspended');
+      fetchDashboardData();
+    } catch {
+      toast.error('Network error. Please try again.');
+    }
+  };
+
+  const activateUser = async (targetUserId) => {
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const res = await fetch(buildApiUrl(`/admin/users/${targetUserId}/activate`), {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.message || 'Failed to activate user');
+        return;
+      }
+      toast.success(json.message || 'User activated');
+      fetchDashboardData();
+    } catch {
+      toast.error('Network error. Please try again.');
+    }
+  };
+
+  const deleteGigAsAdmin = async (gigId) => {
+    const ok = window.confirm('Delete this gig permanently? This cannot be undone.');
+    if (!ok) return;
+
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const res = await fetch(buildApiUrl(`/admin/gigs/${gigId}`), {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.message || 'Failed to delete gig');
+        return;
+      }
+      toast.success(json.message || 'Gig deleted');
+      setData((prev) => prev.filter((g) => g.id !== gigId));
+    } catch {
+      toast.error('Network error. Please try again.');
+    }
+  };
+
   const handleSignOut = () => {
     logout();
     navigate('/admin/login');
@@ -380,9 +449,25 @@ const AdminDashboard = () => {
                 </td>
                 <td>{new Date(u.createdAt).toLocaleDateString()}</td>
                 <td className="actions-cell">
-                  <button className="icon-action-btn" title="Suspend User">
-                    <LuShieldAlert />
-                  </button>
+                  {u.status === 'suspended' ? (
+                    <button
+                      className="icon-action-btn"
+                      title="Activate User"
+                      onClick={() => activateUser(u.id)}
+                      disabled={loading || updatingRolesUserId === u.id}
+                    >
+                      <LuCircleCheck />
+                    </button>
+                  ) : (
+                    <button
+                      className="icon-action-btn"
+                      title="Suspend User"
+                      onClick={() => suspendUser(u.id)}
+                      disabled={loading || updatingRolesUserId === u.id}
+                    >
+                      <LuShieldAlert />
+                    </button>
+                  )}
                   <button className="icon-action-btn delete" title="Delete User">
                     <LuTrash2 />
                   </button>
@@ -439,8 +524,12 @@ const AdminDashboard = () => {
                   </span>
                 </td>
                 <td className="actions-cell">
-                  <button className="icon-action-btn" title="Edit Gig">
-                    <LuEllipsisVertical />
+                  <button
+                    className="icon-action-btn delete"
+                    title="Delete Gig"
+                    onClick={() => deleteGigAsAdmin(gig.id)}
+                  >
+                    <LuTrash2 />
                   </button>
                 </td>
               </tr>

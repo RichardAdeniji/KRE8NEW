@@ -632,6 +632,32 @@ router.patch('/gigs/:gigId', async (req, res) => {
   }
 });
 
+// Gig Management - Delete gig (admin)
+router.delete('/gigs/:gigId', async (req, res) => {
+  try {
+    const { gigId } = req.params;
+
+    await prisma.$transaction(async (tx) => {
+      // Remove dependent records first to avoid FK issues
+      await tx.gigApplication.deleteMany({ where: { gigId } });
+      await tx.savedGig.deleteMany({ where: { gigId } });
+      await tx.conversation.deleteMany({ where: { gigId } });
+      await tx.gig.delete({ where: { id: gigId } });
+    });
+
+    res.json({
+      success: true,
+      message: 'Gig deleted successfully'
+    });
+  } catch (error) {
+    console.error('Error deleting gig:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to delete gig'
+    });
+  }
+});
+
 // Application Management - Get all applications
 router.get('/applications', async (req, res) => {
   try {
