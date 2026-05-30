@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useParams, useSearchParams, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
@@ -205,6 +205,8 @@ const Profile = () => {
   const [profileUser, setProfileUser] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isCurrentUser, setIsCurrentUser] = useState(false);
+  const [isMusicPlaying, setIsMusicPlaying] = useState(false);
+  const audioRef = useRef(null);
   
   // Helper function to extract Instagram post ID
   const getInstagramPostId = (url) => {
@@ -349,6 +351,38 @@ const Profile = () => {
 
     loadProfile();
   }, [username, isAuthenticated, loading, navigate]);
+
+  // Handle profile music playback
+  useEffect(() => {
+    const user = profileUser || currentUser;
+    if (user?.profileMusicEnabled && user?.profileMusicUrl) {
+      if (audioRef.current) {
+        audioRef.current.src = user.profileMusicUrl;
+        audioRef.current.play().catch(error => {
+          console.log('Auto-play blocked by browser:', error);
+        });
+        setIsMusicPlaying(true);
+      }
+    } else {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        setIsMusicPlaying(false);
+      }
+    }
+  }, [profileUser, currentUser]);
+
+  // Toggle music playback
+  const toggleMusicPlayback = () => {
+    if (!audioRef.current) return;
+    if (isMusicPlaying) {
+      audioRef.current.pause();
+    } else {
+      audioRef.current.play().catch(error => {
+        console.log('Playback blocked:', error);
+      });
+    }
+    setIsMusicPlaying(!isMusicPlaying);
+  };
 
   // Force refresh when navigating to profile route
   useEffect(() => {
@@ -548,6 +582,53 @@ const Profile = () => {
               
               <h2 className="profile-user-fullname">{user.fullName}</h2>
               <p className="profile-user-handle">@{user.username}</p>
+              
+              {/* Profile Music Control */}
+              {user.profileMusicEnabled && user.profileMusicUrl && (
+                <div className="profile-music-control" style={{ marginBottom: '1rem' }}>
+                  <button
+                    onClick={toggleMusicPlayback}
+                    style={{
+                      background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))',
+                      border: 'none',
+                      borderRadius: '50px',
+                      padding: '0.5rem 1.25rem',
+                      color: 'white',
+                      fontSize: '0.85rem',
+                      fontWeight: 600,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      cursor: 'pointer',
+                      boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
+                    }}
+                  >
+                    {isMusicPlaying ? (
+                      <>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                          <rect x="6" y="4" width="4" height="16" />
+                          <rect x="14" y="4" width="4" height="16" />
+                        </svg>
+                        Pause
+                      </>
+                    ) : (
+                      <>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M8 5v14l11-7z" />
+                        </svg>
+                        Play Profile Music
+                      </>
+                    )}
+                  </button>
+                  <audio
+                    ref={audioRef}
+                    onPlay={() => setIsMusicPlaying(true)}
+                    onPause={() => setIsMusicPlaying(false)}
+                    onEnded={() => setIsMusicPlaying(false)}
+                  />
+                </div>
+              )}
+
               {(user.userType || (user.role && user.role !== 'user')) ? (
                 <div className="profile-role-badges" aria-label="Account type and roles">
                   {user.userType ? (

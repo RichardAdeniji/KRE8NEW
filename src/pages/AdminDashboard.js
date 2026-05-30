@@ -54,6 +54,9 @@ const AdminDashboard = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [userTypeFilter, setUserTypeFilter] = useState('all');
   const [updatingRolesUserId, setUpdatingRolesUserId] = useState(null);
+  const [editingMusicUserId, setEditingMusicUserId] = useState(null);
+  const [musicUrlInput, setMusicUrlInput] = useState('');
+  const [musicEnabledInput, setMusicEnabledInput] = useState(false);
 
   useEffect(() => {
     if (!isAuthenticated || !user || !hasAdminDashboardAccess(user)) {
@@ -188,6 +191,33 @@ const AdminDashboard = () => {
       }
       toast.success(json.message || 'User activated');
       fetchDashboardData();
+    } catch {
+      toast.error('Network error. Please try again.');
+    }
+  };
+
+  const updateProfileMusic = async (targetUserId) => {
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const res = await fetch(buildApiUrl(`/admin/users/${targetUserId}/profile-music`), {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          profileMusicUrl: musicUrlInput,
+          profileMusicEnabled: musicEnabledInput
+        })
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.message || 'Failed to update profile music');
+        return;
+      }
+      toast.success(json.message || 'Profile music updated');
+      fetchDashboardData();
+      setEditingMusicUserId(null);
     } catch {
       toast.error('Network error. Please try again.');
     }
@@ -392,87 +422,178 @@ const AdminDashboard = () => {
               <th>Platform role</th>
               <th>Status</th>
               <th>Joined</th>
+              <th>Profile Music</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody>
             {filteredData.map(u => (
-              <tr key={u.id}>
-                <td>
-                  <div className="user-cell">
-                    <div className="user-avatar-sm">{u.fullName?.charAt(0)}</div>
-                    <span className="user-name-cell">{u.fullName}</span>
-                  </div>
-                </td>
-                <td><a href={`mailto:${u.email}`}>{u.email}</a></td>
-                <td>
-                  <select
-                    className="admin-role-select"
-                    value={u.userType || ''}
-                    disabled={updatingRolesUserId === u.id || loading}
-                    aria-label={`Account type for ${u.fullName}`}
-                    onChange={(e) => {
-                      const next = e.target.value;
-                      if (!next) return;
-                      patchUserRoles(u.id, { userType: next });
-                    }}
-                  >
-                    <option value="" disabled>
-                      Not set
-                    </option>
-                    {ACCOUNT_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {formatRoleLabel(t)}
+              <React.Fragment key={u.id}>
+                <tr>
+                  <td>
+                    <div className="user-cell">
+                      <div className="user-avatar-sm">{u.fullName?.charAt(0)}</div>
+                      <span className="user-name-cell">{u.fullName}</span>
+                    </div>
+                  </td>
+                  <td><a href={`mailto:${u.email}`}>{u.email}</a></td>
+                  <td>
+                    <select
+                      className="admin-role-select"
+                      value={u.userType || ''}
+                      disabled={updatingRolesUserId === u.id || loading}
+                      aria-label={`Account type for ${u.fullName}`}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        if (!next) return;
+                        patchUserRoles(u.id, { userType: next });
+                      }}
+                    >
+                      <option value="" disabled>
+                        Not set
                       </option>
-                    ))}
-                  </select>
-                </td>
-                <td>
-                  <select
-                    className="admin-role-select"
-                    value={PLATFORM_ROLES.includes(u.role) ? u.role : 'user'}
-                    disabled={updatingRolesUserId === u.id || loading}
-                    aria-label={`Platform role for ${u.fullName}`}
-                    onChange={(e) => patchUserRoles(u.id, { role: e.target.value })}
-                  >
-                    {PLATFORM_ROLES.map((r) => (
-                      <option key={r} value={r}>
-                        {formatRoleLabel(r)}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td>
-                  <span className={`status-pill ${u.status || 'active'}`}>
-                    {u.status || 'active'}
-                  </span>
-                </td>
-                <td>{new Date(u.createdAt).toLocaleDateString()}</td>
-                <td className="actions-cell">
-                  {u.status === 'suspended' ? (
+                      {ACCOUNT_TYPES.map((t) => (
+                        <option key={t} value={t}>
+                          {formatRoleLabel(t)}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <select
+                      className="admin-role-select"
+                      value={PLATFORM_ROLES.includes(u.role) ? u.role : 'user'}
+                      disabled={updatingRolesUserId === u.id || loading}
+                      aria-label={`Platform role for ${u.fullName}`}
+                      onChange={(e) => patchUserRoles(u.id, { role: e.target.value })}
+                    >
+                      {PLATFORM_ROLES.map((r) => (
+                        <option key={r} value={r}>
+                          {formatRoleLabel(r)}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <span className={`status-pill ${u.status || 'active'}`}>
+                      {u.status || 'active'}
+                    </span>
+                  </td>
+                  <td>{new Date(u.createdAt).toLocaleDateString()}</td>
+                  <td>
+                    {u.profileMusicEnabled ? (
+                      <span style={{ color: '#1dbf73', fontWeight: 600 }}>
+                        Enabled
+                      </span>
+                    ) : (
+                      <span style={{ color: '#999' }}>Disabled</span>
+                    )}
+                  </td>
+                  <td className="actions-cell">
+                    {u.status === 'suspended' ? (
+                      <button
+                        className="icon-action-btn"
+                        title="Activate User"
+                        onClick={() => activateUser(u.id)}
+                        disabled={loading || updatingRolesUserId === u.id}
+                      >
+                        <LuCircleCheck />
+                      </button>
+                    ) : (
+                      <button
+                        className="icon-action-btn"
+                        title="Suspend User"
+                        onClick={() => suspendUser(u.id)}
+                        disabled={loading || updatingRolesUserId === u.id}
+                      >
+                        <LuShieldAlert />
+                      </button>
+                    )}
                     <button
                       className="icon-action-btn"
-                      title="Activate User"
-                      onClick={() => activateUser(u.id)}
-                      disabled={loading || updatingRolesUserId === u.id}
+                      title="Edit Profile Music"
+                      onClick={() => {
+                        setEditingMusicUserId(u.id);
+                        setMusicUrlInput(u.profileMusicUrl || '');
+                        setMusicEnabledInput(u.profileMusicEnabled || false);
+                      }}
                     >
-                      <LuCircleCheck />
+                      <LuFileText />
                     </button>
-                  ) : (
-                    <button
-                      className="icon-action-btn"
-                      title="Suspend User"
-                      onClick={() => suspendUser(u.id)}
-                      disabled={loading || updatingRolesUserId === u.id}
-                    >
-                      <LuShieldAlert />
+                    <button className="icon-action-btn delete" title="Delete User">
+                      <LuTrash2 />
                     </button>
-                  )}
-                  <button className="icon-action-btn delete" title="Delete User">
-                    <LuTrash2 />
-                  </button>
-                </td>
-              </tr>
+                  </td>
+                </tr>
+                {editingMusicUserId === u.id && (
+                  <tr>
+                    <td colSpan={8} style={{ padding: '1rem 2rem', backgroundColor: '#f8fffa' }}>
+                      <div style={{ maxWidth: '600px' }}>
+                        <h4 style={{ marginBottom: '1rem' }}>Profile Music Settings for {u.fullName}</h4>
+                        <div style={{ marginBottom: '1rem' }}>
+                          <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
+                            Music URL (MP3, WAV, etc.)
+                          </label>
+                          <input
+                            type="url"
+                            value={musicUrlInput}
+                            onChange={(e) => setMusicUrlInput(e.target.value)}
+                            placeholder="https://example.com/music.mp3"
+                            style={{
+                              width: '100%',
+                              padding: '0.75rem',
+                              border: '1px solid #ddd',
+                              borderRadius: '8px',
+                              fontSize: '0.95rem'
+                            }}
+                          />
+                        </div>
+                        <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                          <input
+                            type="checkbox"
+                            id="music-enabled"
+                            checked={musicEnabledInput}
+                            onChange={(e) => setMusicEnabledInput(e.target.checked)}
+                          />
+                          <label htmlFor="music-enabled" style={{ fontWeight: 500 }}>
+                            Enable profile music
+                          </label>
+                        </div>
+                        <div style={{ display: 'flex', gap: '1rem' }}>
+                          <button
+                            onClick={() => updateProfileMusic(u.id)}
+                            style={{
+                              backgroundColor: '#1dbf73',
+                              color: '#fff',
+                              padding: '0.75rem 1.5rem',
+                              border: 'none',
+                              borderRadius: '8px',
+                              fontWeight: 600,
+                              cursor: 'pointer'
+                            }}
+                          >
+                            Save
+                          </button>
+                          <button
+                            onClick={() => setEditingMusicUserId(null)}
+                            style={{
+                              backgroundColor: '#fff',
+                              color: '#666',
+                              padding: '0.75rem 1.5rem',
+                              border: '1px solid #ddd',
+                              borderRadius: '8px',
+                              fontWeight: 600,
+                              cursor: 'pointer'
+                            }}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </React.Fragment>
             ))}
           </tbody>
         </table>

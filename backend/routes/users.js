@@ -46,6 +46,8 @@ router.get('/all', async (req, res) => {
         portfolio: true,
         // portfolioLinks: true, // Temporarily commented out during database setup
         availability: true,
+        profileMusicUrl: true,
+        profileMusicEnabled: true,
         createdAt: true
       },
       orderBy: {
@@ -212,6 +214,8 @@ router.get('/:username', async (req, res) => {
         portfolio: true,
         portfolioLinks: true,
         availability: true,
+        profileMusicUrl: true,
+        profileMusicEnabled: true,
         createdAt: true,
         username: true,
         role: true

@@ -215,22 +215,24 @@ router.get('/users', async (req, res) => {
     }
 
     const [users, totalCount] = await Promise.all([
-      prisma.user.findMany({
-        where: whereClause,
-        skip: parseInt(skip),
-        take: parseInt(limit),
-        select: {
-          id: true,
-          fullName: true,
-          email: true,
-          username: true,
-          userType: true,
-          status: true,
-          createdAt: true,
-          role: true
-        },
-        orderBy: { createdAt: 'desc' }
-      }),
+        prisma.user.findMany({
+          where: whereClause,
+          skip: parseInt(skip),
+          take: parseInt(limit),
+          select: {
+            id: true,
+            fullName: true,
+            email: true,
+            username: true,
+            userType: true,
+            status: true,
+            createdAt: true,
+            role: true,
+            profileMusicUrl: true,
+            profileMusicEnabled: true
+          },
+          orderBy: { createdAt: 'desc' }
+        }),
       prisma.user.count({ where: whereClause })
     ]);
 
@@ -469,6 +471,57 @@ router.get('/users/:userId', async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Failed to fetch user details'
+    });
+  }
+});
+
+// Admin - Set profile music (admin only)
+router.patch('/users/:userId/profile-music', async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { profileMusicUrl, profileMusicEnabled } = req.body;
+
+    // Validate profileMusicUrl if provided
+    if (profileMusicUrl !== undefined) {
+      const urlPattern = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/;
+      if (profileMusicUrl && !urlPattern.test(profileMusicUrl)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid URL format for profile music'
+        });
+      }
+    }
+
+    const updateData = {};
+    if (profileMusicUrl !== undefined) {
+      updateData.profileMusicUrl = profileMusicUrl;
+    }
+    if (profileMusicEnabled !== undefined) {
+      updateData.profileMusicEnabled = profileMusicEnabled;
+    }
+
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: updateData,
+      select: {
+        id: true,
+        fullName: true,
+        username: true,
+        profileMusicUrl: true,
+        profileMusicEnabled: true
+      }
+    });
+
+    res.json({
+      success: true,
+      message: 'Profile music updated successfully',
+      user
+    });
+  } catch (error) {
+    console.error('Error updating profile music:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to update profile music'
     });
   }
 });
