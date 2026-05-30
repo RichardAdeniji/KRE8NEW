@@ -121,23 +121,48 @@ router.put('/profile', authenticateToken, async (req, res) => {
     const { PrismaClient } = require('@prisma/client');
     const prisma = req.prisma || new PrismaClient();
 
+    // First get current user data to check completion
+    const currentUser = await prisma.user.findUnique({
+      where: { id: req.user.userId }
+    });
+
+    // Determine which fields we're updating
+    const updateData = {
+      ...(fullName && { fullName }),
+      ...(phoneNumber && { phoneNumber }),
+      ...(primarySkill && { primarySkill }),
+      ...(secondarySkill && { secondarySkill }),
+      ...(location !== undefined && { location }),
+      ...(bio !== undefined && { bio }),
+      ...(hourlyRate !== undefined && { hourlyRate }),
+      ...(additionalSkills !== undefined && { additionalSkills }),
+      ...(instagram !== undefined && { instagram }),
+      ...(twitter !== undefined && { twitter }),
+      ...(portfolio !== undefined && { portfolio }),
+      ...(portfolioLinks !== undefined && { portfolioLinks }),
+      ...(availability !== undefined && { availability })
+    };
+
+    // Merge current data with update data to check completion
+    const mergedUser = { ...currentUser, ...updateData };
+
+    // Define profile completion criteria
+    const isComplete = !!(
+      mergedUser.fullName &&
+      mergedUser.phoneNumber &&
+      mergedUser.primarySkill &&
+      mergedUser.secondarySkill &&
+      mergedUser.userType // since userType is selected during signup
+    );
+
+    // Add profileComplete to update data if it's changing
+    if (isComplete !== currentUser.profileComplete) {
+      updateData.profileComplete = isComplete;
+    }
+
     const user = await prisma.user.update({
       where: { id: req.user.userId },
-      data: {
-        ...(fullName && { fullName }),
-        ...(phoneNumber && { phoneNumber }),
-        ...(primarySkill && { primarySkill }),
-        ...(secondarySkill && { secondarySkill }),
-        ...(location !== undefined && { location }),
-        ...(bio !== undefined && { bio }),
-        ...(hourlyRate !== undefined && { hourlyRate }),
-        ...(additionalSkills !== undefined && { additionalSkills }),
-        ...(instagram !== undefined && { instagram }),
-        ...(twitter !== undefined && { twitter }),
-        ...(portfolio !== undefined && { portfolio }),
-        ...(portfolioLinks !== undefined && { portfolioLinks }),
-        ...(availability !== undefined && { availability })
-      }
+      data: updateData
     });
 
     // Remove password from response

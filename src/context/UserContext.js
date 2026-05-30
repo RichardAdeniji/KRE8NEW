@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { API_URL, buildApiUrl } from '../utils/api';
+import { toast } from 'react-toastify';
 
 const UserContext = createContext();
 
@@ -45,6 +46,15 @@ export const UserProvider = ({ children }) => {
         setUser(data.user);
         setIsAuthenticated(true);
         console.log('User state set, isAuthenticated should now be true');
+        
+        // Check if profile is incomplete and show prompt
+        if (!data.user.profileComplete) {
+          setTimeout(() => {
+            toast.warn('Please complete your profile to unlock all features!', {
+              autoClose: 5000
+            });
+          }, 1000);
+        }
       } else {
         console.log('Profile fetch failed, removing token. Status:', response.status);
         localStorage.removeItem('kre8_token');

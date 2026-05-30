@@ -249,6 +249,15 @@ router.post('/register', async (req, res) => {
       status: finalStatus
     });
 
+    // Check profile completion criteria for new users
+    const isComplete = !!(
+      fullName &&
+      phoneNumber &&
+      primarySkill &&
+      secondarySkill &&
+      finalUserType // since userType is selected during signup
+    ) || userType === 'admin'; // Admins are considered complete
+
     const user = await prisma.user.create({
       data: {
         fullName,
@@ -262,7 +271,7 @@ router.post('/register', async (req, res) => {
         primarySkill: primarySkill || null,
         secondarySkill: secondarySkill || null,
         agreeToTerms: !!agreeToTerms,
-        profileComplete: userType === 'admin' // Admins are considered complete
+        profileComplete: isComplete
       }
     });
     console.log('✅ User created successfully:', user.id);
@@ -346,17 +355,7 @@ router.post('/login', async (req, res) => {
 
     // Find user by email
     const user = await prisma.user.findUnique({
-      where: { email },
-      select: {
-        id: true,
-        fullName: true,
-        email: true,
-        password: true,
-        userType: true,
-        role: true,
-        status: true
-        // portfolioLinks excluded - doesn't exist in database yet
-      }
+      where: { email }
     });
 
     if (!user) {
