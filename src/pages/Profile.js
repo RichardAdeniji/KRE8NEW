@@ -584,43 +584,9 @@ const Profile = () => {
               <h2 className="profile-user-fullname">{user.fullName}</h2>
               <p className="profile-user-handle">@{user.username}</p>
               
-              {/* Profile Music Control */}
+              {/* Profile Music Player */}
               {user.profileMusicEnabled && user.profileMusicUrl && (
-                <div className="profile-music-control" style={{ marginBottom: '1rem' }}>
-                  <button
-                    onClick={toggleMusicPlayback}
-                    style={{
-                      background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))',
-                      border: 'none',
-                      borderRadius: '50px',
-                      padding: '0.5rem 1.25rem',
-                      color: 'white',
-                      fontSize: '0.85rem',
-                      fontWeight: 600,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                      cursor: 'pointer',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
-                    }}
-                  >
-                    {isMusicPlaying ? (
-                      <>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                          <rect x="6" y="4" width="4" height="16" />
-                          <rect x="14" y="4" width="4" height="16" />
-                        </svg>
-                        Pause
-                      </>
-                    ) : (
-                      <>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                          <path d="M8 5v14l11-7z" />
-                        </svg>
-                        Play Profile Music
-                      </>
-                    )}
-                  </button>
+                <div className="profile-music-control" style={{ marginBottom: '1rem', display: 'none' }}>
                   <audio
                     ref={audioRef}
                     src={user.profileMusicUrl.startsWith('http') ? user.profileMusicUrl : buildApiUrl(user.profileMusicUrl)}
