@@ -99,13 +99,10 @@ const GigDetails = () => {
     fetchGigDetails();
   }, [id, navigate, user, isAuthenticated, authLoading]);
 
-  // If URL has ?apply=1, open the full apply view
+  // Always show the apply view
   useEffect(() => {
-    const params = new URLSearchParams(locationHook.search);
-    if (params.get('apply') === '1') {
-      setShowApplicationForm(true);
-    }
-  }, [locationHook.search]);
+    setShowApplicationForm(true);
+  }, []);
 
   const handleSaveGig = async () => {
     if (!user) {
