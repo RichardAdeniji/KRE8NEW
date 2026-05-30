@@ -97,6 +97,15 @@ const CreateGig = () => {
         newErrors.guestEmail = 'Invalid email address';
       }
     }
+
+    // Validate max 6 skills
+    const skillsList = formData.skills
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean);
+    if (skillsList.length > 6) {
+      newErrors.skills = 'Maximum of 6 required skills allowed';
+    }
     
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -354,7 +363,7 @@ const CreateGig = () => {
           </div>
 
           <div className="form-group">
-            <label htmlFor="modeOfApplication">Mode of Application (Optional)</label>
+            <label htmlFor="modeOfApplication">Mode of Application</label>
             <textarea
               id="modeOfApplication"
               name="modeOfApplication"
@@ -366,7 +375,7 @@ const CreateGig = () => {
           </div>
 
           <div className="form-group">
-            <label htmlFor="skills">Required Skills (comma separated)</label>
+            <label htmlFor="skills">Required Skills (comma separated, max 6)</label>
             <input
               type="text"
               id="skills"
@@ -374,7 +383,9 @@ const CreateGig = () => {
               value={formData.skills}
               onChange={handleChange}
               placeholder="e.g., React, Node.js, Figma, Copywriting"
+              className={errors.skills ? 'error' : ''}
             />
+            {errors.skills && <span className="error-message">{errors.skills}</span>}
             {formData.skills?.trim() && (
               <div className="gig-skills-row" style={{ marginTop: '8px' }}>
                 {formData.skills.split(',')

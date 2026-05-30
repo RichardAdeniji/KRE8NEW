@@ -264,7 +264,6 @@ const GigsPage = () => {
                 negotiable={gig.negotiable}
                 location={gig.location || gig.createdBy?.location || 'Remote'}
                 skills={gig.skills || ''}
-                modeOfApplication={gig.modeOfApplication}
                 onClick={() => {
                   if (authLoading) return;
                   if (!isAuthenticated || !user) {
