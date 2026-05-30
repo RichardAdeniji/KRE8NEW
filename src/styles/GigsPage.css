@@ -270,7 +270,14 @@
   color: var(--color-primary);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
+  margin-bottom: var(--space-2);
+}
+
+.gig-mode-apply {
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
   margin-bottom: var(--space-4);
+  line-height: var(--line-height-normal);
 }
 
 /* Description */

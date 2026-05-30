@@ -310,6 +310,13 @@ const GigDetails = () => {
                 </p>
               )}
 
+              {gig.modeOfApplication && (
+                <div className="apply-mode-application">
+                  <h5>How to apply</h5>
+                  <p>{gig.modeOfApplication}</p>
+                </div>
+              )}
+
               <ul className="apply-gig-meta">
                 <li>
                   <span className="meta-label">Budget</span>

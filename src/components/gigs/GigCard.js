@@ -16,6 +16,7 @@ const GigCard = ({
   negotiable,
   location,
   skills = [],
+  modeOfApplication,
   onClick,
   onApply
 }) => {
@@ -75,6 +76,13 @@ const GigCard = ({
         {/* Description */}
         {displayDescription && (
           <p className="gig-description">{displayDescription}</p>
+        )}
+
+        {/* Mode of Application */}
+        {modeOfApplication && (
+          <p className="gig-mode-apply">
+            <strong>How to apply:</strong> {modeOfApplication}
+          </p>
         )}
 
         {/* Skills Tags */}

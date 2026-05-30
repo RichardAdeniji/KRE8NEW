@@ -5,20 +5,21 @@ const prisma = new PrismaClient();
 const createGig = async (gigData) => {
   try {
     const data = {
-      title: gigData.title,
-      description: gigData.description,
-      category: gigData.category,
-      price: gigData.price,
-      deliveryTime: gigData.deliveryTime || 7, // Default to 7 days if not provided
-      requirements: gigData.requirements,
-      skills: gigData.skills || null,
-      priceRange: gigData.priceRange || null,
-      negotiable: !!gigData.negotiable,
-      location: gigData.location || null,
-      workArrangement: gigData.workArrangement || null,
-      status: 'active', // active, paused, completed
-      companyName: gigData.companyName || null,
-    };
+    title: gigData.title,
+    description: gigData.description,
+    category: gigData.category,
+    price: gigData.price,
+    deliveryTime: gigData.deliveryTime || 7, // Default to 7 days if not provided
+    requirements: gigData.requirements,
+    skills: gigData.skills || null,
+    priceRange: gigData.priceRange || null,
+    negotiable: !!gigData.negotiable,
+    location: gigData.location || null,
+    workArrangement: gigData.workArrangement || null,
+    status: 'active', // active, paused, completed
+    companyName: gigData.companyName || null,
+    modeOfApplication: gigData.modeOfApplication || null,
+  };
 
     if (gigData.userId) {
       data.createdBy = {
@@ -65,6 +66,7 @@ const getGigById = async (id) => {
         guestEmail: true,
         guestPhone: true,
         companyName: true,
+        modeOfApplication: true,
         createdAt: true,
         createdBy: {
           select: {
@@ -166,6 +168,7 @@ const getAllGigs = async (page = 1, limit = 10, filters = {}) => {
           guestEmail: true,
           guestPhone: true,
           companyName: true,
+          modeOfApplication: true,
           createdAt: true,
           createdBy: {
             select: {

@@ -19,6 +19,7 @@ const CreateGig = () => {
     requirements: '',
     skills: '',
     companyName: '',
+    modeOfApplication: '',
     // Guest info
     guestName: '',
     guestEmail: '',
@@ -133,6 +134,7 @@ const CreateGig = () => {
       workArrangement: formData.workArrangement,
       requirements: formData.requirements,
       companyName: formData.companyName,
+      modeOfApplication: formData.modeOfApplication,
       // Include guest info if not logged in
       ...(!isAuthenticated && {
         guestName: formData.guestName,
@@ -340,7 +342,7 @@ const CreateGig = () => {
           </div>
 
           <div className="form-group">
-            <label htmlFor="companyName">Company Name (Optional)</label>
+            <label htmlFor="companyName">Company Name</label>
             <input
               type="text"
               id="companyName"
@@ -348,6 +350,18 @@ const CreateGig = () => {
               value={formData.companyName}
               onChange={handleChange}
               placeholder="e.g., KRE8 Technologies Ltd."
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="modeOfApplication">Mode of Application (Optional)</label>
+            <textarea
+              id="modeOfApplication"
+              name="modeOfApplication"
+              value={formData.modeOfApplication}
+              onChange={handleChange}
+              placeholder="e.g., Send CV and portfolio to jobs@example.com"
+              rows={3}
             />
           </div>
 

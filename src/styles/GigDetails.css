@@ -928,3 +928,27 @@
   font-weight: 600;
   margin: 0.25rem 0;
 }
+
+/* Mode of Application Styles (Apply View) */
+.apply-mode-application {
+  background: #f8fffa;
+  border-left: 3px solid #1dbf73;
+  padding: 1rem;
+  border-radius: 0 8px 8px 0;
+  margin: 1rem 0;
+}
+
+.apply-mode-application h5 {
+  margin: 0 0 0.5rem 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1dbf73;
+}
+
+.apply-mode-application p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #333;
+  line-height: 1.6;
+  word-break: break-word;
+}
