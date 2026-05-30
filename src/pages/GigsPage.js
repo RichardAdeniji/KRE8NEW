@@ -248,10 +248,6 @@ const GigsPage = () => {
           </div>
         </div>
 
-        <div className="gigs-count">
-          Showing {gigs.length} jobs
-        </div>
-
         <div className="gigs-grid">
           {gigs.length > 0 ? (
             gigs.map((gig) => (

@@ -188,10 +188,6 @@ const HireTalent = () => {
           </div>
         ) : (
           <>
-            <div className="results-info">
-              Showing <strong>{filteredCreators.length}</strong> creators
-            </div>
-
             <div className="creators-grid">
               {filteredCreators.map(creator => (
                 <CreatorCard key={creator.id} creator={creator} />
