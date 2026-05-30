@@ -3,6 +3,7 @@ const { PrismaClient } = require('@prisma/client');
 const cors = require('cors');
 const session = require('express-session');
 const bcrypt = require('bcryptjs');
+const path = require('path');
 require('dotenv').config();
 
 // Import passport configuration
@@ -23,6 +24,9 @@ app.use(cors({
 // Handle preflight
 app.options('*', cors());
 app.use(express.json());
+
+// Serve uploaded profile music files
+app.use('/api/uploads/profile-music', express.static(path.join(__dirname, 'uploads/profile-music')));
 
 // Session middleware for OAuth
 app.use(session({

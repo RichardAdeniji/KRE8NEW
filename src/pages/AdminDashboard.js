@@ -54,6 +54,7 @@ const AdminDashboard = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [userTypeFilter, setUserTypeFilter] = useState('all');
   const [updatingRolesUserId, setUpdatingRolesUserId] = useState(null);
+  const [uploadingMusic, setUploadingMusic] = useState(false);
   const [editingMusicUserId, setEditingMusicUserId] = useState(null);
   const [musicUrlInput, setMusicUrlInput] = useState('');
   const [musicEnabledInput, setMusicEnabledInput] = useState(false);
@@ -193,6 +194,38 @@ const AdminDashboard = () => {
       fetchDashboardData();
     } catch {
       toast.error('Network error. Please try again.');
+    }
+  };
+
+  const handleFileUpload = async (e, targetUserId) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setUploadingMusic(true);
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const formData = new FormData();
+      formData.append('musicFile', file);
+
+      const res = await fetch(buildApiUrl(`/admin/users/${targetUserId}/profile-music/upload`), {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`
+        },
+        body: formData
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.message || 'Failed to upload profile music');
+        return;
+      }
+      toast.success(json.message || 'Profile music uploaded');
+      fetchDashboardData();
+      setEditingMusicUserId(null);
+    } catch {
+      toast.error('Network error. Please try again.');
+    } finally {
+      setUploadingMusic(false);
     }
   };
 
@@ -526,73 +559,104 @@ const AdminDashboard = () => {
                   </td>
                 </tr>
                 {editingMusicUserId === u.id && (
-                  <tr>
-                    <td colSpan={8} style={{ padding: '1rem 2rem', backgroundColor: '#f8fffa' }}>
-                      <div style={{ maxWidth: '600px' }}>
-                        <h4 style={{ marginBottom: '1rem' }}>Profile Music Settings for {u.fullName}</h4>
-                        <div style={{ marginBottom: '1rem' }}>
-                          <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
-                            Music URL (MP3, WAV, etc.)
-                          </label>
-                          <input
-                            type="url"
-                            value={musicUrlInput}
-                            onChange={(e) => setMusicUrlInput(e.target.value)}
-                            placeholder="https://example.com/music.mp3"
-                            style={{
-                              width: '100%',
-                              padding: '0.75rem',
-                              border: '1px solid #ddd',
-                              borderRadius: '8px',
-                              fontSize: '0.95rem'
-                            }}
-                          />
-                        </div>
-                        <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <input
-                            type="checkbox"
-                            id="music-enabled"
-                            checked={musicEnabledInput}
-                            onChange={(e) => setMusicEnabledInput(e.target.checked)}
-                          />
-                          <label htmlFor="music-enabled" style={{ fontWeight: 500 }}>
-                            Enable profile music
-                          </label>
-                        </div>
-                        <div style={{ display: 'flex', gap: '1rem' }}>
-                          <button
-                            onClick={() => updateProfileMusic(u.id)}
-                            style={{
-                              backgroundColor: '#1dbf73',
-                              color: '#fff',
-                              padding: '0.75rem 1.5rem',
-                              border: 'none',
-                              borderRadius: '8px',
-                              fontWeight: 600,
-                              cursor: 'pointer'
-                            }}
-                          >
-                            Save
-                          </button>
-                          <button
-                            onClick={() => setEditingMusicUserId(null)}
-                            style={{
-                              backgroundColor: '#fff',
-                              color: '#666',
-                              padding: '0.75rem 1.5rem',
-                              border: '1px solid #ddd',
-                              borderRadius: '8px',
-                              fontWeight: 600,
-                              cursor: 'pointer'
-                            }}
-                          >
-                            Cancel
-                          </button>
-                        </div>
+                <tr>
+                  <td colSpan={8} style={{ padding: '1rem 2rem', backgroundColor: '#f8fffa' }}>
+                    <div style={{ maxWidth: '600px' }}>
+                      <h4 style={{ marginBottom: '1rem' }}>Profile Music Settings for {u.fullName}</h4>
+                      
+                      {/* File Upload Option */}
+                      <div style={{ marginBottom: '1.5rem' }}>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
+                          Upload Music File (MP3, WAV, OGG, FLAC, AAC - Max 10MB)
+                        </label>
+                        <input
+                          type="file"
+                          accept="audio/*"
+                          onChange={(e) => handleFileUpload(e, u.id)}
+                          disabled={uploadingMusic}
+                          style={{
+                            width: '100%',
+                            padding: '0.75rem',
+                            border: '1px solid #ddd',
+                            borderRadius: '8px',
+                            fontSize: '0.95rem'
+                          }}
+                        />
+                        {uploadingMusic && (
+                          <div style={{ marginTop: '0.5rem', color: '#666' }}>
+                            Uploading...
+                          </div>
+                        )}
                       </div>
-                    </td>
-                  </tr>
-                )}
+
+                      <div style={{ textAlign: 'center', margin: '1rem 0', color: '#999' }}>
+                        — OR —
+                      </div>
+
+                      {/* URL Option */}
+                      <div style={{ marginBottom: '1rem' }}>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
+                          Music URL (MP3, WAV, etc.)
+                        </label>
+                        <input
+                          type="url"
+                          value={musicUrlInput}
+                          onChange={(e) => setMusicUrlInput(e.target.value)}
+                          placeholder="https://example.com/music.mp3"
+                          style={{
+                            width: '100%',
+                            padding: '0.75rem',
+                            border: '1px solid #ddd',
+                            borderRadius: '8px',
+                            fontSize: '0.95rem'
+                          }}
+                        />
+                      </div>
+                      <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <input
+                          type="checkbox"
+                          id="music-enabled"
+                          checked={musicEnabledInput}
+                          onChange={(e) => setMusicEnabledInput(e.target.checked)}
+                        />
+                        <label htmlFor="music-enabled" style={{ fontWeight: 500 }}>
+                          Enable profile music
+                        </label>
+                      </div>
+                      <div style={{ display: 'flex', gap: '1rem' }}>
+                        <button
+                          onClick={() => updateProfileMusic(u.id)}
+                          style={{
+                            backgroundColor: '#1dbf73',
+                            color: '#fff',
+                            padding: '0.75rem 1.5rem',
+                            border: 'none',
+                            borderRadius: '8px',
+                            fontWeight: 600,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          Save URL/Enable
+                        </button>
+                        <button
+                          onClick={() => setEditingMusicUserId(null)}
+                          style={{
+                            backgroundColor: '#fff',
+                            color: '#666',
+                            padding: '0.75rem 1.5rem',
+                            border: '1px solid #ddd',
+                            borderRadius: '8px',
+                            fontWeight: 600,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              )}
               </React.Fragment>
             ))}
           </tbody>

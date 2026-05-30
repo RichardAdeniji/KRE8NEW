@@ -357,7 +357,8 @@ const Profile = () => {
     const user = profileUser || currentUser;
     if (user?.profileMusicEnabled && user?.profileMusicUrl) {
       if (audioRef.current) {
-        audioRef.current.src = user.profileMusicUrl;
+        const musicUrl = user.profileMusicUrl.startsWith('http') ? user.profileMusicUrl : buildApiUrl(user.profileMusicUrl);
+        audioRef.current.src = musicUrl;
         audioRef.current.play().catch(error => {
           console.log('Auto-play blocked by browser:', error);
         });
@@ -622,6 +623,7 @@ const Profile = () => {
                   </button>
                   <audio
                     ref={audioRef}
+                    src={user.profileMusicUrl.startsWith('http') ? user.profileMusicUrl : buildApiUrl(user.profileMusicUrl)}
                     onPlay={() => setIsMusicPlaying(true)}
                     onPause={() => setIsMusicPlaying(false)}
                     onEnded={() => setIsMusicPlaying(false)}

@@ -3,6 +3,43 @@ const router = express.Router();
 const { PrismaClient } = require('@prisma/client');
 const { authenticateToken, isAdmin } = require('../middleware/auth');
 const prisma = new PrismaClient();
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
+
+// Configure multer storage for profile music uploads
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const uploadDir = path.join(__dirname, '../uploads/profile-music');
+    // Create directory if it doesn't exist
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
+  },
+  filename: (req, file, cb) => {
+    // Generate unique filename
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const ext = path.extname(file.originalname);
+    cb(null, `music-${req.params.userId}-${uniqueSuffix}${ext}`);
+  }
+});
+
+// Filter to accept only audio files
+const fileFilter = (req, file, cb) => {
+  const allowedTypes = ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/flac', 'audio/aac'];
+  if (allowedTypes.includes(file.mimetype)) {
+    cb(null, true);
+  } else {
+    cb(new Error('Only audio files are allowed (MP3, WAV, OGG, FLAC, AAC)'), false);
+  }
+};
+
+const upload = multer({ 
+  storage, 
+  fileFilter,
+  limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
+});
 
 // Helper function to get time ago string
 const getTimeAgo = (date) => {
@@ -471,6 +508,50 @@ router.get('/users/:userId', async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Failed to fetch user details'
+    });
+  }
+});
+
+// Admin - Upload profile music (admin only)
+router.post('/users/:userId/profile-music/upload', upload.single('musicFile'), async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: 'No audio file provided'
+      });
+    }
+
+    // Construct the URL to the uploaded file
+    const musicUrl = `/api/uploads/profile-music/${req.file.filename}`;
+
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        profileMusicUrl: musicUrl,
+        profileMusicEnabled: true
+      },
+      select: {
+        id: true,
+        fullName: true,
+        username: true,
+        profileMusicUrl: true,
+        profileMusicEnabled: true
+      }
+    });
+
+    res.json({
+      success: true,
+      message: 'Profile music uploaded successfully',
+      user
+    });
+  } catch (error) {
+    console.error('Error uploading profile music:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Failed to upload profile music'
     });
   }
 });
