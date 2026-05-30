@@ -517,7 +517,7 @@ const AdminDashboard = () => {
                 <td className="gig-title-cell">{gig.title}</td>
                 <td>{gig.companyName || 'N/A'}</td>
                 <td>{gig.category}</td>
-                <td>₦{gig.budget?.toLocaleString()}</td>
+                <td>₦{gig.price?.toLocaleString()}</td>
                 <td>
                   <span className={`status-pill ${gig.status}`}>
                     {gig.status}

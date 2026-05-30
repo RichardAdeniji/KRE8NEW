@@ -8,6 +8,7 @@ const GigCard = ({
   id,
   title,
   client,
+  companyName,
   description,
   category,
   price,
@@ -67,6 +68,9 @@ const GigCard = ({
 
         {/* Author */}
         <p className="gig-client-name">by {client}</p>
+        {companyName && (
+          <p className="gig-company-name">{companyName}</p>
+        )}
 
         {/* Description */}
         {displayDescription && (

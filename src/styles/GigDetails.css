@@ -920,3 +920,11 @@
     font-size: 1.3rem;
   }
 }
+
+/* Company Name Styles */
+.company-name {
+  color: #1dbf73;
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 0.25rem 0;
+}

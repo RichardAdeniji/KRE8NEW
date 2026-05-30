@@ -18,6 +18,7 @@ const CreateGig = () => {
     workArrangement: 'remote', // onsite, remote, hybrid
     requirements: '',
     skills: '',
+    companyName: '',
     // Guest info
     guestName: '',
     guestEmail: '',
@@ -117,27 +118,28 @@ const CreateGig = () => {
       }
 
       const requestData = {
-        title: formData.title,
-        category: formData.category,
-        description: formData.description,
-        // Persist skills as a comma-separated string (backend stores text)
-        skills: formData.skills
-          .split(',')
-          .map(s => s.trim())
-          .filter(Boolean)
-          .join(','),
-        price: formData.negotiable ? 0 : parseFloat(formData.price),
-        negotiable: !!formData.negotiable,
-        location: formData.location,
-        workArrangement: formData.workArrangement,
-        requirements: formData.requirements,
-        // Include guest info if not logged in
-        ...(!isAuthenticated && {
-          guestName: formData.guestName,
-          guestEmail: formData.guestEmail,
-          guestPhone: formData.guestPhone
-        })
-      };
+      title: formData.title,
+      category: formData.category,
+      description: formData.description,
+      // Persist skills as a comma-separated string (backend stores text)
+      skills: formData.skills
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean)
+        .join(','),
+      price: formData.negotiable ? 0 : parseFloat(formData.price),
+      negotiable: !!formData.negotiable,
+      location: formData.location,
+      workArrangement: formData.workArrangement,
+      requirements: formData.requirements,
+      companyName: formData.companyName,
+      // Include guest info if not logged in
+      ...(!isAuthenticated && {
+        guestName: formData.guestName,
+        guestEmail: formData.guestEmail,
+        guestPhone: formData.guestPhone
+      })
+    };
       
       console.log('Sending gig data:', requestData);
       
@@ -335,6 +337,18 @@ const CreateGig = () => {
                 <option value="hybrid">Hybrid</option>
               </select>
             </div>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="companyName">Company Name (Optional)</label>
+            <input
+              type="text"
+              id="companyName"
+              name="companyName"
+              value={formData.companyName}
+              onChange={handleChange}
+              placeholder="e.g., KRE8 Technologies Ltd."
+            />
           </div>
 
           <div className="form-group">

@@ -17,6 +17,7 @@ const createGig = async (gigData) => {
       location: gigData.location || null,
       workArrangement: gigData.workArrangement || null,
       status: 'active', // active, paused, completed
+      companyName: gigData.companyName || null,
     };
 
     if (gigData.userId) {
@@ -63,6 +64,7 @@ const getGigById = async (id) => {
         guestName: true,
         guestEmail: true,
         guestPhone: true,
+        companyName: true,
         createdAt: true,
         createdBy: {
           select: {
@@ -163,6 +165,7 @@ const getAllGigs = async (page = 1, limit = 10, filters = {}) => {
           guestName: true,
           guestEmail: true,
           guestPhone: true,
+          companyName: true,
           createdAt: true,
           createdBy: {
             select: {

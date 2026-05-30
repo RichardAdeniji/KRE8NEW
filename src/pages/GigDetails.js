@@ -299,6 +299,9 @@ const GigDetails = () => {
                   </div>
                   <div className="client-details">
                     <h4>{gig.isGuest ? gig.guestName : (gig.createdBy?.fullName || 'Anonymous Client')}</h4>
+                    {gig.companyName && (
+                      <p className="company-name">{gig.companyName}</p>
+                    )}
                     <p className="client-location">{gig.location || gig.createdBy?.location || 'Remote'}</p>
                   </div>
                 </div>
@@ -642,6 +645,9 @@ const GigDetails = () => {
               </div>
               <div>
                 <h4>{gig.isGuest ? gig.guestName : (gig.createdBy?.fullName || 'Anonymous Client')}</h4>
+                {gig.companyName && (
+                  <p className="company-name">{gig.companyName}</p>
+                )}
                 {!gig.isGuest && (
                   <div className="freelancer-rating">
                     {renderStars(5)}

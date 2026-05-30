@@ -263,6 +263,13 @@
 .gig-client-name {
   color: var(--color-gray-600);
   font-size: var(--font-size-sm);
+  margin-bottom: var(--space-1);
+}
+
+.gig-company-name {
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   margin-bottom: var(--space-4);
 }
 

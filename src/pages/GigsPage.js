@@ -256,6 +256,7 @@ const GigsPage = () => {
                 id={gig.id}
                 title={gig.title}
                 client={gig.isGuest ? gig.guestName : (gig.createdBy?.fullName || 'Anonymous')}
+                companyName={gig.companyName}
                 description={gig.description}
                 category={gig.category}
                 price={gig.price}
