@@ -17,7 +17,7 @@ const createGig = async (gigData) => {
       location: gigData.location || null,
       workArrangement: gigData.workArrangement || null,
       status: 'active', // active, paused, completed
-      companyName: gigData.companyName || null,
+      // companyName: gigData.companyName || null, // Uncomment after database migration
     };
 
     if (gigData.userId) {
@@ -64,7 +64,7 @@ const getGigById = async (id) => {
         guestName: true,
         guestEmail: true,
         guestPhone: true,
-        companyName: true,
+        // companyName: true, // Uncomment after database migration
         createdAt: true,
         createdBy: {
           select: {
@@ -165,7 +165,7 @@ const getAllGigs = async (page = 1, limit = 10, filters = {}) => {
           guestName: true,
           guestEmail: true,
           guestPhone: true,
-          companyName: true,
+          // companyName: true, // Uncomment after database migration
           createdAt: true,
           createdBy: {
             select: {
