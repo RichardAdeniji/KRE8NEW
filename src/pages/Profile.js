@@ -815,7 +815,7 @@ const Profile = () => {
               {(user.additionalSkills || isCurrentUser) && (
                 <div className="skills-section">
                   <h4 className="skills-section-title">
-                    {user.userType === 'company' ? 'Additional Services' : 'Tools & Technologies'}
+                    {user.userType === 'company' ? 'Additional Services' : 'Tools & Technologies/ Other Skills'}
                   </h4>
                   <div className="skills-tags">
                     {user.additionalSkills ? (
