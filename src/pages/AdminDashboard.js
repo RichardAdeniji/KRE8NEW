@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { buildApiUrl } from '../utils/api';
+import EditProfileModal from '../components/EditProfileModal';
 import { 
   LuLayoutDashboard, 
   LuUsers, 
@@ -16,7 +17,8 @@ import {
   LuSearch,
   LuEllipsisVertical,
   LuShieldAlert,
-  LuTrash2
+  LuTrash2,
+  LuPencil
 } from 'react-icons/lu';
 import './AdminDashboard.css';
 
@@ -58,6 +60,7 @@ const AdminDashboard = () => {
   const [editingMusicUserId, setEditingMusicUserId] = useState(null);
   const [musicUrlInput, setMusicUrlInput] = useState('');
   const [musicEnabledInput, setMusicEnabledInput] = useState(false);
+  const [editingProfileUserId, setEditingProfileUserId] = useState(null);
 
   useEffect(() => {
     if (!isAuthenticated || !user || !hasAdminDashboardAccess(user)) {
@@ -226,6 +229,32 @@ const AdminDashboard = () => {
       toast.error('Network error. Please try again.');
     } finally {
       setUploadingMusic(false);
+    }
+  };
+
+  const adminUpdateProfile = async (formData) => {
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const res = await fetch(buildApiUrl(`/admin/users/${editingProfileUserId}/profile`), {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(formData)
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.message || 'Failed to update profile');
+        return { success: false, message: json.message };
+      }
+      toast.success(json.message || 'Profile updated');
+      fetchDashboardData();
+      setEditingProfileUserId(null);
+      return { success: true };
+    } catch {
+      toast.error('Network error. Please try again.');
+      return { success: false };
     }
   };
 
@@ -523,40 +552,49 @@ const AdminDashboard = () => {
                     )}
                   </td>
                   <td className="actions-cell">
-                    {u.status === 'suspended' ? (
-                      <button
-                        className="icon-action-btn"
-                        title="Activate User"
-                        onClick={() => activateUser(u.id)}
-                        disabled={loading || updatingRolesUserId === u.id}
-                      >
-                        <LuCircleCheck />
-                      </button>
-                    ) : (
-                      <button
-                        className="icon-action-btn"
-                        title="Suspend User"
-                        onClick={() => suspendUser(u.id)}
-                        disabled={loading || updatingRolesUserId === u.id}
-                      >
-                        <LuShieldAlert />
-                      </button>
-                    )}
-                    <button
-                      className="icon-action-btn"
-                      title="Edit Profile Music"
-                      onClick={() => {
-                        setEditingMusicUserId(u.id);
-                        setMusicUrlInput(u.profileMusicUrl || '');
-                        setMusicEnabledInput(u.profileMusicEnabled || false);
-                      }}
-                    >
-                      <LuFileText />
-                    </button>
-                    <button className="icon-action-btn delete" title="Delete User">
-                      <LuTrash2 />
-                    </button>
-                  </td>
+                {u.status === 'suspended' ? (
+                  <button
+                    className="icon-action-btn"
+                    title="Activate User"
+                    onClick={() => activateUser(u.id)}
+                    disabled={loading || updatingRolesUserId === u.id}
+                  >
+                    <LuCircleCheck />
+                  </button>
+                ) : (
+                  <button
+                    className="icon-action-btn"
+                    title="Suspend User"
+                    onClick={() => suspendUser(u.id)}
+                    disabled={loading || updatingRolesUserId === u.id}
+                  >
+                    <LuShieldAlert />
+                  </button>
+                )}
+                <button
+                  className="icon-action-btn"
+                  title="Edit Profile"
+                  onClick={() => {
+                    setEditingProfileUserId(u.id);
+                  }}
+                >
+                  <LuPencil />
+                </button>
+                <button
+                  className="icon-action-btn"
+                  title="Edit Profile Music"
+                  onClick={() => {
+                    setEditingMusicUserId(u.id);
+                    setMusicUrlInput(u.profileMusicUrl || '');
+                    setMusicEnabledInput(u.profileMusicEnabled || false);
+                  }}
+                >
+                  <LuFileText />
+                </button>
+                <button className="icon-action-btn delete" title="Delete User">
+                  <LuTrash2 />
+                </button>
+              </td>
                 </tr>
                 {editingMusicUserId === u.id && (
                 <tr>
@@ -829,6 +867,17 @@ const AdminDashboard = () => {
                 </td>
                 <td>{new Date(report.createdAt).toLocaleDateString()}</td>
                 <td className="actions-cell">
+                  {report.reportedUser && (
+                    <button
+                      className="icon-action-btn"
+                      title="Edit Reported User's Profile"
+                      onClick={() => {
+                        setEditingProfileUserId(report.reportedUser.id);
+                      }}
+                    >
+                      <LuPencil />
+                    </button>
+                  )}
                   <button className="icon-action-btn" title="Resolve Report">
                     <LuCircleCheck />
                   </button>
@@ -840,6 +889,12 @@ const AdminDashboard = () => {
       </div>
     </>
   );
+
+  // Find the user we're editing
+  const editingUser = editingProfileUserId 
+    ? (activeTab === 'users' ? data : data.flatMap(r => [r.reporter, r.reportedUser].filter(Boolean)))
+        .find(u => u.id === editingProfileUserId)
+    : null;
 
   return (
     <div className="admin-dashboard-layout">
@@ -918,6 +973,16 @@ const AdminDashboard = () => {
           </>
         )}
       </main>
+
+      {/* Edit Profile Modal */}
+      {editingUser && (
+        <EditProfileModal
+          isOpen={!!editingUser}
+          onClose={() => setEditingProfileUserId(null)}
+          user={editingUser}
+          onUpdateProfile={adminUpdateProfile}
+        />
+      )}
     </div>
   );
 };

@@ -266,7 +266,20 @@ router.get('/users', async (req, res) => {
             createdAt: true,
             role: true,
             profileMusicUrl: true,
-            profileMusicEnabled: true
+            profileMusicEnabled: true,
+            phoneNumber: true,
+            location: true,
+            bio: true,
+            primarySkill: true,
+            secondarySkill: true,
+            hourlyRate: true,
+            additionalSkills: true,
+            instagram: true,
+            twitter: true,
+            portfolio: true,
+            portfolioLinks: true,
+            availability: true,
+            profileComplete: true
           },
           orderBy: { createdAt: 'desc' }
         }),
@@ -552,6 +565,94 @@ router.post('/users/:userId/profile-music/upload', upload.single('musicFile'), a
     res.status(500).json({
       success: false,
       message: error.message || 'Failed to upload profile music'
+    });
+  }
+});
+
+// Admin - Update user profile (admin only)
+router.put('/users/:userId/profile', authenticateToken, async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { 
+      fullName, 
+      phoneNumber, 
+      primarySkill, 
+      secondarySkill,
+      location,
+      bio,
+      hourlyRate,
+      additionalSkills,
+      instagram,
+      twitter,
+      portfolio,
+      portfolioLinks,
+      availability
+    } = req.body;
+
+    // First get current user data to check completion
+    const currentUser = await prisma.user.findUnique({
+      where: { id: userId }
+    });
+
+    if (!currentUser) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    // Determine which fields we're updating
+    const updateData = {
+      ...(fullName && { fullName }),
+      ...(phoneNumber && { phoneNumber }),
+      ...(primarySkill && { primarySkill }),
+      ...(secondarySkill && { secondarySkill }),
+      ...(location !== undefined && { location }),
+      ...(bio !== undefined && { bio }),
+      ...(hourlyRate !== undefined && { hourlyRate }),
+      ...(additionalSkills !== undefined && { additionalSkills }),
+      ...(instagram !== undefined && { instagram }),
+      ...(twitter !== undefined && { twitter }),
+      ...(portfolio !== undefined && { portfolio }),
+      ...(portfolioLinks !== undefined && { portfolioLinks }),
+      ...(availability !== undefined && { availability })
+    };
+
+    // Merge current data with update data to check completion
+    const mergedUser = { ...currentUser, ...updateData };
+
+    // Define profile completion criteria
+    const isComplete = !!(
+      mergedUser.fullName &&
+      mergedUser.phoneNumber &&
+      mergedUser.primarySkill &&
+      mergedUser.secondarySkill &&
+      mergedUser.userType // since userType is selected during signup
+    );
+
+    // Add profileComplete to update data if it's changing
+    if (isComplete !== currentUser.profileComplete) {
+      updateData.profileComplete = isComplete;
+    }
+
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: updateData
+    });
+
+    // Remove password from response
+    const { password, ...userWithoutPassword } = user;
+
+    res.json({
+      success: true,
+      message: 'Profile updated successfully',
+      user: userWithoutPassword
+    });
+  } catch (error) {
+    console.error('Admin update profile error:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Failed to update profile' 
     });
   }
 });
@@ -870,14 +971,40 @@ router.get('/reports', async (req, res) => {
             select: {
               id: true,
               fullName: true,
-              email: true
+              email: true,
+              username: true,
+              phoneNumber: true,
+              location: true,
+              bio: true,
+              primarySkill: true,
+              secondarySkill: true,
+              hourlyRate: true,
+              additionalSkills: true,
+              instagram: true,
+              twitter: true,
+              portfolio: true,
+              portfolioLinks: true,
+              availability: true
             }
           },
           reportedUser: {
             select: {
               id: true,
               fullName: true,
-              email: true
+              email: true,
+              username: true,
+              phoneNumber: true,
+              location: true,
+              bio: true,
+              primarySkill: true,
+              secondarySkill: true,
+              hourlyRate: true,
+              additionalSkills: true,
+              instagram: true,
+              twitter: true,
+              portfolio: true,
+              portfolioLinks: true,
+              availability: true
             }
           }
         },

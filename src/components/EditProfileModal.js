@@ -3,7 +3,7 @@ import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import './EditProfileModal.css';
 
-const EditProfileModal = ({ isOpen, onClose, user }) => {
+const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
   const { updateProfile } = useUser();
   
   const [formData, setFormData] = useState({
@@ -118,7 +118,12 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
     const loadingToast = toast.loading('Updating profile...');
 
     try {
-      const result = await updateProfile(formData);
+      let result;
+      if (onUpdateProfile) {
+        result = await onUpdateProfile(formData);
+      } else {
+        result = await updateProfile(formData);
+      }
 
       toast.dismiss(loadingToast);
 
@@ -126,7 +131,9 @@ const EditProfileModal = ({ isOpen, onClose, user }) => {
         toast.success('✅ Profile updated successfully!');
         setTimeout(() => {
           onClose();
-          window.location.reload(); // Refresh to show updated data
+          if (!onUpdateProfile) {
+            window.location.reload(); // Only reload for non-admin edits
+          }
         }, 1000);
       } else {
         console.error('Update failed:', result);
