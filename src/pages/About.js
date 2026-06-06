@@ -12,7 +12,7 @@ const About = () => {
         <meta name="description" content="Learn about KRE8 - the dynamic career ecosystem connecting skilled individuals, freelancers, and job seekers with companies in Nigeria and worldwide." />
         <meta property="og:title" content="About KRE8 - Creator Marketplace" />
         <meta property="og:description" content="Learn about KRE8 - the dynamic career ecosystem connecting skilled individuals, freelancers, and job seekers with companies in Nigeria and worldwide." />
-        <meta property="og:url" content="https://kre8.ng/#/about" />
+        <meta property="og:url" content="https://kre8.ng/about" />
         <meta name="twitter:title" content="About KRE8 - Creator Marketplace" />
         <meta name="twitter:description" content="Learn about KRE8 - the dynamic career ecosystem connecting skilled individuals, freelancers, and job seekers with companies in Nigeria and worldwide." />
       </Helmet>

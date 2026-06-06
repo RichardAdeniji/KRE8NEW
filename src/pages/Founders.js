@@ -48,7 +48,7 @@ const Founders = () => {
         <meta name="description" content="Meet the founding team behind KRE8 - Richard Adeniji (CEO & CTO), Tobore Ebiai (COO), and Chukwuemeka Okoroukwu Peter (CMO)." />
         <meta property="og:title" content="Founders - Meet the team behind KRE8" />
         <meta property="og:description" content="Meet the founding team behind KRE8 - Richard Adeniji (CEO & CTO), Tobore Ebiai (COO), and Chukwuemeka Okoroukwu Peter (CMO)." />
-        <meta property="og:url" content="https://kre8.ng/#/founders" />
+        <meta property="og:url" content="https://kre8.ng/founders" />
         <meta name="twitter:title" content="Founders - Meet the team behind KRE8" />
         <meta name="twitter:description" content="Meet the founding team behind KRE8 - Richard Adeniji (CEO & CTO), Tobore Ebiai (COO), and Chukwuemeka Okoroukwu Peter (CMO)." />
       </Helmet>

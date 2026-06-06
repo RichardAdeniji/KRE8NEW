@@ -200,7 +200,7 @@ const GigsPage = () => {
         <meta name="description" content="Browse and find job opportunities on KRE8. Find freelance gigs, remote jobs, and full-time positions across various categories like design, development, writing, and more." />
         <meta property="og:title" content="Find Jobs & Gigs - KRE8 Marketplace" />
         <meta property="og:description" content="Browse and find job opportunities on KRE8. Find freelance gigs, remote jobs, and full-time positions across various categories like design, development, writing, and more." />
-        <meta property="og:url" content="https://kre8.ng/#/gigs" />
+        <meta property="og:url" content="https://kre8.ng/gigs" />
         <meta name="twitter:title" content="Find Jobs & Gigs - KRE8 Marketplace" />
         <meta name="twitter:description" content="Browse and find job opportunities on KRE8. Find freelance gigs, remote jobs, and full-time positions across various categories like design, development, writing, and more." />
       </Helmet>
