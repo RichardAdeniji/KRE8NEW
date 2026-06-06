@@ -1,4 +1,5 @@
 import React from 'react';
+import { Helmet } from 'react-helmet-async';
 import Navbar from '../components/Navbar';
 import './Founders.css';
 import { LuUsers, LuGlobe, LuHeart, LuSparkles } from 'react-icons/lu';
@@ -42,6 +43,15 @@ const founders = [
 const Founders = () => {
   return (
     <div className="founders-page">
+      <Helmet>
+        <title>Founders - Meet the team behind KRE8</title>
+        <meta name="description" content="Meet the founding team behind KRE8 - Richard Adeniji (CEO & CTO), Tobore Ebiai (COO), and Chukwuemeka Okoroukwu Peter (CMO)." />
+        <meta property="og:title" content="Founders - Meet the team behind KRE8" />
+        <meta property="og:description" content="Meet the founding team behind KRE8 - Richard Adeniji (CEO & CTO), Tobore Ebiai (COO), and Chukwuemeka Okoroukwu Peter (CMO)." />
+        <meta property="og:url" content="https://kre8.ng/#/founders" />
+        <meta name="twitter:title" content="Founders - Meet the team behind KRE8" />
+        <meta name="twitter:description" content="Meet the founding team behind KRE8 - Richard Adeniji (CEO & CTO), Tobore Ebiai (COO), and Chukwuemeka Okoroukwu Peter (CMO)." />
+      </Helmet>
       <Navbar />
       <main className="founders-main">
         <div className="founders-container">

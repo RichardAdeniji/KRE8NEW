@@ -1,4 +1,5 @@
 import React from 'react';
+import { Helmet } from 'react-helmet-async';
 import Navbar from '../components/Navbar';
 import { LuTarget, LuUsers, LuRocket, LuZap, LuShield, LuStar, LuMail, LuMapPin, LuGlobe, LuPhone } from 'react-icons/lu';
 import './Contact.css';
@@ -6,6 +7,15 @@ import './Contact.css';
 const About = () => {
   return (
     <div className="contact-page-wrapper">
+      <Helmet>
+        <title>About KRE8 - Creator Marketplace</title>
+        <meta name="description" content="Learn about KRE8 - the dynamic career ecosystem connecting skilled individuals, freelancers, and job seekers with companies in Nigeria and worldwide." />
+        <meta property="og:title" content="About KRE8 - Creator Marketplace" />
+        <meta property="og:description" content="Learn about KRE8 - the dynamic career ecosystem connecting skilled individuals, freelancers, and job seekers with companies in Nigeria and worldwide." />
+        <meta property="og:url" content="https://kre8.ng/#/about" />
+        <meta name="twitter:title" content="About KRE8 - Creator Marketplace" />
+        <meta name="twitter:description" content="Learn about KRE8 - the dynamic career ecosystem connecting skilled individuals, freelancers, and job seekers with companies in Nigeria and worldwide." />
+      </Helmet>
       <Navbar />
       <main className="contact-main">
         <div className="contact-container">

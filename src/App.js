@@ -1,6 +1,7 @@
 import React from 'react';
 import { HashRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
+import { Helmet, HelmetProvider } from 'react-helmet-async';
 import 'react-toastify/dist/ReactToastify.css';
 import './styles/design-system.css';
 import './App.css';
@@ -79,51 +80,68 @@ const ConditionalFooter = () => {
 
 function App() {
   return (
-    <UserProvider>
-      <NotificationProvider>
-        <Router>
-          <div className="App">
-            <ScrollToTop />
-            <Routes>
-              <Route path="/" element={<Landing />} />
-              <Route path="/signup" element={<SignUp />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/hire-talent" element={<HireTalent />} />
-              <Route path="/founders" element={<Founders />} />
-              <Route path="/admin/login" element={<AdminLogin />} />
-              <Route path="/admin/signup" element={<AdminSignUp />} />
-              <Route path="/admin/dashboard" element={<AdminDashboard />} />
-              <Route path="/auth/callback" element={<AuthCallback />} />
-              <Route path="/terms" element={<TermsOfService />} />
-              <Route path="/contact" element={<Contact />} />
-              <Route path="/about" element={<About />} />
-              <Route path="/privacy" element={<PrivacyPolicy />} />
-              <Route path="/profile" element={<Profile />} />
-              <Route path="/profile/:username" element={<Profile />} />
-                            <Route path="/gigs" element={<GigsPage />} />
-              <Route path="/gig/:id" element={<GigDetails />} />
-              <Route path="/gig/:id/applications" element={<ApplicationManagement />} />
-              <Route path="/create-gig" element={<CreateGigPage />} />
-                            <Route path="/error" element={<ErrorPage />} />
-              {/* Add other routes here */}
-            </Routes>
-          </div>
-          <ConditionalFooter />
-          <ToastContainer
-            position="top-right"
-            autoClose={2000}
-            hideProgressBar={false}
-            newestOnTop={false}
-            closeOnClick
-            rtl={false}
-            pauseOnFocusLoss
-            draggable
-            pauseOnHover
-            theme="dark"
-          />
-        </Router>
-      </NotificationProvider>
-    </UserProvider>
+    <HelmetProvider>
+      <Helmet
+        defaultTitle="KRE8 - Create. Collaborate. Cash Out."
+        titleTemplate="%s | KRE8"
+      >
+        <meta name="description" content="KRE8 - The ultimate creator marketplace for Nigerian and global talent. Connect with creators, find gigs, and monetize your skills." />
+        <meta name="keywords" content="creator marketplace, freelancer, Nigeria, gigs, hire talent, KRE8" />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="KRE8 - Create. Collaborate. Cash Out." />
+        <meta property="og:description" content="KRE8 - The ultimate creator marketplace for Nigerian and global talent. Connect with creators, find gigs, and monetize your skills." />
+        <meta property="og:url" content="https://kre8.ng" />
+        <meta property="og:site_name" content="KRE8" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="KRE8 - Create. Collaborate. Cash Out." />
+        <meta name="twitter:description" content="KRE8 - The ultimate creator marketplace for Nigerian and global talent. Connect with creators, find gigs, and monetize your skills." />
+      </Helmet>
+      <UserProvider>
+        <NotificationProvider>
+          <Router>
+            <div className="App">
+              <ScrollToTop />
+              <Routes>
+                <Route path="/" element={<Landing />} />
+                <Route path="/signup" element={<SignUp />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/hire-talent" element={<HireTalent />} />
+                <Route path="/founders" element={<Founders />} />
+                <Route path="/admin/login" element={<AdminLogin />} />
+                <Route path="/admin/signup" element={<AdminSignUp />} />
+                <Route path="/admin/dashboard" element={<AdminDashboard />} />
+                <Route path="/auth/callback" element={<AuthCallback />} />
+                <Route path="/terms" element={<TermsOfService />} />
+                <Route path="/contact" element={<Contact />} />
+                <Route path="/about" element={<About />} />
+                <Route path="/privacy" element={<PrivacyPolicy />} />
+                <Route path="/profile" element={<Profile />} />
+                <Route path="/profile/:username" element={<Profile />} />
+                              <Route path="/gigs" element={<GigsPage />} />
+                <Route path="/gig/:id" element={<GigDetails />} />
+                <Route path="/gig/:id/applications" element={<ApplicationManagement />} />
+                <Route path="/create-gig" element={<CreateGigPage />} />
+                              <Route path="/error" element={<ErrorPage />} />
+                {/* Add other routes here */}
+              </Routes>
+            </div>
+            <ConditionalFooter />
+            <ToastContainer
+              position="top-right"
+              autoClose={2000}
+              hideProgressBar={false}
+              newestOnTop={false}
+              closeOnClick
+              rtl={false}
+              pauseOnFocusLoss
+              draggable
+              pauseOnHover
+              theme="dark"
+            />
+          </Router>
+        </NotificationProvider>
+      </UserProvider>
+    </HelmetProvider>
   );
 }
 

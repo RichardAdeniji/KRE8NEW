@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { buildApiUrl } from '../utils/api';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -194,6 +195,15 @@ const GigsPage = () => {
 
   return (
     <div className="gigs-page-wrapper">
+      <Helmet>
+        <title>Find Jobs & Gigs - KRE8 Marketplace</title>
+        <meta name="description" content="Browse and find job opportunities on KRE8. Find freelance gigs, remote jobs, and full-time positions across various categories like design, development, writing, and more." />
+        <meta property="og:title" content="Find Jobs & Gigs - KRE8 Marketplace" />
+        <meta property="og:description" content="Browse and find job opportunities on KRE8. Find freelance gigs, remote jobs, and full-time positions across various categories like design, development, writing, and more." />
+        <meta property="og:url" content="https://kre8.ng/#/gigs" />
+        <meta name="twitter:title" content="Find Jobs & Gigs - KRE8 Marketplace" />
+        <meta name="twitter:description" content="Browse and find job opportunities on KRE8. Find freelance gigs, remote jobs, and full-time positions across various categories like design, development, writing, and more." />
+      </Helmet>
       <Navbar />
       <div className="gigs-page">
         <div className="gigs-header">
