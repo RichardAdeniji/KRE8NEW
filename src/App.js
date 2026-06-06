@@ -24,6 +24,7 @@ import Contact from './pages/Contact';
 import About from './pages/About';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import HireTalent from './pages/HireTalent';
+import Founders from './pages/Founders';
 import Footer from './components/Footer';
 import { useEffect } from 'react';
 
@@ -64,7 +65,8 @@ const ConditionalFooter = () => {
     '/terms',
     '/privacy',
     '/contact',
-    '/about'
+    '/about',
+    '/founders'
   ];
   
   // Don't show footer on mobile devices or specific pages
@@ -87,6 +89,7 @@ function App() {
               <Route path="/signup" element={<SignUp />} />
               <Route path="/login" element={<Login />} />
               <Route path="/hire-talent" element={<HireTalent />} />
+              <Route path="/founders" element={<Founders />} />
               <Route path="/admin/login" element={<AdminLogin />} />
               <Route path="/admin/signup" element={<AdminSignUp />} />
               <Route path="/admin/dashboard" element={<AdminDashboard />} />

@@ -29,6 +29,7 @@ const Footer = () => {
         <div className="footer-section links-section">
           <div className="footer-links">
             <Link to="/about" className="footer-link">About Us</Link>
+            <Link to="/founders" className="footer-link">Founders</Link>
             <Link to="/contact" className="footer-link">Contact</Link>
             <Link to="/terms" className="footer-link">Terms of Service</Link>
           </div>

@@ -4,6 +4,8 @@ const cors = require('cors');
 const session = require('express-session');
 const bcrypt = require('bcryptjs');
 const path = require('path');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 require('dotenv').config();
 
 // Import passport configuration
@@ -12,10 +14,39 @@ const passport = require('./config/passport');
 const app = express();
 const prisma = new PrismaClient();
 
+// 1. Helmet for security headers
+app.use(helmet());
+
+// 2. Rate Limiters
+// Login/Register limiter: 10 attempts per 15 minutes per IP
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 10,
+  message: 'Too many login attempts! Please try again after 15 minutes.',
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Public API limiter: 100 requests per minute per IP
+const publicApiLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  limit: 100,
+  message: 'Too many requests from this IP, please try again later!',
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 // Middleware
-// CORS: echo request origin to allow deployed frontend (Render) and dev
+// CORS: Restricted to allowed origins
+const allowedOrigins = ['https://kre8.ng', 'http://localhost:1124'];
 app.use(cors({
-  origin: true, // reflect the request origin
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
@@ -24,6 +55,13 @@ app.use(cors({
 // Handle preflight
 app.options('*', cors());
 app.use(express.json());
+
+// Apply rate limiters
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/register', authLimiter);
+app.use('/api/auth/admin/login', authLimiter);
+app.use('/api/auth/admin/signup', authLimiter);
+app.use('/api', publicApiLimiter);
 
 // Serve uploaded profile music files
 app.use('/api/uploads/profile-music', express.static(path.join(__dirname, 'uploads/profile-music')));
