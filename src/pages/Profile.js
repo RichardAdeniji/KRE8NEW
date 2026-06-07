@@ -7,6 +7,7 @@ import { buildApiUrl } from '../utils/api';
 import Navbar from '../components/Navbar';
 import EditProfileModal from '../components/EditProfileModal';
 import MyGigs from '../components/MyGigs';
+import { ProfileSkeleton } from '../components/Skeleton';
 import '../components/Portfolio.css';
 import './ProfileNew.css';
 
@@ -471,13 +472,7 @@ const Profile = () => {
     
     // Show loading state
     return (
-      <div className="profile-page">
-        <Navbar />
-        <div className="loading-state">
-          <div className="spinner"></div>
-          <p>Loading profile...</p>
-        </div>
-      </div>
+      <ProfileSkeleton />
     );
   }
 

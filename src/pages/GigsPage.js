@@ -7,6 +7,7 @@ import { useUser } from '../context/UserContext';
 import Navbar from '../components/Navbar';
 import '../styles/GigsPage.css';
 import GigCard from '../components/gigs/GigCard';
+import Skeleton, { GigCardSkeleton } from '../components/Skeleton';
 
 const GigsPage = () => {
   const { user, isAuthenticated, loading: authLoading } = useUser();
@@ -186,9 +187,28 @@ const GigsPage = () => {
 
   if (loading) {
     return (
-      <div className="gigs-loading">
-        <div className="spinner"></div>
-        <p>Loading jobs...</p>
+      <div className="gigs-page-wrapper">
+        <Helmet>
+          <title>Find Jobs & Gigs - KRE8 Marketplace</title>
+        </Helmet>
+        <Navbar />
+        <div className="gigs-page">
+          <div className="gigs-header" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '1rem' }}>
+            <div>
+              <Skeleton type="title" height="40px" width="70%" />
+              <Skeleton type="text" height="16px" width="100%" style={{ marginTop: '0.5rem' }} />
+            </div>
+            <Skeleton type="button" height="44px" width="140px" />
+          </div>
+          <div className="search-filters-container" style={{ padding: '1.5rem' }}>
+            <Skeleton type="text" height="44px" width="100%" style={{ borderRadius: '12px' }} />
+          </div>
+          <div className="gigs-grid">
+            <GigCardSkeleton />
+            <GigCardSkeleton />
+            <GigCardSkeleton />
+          </div>
+        </div>
       </div>
     );
   }

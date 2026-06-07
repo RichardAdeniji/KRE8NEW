@@ -6,6 +6,7 @@ import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { useNotifications } from '../context/NotificationContext';
 import '../styles/GigDetails.css';
+import { GigDetailsSkeleton } from '../components/Skeleton';
 
 const GigDetails = () => {
   const { id } = useParams();
@@ -242,13 +243,7 @@ const GigDetails = () => {
 
 // Show loading state while fetching gig data
   if (loading) {
-    return (
-      <div className="gig-details-container">
-        <div className="loading-state">
-          <p>Loading job details...</p>
-        </div>
-      </div>
-    );
+    return <GigDetailsSkeleton />;
   }
 
   // Remove the requirement for authentication to view gig details

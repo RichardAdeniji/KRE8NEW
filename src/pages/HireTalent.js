@@ -4,6 +4,7 @@ import Navbar from '../components/Navbar';
 import { buildApiUrl } from '../utils/api';
 import { formatRelativeTime } from '../utils/helpers';
 import './HireTalent.css';
+import Skeleton, { CreatorCardSkeleton } from '../components/Skeleton';
 
 const skillOptions = [
   'React', 'UI/UX', 'Figma', 'Node.js', 'Python', 
@@ -188,10 +189,19 @@ const HireTalent = () => {
         </section>
 
         {loading ? (
-          <div className="gigs-loading">
-            <div className="spinner"></div>
-            <p>Loading Talent...</p>
-          </div>
+          <>
+            <div className="search-filters-container" style={{ padding: '1.5rem', marginBottom: '1.5rem' }}>
+              <div className="search-filters-grid">
+                <Skeleton type="text" height="44px" width="100%" style={{ borderRadius: '12px' }} />
+                <Skeleton type="text" height="44px" width="100%" style={{ borderRadius: '12px' }} />
+              </div>
+            </div>
+            <div className="creators-grid">
+              <CreatorCardSkeleton />
+              <CreatorCardSkeleton />
+              <CreatorCardSkeleton />
+            </div>
+          </>
         ) : (
           <>
             <div className="creators-grid">
