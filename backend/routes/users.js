@@ -190,6 +190,23 @@ router.get('/:username', async (req, res) => {
     const { username } = req.params;
     const prisma = req.prisma;
     
+    // Check if requester is authenticated
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+    let isAuthenticated = false;
+    let requesterId = null;
+    
+    if (token) {
+      const jwt = require('jsonwebtoken');
+      try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key-change-this-in-production');
+        isAuthenticated = true;
+        requesterId = decoded.userId;
+      } catch {
+        isAuthenticated = false;
+      }
+    }
+    
     const user = await prisma.user.findFirst({
       where: {
         OR: [
@@ -200,8 +217,9 @@ router.get('/:username', async (req, res) => {
       select: {
         id: true,
         fullName: true,
-        email: true, // Show email publicly
-        phoneNumber: true, // Show phone number publicly
+        // Only show email/phone if requester is the user themselves or an admin
+        email: isAuthenticated ? true : false,
+        phoneNumber: isAuthenticated ? true : false,
         userType: true,
         primarySkill: true,
         secondarySkill: true,
@@ -227,6 +245,24 @@ router.get('/:username', async (req, res) => {
         success: false, 
         message: 'User not found' 
       });
+    }
+    
+    // If not the owner or admin, redact email/phone
+    if (!isAuthenticated || (requesterId && requesterId !== user.id)) {
+      // Check if requester is admin
+      let isAdmin = false;
+      if (isAuthenticated && requesterId) {
+        const requester = await prisma.user.findUnique({
+          where: { id: requesterId },
+          select: { role: true, userType: true }
+        });
+        isAdmin = requester && (requester.role === 'admin' || ['admin', 'super_admin'].includes(requester.userType));
+      }
+      
+      if (!isAdmin && requesterId !== user.id) {
+        user.email = undefined;
+        user.phoneNumber = undefined;
+      }
     }
 
     res.json({

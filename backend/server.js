@@ -67,8 +67,13 @@ app.use('/api', publicApiLimiter);
 app.use('/api/uploads/profile-music', express.static(path.join(__dirname, 'uploads/profile-music')));
 
 // Session middleware for OAuth
+const sessionSecret = process.env.SESSION_SECRET;
+if (process.env.NODE_ENV === 'production' && !sessionSecret) {
+  throw new Error('SESSION_SECRET environment variable is required in production');
+}
+
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'your-session-secret',
+  secret: sessionSecret || 'your-session-secret-change-in-production',
   resave: false,
   saveUninitialized: false,
   cookie: {

@@ -7,7 +7,7 @@ import './ApplicationsDashboard.css';
 
 const ApplicationsDashboard = ({ userId }) => {
   const navigate = useNavigate();
-  const [gigs, setGigs] = useState([]);
+  const [gigs, setGigs] = useState( []);
   const [selectedGig, setSelectedGig] = useState(null);
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);

@@ -25,6 +25,7 @@ node_modules/
 .env.development.local
 .env.test.local
 .env.production.local
+.env.production
 .windsurf/
 
 # backend environment variables
@@ -33,6 +34,7 @@ backend/.env.local
 backend/.env.development.local
 backend/.env.test.local
 backend/.env.production.local
+backend/.env.production
 
 # database files
 backend/prisma/dev.db
