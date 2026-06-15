@@ -54,6 +54,15 @@ const writeOperationLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Very strict limiter for import endpoint (only 1 request per 10 minutes)
+const importLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000, // 10 minutes
+  limit: 1,
+  message: 'Import already ran recently! Please try again after 10 minutes.',
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 // Middleware
 // CORS: Restricted to allowed origins
 const allowedOrigins = ['https://kre8.ng', 'http://localhost:1124'];
@@ -337,6 +346,7 @@ app.use('/api/saved-gigs', authenticatedLimiter, require('./routes/savedGigs'));
 app.use('/api/notifications', authenticatedLimiter, require('./routes/notifications'));
 app.use('/api/messages', authenticatedLimiter, require('./routes/messages'));
 app.use('/api/admin', authenticatedLimiter, require('./routes/admin'));
+app.use('/api/import', importLimiter, require('./routes/import'));
 
 // Initialize database
 initializeDatabase();
