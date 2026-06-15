@@ -56,6 +56,7 @@ const AdminDashboard = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [userTypeFilter, setUserTypeFilter] = useState('all');
   const [gigStatusFilter, setGigStatusFilter] = useState('all');
+  const [importingJobs, setImportingJobs] = useState(false);
   const [updatingRolesUserId, setUpdatingRolesUserId] = useState(null);
   const [uploadingMusic, setUploadingMusic] = useState(false);
   const [editingMusicUserId, setEditingMusicUserId] = useState(null);
@@ -324,7 +325,7 @@ const AdminDashboard = () => {
           Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({ status, reason })
-      });
+      };
       const json = await res.json();
       if (!res.ok || !json.success) {
         toast.error(json.message || 'Failed to update gig status');
@@ -334,6 +335,29 @@ const AdminDashboard = () => {
       fetchDashboardData();
     } catch {
       toast.error('Network error. Please try again.');
+    }
+  };
+
+  const triggerImport = async () => {
+    setImportingJobs(true);
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const res = await fetch(buildApiUrl('/api/import'), {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.message || 'Failed to import jobs');
+        return;
+      }
+      toast.success(`Import complete! Imported: ${json.data?.importedCount || 0} jobs`);
+      fetchDashboardData();
+    } catch {
+      toast.error('Network error. Please try again.');
+    } finally {
+      setImportingJobs(false);
     }
   };
 
@@ -734,9 +758,52 @@ const AdminDashboard = () => {
   const renderGigs = () => (
     <>
       <header className="admin-header">
-        <h1>Gigs</h1>
-        <p>Review and moderate marketplace listings</p>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <h1>Gigs</h1>
+            <p>Review and moderate marketplace listings</p>
+          </div>
+          <button
+            onClick={triggerImport}
+            disabled={importingJobs}
+            style={{
+              backgroundColor: '#1dbf73',
+              color: 'white',
+              padding: '10px 20px',
+              borderRadius: '8px',
+              border: 'none',
+              cursor: importingJobs ? 'not-allowed' : 'pointer',
+              opacity: importingJobs ? 0.7 : 1,
+              fontWeight: '600',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px'
+            }}
+          >
+            {importingJobs ? (
+              <>
+                <div style={{
+                  width: '16px',
+                  height: '16px',
+                  border: '2px solid rgba(255,255,255,0.3)',
+                  borderTopColor: 'white',
+                  borderRadius: '50%',
+                  animation: 'spin 0.8s linear infinite'
+                }} />
+                Importing...
+              </>
+            ) : (
+              'Import Jobs from RSS'
+            )}
+          </button>
+        </div>
       </header>
+
+      <style>{`
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
+      `}</style>
 
       <div className="data-table-container">
         <div className="table-controls">

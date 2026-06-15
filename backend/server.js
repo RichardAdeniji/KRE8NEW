@@ -6,6 +6,7 @@ const bcrypt = require('bcryptjs');
 const path = require('path');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
+const { authenticateToken, isAdmin } = require('./middleware/auth');
 require('dotenv').config();
 
 // Import passport configuration
@@ -346,7 +347,7 @@ app.use('/api/saved-gigs', authenticatedLimiter, require('./routes/savedGigs'));
 app.use('/api/notifications', authenticatedLimiter, require('./routes/notifications'));
 app.use('/api/messages', authenticatedLimiter, require('./routes/messages'));
 app.use('/api/admin', authenticatedLimiter, require('./routes/admin'));
-app.use('/api/import', importLimiter, require('./routes/import'));
+app.use('/api/import', importLimiter, authenticateToken, isAdmin, require('./routes/import'));
 
 // Initialize database
 initializeDatabase();
