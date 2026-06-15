@@ -1,9 +1,5 @@
 const express = require('express');
 const router = express.Router();
-const { authenticatedLimiter } = require('../server');
-
-// Apply authenticated limiter to all stats routes
-router.use(authenticatedLimiter);
 
 // Get total user count
 router.get('/users', async (req, res) => {

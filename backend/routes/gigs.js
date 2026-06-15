@@ -2,7 +2,6 @@ const express = require('express');
 const router = express.Router();
 const { PrismaClient } = require('@prisma/client');
 const { authenticateToken } = require('../middleware/auth');
-const { publicApiLimiter, authenticatedLimiter, writeOperationLimiter } = require('../server');
 const {
   createGig,
   getGigById,
@@ -23,11 +22,8 @@ const {
 
 const prisma = new PrismaClient();
 
-// Apply authenticated limiter first
-router.use(authenticatedLimiter);
-
 // Create a new gig (Supports both authenticated and guest users)
-router.post('/', writeOperationLimiter, async (req, res) => {
+router.post('/', async (req, res) => {
   try {
     // Check for authentication token
     const authHeader = req.headers['authorization'];
@@ -240,7 +236,7 @@ router.get('/user/:userId', async (req, res) => {
 });
 
 // Update a gig
-router.put('/:id', authenticateToken, writeOperationLimiter, async (req, res) => {
+router.put('/:id', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
     const updateData = req.body;
@@ -288,7 +284,7 @@ router.put('/:id', authenticateToken, writeOperationLimiter, async (req, res) =>
 });
 
 // Update gig status (complete, pause, reactivate)
-router.patch('/:id/status', authenticateToken, writeOperationLimiter, async (req, res) => {
+router.patch('/:id/status', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
     const { status } = req.body;
@@ -346,7 +342,7 @@ router.patch('/:id/status', authenticateToken, writeOperationLimiter, async (req
 });
 
 // Delete a gig
-router.delete('/:id', authenticateToken, writeOperationLimiter, async (req, res) => {
+router.delete('/:id', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
     
@@ -392,7 +388,7 @@ router.delete('/:id', authenticateToken, writeOperationLimiter, async (req, res)
 });
 
 // Apply to a gig
-router.post('/:id/apply', authenticateToken, writeOperationLimiter, async (req, res) => {
+router.post('/:id/apply', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
     const { message, proposedRate, proposedDeliveryTime } = req.body;
@@ -546,7 +542,7 @@ router.get('/my-applications', authenticateToken, async (req, res) => {
 });
 
 // Update application status (accept/reject)
-router.put('/applications/:id/status', authenticateToken, writeOperationLimiter, async (req, res) => {
+router.put('/applications/:id/status', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
     const { status } = req.body;

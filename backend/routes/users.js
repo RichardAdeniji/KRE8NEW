@@ -3,7 +3,6 @@ const router = express.Router();
 const { authenticateToken } = require('../middleware/auth');
 const multer = require('multer');
 const path = require('path');
-const { authenticatedLimiter, writeOperationLimiter, publicApiLimiter } = require('../server');
 
 // Configure multer for file uploads
 const storage = multer.memoryStorage();
@@ -21,9 +20,6 @@ const upload = multer({
     }
   }
 });
-
-// Apply authenticated limiter to all user routes
-router.use(authenticatedLimiter);
 
 // Get all users (for explore page)
 router.get('/all', async (req, res) => {
@@ -107,7 +103,7 @@ router.get('/profile', authenticateToken, async (req, res) => {
 });
 
 // Update user profile
-router.put('/profile', authenticateToken, writeOperationLimiter, async (req, res) => {
+router.put('/profile', authenticateToken, async (req, res) => {
   try {
     const { 
       fullName, 

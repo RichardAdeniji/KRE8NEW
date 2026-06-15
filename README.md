@@ -193,6 +193,7 @@ REACT_APP_GOOGLE_CLIENT_ID=your-google-client-id
 - `/contact` - Contact page
 - `/privacy` - Privacy policy
 - `/terms` - Terms of service
+- `/founders` - Info on Founders
 
 ### Authenticated Routes
 - `/profile` - User profile management

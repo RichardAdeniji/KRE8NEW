@@ -43,10 +43,6 @@ const authenticatedLimiter = rateLimit({
   message: 'Too many requests! Please try again later.',
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => {
-    // Use user ID as key if authenticated, otherwise IP
-    return req.user?.userId || req.user?.id || req.ip;
-  }
 });
 
 // Strict limiter for write operations (create/update/delete)
@@ -56,9 +52,6 @@ const writeOperationLimiter = rateLimit({
   message: 'Too many write operations! Please try again later.',
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => {
-    return req.user?.userId || req.user?.id || req.ip;
-  }
 });
 
 // Middleware
@@ -335,15 +328,15 @@ app.use((req, res, next) => {
   next();
 });
 
-// Routes
-app.use('/api/auth', require('./routes/auth'));
-app.use('/api/users', require('./routes/users'));
-app.use('/api/stats', require('./routes/stats'));
-app.use('/api/gigs', require('./routes/gigs'));
-app.use('/api/saved-gigs', require('./routes/savedGigs'));
-app.use('/api/notifications', require('./routes/notifications'));
-app.use('/api/messages', require('./routes/messages'));
-app.use('/api/admin', require('./routes/admin'));
+// Routes with rate limiters
+app.use('/api/auth', authLimiter, require('./routes/auth'));
+app.use('/api/users', authenticatedLimiter, require('./routes/users'));
+app.use('/api/stats', authenticatedLimiter, require('./routes/stats'));
+app.use('/api/gigs', publicApiLimiter, authenticatedLimiter, require('./routes/gigs'));
+app.use('/api/saved-gigs', authenticatedLimiter, require('./routes/savedGigs'));
+app.use('/api/notifications', authenticatedLimiter, require('./routes/notifications'));
+app.use('/api/messages', authenticatedLimiter, require('./routes/messages'));
+app.use('/api/admin', authenticatedLimiter, require('./routes/admin'));
 
 // Initialize database
 initializeDatabase();
