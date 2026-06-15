@@ -325,7 +325,7 @@ const AdminDashboard = () => {
           Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({ status, reason })
-      };
+      });
       const json = await res.json();
       if (!res.ok || !json.success) {
         toast.error(json.message || 'Failed to update gig status');
