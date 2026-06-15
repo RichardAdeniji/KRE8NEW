@@ -138,6 +138,11 @@ async function importJobs(options = {}) {
   let importedCount = 0;
   let skippedCount = 0;
   let errorCount = 0;
+  const results = {
+    imported: [],
+    skipped: [],
+    errors: []
+  };
   
   try {
     const feed = await parser.parseURL(config.rssUrl);
@@ -151,6 +156,7 @@ async function importJobs(options = {}) {
         if (!jobData.sourceUrl) {
           console.warn(`⚠️ Skipping job: No source URL found - "${jobData.title}"`);
           skippedCount++;
+          results.skipped.push({ title: jobData.title, reason: 'No source URL' });
           continue;
         }
         
@@ -162,6 +168,7 @@ async function importJobs(options = {}) {
         if (existingJob) {
           console.log(`⏭️ Skipping existing job: "${jobData.title}"`);
           skippedCount++;
+          results.skipped.push({ title: jobData.title, reason: 'Already exists' });
           continue;
         }
         
@@ -169,6 +176,7 @@ async function importJobs(options = {}) {
         if (!matchesLocationFilters(jobData)) {
           console.log(`📍 Skipping job (no matching location): "${jobData.title}"`);
           skippedCount++;
+          results.skipped.push({ title: jobData.title, reason: 'No matching location' });
           continue;
         }
         
@@ -182,7 +190,7 @@ async function importJobs(options = {}) {
         }
         
         // Create gig in database
-        await prisma.gig.create({
+        const createdGig = await prisma.gig.create({
           data: {
             title: jobData.title,
             description: jobData.description,
@@ -205,10 +213,12 @@ async function importJobs(options = {}) {
         
         console.log(`✅ Imported job: "${jobData.title}"`);
         importedCount++;
+        results.imported.push({ id: createdGig.id, title: jobData.title });
         
       } catch (itemError) {
         console.error(`❌ Error processing item:`, itemError.message);
         errorCount++;
+        results.errors.push({ title: item.title || 'Unknown', error: itemError.message });
       }
     }
     
@@ -218,20 +228,41 @@ async function importJobs(options = {}) {
     console.log(`⏭️ Skipped: ${skippedCount}`);
     console.log(`❌ Errors: ${errorCount}`);
     
+    return {
+      success: true,
+      importedCount,
+      skippedCount,
+      errorCount,
+      results
+    };
+    
   } catch (error) {
     console.error('❌ Fatal error during import:', error.message);
     if (error.message.includes('404')) {
       console.error('💡 RSS feed not found. Please check your RSS_FEED_URL environment variable.');
     }
-    process.exit(1);
-  } finally {
-    await prisma.$disconnect();
+    return {
+      success: false,
+      error: error.message,
+      importedCount: 0,
+      skippedCount: 0,
+      errorCount: 0
+    };
   }
+  // Note: Don't disconnect prisma here - the server might still need it
 }
 
 // Run if called directly
 if (require.main === module) {
-  importJobs();
+  importJobs()
+    .then(result => {
+      console.log('Final result:', JSON.stringify(result, null, 2));
+      process.exit(0);
+    })
+    .catch(error => {
+      console.error('Failed:', error);
+      process.exit(1);
+    });
 }
 
 module.exports = { importJobs };
