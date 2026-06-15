@@ -101,11 +101,17 @@ model Gig {
   // Mode of application instructions
   modeOfApplication String?
 
+  // Import-related fields
+  salary          String?
+  sourceUrl       String?  @unique
+  source          String?  @default("KRE8")
+  isImported      Boolean  @default(false)
+
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
   // Relations
-  createdBy     User?            @relation(fields: [createdById], references: [id])
+  createdBy     User?                      @relation(fields: [createdById], references: [id])
   createdById   String?
   savedBy       SavedGig[]
   applications  GigApplication[]
