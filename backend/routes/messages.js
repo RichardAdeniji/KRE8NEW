@@ -10,6 +10,10 @@ const {
   getUnreadMessageCount,
   createGigConversation
 } = require('../models/Message');
+const { authenticatedLimiter, writeOperationLimiter } = require('../server');
+
+// Apply authenticated limiter to all messages routes
+router.use(authenticatedLimiter);
 
 // Get user's conversations
 router.get('/conversations', authenticateToken, async (req, res) => {
@@ -106,7 +110,7 @@ router.get('/conversations/:id/messages', authenticateToken, async (req, res) =>
 });
 
 // Send a message
-router.post('/conversations/:id/messages', authenticateToken, async (req, res) => {
+router.post('/conversations/:id/messages', authenticateToken, writeOperationLimiter, async (req, res) => {
   try {
     const { id } = req.params;
     const { content, messageType = 'text' } = req.body;
@@ -143,7 +147,7 @@ router.post('/conversations/:id/messages', authenticateToken, async (req, res) =
 });
 
 // Create a new conversation
-router.post('/conversations', authenticateToken, async (req, res) => {
+router.post('/conversations', authenticateToken, writeOperationLimiter, async (req, res) => {
   try {
     const { participantIds, gigId } = req.body;
     const currentUserId = req.user.userId;
@@ -185,7 +189,7 @@ router.post('/conversations', authenticateToken, async (req, res) => {
 });
 
 // Create conversation for gig application
-router.post('/gig/:gigId/conversation', authenticateToken, async (req, res) => {
+router.post('/gig/:gigId/conversation', authenticateToken, writeOperationLimiter, async (req, res) => {
   try {
     const { gigId } = req.params;
     const applicantId = req.user.userId;

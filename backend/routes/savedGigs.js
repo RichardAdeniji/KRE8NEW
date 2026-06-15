@@ -3,9 +3,13 @@ const router = express.Router();
 const { PrismaClient } = require('@prisma/client');
 const { authenticateToken } = require('../middleware/auth');
 const prisma = new PrismaClient();
+const { authenticatedLimiter, writeOperationLimiter } = require('../server');
+
+// Apply authenticated limiter to all saved gigs routes
+router.use(authenticatedLimiter);
 
 // Save or unsave a gig
-router.post('/:gigId', authenticateToken, async (req, res) => {
+router.post('/:gigId', authenticateToken, writeOperationLimiter, async (req, res) => {
   try {
     const { gigId } = req.params;
     const userId = req.user.id;

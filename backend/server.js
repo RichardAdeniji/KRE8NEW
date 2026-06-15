@@ -27,13 +27,38 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-// Public API limiter: 100 requests per minute per IP
+// Public API limiter: 60 requests per minute per IP (more strict)
 const publicApiLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
-  limit: 100,
+  limit: 60,
   message: 'Too many requests from this IP, please try again later!',
   standardHeaders: true,
   legacyHeaders: false,
+});
+
+// Authenticated API limiter: 30 requests per minute per user
+const authenticatedLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  limit: 30,
+  message: 'Too many requests! Please try again later.',
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    // Use user ID as key if authenticated, otherwise IP
+    return req.user?.userId || req.user?.id || req.ip;
+  }
+});
+
+// Strict limiter for write operations (create/update/delete)
+const writeOperationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 20,
+  message: 'Too many write operations! Please try again later.',
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    return req.user?.userId || req.user?.id || req.ip;
+  }
 });
 
 // Middleware
@@ -55,13 +80,6 @@ app.use(cors({
 // Handle preflight
 app.options('*', cors());
 app.use(express.json());
-
-// Apply rate limiters
-app.use('/api/auth/login', authLimiter);
-app.use('/api/auth/register', authLimiter);
-app.use('/api/auth/admin/login', authLimiter);
-app.use('/api/auth/admin/signup', authLimiter);
-app.use('/api', publicApiLimiter);
 
 // Serve uploaded profile music files
 app.use('/api/uploads/profile-music', express.static(path.join(__dirname, 'uploads/profile-music')));
@@ -147,7 +165,7 @@ async function setupDatabase() {
       
       try {
         execSync('npx prisma db push', { stdio: 'inherit' });
-          console.log('✅ Database schema synchronized with push');
+        console.log('✅ Database schema synchronized with push');
       } catch (pushError) {
         console.log('⚠️ Push failed, trying manual table creation...');
         
@@ -369,8 +387,14 @@ if (require.main === module) {
   });
 }
 
-// Export the Express app for testing
-module.exports = { app };
+// Export the Express app and rate limiters for testing and route usage
+module.exports = { 
+  app,
+  authLimiter,
+  publicApiLimiter,
+  authenticatedLimiter,
+  writeOperationLimiter
+};
 
 // Graceful shutdown
 process.on('SIGINT', async () => {

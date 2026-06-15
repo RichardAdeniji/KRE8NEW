@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const passport = require('passport');
 const { PrismaClient } = require('@prisma/client');
+const { authLimiter, publicApiLimiter } = require('../server');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -15,6 +16,9 @@ if (!JWT_SECRET) {
 }
 
 const SECRET_KEY = JWT_SECRET || 'your-secret-key-change-this-in-production';
+
+// Apply auth limiter to all auth routes
+router.use(authLimiter);
 
 // Add environment variable checking
 console.log('Environment variables check:', {

@@ -8,6 +8,10 @@ const {
   deleteNotification,
   getUnreadNotificationCount
 } = require('../models/Notification');
+const { authenticatedLimiter, writeOperationLimiter } = require('../server');
+
+// Apply authenticated limiter to all notifications routes
+router.use(authenticatedLimiter);
 
 // Get user's notifications
 router.get('/', authenticateToken, async (req, res) => {
@@ -75,7 +79,7 @@ router.get('/unread-count', authenticateToken, async (req, res) => {
 });
 
 // Mark notification as read
-router.put('/:id/read', authenticateToken, async (req, res) => {
+router.put('/:id/read', authenticateToken, writeOperationLimiter, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.userId;
@@ -104,7 +108,7 @@ router.put('/:id/read', authenticateToken, async (req, res) => {
 });
 
 // Mark all notifications as read
-router.put('/mark-all-read', authenticateToken, async (req, res) => {
+router.put('/mark-all-read', authenticateToken, writeOperationLimiter, async (req, res) => {
   try {
     const userId = req.user.userId;
 
@@ -133,7 +137,7 @@ router.put('/mark-all-read', authenticateToken, async (req, res) => {
 });
 
 // Delete a notification
-router.delete('/:id', authenticateToken, async (req, res) => {
+router.delete('/:id', authenticateToken, writeOperationLimiter, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.userId;

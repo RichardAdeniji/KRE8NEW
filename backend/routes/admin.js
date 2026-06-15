@@ -6,6 +6,7 @@ const prisma = new PrismaClient();
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const { authenticatedLimiter, writeOperationLimiter } = require('../server');
 
 // Configure multer storage for profile music uploads
 const storage = multer.diskStorage({
@@ -40,6 +41,9 @@ const upload = multer({
   fileFilter,
   limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
 });
+
+// Apply authenticated limiter to all admin routes
+router.use(authenticatedLimiter);
 
 // Helper function to get time ago string
 const getTimeAgo = (date) => {
@@ -314,7 +318,7 @@ const ALLOWED_ADMIN_USER_TYPES = [
 const ALLOWED_PLATFORM_ROLES = ['user', 'admin', 'moderator'];
 
 /** Assign account type (userType) and/or platform permission role (role) */
-router.patch('/users/:userId/roles', async (req, res) => {
+router.patch('/users/:userId/roles', writeOperationLimiter, async (req, res) => {
   try {
     const { userId } = req.params;
     const { userType, role } = req.body || {};
@@ -412,7 +416,7 @@ router.patch('/users/:userId/roles', async (req, res) => {
 });
 
 // User Management - Suspend/Activate user
-router.post('/users/:userId/suspend', async (req, res) => {
+router.post('/users/:userId/suspend', writeOperationLimiter, async (req, res) => {
   try {
     const { userId } = req.params;
     const { reason } = req.body;
@@ -440,7 +444,7 @@ router.post('/users/:userId/suspend', async (req, res) => {
 });
 
 // User Management - Activate user
-router.post('/users/:userId/activate', async (req, res) => {
+router.post('/users/:userId/activate', writeOperationLimiter, async (req, res) => {
   try {
     const { userId } = req.params;
 
@@ -526,7 +530,7 @@ router.get('/users/:userId', async (req, res) => {
 });
 
 // Admin - Upload profile music (admin only)
-router.post('/users/:userId/profile-music/upload', upload.single('musicFile'), async (req, res) => {
+router.post('/users/:userId/profile-music/upload', upload.single('musicFile'), writeOperationLimiter, async (req, res) => {
   try {
     const { userId } = req.params;
 
@@ -570,7 +574,7 @@ router.post('/users/:userId/profile-music/upload', upload.single('musicFile'), a
 });
 
 // Admin - Update user profile (admin only)
-router.put('/users/:userId/profile', authenticateToken, async (req, res) => {
+router.put('/users/:userId/profile', authenticateToken, writeOperationLimiter, async (req, res) => {
   try {
     const { userId } = req.params;
     const { 
@@ -658,7 +662,7 @@ router.put('/users/:userId/profile', authenticateToken, async (req, res) => {
 });
 
 // Admin - Set profile music (admin only)
-router.patch('/users/:userId/profile-music', async (req, res) => {
+router.patch('/users/:userId/profile-music', writeOperationLimiter, async (req, res) => {
   try {
     const { userId } = req.params;
     const { profileMusicUrl, profileMusicEnabled } = req.body;
@@ -709,7 +713,7 @@ router.patch('/users/:userId/profile-music', async (req, res) => {
 });
 
 // User Management - Delete user
-router.delete('/users/:userId', async (req, res) => {
+router.delete('/users/:userId', writeOperationLimiter, async (req, res) => {
   try {
     const { userId } = req.params;
 
@@ -831,7 +835,7 @@ router.get('/gigs', async (req, res) => {
 });
 
 // Gig Management - Update gig status
-router.patch('/gigs/:gigId', async (req, res) => {
+router.patch('/gigs/:gigId', writeOperationLimiter, async (req, res) => {
   try {
     const { gigId } = req.params;
     const { status, reason } = req.body;
@@ -868,7 +872,7 @@ router.patch('/gigs/:gigId', async (req, res) => {
 });
 
 // Gig Management - Delete gig (admin)
-router.delete('/gigs/:gigId', async (req, res) => {
+router.delete('/gigs/:gigId', writeOperationLimiter, async (req, res) => {
   try {
     const { gigId } = req.params;
 
@@ -1030,7 +1034,7 @@ router.get('/reports', async (req, res) => {
 });
 
 // Reports & Complaints - Update report status
-router.patch('/reports/:reportId', async (req, res) => {
+router.patch('/reports/:reportId', writeOperationLimiter, async (req, res) => {
   try {
     const { reportId } = req.params;
     const { status, adminNotes } = req.body;
