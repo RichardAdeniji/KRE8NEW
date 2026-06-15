@@ -342,7 +342,7 @@ const AdminDashboard = () => {
     setImportingJobs(true);
     try {
       const token = localStorage.getItem('kre8_token');
-      const res = await fetch(buildApiUrl('/api/import'), {
+      const res = await fetch(buildApiUrl('/import'), {
         headers: {
           Authorization: `Bearer ${token}`
         }
