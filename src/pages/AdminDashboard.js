@@ -55,6 +55,7 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [userTypeFilter, setUserTypeFilter] = useState('all');
+  const [gigStatusFilter, setGigStatusFilter] = useState('all');
   const [updatingRolesUserId, setUpdatingRolesUserId] = useState(null);
   const [uploadingMusic, setUploadingMusic] = useState(false);
   const [editingMusicUserId, setEditingMusicUserId] = useState(null);
@@ -69,7 +70,7 @@ const AdminDashboard = () => {
     }
     fetchDashboardData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated, user, navigate, activeTab, userTypeFilter]);
+  }, [isAuthenticated, user, navigate, activeTab, userTypeFilter, gigStatusFilter]);
 
   useEffect(() => {
     setSearchQuery('');
@@ -99,7 +100,11 @@ const AdminDashboard = () => {
         const json = await res.json();
         if (json.success) setData(json.users);
       } else if (activeTab === 'gigs') {
-        const res = await fetch(buildApiUrl('/admin/gigs'), {
+        const gigsQs =
+          gigStatusFilter !== 'all'
+            ? `?status=${encodeURIComponent(gigStatusFilter)}`
+            : '';
+        const res = await fetch(buildApiUrl(`/admin/gigs${gigsQs}`), {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         const json = await res.json();
@@ -304,6 +309,29 @@ const AdminDashboard = () => {
       }
       toast.success(json.message || 'Gig deleted');
       setData((prev) => prev.filter((g) => g.id !== gigId));
+    } catch {
+      toast.error('Network error. Please try again.');
+    }
+  };
+
+  const updateGigStatus = async (gigId, status, reason = '') => {
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const res = await fetch(buildApiUrl(`/admin/gigs/${gigId}`), {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ status, reason })
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.message || 'Failed to update gig status');
+        return;
+      }
+      toast.success(json.message || `Gig ${status} successfully`);
+      fetchDashboardData();
     } catch {
       toast.error('Network error. Please try again.');
     }
@@ -721,6 +749,24 @@ const AdminDashboard = () => {
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
+          <div className="filter-options">
+            <label className="admin-filter-label" htmlFor="gig-status-filter">
+              Filter by status
+            </label>
+            <select
+              id="gig-status-filter"
+              className="table-select"
+              value={gigStatusFilter}
+              onChange={(e) => setGigStatusFilter(e.target.value)}
+            >
+              <option value="all">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="active">Active</option>
+              <option value="paused">Paused</option>
+              <option value="completed">Completed</option>
+              <option value="flagged">Flagged</option>
+            </select>
+          </div>
         </div>
 
         <table className="admin-table">
@@ -730,6 +776,7 @@ const AdminDashboard = () => {
               <th>Company</th>
               <th>Category</th>
               <th>Budget</th>
+              <th>Source</th>
               <th>Status</th>
               <th>Actions</th>
             </tr>
@@ -742,11 +789,39 @@ const AdminDashboard = () => {
                 <td>{gig.category}</td>
                 <td>₦{gig.price?.toLocaleString()}</td>
                 <td>
+                  <span className={`type-badge ${gig.isImported ? 'admin' : 'user'}`}>
+                    {gig.source || 'KRE8'}
+                  </span>
+                </td>
+                <td>
                   <span className={`status-pill ${gig.status}`}>
                     {gig.status}
                   </span>
                 </td>
                 <td className="actions-cell">
+                  {gig.status === 'pending' && (
+                    <>
+                      <button
+                        className="icon-action-btn"
+                        style={{ color: '#1dbf73' }}
+                        title="Approve Gig"
+                        onClick={() => updateGigStatus(gig.id, 'active')}
+                      >
+                        <LuCircleCheck />
+                      </button>
+                      <button
+                        className="icon-action-btn"
+                        style={{ color: '#e74c3c' }}
+                        title="Reject Gig"
+                        onClick={() => {
+                          const reason = window.prompt('Reason for rejection (optional):');
+                          updateGigStatus(gig.id, 'flagged', reason);
+                        }}
+                      >
+                        <LuCircleX />
+                      </button>
+                    </>
+                  )}
                   <button
                     className="icon-action-btn delete"
                     title="Delete Gig"
