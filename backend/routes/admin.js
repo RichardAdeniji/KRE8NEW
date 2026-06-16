@@ -830,18 +830,53 @@ router.get('/gigs', async (req, res) => {
   }
 });
 
-// Gig Management - Update gig status
+// Gig Management - Update gig status and other fields
 router.patch('/gigs/:gigId', async (req, res) => {
   try {
     const { gigId } = req.params;
-    const { status, reason } = req.body;
+    const { 
+      status, 
+      reason, 
+      title, 
+      description, 
+      category, 
+      price, 
+      deliveryTime, 
+      requirements, 
+      skills, 
+      priceRange, 
+      negotiable, 
+      location, 
+      workArrangement, 
+      companyName, 
+      modeOfApplication,
+      salary,
+      adminNotes
+    } = req.body;
+
+    // Build update data object with only provided fields
+    const updateData = {};
+    if (status !== undefined) updateData.status = status;
+    if (reason !== undefined) updateData.adminNotes = reason;
+    if (adminNotes !== undefined) updateData.adminNotes = adminNotes;
+    if (title !== undefined) updateData.title = title;
+    if (description !== undefined) updateData.description = description;
+    if (category !== undefined) updateData.category = category;
+    if (price !== undefined) updateData.price = price;
+    if (deliveryTime !== undefined) updateData.deliveryTime = deliveryTime;
+    if (requirements !== undefined) updateData.requirements = requirements;
+    if (skills !== undefined) updateData.skills = skills;
+    if (priceRange !== undefined) updateData.priceRange = priceRange;
+    if (negotiable !== undefined) updateData.negotiable = negotiable;
+    if (location !== undefined) updateData.location = location;
+    if (workArrangement !== undefined) updateData.workArrangement = workArrangement;
+    if (companyName !== undefined) updateData.companyName = companyName;
+    if (modeOfApplication !== undefined) updateData.modeOfApplication = modeOfApplication;
+    if (salary !== undefined) updateData.salary = salary;
 
     const gig = await prisma.gig.update({
       where: { id: gigId },
-      data: {
-        status,
-        adminNotes: reason
-      },
+      data: updateData,
       include: {
         createdBy: {
           select: {

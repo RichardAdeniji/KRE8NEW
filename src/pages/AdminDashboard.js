@@ -18,7 +18,8 @@ import {
   LuEllipsisVertical,
   LuShieldAlert,
   LuTrash2,
-  LuPencil
+  LuPencil,
+  LuX
 } from 'react-icons/lu';
 import './AdminDashboard.css';
 
@@ -63,6 +64,25 @@ const AdminDashboard = () => {
   const [musicUrlInput, setMusicUrlInput] = useState('');
   const [musicEnabledInput, setMusicEnabledInput] = useState(false);
   const [editingProfileUserId, setEditingProfileUserId] = useState(null);
+  const [editingGig, setEditingGig] = useState(null);
+  const [gigFormData, setGigFormData] = useState({
+    title: '',
+    description: '',
+    category: '',
+    price: '',
+    deliveryTime: '',
+    requirements: '',
+    skills: '',
+    priceRange: '',
+    negotiable: false,
+    location: '',
+    workArrangement: '',
+    companyName: '',
+    modeOfApplication: '',
+    salary: '',
+    adminNotes: '',
+    status: ''
+  });
 
   useEffect(() => {
     if (!isAuthenticated || !user || !hasAdminDashboardAccess(user)) {
@@ -358,6 +378,68 @@ const AdminDashboard = () => {
       toast.error('Network error. Please try again.');
     } finally {
       setImportingJobs(false);
+    }
+  };
+
+  const openEditGigModal = (gig) => {
+    setEditingGig(gig);
+    setGigFormData({
+      title: gig.title || '',
+      description: gig.description || '',
+      category: gig.category || '',
+      price: gig.price?.toString() || '',
+      deliveryTime: gig.deliveryTime?.toString() || '',
+      requirements: gig.requirements || '',
+      skills: gig.skills || '',
+      priceRange: gig.priceRange || '',
+      negotiable: gig.negotiable || false,
+      location: gig.location || '',
+      workArrangement: gig.workArrangement || '',
+      companyName: gig.companyName || '',
+      modeOfApplication: gig.modeOfApplication || '',
+      salary: gig.salary || '',
+      adminNotes: gig.adminNotes || '',
+      status: gig.status || ''
+    });
+  };
+
+  const closeEditGigModal = () => {
+    setEditingGig(null);
+  };
+
+  const handleGigFormChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setGigFormData(prev => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value
+    }));
+  };
+
+  const saveGigChanges = async () => {
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const res = await fetch(buildApiUrl(`/admin/gigs/${editingGig.id}`), {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          ...gigFormData,
+          price: gigFormData.price ? parseFloat(gigFormData.price) : undefined,
+          deliveryTime: gigFormData.deliveryTime ? parseInt(gigFormData.deliveryTime) : undefined
+        })
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.message || 'Failed to update gig');
+        return;
+      }
+      toast.success('Gig updated successfully');
+      fetchDashboardData();
+      closeEditGigModal();
+    } catch {
+      toast.error('Network error. Please try again.');
     }
   };
 
@@ -890,6 +972,14 @@ const AdminDashboard = () => {
                     </>
                   )}
                   <button
+                    className="icon-action-btn"
+                    style={{ color: '#3498db' }}
+                    title="Edit Gig"
+                    onClick={() => openEditGigModal(gig)}
+                  >
+                    <LuPencil />
+                  </button>
+                  <button
                     className="icon-action-btn delete"
                     title="Delete Gig"
                     onClick={() => deleteGigAsAdmin(gig.id)}
@@ -1124,6 +1214,361 @@ const AdminDashboard = () => {
           user={editingUser}
           onUpdateProfile={adminUpdateProfile}
         />
+      )}
+
+      {/* Edit Gig Modal */}
+      {editingGig && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0,0,0,0.5)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1000
+        }} onClick={closeEditGigModal}>
+          <div style={{
+            backgroundColor: 'white',
+            borderRadius: '12px',
+            padding: '24px',
+            width: '90%',
+            maxWidth: '700px',
+            maxHeight: '90vh',
+            overflowY: 'auto'
+          }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h2 style={{ margin: 0, fontSize: '24px', fontWeight: 600 }}>Edit Gig</h2>
+              <button 
+                onClick={closeEditGigModal}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  fontSize: '24px',
+                  cursor: 'pointer',
+                  color: '#666'
+                }}
+              >
+                <LuX />
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Title *</label>
+                <input
+                  type="text"
+                  name="title"
+                  value={gigFormData.title}
+                  onChange={handleGigFormChange}
+                  style={{
+                    width: '100%',
+                    padding: '10px',
+                    border: '1px solid #ddd',
+                    borderRadius: '8px',
+                    fontSize: '14px'
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Description *</label>
+                <textarea
+                  name="description"
+                  value={gigFormData.description}
+                  onChange={handleGigFormChange}
+                  rows={4}
+                  style={{
+                    width: '100%',
+                    padding: '10px',
+                    border: '1px solid #ddd',
+                    borderRadius: '8px',
+                    fontSize: '14px',
+                    resize: 'vertical'
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Category *</label>
+                  <select
+                    name="category"
+                    value={gigFormData.category}
+                    onChange={handleGigFormChange}
+                    style={{
+                      width: '100%',
+                      padding: '10px',
+                      border: '1px solid #ddd',
+                      borderRadius: '8px',
+                      fontSize: '14px'
+                    }}
+                  >
+                    <option value="">Select Category</option>
+                    <option value="Web Development">Web Development</option>
+                    <option value="Mobile Development">Mobile Development</option>
+                    <option value="Graphic Design">Graphic Design</option>
+                    <option value="Writing & Translation">Writing & Translation</option>
+                    <option value="Digital Marketing">Digital Marketing</option>
+                    <option value="Video & Animation">Video & Animation</option>
+                    <option value="Music & Audio">Music & Audio</option>
+                    <option value="Business">Business</option>
+                    <option value="Data Science">Data Science</option>
+                    <option value="Photography">Photography</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Price (₦)</label>
+                  <input
+                    type="number"
+                    name="price"
+                    value={gigFormData.price}
+                    onChange={handleGigFormChange}
+                    style={{
+                      width: '100%',
+                      padding: '10px',
+                      border: '1px solid #ddd',
+                      borderRadius: '8px',
+                      fontSize: '14px'
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Delivery Time (Days)</label>
+                  <input
+                    type="number"
+                    name="deliveryTime"
+                    value={gigFormData.deliveryTime}
+                    onChange={handleGigFormChange}
+                    style={{
+                      width: '100%',
+                      padding: '10px',
+                      border: '1px solid #ddd',
+                      borderRadius: '8px',
+                      fontSize: '14px'
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Company Name</label>
+                  <input
+                    type="text"
+                    name="companyName"
+                    value={gigFormData.companyName}
+                    onChange={handleGigFormChange}
+                    style={{
+                      width: '100%',
+                      padding: '10px',
+                      border: '1px solid #ddd',
+                      borderRadius: '8px',
+                      fontSize: '14px'
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Location</label>
+                  <input
+                    type="text"
+                    name="location"
+                    value={gigFormData.location}
+                    onChange={handleGigFormChange}
+                    style={{
+                      width: '100%',
+                      padding: '10px',
+                      border: '1px solid #ddd',
+                      borderRadius: '8px',
+                      fontSize: '14px'
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Work Arrangement</label>
+                  <select
+                    name="workArrangement"
+                    value={gigFormData.workArrangement}
+                    onChange={handleGigFormChange}
+                    style={{
+                      width: '100%',
+                      padding: '10px',
+                      border: '1px solid #ddd',
+                      borderRadius: '8px',
+                      fontSize: '14px'
+                    }}
+                  >
+                    <option value="">Select</option>
+                    <option value="Remote">Remote</option>
+                    <option value="On-site">On-site</option>
+                    <option value="Hybrid">Hybrid</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Salary (for imported jobs)</label>
+                <input
+                  type="text"
+                  name="salary"
+                  value={gigFormData.salary}
+                  onChange={handleGigFormChange}
+                  style={{
+                    width: '100%',
+                    padding: '10px',
+                    border: '1px solid #ddd',
+                    borderRadius: '8px',
+                    fontSize: '14px'
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Requirements</label>
+                <textarea
+                  name="requirements"
+                  value={gigFormData.requirements}
+                  onChange={handleGigFormChange}
+                  rows={3}
+                  style={{
+                    width: '100%',
+                    padding: '10px',
+                    border: '1px solid #ddd',
+                    borderRadius: '8px',
+                    fontSize: '14px',
+                    resize: 'vertical'
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Skills</label>
+                <input
+                  type="text"
+                  name="skills"
+                  value={gigFormData.skills}
+                  onChange={handleGigFormChange}
+                  placeholder="Comma-separated"
+                  style={{
+                    width: '100%',
+                    padding: '10px',
+                    border: '1px solid #ddd',
+                    borderRadius: '8px',
+                    fontSize: '14px'
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Mode of Application</label>
+                <textarea
+                  name="modeOfApplication"
+                  value={gigFormData.modeOfApplication}
+                  onChange={handleGigFormChange}
+                  rows={3}
+                  style={{
+                    width: '100%',
+                    padding: '10px',
+                    border: '1px solid #ddd',
+                    borderRadius: '8px',
+                    fontSize: '14px',
+                    resize: 'vertical'
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Status</label>
+                  <select
+                    name="status"
+                    value={gigFormData.status}
+                    onChange={handleGigFormChange}
+                    style={{
+                      width: '100%',
+                      padding: '10px',
+                      border: '1px solid #ddd',
+                      borderRadius: '8px',
+                      fontSize: '14px'
+                    }}
+                  >
+                    <option value="pending">Pending</option>
+                    <option value="active">Active</option>
+                    <option value="paused">Paused</option>
+                    <option value="completed">Completed</option>
+                    <option value="flagged">Flagged</option>
+                  </select>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <input
+                    type="checkbox"
+                    id="negotiable"
+                    name="negotiable"
+                    checked={gigFormData.negotiable}
+                    onChange={handleGigFormChange}
+                  />
+                  <label htmlFor="negotiable" style={{ marginBottom: 0 }}>Price Negotiable</label>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Admin Notes</label>
+                <textarea
+                  name="adminNotes"
+                  value={gigFormData.adminNotes}
+                  onChange={handleGigFormChange}
+                  rows={2}
+                  style={{
+                    width: '100%',
+                    padding: '10px',
+                    border: '1px solid #ddd',
+                    borderRadius: '8px',
+                    fontSize: '14px',
+                    resize: 'vertical'
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '24px' }}>
+                <button
+                  onClick={closeEditGigModal}
+                  style={{
+                    padding: '10px 24px',
+                    borderRadius: '8px',
+                    border: '1px solid #ddd',
+                    backgroundColor: 'white',
+                    cursor: 'pointer',
+                    fontWeight: 500
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={saveGigChanges}
+                  style={{
+                    padding: '10px 24px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    backgroundColor: '#1dbf73',
+                    color: 'white',
+                    cursor: 'pointer',
+                    fontWeight: 500
+                  }}
+                >
+                  Save Changes
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
