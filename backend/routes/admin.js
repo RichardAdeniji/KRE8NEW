@@ -841,7 +841,6 @@ router.patch('/gigs/:gigId', async (req, res) => {
       description, 
       category, 
       price, 
-      deliveryTime, 
       requirements, 
       skills, 
       priceRange, 
@@ -863,7 +862,6 @@ router.patch('/gigs/:gigId', async (req, res) => {
     if (description !== undefined) updateData.description = description;
     if (category !== undefined) updateData.category = category;
     if (price !== undefined) updateData.price = price;
-    if (deliveryTime !== undefined) updateData.deliveryTime = deliveryTime;
     if (requirements !== undefined) updateData.requirements = requirements;
     if (skills !== undefined) updateData.skills = skills;
     if (priceRange !== undefined) updateData.priceRange = priceRange;

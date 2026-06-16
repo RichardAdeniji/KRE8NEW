@@ -70,7 +70,6 @@ const AdminDashboard = () => {
     description: '',
     category: '',
     price: '',
-    deliveryTime: '',
     requirements: '',
     skills: '',
     priceRange: '',
@@ -388,7 +387,6 @@ const AdminDashboard = () => {
       description: gig.description || '',
       category: gig.category || '',
       price: gig.price?.toString() || '',
-      deliveryTime: gig.deliveryTime?.toString() || '',
       requirements: gig.requirements || '',
       skills: gig.skills || '',
       priceRange: gig.priceRange || '',
@@ -426,8 +424,7 @@ const AdminDashboard = () => {
         },
         body: JSON.stringify({
           ...gigFormData,
-          price: gigFormData.price ? parseFloat(gigFormData.price) : undefined,
-          deliveryTime: gigFormData.deliveryTime ? parseInt(gigFormData.deliveryTime) : undefined
+          price: gigFormData.price ? parseFloat(gigFormData.price) : undefined
         })
       });
       const json = await res.json();
@@ -1338,40 +1335,21 @@ const AdminDashboard = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Delivery Time (Days)</label>
-                  <input
-                    type="number"
-                    name="deliveryTime"
-                    value={gigFormData.deliveryTime}
-                    onChange={handleGigFormChange}
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      border: '1px solid #ddd',
-                      borderRadius: '8px',
-                      fontSize: '14px'
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Company Name</label>
-                  <input
-                    type="text"
-                    name="companyName"
-                    value={gigFormData.companyName}
-                    onChange={handleGigFormChange}
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      border: '1px solid #ddd',
-                      borderRadius: '8px',
-                      fontSize: '14px'
-                    }}
-                  />
-                </div>
+              <div>
+                <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Company Name</label>
+                <input
+                  type="text"
+                  name="companyName"
+                  value={gigFormData.companyName}
+                  onChange={handleGigFormChange}
+                  style={{
+                    width: '100%',
+                    padding: '10px',
+                    border: '1px solid #ddd',
+                    borderRadius: '8px',
+                    fontSize: '14px'
+                  }}
+                />
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
