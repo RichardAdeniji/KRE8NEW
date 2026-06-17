@@ -70,7 +70,6 @@ const AdminDashboard = () => {
     description: '',
     category: '',
     price: '',
-    requirements: '',
     skills: '',
     priceRange: '',
     negotiable: false,
@@ -78,7 +77,6 @@ const AdminDashboard = () => {
     workArrangement: '',
     companyName: '',
     modeOfApplication: '',
-    salary: '',
     adminNotes: '',
     status: ''
   });
@@ -387,7 +385,6 @@ const AdminDashboard = () => {
       description: gig.description || '',
       category: gig.category || '',
       price: gig.price?.toString() || '',
-      requirements: gig.requirements || '',
       skills: gig.skills || '',
       priceRange: gig.priceRange || '',
       negotiable: gig.negotiable || false,
@@ -395,7 +392,6 @@ const AdminDashboard = () => {
       workArrangement: gig.workArrangement || '',
       companyName: gig.companyName || '',
       modeOfApplication: gig.modeOfApplication || '',
-      salary: gig.salary || '',
       adminNotes: gig.adminNotes || '',
       status: gig.status || ''
     });
@@ -1390,41 +1386,6 @@ const AdminDashboard = () => {
                     <option value="Hybrid">Hybrid</option>
                   </select>
                 </div>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Salary (for imported jobs)</label>
-                <input
-                  type="text"
-                  name="salary"
-                  value={gigFormData.salary}
-                  onChange={handleGigFormChange}
-                  style={{
-                    width: '100%',
-                    padding: '10px',
-                    border: '1px solid #ddd',
-                    borderRadius: '8px',
-                    fontSize: '14px'
-                  }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Requirements</label>
-                <textarea
-                  name="requirements"
-                  value={gigFormData.requirements}
-                  onChange={handleGigFormChange}
-                  rows={3}
-                  style={{
-                    width: '100%',
-                    padding: '10px',
-                    border: '1px solid #ddd',
-                    borderRadius: '8px',
-                    fontSize: '14px',
-                    resize: 'vertical'
-                  }}
-                />
               </div>
 
               <div>

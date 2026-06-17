@@ -841,7 +841,6 @@ router.patch('/gigs/:gigId', async (req, res) => {
       description, 
       category, 
       price, 
-      requirements, 
       skills, 
       priceRange, 
       negotiable, 
@@ -849,7 +848,6 @@ router.patch('/gigs/:gigId', async (req, res) => {
       workArrangement, 
       companyName, 
       modeOfApplication,
-      salary,
       adminNotes
     } = req.body;
 
@@ -862,7 +860,6 @@ router.patch('/gigs/:gigId', async (req, res) => {
     if (description !== undefined) updateData.description = description;
     if (category !== undefined) updateData.category = category;
     if (price !== undefined) updateData.price = price;
-    if (requirements !== undefined) updateData.requirements = requirements;
     if (skills !== undefined) updateData.skills = skills;
     if (priceRange !== undefined) updateData.priceRange = priceRange;
     if (negotiable !== undefined) updateData.negotiable = negotiable;
@@ -870,7 +867,6 @@ router.patch('/gigs/:gigId', async (req, res) => {
     if (workArrangement !== undefined) updateData.workArrangement = workArrangement;
     if (companyName !== undefined) updateData.companyName = companyName;
     if (modeOfApplication !== undefined) updateData.modeOfApplication = modeOfApplication;
-    if (salary !== undefined) updateData.salary = salary;
 
     const gig = await prisma.gig.update({
       where: { id: gigId },
