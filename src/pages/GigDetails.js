@@ -290,11 +290,21 @@ const GigDetails = () => {
                     <FaUser />
                   </div>
                   <div className="client-details">
-                    <h4>{gig.isGuest ? gig.guestName : (gig.createdBy?.fullName || 'Anonymous Client')}</h4>
-                    {gig.companyName && (
-                      <p className="company-name">{gig.companyName}</p>
+                    {gig.isImported ? (
+                      <>
+                        <h4>KRE8 RSS IMPORT</h4>
+                        <p className="company-name">{gig.companyName || 'Imported from RSS'}</p>
+                        <p className="client-location">{gig.location || 'Remote'}</p>
+                      </>
+                    ) : (
+                      <>
+                        <h4>{gig.isGuest ? gig.guestName : (gig.createdBy?.fullName || 'Anonymous Client')}</h4>
+                        {gig.companyName && (
+                          <p className="company-name">{gig.companyName}</p>
+                        )}
+                        <p className="client-location">{gig.location || gig.createdBy?.location || 'Remote'}</p>
+                      </>
                     )}
-                    <p className="client-location">{gig.location || gig.createdBy?.location || 'Remote'}</p>
                   </div>
                 </div>
               </div>
@@ -317,6 +327,12 @@ const GigDetails = () => {
                   <span className="meta-label">Budget</span>
                   <span className="meta-value">{gig.negotiable ? 'Negotiable' : (gig.priceRange ? `₦${gig.priceRange}` : (gig.price === 0 ? 'Negotiable' : `₦${gig.price}`))}</span>
                 </li>
+                {gig.salary && (
+                  <li>
+                    <span className="meta-label">Salary</span>
+                    <span className="meta-value">{gig.salary}</span>
+                  </li>
+                )}
                 <li>
                   <span className="meta-label">Location</span>
                   <span className="meta-value">{gig.location || gig.createdBy?.location || 'Remote'}</span>
@@ -325,6 +341,12 @@ const GigDetails = () => {
                   <li>
                     <span className="meta-label">Work Arrangement</span>
                     <span className="meta-value">{String(gig.workArrangement).toLowerCase().replace(/^(\w)/, m => m.toUpperCase())}</span>
+                  </li>
+                )}
+                {gig.source && (
+                  <li>
+                    <span className="meta-label">Source</span>
+                    <span className="meta-value">{gig.source}</span>
                   </li>
                 )}
               </ul>
@@ -643,22 +665,37 @@ const GigDetails = () => {
                 <FaUser />
               </div>
               <div>
-                <h4>{gig.isGuest ? gig.guestName : (gig.createdBy?.fullName || 'Anonymous Client')}</h4>
-                {gig.companyName && (
-                  <p className="company-name">{gig.companyName}</p>
-                )}
-                {!gig.isGuest && (
-                  <div className="freelancer-rating">
-                    {renderStars(5)}
-                    <span>(New Client)</span>
-                  </div>
+                {gig.isImported ? (
+                  <>
+                    <h4>KRE8 RSS IMPORT</h4>
+                    {gig.companyName && (
+                      <p className="company-name">{gig.companyName}</p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <h4>{gig.isGuest ? gig.guestName : (gig.createdBy?.fullName || 'Anonymous Client')}</h4>
+                    {gig.companyName && (
+                      <p className="company-name">{gig.companyName}</p>
+                    )}
+                    {!gig.isGuest && (
+                      <div className="freelancer-rating">
+                        {renderStars(5)}
+                        <span>(New Client)</span>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             </div>
             <p className="freelancer-bio">
-              {gig.isGuest ? 'This client is posting as a guest. All communications will be handled via email.' : (gig.createdBy?.bio || 'No bio available')}
+              {gig.isImported 
+                ? 'This job was imported from an RSS feed. Please follow the "How to apply" instructions to apply.' 
+                : (gig.isGuest 
+                  ? 'This client is posting as a guest. All communications will be handled via email.' 
+                  : (gig.createdBy?.bio || 'No bio available'))}
             </p>
-            {!gig.isGuest && (
+            {!gig.isImported && !gig.isGuest && (
               <div className="freelancer-stats">
                 <div className="stat-item">
                   <span className="stat-label">Jobs Posted</span>
@@ -666,7 +703,7 @@ const GigDetails = () => {
                 </div>
                 <div className="stat-item">
                   <span className="stat-label">Member since</span>
-                  <span className="stat-value">{new Date(gig.isGuest ? gig.createdAt : gig.createdBy?.createdAt).getFullYear()}</span>
+                  <span className="stat-value">{new Date(gig.createdBy?.createdAt).getFullYear()}</span>
                 </div>
               </div>
             )}
