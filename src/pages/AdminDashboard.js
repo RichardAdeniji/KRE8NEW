@@ -33,6 +33,7 @@ const ACCOUNT_TYPES = [
 ];
 
 const PLATFORM_ROLES = ['user', 'admin', 'moderator'];
+const GIGS_PAGE_SIZE = 50;
 
 function hasAdminDashboardAccess(u) {
   if (!u) return false;
@@ -57,6 +58,8 @@ const AdminDashboard = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [userTypeFilter, setUserTypeFilter] = useState('all');
   const [gigStatusFilter, setGigStatusFilter] = useState('all');
+  const [gigsPage, setGigsPage] = useState(1);
+  const [gigsPagination, setGigsPagination] = useState({ totalPages: 1, totalCount: 0 });
   const [importingJobs, setImportingJobs] = useState(false);
   const [updatingRolesUserId, setUpdatingRolesUserId] = useState(null);
   const [uploadingMusic, setUploadingMusic] = useState(false);
@@ -88,11 +91,15 @@ const AdminDashboard = () => {
     }
     fetchDashboardData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated, user, navigate, activeTab, userTypeFilter, gigStatusFilter]);
+  }, [isAuthenticated, user, navigate, activeTab, userTypeFilter, gigStatusFilter, gigsPage]);
 
   useEffect(() => {
     setSearchQuery('');
   }, [activeTab]);
+
+  useEffect(() => {
+    setGigsPage(1);
+  }, [gigStatusFilter]);
 
   const fetchDashboardData = async () => {
     setLoading(true);
@@ -118,15 +125,24 @@ const AdminDashboard = () => {
         const json = await res.json();
         if (json.success) setData(json.users);
       } else if (activeTab === 'gigs') {
-        const gigsQs =
-          gigStatusFilter !== 'all'
-            ? `?status=${encodeURIComponent(gigStatusFilter)}`
-            : '';
-        const res = await fetch(buildApiUrl(`/admin/gigs${gigsQs}`), {
+        const gigsParams = new URLSearchParams({
+          page: gigsPage.toString(),
+          limit: GIGS_PAGE_SIZE.toString()
+        });
+        if (gigStatusFilter !== 'all') {
+          gigsParams.set('status', gigStatusFilter);
+        }
+        const res = await fetch(buildApiUrl(`/admin/gigs?${gigsParams}`), {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         const json = await res.json();
-        if (json.success) setData(json.gigs);
+        if (json.success) {
+          setData(json.gigs);
+          setGigsPagination({
+            totalPages: json.totalPages || 1,
+            totalCount: json.totalCount ?? json.gigs?.length ?? 0
+          });
+        }
       } else if (activeTab === 'applications') {
         const res = await fetch(buildApiUrl('/admin/applications'), {
           headers: { 'Authorization': `Bearer ${token}` }
@@ -911,6 +927,7 @@ const AdminDashboard = () => {
           </div>
         </div>
 
+        <div className="admin-table-scroll">
         <table className="admin-table">
           <thead>
             <tr>
@@ -984,6 +1001,32 @@ const AdminDashboard = () => {
             ))}
           </tbody>
         </table>
+        </div>
+
+        <div className="admin-table-pagination">
+          <button
+            type="button"
+            className="admin-pagination-btn"
+            disabled={gigsPage <= 1 || loading}
+            onClick={() => setGigsPage((p) => Math.max(1, p - 1))}
+          >
+            Previous
+          </button>
+          <span className="admin-pagination-info">
+            Page {gigsPage} of {gigsPagination.totalPages}
+            {gigsPagination.totalCount > 0 && (
+              <> · {gigsPagination.totalCount.toLocaleString()} total gigs</>
+            )}
+          </span>
+          <button
+            type="button"
+            className="admin-pagination-btn"
+            disabled={gigsPage >= gigsPagination.totalPages || loading}
+            onClick={() => setGigsPage((p) => p + 1)}
+          >
+            Next
+          </button>
+        </div>
       </div>
     </>
   );

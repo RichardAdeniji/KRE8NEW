@@ -173,6 +173,59 @@
   overflow: hidden;
 }
 
+.admin-table-scroll {
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: min(72vh, calc(100vh - 280px));
+}
+
+.admin-table-scroll .admin-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-shadow: 0 1px 0 #f1f3f5;
+}
+
+.admin-table-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #f1f3f5;
+  background-color: #fafbfc;
+}
+
+.admin-pagination-btn {
+  padding: 0.5rem 1rem;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  background: #fff;
+  color: #495057;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.admin-pagination-btn:hover:not(:disabled) {
+  background-color: #f8f9fa;
+  border-color: #00b36b;
+  color: #00b36b;
+}
+
+.admin-pagination-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.admin-pagination-info {
+  font-size: 0.875rem;
+  color: #6c757d;
+  font-weight: 500;
+  text-align: center;
+}
+
 .table-controls {
   padding: 1.5rem;
   display: flex;
