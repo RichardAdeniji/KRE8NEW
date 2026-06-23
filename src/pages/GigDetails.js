@@ -7,6 +7,7 @@ import { useUser } from '../context/UserContext';
 import { useNotifications } from '../context/NotificationContext';
 import '../styles/GigDetails.css';
 import { GigDetailsSkeleton } from '../components/Skeleton';
+import FormattedDescription from '../components/FormattedDescription';
 
 const GigDetails = () => {
   const { id } = useParams();
@@ -310,15 +311,19 @@ const GigDetails = () => {
               </div>
 
               {gig.description && (
-                <p className="apply-gig-description">
-                  {gig.description}
-                </p>
+                <FormattedDescription
+                  text={gig.description}
+                  className="apply-gig-description formatted-job-description"
+                />
               )}
 
               {gig.modeOfApplication && (
                 <div className="apply-mode-application">
                   <h5>How to apply</h5>
-                  <p>{gig.modeOfApplication}</p>
+                  <FormattedDescription
+                    text={gig.modeOfApplication}
+                    className="formatted-job-description formatted-job-description--compact"
+                  />
                 </div>
               )}
 
@@ -550,7 +555,7 @@ const GigDetails = () => {
                 </p>
               </div>
             ) : (
-              <p>{gig.description}</p>
+              <FormattedDescription text={gig.description} />
             )}
             
             <div className="gig-specs">
