@@ -7,7 +7,9 @@ const prisma = new PrismaClient();
 
 // Configuration
 const CONFIG = {
-  rssUrl: process.env.RSS_FEED_URL || process.env.MYJOBMAG_RSS_URL || 'https://www.myjobmag.com/rss/alljobs.xml',
+  // Default to MyJobMag "jobsxml_by_categories" feed (June 2026).
+  // Can be overridden with RSS_FEED_URL.
+  rssUrl: process.env.RSS_FEED_URL || process.env.MYJOBMAG_RSS_URL || 'https://www.myjobmag.com/jobsxml_by_categories.xml',
   importStatus: process.env.IMPORT_STATUS || process.env.MYJOBMAG_IMPORT_STATUS || 'pending',
   locationFilters: (process.env.LOCATION_FILTERS || process.env.MYJOBMAG_LOCATION_FILTERS || 'Abuja, Nigeria, Remote').split(',').map(s => s.trim().toLowerCase()),
   defaultCategory: 'Other',
@@ -15,7 +17,13 @@ const CONFIG = {
   sourceName: process.env.RSS_SOURCE_NAME || 'MyJobMag'
 };
 
-const parser = new Parser();
+// MyJobMag feed includes extra item fields (position, company, industry, location, expiryDate).
+// rss-parser will ignore unknown tags unless we ask for them.
+const parser = new Parser({
+  customFields: {
+    item: ['industry', 'position', 'company', 'location', 'expiryDate']
+  }
+});
 
 // Helper function to extract data from feed item
 function extractJobData(item) {
@@ -25,33 +33,46 @@ function extractJobData(item) {
   
   description = striptags(description).trim();
   
-  // Extract source URL
+  // Source URL used only for de-duplication/storage (NOT displayed in user-facing fields).
   const sourceUrl = item.link || item.guid || '';
   
-  // Extract company name
-  let company = null;
-  const companyMatch = item.title.match(/^([^|]+)/);
-  if (companyMatch) {
-    company = companyMatch[1].trim();
-  }
+  // Prefer structured fields for this feed (MyJobMag).
+  const position = typeof item.position === 'string' ? striptags(item.position).trim() : null;
+  let company = typeof item.company === 'string' ? striptags(item.company).trim() : null;
+  const industry = typeof item.industry === 'string' ? striptags(item.industry).trim() : null;
+  const directLocation = typeof item.location === 'string' ? striptags(item.location).trim() : null;
   
-  // Extract location
-  let location = null;
-  const locationPatterns = [
-    /(?:location|city|state):?\s*([^\n,]+)/i,
-    /(?:in|at)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)/g
-  ];
-  for (const pattern of locationPatterns) {
-    const matches = fullDescription.match(pattern);
-    if (matches) {
-      location = matches[1]?.trim() || matches[0]?.trim();
-      break;
+  // Title: prefer <position>; otherwise fallback to RSS <title>.
+  const fallbackTitle = typeof item.title === 'string' ? striptags(item.title).trim() : 'Untitled job';
+  const title = position && position.length > 0 ? position : fallbackTitle;
+
+  // Company fallback: if missing, try to parse "… at Company" from <title>.
+  if (!company || company.length === 0) {
+    const atMatch = fallbackTitle.match(/\s+at\s+(.+)\s*$/i);
+    if (atMatch && atMatch[1]) {
+      company = atMatch[1].trim();
     }
   }
-  // Check if title contains location
+
+  // Location: prefer <location>; fallback to heuristics in description/title.
+  let location = directLocation && directLocation.length > 0 ? directLocation : null;
   if (!location) {
+    const locationPatterns = [
+      /(?:location|city|state):?\s*([^\n,]+)/i,
+      /(?:in|at)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)/i
+    ];
+    for (const pattern of locationPatterns) {
+      const match = fullDescription.match(pattern);
+      if (match) {
+        location = (match[1] || match[0] || '').trim() || null;
+        if (location) break;
+      }
+    }
+  }
+  if (!location && typeof item.title === 'string') {
+    const lowerTitle = item.title.toLowerCase();
     for (const filter of CONFIG.locationFilters) {
-      if (item.title.toLowerCase().includes(filter)) {
+      if (lowerTitle.includes(filter)) {
         location = filter.charAt(0).toUpperCase() + filter.slice(1);
         break;
       }
@@ -84,14 +105,14 @@ function extractJobData(item) {
   for (const pattern of applyPatterns) {
     const match = fullDescription.match(pattern);
     if (match) {
-      modeOfApplication = striptags(match[0]).trim();
+      modeOfApplication = striptags((match[1] || match[0] || '')).trim();
       break;
     }
   }
   
-  // Default mode of application if nothing found
-  if (!modeOfApplication && sourceUrl) {
-    modeOfApplication = `This job is imported from ${CONFIG.sourceName}. To apply, visit the original posting here: ${sourceUrl}`;
+  // Default mode of application if nothing found (intentionally does NOT include source URL).
+  if (!modeOfApplication) {
+    modeOfApplication = `This job was imported from ${CONFIG.sourceName}. Please search for the role on the source site to apply.`;
   }
   
   // Extract work arrangement
@@ -109,13 +130,14 @@ function extractJobData(item) {
   }
   
   return {
-    title: striptags(item.title).trim(),
+    title,
     description,
     companyName: company,
     location,
     salary,
     modeOfApplication,
     workArrangement,
+    category: industry,
     sourceUrl
   };
 }
@@ -194,7 +216,7 @@ async function importJobs(options = {}) {
           data: {
             title: jobData.title,
             description: jobData.description,
-            category: config.defaultCategory,
+            category: jobData.category || config.defaultCategory,
             price,
             deliveryTime: config.defaultDeliveryTime,
             location: jobData.location,
