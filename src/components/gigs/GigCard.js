@@ -51,7 +51,7 @@ const GigCard = ({
       const numPrice = parseFloat(price);
       return numPrice >= 1000 ? `₦${numPrice.toLocaleString()}` : `₦${numPrice.toLocaleString()}`;
     }
-    return 'Contact for Price';
+    return 'Contact for Salary/Pay';
   };
 
   return (

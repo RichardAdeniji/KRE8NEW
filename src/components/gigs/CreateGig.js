@@ -81,9 +81,9 @@ const CreateGig = () => {
     
     if (!formData.negotiable) {
       if (!formData.price || isNaN(formData.price)) {
-        newErrors.price = 'Price is required';
+        newErrors.price = 'Salary/pay is required';
       } else if (parseFloat(formData.price) < 5) {
-        newErrors.price = 'Minimum price is ₦5';
+        newErrors.price = 'Minimum salary/pay is ₦5';
       }
     }
 
@@ -285,7 +285,7 @@ const CreateGig = () => {
           
           <div className="form-row">
             <div className="form-group three-quarters-width">
-              <label htmlFor="price">Price (₦) *</label>
+              <label htmlFor="price">Salary/Pay (₦) *</label>
               <div className="price-input-wrapper">
                 <span className="currency-symbol">₦</span>
                 <input
@@ -296,7 +296,7 @@ const CreateGig = () => {
                   onChange={handleChange}
                   min="5"
                   step="5"
-                  placeholder="e.g., 250"
+                  placeholder="e.g., 250000"
                   className={errors.price ? 'error' : ''}
                   disabled={formData.negotiable}
                 />
