@@ -25,20 +25,97 @@ const parser = new Parser({
   }
 });
 
+function normalizeCompanyKey(name) {
+  if (!name || typeof name !== 'string') return '';
+  return name
+    .toLowerCase()
+    .replace(/&amp;/g, '&')
+    .replace(/['']/g, "'")
+    .replace(/\bltd\b\.?/g, 'limited')
+    .replace(/[^a-z0-9&]+/g, ' ')
+    .trim();
+}
+
+function companiesMatch(a, b) {
+  const keyA = normalizeCompanyKey(a);
+  const keyB = normalizeCompanyKey(b);
+  if (!keyA || !keyB) return false;
+  if (keyA === keyB) return true;
+  return keyA.includes(keyB) || keyB.includes(keyA);
+}
+
+function parseCompanyFromTitle(title) {
+  if (!title || typeof title !== 'string') return null;
+  const clean = striptags(title).trim();
+  const match = clean.match(/\s+at\s+(.+)$/i);
+  return match?.[1]?.trim() || null;
+}
+
+function parseCompanyFromDescription(description) {
+  if (!description || typeof description !== 'string') return null;
+  const intro = striptags(description).trim().slice(0, 400);
+
+  const patterns = [
+    /^([A-Z][A-Za-z0-9&''.\- ]+?)\s+is\s+(?:a|an|Nigeria's|Africa's|widely|committed|looking|Africa's first)/i,
+    /^Welcome to\s+([^,.\n]+)/i,
+    /^([A-Z][A-Za-z0-9&''.\- ]+?)\s+is\s+/i
+  ];
+
+  for (const pattern of patterns) {
+    const match = intro.match(pattern);
+    if (match?.[1]) {
+      return match[1].trim();
+    }
+  }
+
+  return null;
+}
+
+/**
+ * MyJobMag often swaps <company> with recruiter/client names.
+ * Prefer sources that agree (title "at X" + description intro) over the raw <company> tag.
+ */
+function resolveCompanyName({ title, companyTag, description }) {
+  const fromTitle = parseCompanyFromTitle(title);
+  const fromDescription = parseCompanyFromDescription(description);
+  const fromTag = companyTag?.trim() || null;
+
+  if (fromTitle && fromDescription && companiesMatch(fromTitle, fromDescription)) {
+    return fromTitle;
+  }
+
+  if (fromTitle && fromTag && companiesMatch(fromTitle, fromTag)) {
+    return fromTitle;
+  }
+
+  if (fromDescription && fromTag && companiesMatch(fromDescription, fromTag)) {
+    return fromDescription;
+  }
+
+  // Title + description agree with each other but tag differs — trust title/description.
+  if (fromTitle && fromDescription) {
+    return fromTitle;
+  }
+
+  if (fromTitle) return fromTitle;
+  if (fromDescription) return fromDescription;
+  if (fromTag) return fromTag;
+
+  return null;
+}
+
 // Helper function to extract data from feed item
 function extractJobData(item) {
-  // Clean description
-  let description = item.contentSnippet || item.content || '';
-  const fullDescription = item.content || description;
-  
-  description = striptags(description).trim();
+  const rawDescription = item.content || item.contentSnippet || item.description || '';
+  let description = striptags(rawDescription).trim();
+  const fullDescription = rawDescription;
   
   // Source URL used only for de-duplication/storage (NOT displayed in user-facing fields).
   const sourceUrl = item.link || item.guid || '';
   
   // Prefer structured fields for this feed (MyJobMag).
   const position = typeof item.position === 'string' ? striptags(item.position).trim() : null;
-  let company = typeof item.company === 'string' ? striptags(item.company).trim() : null;
+  const companyTag = typeof item.company === 'string' ? striptags(item.company).trim() : null;
   const industry = typeof item.industry === 'string' ? striptags(item.industry).trim() : null;
   const directLocation = typeof item.location === 'string' ? striptags(item.location).trim() : null;
   
@@ -46,13 +123,16 @@ function extractJobData(item) {
   const fallbackTitle = typeof item.title === 'string' ? striptags(item.title).trim() : 'Untitled job';
   const title = position && position.length > 0 ? position : fallbackTitle;
 
-  // Company fallback: if missing, try to parse "… at Company" from <title>.
-  if (!company || company.length === 0) {
-    const atMatch = fallbackTitle.match(/\s+at\s+(.+)\s*$/i);
-    if (atMatch && atMatch[1]) {
-      company = atMatch[1].trim();
-    }
-  }
+  const company = resolveCompanyName({
+    title: fallbackTitle,
+    companyTag: companyTag || null,
+    description
+  });
+
+  const companyMismatch =
+    companyTag &&
+    company &&
+    !companiesMatch(companyTag, company);
 
   // Location: prefer <location>; fallback to heuristics in description/title.
   let location = directLocation && directLocation.length > 0 ? directLocation : null;
@@ -133,6 +213,8 @@ function extractJobData(item) {
     title,
     description,
     companyName: company,
+    companyTag,
+    companyMismatch,
     location,
     salary,
     modeOfApplication,
@@ -180,6 +262,12 @@ async function importJobs(options = {}) {
           skippedCount++;
           results.skipped.push({ title: jobData.title, reason: 'No source URL' });
           continue;
+        }
+        
+        if (jobData.companyMismatch) {
+          console.warn(
+            `⚠️ Company field mismatch for "${jobData.title}": tag="${jobData.companyTag}" → using "${jobData.companyName}"`
+          );
         }
         
         // Check if job already exists
@@ -287,4 +375,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { importJobs };
+module.exports = { importJobs, extractJobData, resolveCompanyName };
