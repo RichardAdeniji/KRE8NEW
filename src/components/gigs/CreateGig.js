@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../../context/UserContext';
 import './GigForm.css';
+import { GIG_CATEGORY_SUGGESTIONS } from '../../constants/gigCategories';
 
 const CreateGig = () => {
   const navigate = useNavigate();
@@ -27,19 +28,6 @@ const CreateGig = () => {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
-
-  const categories = [
-    'Web Development',
-    'Mobile Development',
-    'Graphic Design',
-    'Writing & Translation',
-    'Digital Marketing',
-    'Video & Animation',
-    'Music & Audio',
-    'Business',
-    'Data Science',
-    'Photography'
-  ];
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -69,8 +57,8 @@ const CreateGig = () => {
       newErrors.title = 'Title is required';
     }
     
-    if (!formData.category) {
-      newErrors.category = 'Please select a category';
+    if (!formData.category.trim()) {
+      newErrors.category = 'Category is required';
     }
     
     if (!formData.description.trim()) {
@@ -129,7 +117,7 @@ const CreateGig = () => {
 
       const requestData = {
       title: formData.title,
-      category: formData.category,
+      category: formData.category.trim(),
       description: formData.description,
       // Persist skills as a comma-separated string (backend stores text)
       skills: formData.skills
@@ -249,20 +237,21 @@ const CreateGig = () => {
           
           <div className="form-group">
             <label htmlFor="category">Category *</label>
-            <select
+            <input
+              type="text"
               id="category"
               name="category"
+              list="gig-category-suggestions"
               value={formData.category}
               onChange={handleChange}
+              placeholder="Type or select a category"
               className={errors.category ? 'error' : ''}
-            >
-              <option value="">Select a category</option>
-              {categories.map(category => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
+            />
+            <datalist id="gig-category-suggestions">
+              {GIG_CATEGORY_SUGGESTIONS.map((category) => (
+                <option key={category} value={category} />
               ))}
-            </select>
+            </datalist>
             {errors.category && <span className="error-message">{errors.category}</span>}
           </div>
           

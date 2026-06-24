@@ -22,6 +22,7 @@ import {
   LuX
 } from 'react-icons/lu';
 import './AdminDashboard.css';
+import { GIG_CATEGORY_SUGGESTIONS } from '../constants/gigCategories';
 
 const ACCOUNT_TYPES = [
   'freelancer',
@@ -436,6 +437,7 @@ const AdminDashboard = () => {
         },
         body: JSON.stringify({
           ...gigFormData,
+          category: gigFormData.category?.trim() || undefined,
           price: gigFormData.price ? parseFloat(gigFormData.price) : undefined
         })
       });
@@ -1330,10 +1332,13 @@ const AdminDashboard = () => {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 <div>
                   <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Category *</label>
-                  <select
+                  <input
+                    type="text"
                     name="category"
+                    list="admin-gig-category-suggestions"
                     value={gigFormData.category}
                     onChange={handleGigFormChange}
+                    placeholder="Type or select a category"
                     style={{
                       width: '100%',
                       padding: '10px',
@@ -1341,19 +1346,12 @@ const AdminDashboard = () => {
                       borderRadius: '8px',
                       fontSize: '14px'
                     }}
-                  >
-                    <option value="">Select Category</option>
-                    <option value="Web Development">Web Development</option>
-                    <option value="Mobile Development">Mobile Development</option>
-                    <option value="Graphic Design">Graphic Design</option>
-                    <option value="Writing & Translation">Writing & Translation</option>
-                    <option value="Digital Marketing">Digital Marketing</option>
-                    <option value="Video & Animation">Video & Animation</option>
-                    <option value="Music & Audio">Music & Audio</option>
-                    <option value="Business">Business</option>
-                    <option value="Data Science">Data Science</option>
-                    <option value="Photography">Photography</option>
-                  </select>
+                  />
+                  <datalist id="admin-gig-category-suggestions">
+                    {GIG_CATEGORY_SUGGESTIONS.map((category) => (
+                      <option key={category} value={category} />
+                    ))}
+                  </datalist>
                 </div>
 
                 <div>
