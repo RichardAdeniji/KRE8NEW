@@ -11,7 +11,8 @@
     "react-paystack": "^6.0.0",
     "react-router-dom": "^6.30.1",
     "react-scripts": "5.0.1",
-    "react-toastify": "^11.0.5"
+    "react-toastify": "^11.0.5",
+    "recharts": "^3.9.0"
   },
   "scripts": {
     "start": "react-scripts start",

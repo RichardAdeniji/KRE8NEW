@@ -227,6 +227,148 @@ router.get('/stats', async (req, res) => {
   }
 });
 
+// Engagement Over Time - Get daily activity for last 30 days
+router.get('/engagement-over-time', async (req, res) => {
+  try {
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    
+    // Get daily user registrations
+    const usersByDay = await prisma.$queryRaw`
+      SELECT 
+        DATE(created_at) as date,
+        COUNT(*) as count
+      FROM users
+      WHERE created_at >= ${thirtyDaysAgo}
+      GROUP BY DATE(created_at)
+      ORDER BY date ASC
+    `;
+
+    // Get daily gig creations
+    const gigsByDay = await prisma.$queryRaw`
+      SELECT 
+        DATE(created_at) as date,
+        COUNT(*) as count
+      FROM gigs
+      WHERE created_at >= ${thirtyDaysAgo}
+      GROUP BY DATE(created_at)
+      ORDER BY date ASC
+    `;
+
+    // Get daily applications
+    const applicationsByDay = await prisma.$queryRaw`
+      SELECT 
+        DATE(created_at) as date,
+        COUNT(*) as count
+      FROM gig_applications
+      WHERE created_at >= ${thirtyDaysAgo}
+      GROUP BY DATE(created_at)
+      ORDER BY date ASC
+    `;
+
+    // Combine data into daily format
+    const engagementData = [];
+    const today = new Date();
+    
+    for (let i = 29; i >= 0; i--) {
+      const date = new Date(today);
+      date.setDate(date.getDate() - i);
+      const dateStr = date.toISOString().split('T')[0];
+      
+      const userData = usersByDay.find(u => u.date.toISOString().split('T')[0] === dateStr);
+      const gigData = gigsByDay.find(g => g.date.toISOString().split('T')[0] === dateStr);
+      const appData = applicationsByDay.find(a => a.date.toISOString().split('T')[0] === dateStr);
+
+      engagementData.push({
+        date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        newUsers: userData?.count || 0,
+        newGigs: gigData?.count || 0,
+        newApplications: appData?.count || 0
+      });
+    }
+
+    res.json({
+      success: true,
+      data: engagementData
+    });
+  } catch (error) {
+    console.error('Error fetching engagement data:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch engagement data'
+    });
+  }
+});
+
+// Gig Categories - Get gigs by category
+router.get('/gig-categories', async (req, res) => {
+  try {
+    const gigsByCategory = await prisma.gig.groupBy({
+      by: ['category'],
+      _count: {
+        id: true
+      },
+      orderBy: {
+        _count: {
+          id: 'desc'
+        }
+      }
+    });
+
+    const categoryData = gigsByCategory.map(item => ({
+      category: item.category || 'Uncategorized',
+      count: item._count.id
+    }));
+
+    res.json({
+      success: true,
+      data: categoryData
+    });
+  } catch (error) {
+    console.error('Error fetching gig categories:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch gig categories'
+    });
+  }
+});
+
+// Gig Engagement - Get top clicked gigs
+router.get('/gig-engagement', async (req, res) => {
+  try {
+    // Note: This requires a click tracking system to be implemented
+    // Return empty array until click tracking is added
+    res.json({
+      success: true,
+      data: []
+    });
+  } catch (error) {
+    console.error('Error fetching gig engagement:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch gig engagement data'
+    });
+  }
+});
+
+// Click Activity - Get daily and hourly click data
+router.get('/click-activity', async (req, res) => {
+  try {
+    // Note: This requires a click tracking system to be implemented
+    // Return empty arrays until click tracking is added
+    res.json({
+      success: true,
+      dailyData: [],
+      hourlyData: []
+    });
+  } catch (error) {
+    console.error('Error fetching click activity:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch click activity data'
+    });
+  }
+});
+
 // User Management - Get all users
 router.get('/users', async (req, res) => {
   try {

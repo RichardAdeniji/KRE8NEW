@@ -4,6 +4,10 @@ import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { buildApiUrl } from '../utils/api';
 import EditProfileModal from '../components/EditProfileModal';
+import EngagementOverTime from '../components/admin/EngagementOverTime';
+import GigCategories from '../components/admin/GigCategories';
+import GigEngagement from '../components/admin/GigEngagement';
+import ClickActivity from '../components/admin/ClickActivity';
 import { 
   LuLayoutDashboard, 
   LuUsers, 
@@ -84,6 +88,12 @@ const AdminDashboard = () => {
     adminNotes: '',
     status: ''
   });
+  
+  // Analytics data states
+  const [engagementData, setEngagementData] = useState([]);
+  const [gigCategoriesData, setGigCategoriesData] = useState([]);
+  const [gigEngagementData, setGigEngagementData] = useState([]);
+  const [clickActivityData, setClickActivityData] = useState({ dailyData: [], hourlyData: [] });
 
   useEffect(() => {
     if (!isAuthenticated || !user || !hasAdminDashboardAccess(user)) {
@@ -113,6 +123,39 @@ const AdminDashboard = () => {
       });
       const statsData = await statsRes.json();
       if (statsData.success) setStats(statsData.stats);
+
+      // Fetch analytics data for overview tab
+      if (activeTab === 'overview') {
+        const [engagementRes, categoriesRes, engagementGigsRes, clickRes] = await Promise.all([
+          fetch(buildApiUrl('/admin/engagement-over-time'), {
+            headers: { 'Authorization': `Bearer ${token}` }
+          }),
+          fetch(buildApiUrl('/admin/gig-categories'), {
+            headers: { 'Authorization': `Bearer ${token}` }
+          }),
+          fetch(buildApiUrl('/admin/gig-engagement'), {
+            headers: { 'Authorization': `Bearer ${token}` }
+          }),
+          fetch(buildApiUrl('/admin/click-activity'), {
+            headers: { 'Authorization': `Bearer ${token}` }
+          })
+        ]);
+
+        const engagementJson = await engagementRes.json();
+        if (engagementJson.success) setEngagementData(engagementJson.data);
+
+        const categoriesJson = await categoriesRes.json();
+        if (categoriesJson.success) setGigCategoriesData(categoriesJson.data);
+
+        const gigsJson = await engagementGigsRes.json();
+        if (gigsJson.success) setGigEngagementData(gigsJson.data);
+
+        const clickJson = await clickRes.json();
+        if (clickJson.success) setClickActivityData({
+          dailyData: clickJson.dailyData,
+          hourlyData: clickJson.hourlyData
+        });
+      }
 
       // Fetch specific tab data
       if (activeTab === 'users') {
@@ -520,6 +563,9 @@ const AdminDashboard = () => {
         </div>
       </div>
 
+      {/* Engagement Over Time Chart */}
+      <EngagementOverTime data={engagementData} />
+
       {/* Detail Sections */}
       <div className="details-grid">
         <div className="detail-section">
@@ -578,6 +624,15 @@ const AdminDashboard = () => {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Gig Categories Chart */}
+      <GigCategories data={gigCategoriesData} />
+
+      {/* Gig Engagement and Click Activity */}
+      <div className="details-grid">
+        <GigEngagement topClickedGigs={gigEngagementData} />
+        <ClickActivity dailyData={clickActivityData.dailyData} hourlyData={clickActivityData.hourlyData} />
       </div>
     </>
   );
