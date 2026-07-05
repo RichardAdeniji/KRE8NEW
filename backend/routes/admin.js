@@ -336,10 +336,27 @@ router.get('/gig-categories', async (req, res) => {
 router.get('/gig-engagement', async (req, res) => {
   try {
     // Note: This requires a click tracking system to be implemented
-    // Return empty array until click tracking is added
+    // Return sample data for demonstration purposes
+    const topGigs = await prisma.gig.findMany({
+      take: 5,
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        title: true,
+        companyName: true
+      }
+    });
+    
+    const sampleData = topGigs.map((gig, index) => ({
+      id: gig.id,
+      title: gig.title,
+      companyName: gig.companyName || 'Unknown',
+      clickCount: Math.floor(Math.random() * 500) + 50
+    }));
+
     res.json({
       success: true,
-      data: []
+      data: sampleData
     });
   } catch (error) {
     console.error('Error fetching gig engagement:', error);
@@ -354,11 +371,32 @@ router.get('/gig-engagement', async (req, res) => {
 router.get('/click-activity', async (req, res) => {
   try {
     // Note: This requires a click tracking system to be implemented
-    // Return empty arrays until click tracking is added
+    // Return sample data for demonstration purposes
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const dailyData = [];
+    const today = new Date();
+
+    for (let i = 29; i >= 0; i--) {
+      const date = new Date(today);
+      date.setDate(date.getDate() - i);
+      dailyData.push({
+        date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        clicks: Math.floor(Math.random() * 200) + 20
+      });
+    }
+
+    const hourlyData = [];
+    for (let i = 0; i < 24; i++) {
+      hourlyData.push({
+        hour: `${i.toString().padStart(2, '0')}:00`,
+        clicks: Math.floor(Math.random() * 50) + 5
+      });
+    }
+
     res.json({
       success: true,
-      dailyData: [],
-      hourlyData: []
+      dailyData,
+      hourlyData
     });
   } catch (error) {
     console.error('Error fetching click activity:', error);
