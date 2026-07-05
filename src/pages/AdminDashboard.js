@@ -1457,7 +1457,7 @@ const AdminDashboard = () => {
       
       {/* Sidebar */}
       <aside className={`admin-sidebar ${sidebarOpen ? 'open' : ''}`}>
-        <div className="admin-sidebar-logo">
+        <div className="admin-sidebar-logo" onClick={() => { navigate('/'); setSidebarOpen(false); }} style={{ cursor: 'pointer' }}>
           <div className="admin-brand-mark">
             <img src="/Logo.png" alt="" className="admin-brand-logo-img" />
           </div>

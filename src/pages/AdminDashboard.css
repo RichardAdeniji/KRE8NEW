@@ -49,6 +49,27 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 0.35rem;
+  flex: 1;
+}
+
+.sidebar-close-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  color: #6c757d;
+  font-size: 1.25rem;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: all 0.2s;
+}
+
+.sidebar-close-btn:hover {
+  background-color: #f8f9fa;
+  color: #1a1a1a;
 }
 
 .admin-logo-img {
@@ -674,25 +695,7 @@
   }
 }
 
-@media (max-width: 768px) {
-  .admin-sidebar {
-    width: 70px;
-  }
-  .logo-text, .admin-badge, .nav-item span, .admin-sidebar-footer span {
-    display: none;
-  }
-  .admin-main-content {
-    margin-left: 70px;
-    padding: 1.5rem;
-  }
-  .nav-item {
-    padding: 1rem;
-    justify-content: center;
-  }
-  .nav-item.active::after {
-    display: none;
-  }
-}
+
 
 /* Chart Cards */
 .chart-card {
@@ -965,6 +968,10 @@
   .admin-mobile-header {
     display: flex;
     margin: -1.5rem -1.5rem 1.5rem -1.5rem;
+  }
+
+  .sidebar-close-btn {
+    display: flex;
   }
 
   .logo-text, .admin-badge, .nav-item span, .admin-sidebar-footer span {
