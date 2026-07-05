@@ -629,11 +629,9 @@ const AdminDashboard = () => {
       {/* Gig Categories Chart */}
       <GigCategories data={gigCategoriesData} />
 
-      {/* Gig Engagement and Click Activity */}
-      <div className="details-grid">
-        <GigEngagement topClickedGigs={gigEngagementData} />
-        <ClickActivity dailyData={clickActivityData.dailyData} hourlyData={clickActivityData.hourlyData} />
-      </div>
+      {/* Gig Engagement (including Click Activity) */}
+      <GigEngagement topClickedGigs={gigEngagementData} />
+      <ClickActivity dailyData={clickActivityData.dailyData} hourlyData={clickActivityData.hourlyData} />
     </>
   );
 

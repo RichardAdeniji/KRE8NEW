@@ -299,7 +299,7 @@ router.get('/engagement-over-time', async (req, res) => {
   }
 });
 
-// Gig Categories - Get gigs by category
+// Gig Categories - Get gigs by category (top 10)
 router.get('/gig-categories', async (req, res) => {
   try {
     const gigsByCategory = await prisma.gig.groupBy({
@@ -311,10 +311,11 @@ router.get('/gig-categories', async (req, res) => {
         _count: {
           id: 'desc'
         }
-      }
+      },
+      take: 10
     });
 
-    const categoryData = gigsByCategory.map(item => ({
+    const categoryData = gigsByCategory.slice(0, 10).map(item => ({
       category: item.category || 'Uncategorized',
       count: item._count.id
     }));
