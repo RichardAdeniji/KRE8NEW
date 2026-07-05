@@ -75,6 +75,8 @@ const AdminDashboard = () => {
   const [editingProfileUserId, setEditingProfileUserId] = useState(null);
   const [editingGig, setEditingGig] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [selectedUserId, setSelectedUserId] = useState(null);
+  const [openDropdownUserId, setOpenDropdownUserId] = useState(null);
   const [gigFormData, setGigFormData] = useState({
     title: '',
     description: '',
@@ -648,9 +650,9 @@ const AdminDashboard = () => {
         <div className="table-controls">
           <div className="search-bar">
             <LuSearch className="search-icon" />
-            <input 
-              type="text" 
-              placeholder="Search by name or email..." 
+            <input
+              type="text"
+              placeholder="Search by name or email..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -675,230 +677,452 @@ const AdminDashboard = () => {
           </div>
         </div>
 
-        <table className="admin-table admin-table-users">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Account type</th>
-              <th>Platform role</th>
-              <th>Status</th>
-              <th>Joined</th>
-              <th>Profile Music</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredData.map(u => (
-              <React.Fragment key={u.id}>
-                <tr>
-                  <td>
-                    <div className="user-cell">
-                      <div className="user-avatar-sm">{u.fullName?.charAt(0)}</div>
-                      <span className="user-name-cell">{u.fullName}</span>
-                    </div>
-                  </td>
-                  <td><a href={`mailto:${u.email}`}>{u.email}</a></td>
-                  <td>
-                    <select
-                      className="admin-role-select"
-                      value={u.userType || ''}
-                      disabled={updatingRolesUserId === u.id || loading}
-                      aria-label={`Account type for ${u.fullName}`}
-                      onChange={(e) => {
-                        const next = e.target.value;
-                        if (!next) return;
-                        patchUserRoles(u.id, { userType: next });
-                      }}
-                    >
-                      <option value="" disabled>
-                        Not set
-                      </option>
-                      {ACCOUNT_TYPES.map((t) => (
-                        <option key={t} value={t}>
-                          {formatRoleLabel(t)}
+        {/* Desktop: Table View */}
+        <div className="desktop-only">
+          <table className="admin-table admin-table-users">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Account type</th>
+                <th>Platform role</th>
+                <th>Status</th>
+                <th>Joined</th>
+                <th>Profile Music</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredData.map(u => (
+                <React.Fragment key={u.id}>
+                  <tr>
+                    <td>
+                      <div className="user-cell">
+                        <div className="user-avatar-sm">{u.fullName?.charAt(0)}</div>
+                        <span className="user-name-cell">{u.fullName}</span>
+                      </div>
+                    </td>
+                    <td><a href={`mailto:${u.email}`}>{u.email}</a></td>
+                    <td>
+                      <select
+                        className="admin-role-select"
+                        value={u.userType || ''}
+                        disabled={updatingRolesUserId === u.id || loading}
+                        aria-label={`Account type for ${u.fullName}`}
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          if (!next) return;
+                          patchUserRoles(u.id, { userType: next });
+                        }}
+                      >
+                        <option value="" disabled>
+                          Not set
                         </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <select
-                      className="admin-role-select"
-                      value={PLATFORM_ROLES.includes(u.role) ? u.role : 'user'}
-                      disabled={updatingRolesUserId === u.id || loading}
-                      aria-label={`Platform role for ${u.fullName}`}
-                      onChange={(e) => patchUserRoles(u.id, { role: e.target.value })}
-                    >
-                      {PLATFORM_ROLES.map((r) => (
-                        <option key={r} value={r}>
-                          {formatRoleLabel(r)}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <span className={`status-pill ${u.status || 'active'}`}>
-                      {u.status || 'active'}
-                    </span>
-                  </td>
-                  <td>{new Date(u.createdAt).toLocaleDateString()}</td>
-                  <td>
-                    {u.profileMusicEnabled ? (
-                      <span style={{ color: '#1dbf73', fontWeight: 600 }}>
-                        Enabled
+                        {ACCOUNT_TYPES.map((t) => (
+                          <option key={t} value={t}>
+                            {formatRoleLabel(t)}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td>
+                      <select
+                        className="admin-role-select"
+                        value={PLATFORM_ROLES.includes(u.role) ? u.role : 'user'}
+                        disabled={updatingRolesUserId === u.id || loading}
+                        aria-label={`Platform role for ${u.fullName}`}
+                        onChange={(e) => patchUserRoles(u.id, { role: e.target.value })}
+                      >
+                        {PLATFORM_ROLES.map((r) => (
+                          <option key={r} value={r}>
+                            {formatRoleLabel(r)}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td>
+                      <span className={`status-pill ${u.status || 'active'}`}>
+                        {u.status || 'active'}
                       </span>
-                    ) : (
-                      <span style={{ color: '#999' }}>Disabled</span>
-                    )}
-                  </td>
-                  <td className="actions-cell">
-                {u.status === 'suspended' ? (
-                  <button
-                    className="icon-action-btn"
-                    title="Activate User"
-                    onClick={() => activateUser(u.id)}
-                    disabled={loading || updatingRolesUserId === u.id}
-                  >
-                    <LuCircleCheck />
-                  </button>
-                ) : (
-                  <button
-                    className="icon-action-btn"
-                    title="Suspend User"
-                    onClick={() => suspendUser(u.id)}
-                    disabled={loading || updatingRolesUserId === u.id}
-                  >
-                    <LuShieldAlert />
-                  </button>
-                )}
-                <button
-                  className="icon-action-btn"
-                  title="Edit Profile"
-                  onClick={() => {
-                    setEditingProfileUserId(u.id);
-                  }}
-                >
-                  <LuPencil />
-                </button>
-                <button
-                  className="icon-action-btn"
-                  title="Edit Profile Music"
-                  onClick={() => {
-                    setEditingMusicUserId(u.id);
-                    setMusicUrlInput(u.profileMusicUrl || '');
-                    setMusicEnabledInput(u.profileMusicEnabled || false);
-                  }}
-                >
-                  <LuFileText />
-                </button>
-                <button className="icon-action-btn delete" title="Delete User">
-                  <LuTrash2 />
-                </button>
-              </td>
-                </tr>
-                {editingMusicUserId === u.id && (
-                <tr>
-                  <td colSpan={8} style={{ padding: '1rem 2rem', backgroundColor: '#f8fffa' }}>
-                    <div style={{ maxWidth: '600px' }}>
-                      <h4 style={{ marginBottom: '1rem' }}>Profile Music Settings for {u.fullName}</h4>
-                      
-                      {/* File Upload Option */}
-                      <div style={{ marginBottom: '1.5rem' }}>
-                        <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
-                          Upload Music File (MP3, WAV, OGG, FLAC, AAC - Max 10MB)
-                        </label>
-                        <input
-                          type="file"
-                          accept="audio/*"
-                          onChange={(e) => handleFileUpload(e, u.id)}
-                          disabled={uploadingMusic}
-                          style={{
-                            width: '100%',
-                            padding: '0.75rem',
-                            border: '1px solid #ddd',
-                            borderRadius: '8px',
-                            fontSize: '0.95rem'
-                          }}
-                        />
-                        {uploadingMusic && (
-                          <div style={{ marginTop: '0.5rem', color: '#666' }}>
-                            Uploading...
+                    </td>
+                    <td>{new Date(u.createdAt).toLocaleDateString()}</td>
+                    <td>
+                      {u.profileMusicEnabled ? (
+                        <span style={{ color: '#1dbf73', fontWeight: 600 }}>
+                          Enabled
+                        </span>
+                      ) : (
+                        <span style={{ color: '#999' }}>Disabled</span>
+                      )}
+                    </td>
+                    <td className="actions-cell">
+                      {u.status === 'suspended' ? (
+                        <button
+                          className="icon-action-btn"
+                          title="Activate User"
+                          onClick={() => activateUser(u.id)}
+                          disabled={loading || updatingRolesUserId === u.id}
+                        >
+                          <LuCircleCheck />
+                        </button>
+                      ) : (
+                        <button
+                          className="icon-action-btn"
+                          title="Suspend User"
+                          onClick={() => suspendUser(u.id)}
+                          disabled={loading || updatingRolesUserId === u.id}
+                        >
+                          <LuShieldAlert />
+                        </button>
+                      )}
+                      <button
+                        className="icon-action-btn"
+                        title="Edit Profile"
+                        onClick={() => {
+                          setEditingProfileUserId(u.id);
+                        }}
+                      >
+                        <LuPencil />
+                      </button>
+                      <button
+                        className="icon-action-btn"
+                        title="Edit Profile Music"
+                        onClick={() => {
+                          setEditingMusicUserId(u.id);
+                          setMusicUrlInput(u.profileMusicUrl || '');
+                          setMusicEnabledInput(u.profileMusicEnabled || false);
+                        }}
+                      >
+                        <LuFileText />
+                      </button>
+                      <button className="icon-action-btn delete" title="Delete User" disabled>
+                        <LuTrash2 />
+                      </button>
+                    </td>
+                  </tr>
+                  {editingMusicUserId === u.id && (
+                    <tr>
+                      <td colSpan={8} style={{ padding: '1rem 2rem', backgroundColor: '#f8fffa' }}>
+                        <div style={{ maxWidth: '600px' }}>
+                          <h4 style={{ marginBottom: '1rem' }}>Profile Music Settings for {u.fullName}</h4>
+
+                          {/* File Upload Option */}
+                          <div style={{ marginBottom: '1.5rem' }}>
+                            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
+                              Upload Music File (MP3, WAV, OGG, FLAC, AAC - Max 10MB)
+                            </label>
+                            <input
+                              type="file"
+                              accept="audio/*"
+                              onChange={(e) => handleFileUpload(e, u.id)}
+                              disabled={uploadingMusic}
+                              style={{
+                                width: '100%',
+                                padding: '0.75rem',
+                                border: '1px solid #ddd',
+                                borderRadius: '8px',
+                                fontSize: '0.95rem'
+                              }}
+                            />
+                            {uploadingMusic && (
+                              <div style={{ marginTop: '0.5rem', color: '#666' }}>
+                                Uploading...
+                              </div>
+                            )}
                           </div>
-                        )}
-                      </div>
 
-                      <div style={{ textAlign: 'center', margin: '1rem 0', color: '#999' }}>
-                        — OR —
-                      </div>
+                          <div style={{ textAlign: 'center', margin: '1rem 0', color: '#999' }}>
+                            — OR —
+                          </div>
 
-                      {/* URL Option */}
-                      <div style={{ marginBottom: '1rem' }}>
-                        <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
-                          Music URL (MP3, WAV, etc.)
-                        </label>
-                        <input
-                          type="url"
-                          value={musicUrlInput}
-                          onChange={(e) => setMusicUrlInput(e.target.value)}
-                          placeholder="https://example.com/music.mp3"
-                          style={{
-                            width: '100%',
-                            padding: '0.75rem',
-                            border: '1px solid #ddd',
-                            borderRadius: '8px',
-                            fontSize: '0.95rem'
-                          }}
-                        />
-                      </div>
-                      <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <input
-                          type="checkbox"
-                          id="music-enabled"
-                          checked={musicEnabledInput}
-                          onChange={(e) => setMusicEnabledInput(e.target.checked)}
-                        />
-                        <label htmlFor="music-enabled" style={{ fontWeight: 500 }}>
-                          Enable profile music
-                        </label>
-                      </div>
-                      <div style={{ display: 'flex', gap: '1rem' }}>
+                          {/* URL Option */}
+                          <div style={{ marginBottom: '1rem' }}>
+                            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
+                              Music URL (MP3, WAV, etc.)
+                            </label>
+                            <input
+                              type="url"
+                              value={musicUrlInput}
+                              onChange={(e) => setMusicUrlInput(e.target.value)}
+                              placeholder="https://example.com/music.mp3"
+                              style={{
+                                width: '100%',
+                                padding: '0.75rem',
+                                border: '1px solid #ddd',
+                                borderRadius: '8px',
+                                fontSize: '0.95rem',
+                                boxSizing: 'border-box'
+                              }}
+                            />
+                          </div>
+                          <div style={{ marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <input
+                              type="checkbox"
+                              id={`music-enabled-${u.id}`}
+                              checked={musicEnabledInput}
+                              onChange={(e) => setMusicEnabledInput(e.target.checked)}
+                            />
+                            <label htmlFor={`music-enabled-${u.id}`} style={{ fontWeight: 500 }}>
+                              Enable profile music
+                            </label>
+                          </div>
+                          <div style={{ display: 'flex', gap: '1rem' }}>
+                            <button
+                              onClick={() => updateProfileMusic(u.id)}
+                              style={{
+                                backgroundColor: '#1dbf73',
+                                color: '#fff',
+                                padding: '0.75rem 1.5rem',
+                                border: 'none',
+                                borderRadius: '8px',
+                                fontWeight: 600,
+                                cursor: 'pointer'
+                              }}
+                            >
+                              Save Changes
+                            </button>
+                            <button
+                              onClick={() => setEditingMusicUserId(null)}
+                              style={{
+                                backgroundColor: '#fff',
+                                color: '#666',
+                                padding: '0.75rem 1.5rem',
+                                border: '1px solid #ddd',
+                                borderRadius: '8px',
+                                fontWeight: 600,
+                                cursor: 'pointer'
+                              }}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </React.Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Mobile: Card View with Dropdown */}
+        <div className="mobile-only">
+          <div style={{ marginBottom: '1rem' }}>
+            <p style={{ fontSize: '0.9rem', color: '#6c757d' }}>{filteredData.length} total user{filteredData.length !== 1 ? 's' : ''}</p>
+          </div>
+          <div className="users-cards">
+            {filteredData.map(u => (
+              <div
+                key={u.id}
+                className="user-card"
+                onDoubleClick={(e) => {
+                  e.stopPropagation();
+                  setOpenDropdownUserId(openDropdownUserId === u.id ? null : u.id);
+                }}
+              >
+                <div className="user-avatar">
+                  {u.fullName?.charAt(0) || '?'}
+                </div>
+                <div className="user-info">
+                  <span className="user-name">{u.fullName}</span>
+                  <span className="user-email">{u.email}</span>
+                </div>
+
+                {/* Dropdown Menu */}
+                {openDropdownUserId === u.id && (
+                  <>
+                    {/* Dropdown Overlay to close when clicking outside */}
+                    <div
+                      style={{
+                        position: 'fixed',
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        zIndex: 40
+                      }}
+                      onClick={() => setOpenDropdownUserId(null)}
+                    />
+                    <div className="user-dropdown-menu">
+                      {/* Edit Profile */}
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingProfileUserId(u.id);
+                          setOpenDropdownUserId(null);
+                        }}
+                      >
+                        <LuPencil /> Edit Profile
+                      </button>
+
+                      {/* Edit Profile Music */}
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingMusicUserId(u.id);
+                          setMusicUrlInput(u.profileMusicUrl || '');
+                          setMusicEnabledInput(u.profileMusicEnabled || false);
+                          setOpenDropdownUserId(null);
+                        }}
+                      >
+                        <LuFileText /> Edit Music
+                      </button>
+
+                      <div style={{ height: '1px', backgroundColor: '#e9ecef', margin: '0.25rem 0' }} />
+
+                      {/* Activate/Suspend */}
+                      {u.status === 'suspended' ? (
                         <button
-                          onClick={() => updateProfileMusic(u.id)}
-                          style={{
-                            backgroundColor: '#1dbf73',
-                            color: '#fff',
-                            padding: '0.75rem 1.5rem',
-                            border: 'none',
-                            borderRadius: '8px',
-                            fontWeight: 600,
-                            cursor: 'pointer'
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            activateUser(u.id);
+                            setOpenDropdownUserId(null);
                           }}
+                          disabled={loading || updatingRolesUserId === u.id}
+                          style={{ color: '#10b981' }}
                         >
-                          Save URL/Enable
+                          <LuCircleCheck /> Activate User
                         </button>
+                      ) : (
                         <button
-                          onClick={() => setEditingMusicUserId(null)}
-                          style={{
-                            backgroundColor: '#fff',
-                            color: '#666',
-                            padding: '0.75rem 1.5rem',
-                            border: '1px solid #ddd',
-                            borderRadius: '8px',
-                            fontWeight: 600,
-                            cursor: 'pointer'
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            suspendUser(u.id);
+                            setOpenDropdownUserId(null);
                           }}
+                          disabled={loading || updatingRolesUserId === u.id}
+                          style={{ color: '#f59e0b' }}
                         >
-                          Cancel
+                          <LuShieldAlert /> Suspend User
                         </button>
-                      </div>
+                      )}
+
+                      {/* Delete User */}
+                      <button disabled>
+                        <LuTrash2 /> Delete User
+                      </button>
                     </div>
-                  </td>
-                </tr>
-              )}
-              </React.Fragment>
+                  </>
+                )}
+              </div>
             ))}
-          </tbody>
-        </table>
+          </div>
+
+          {/* Mobile Editing Music Modal */}
+          {editingMusicUserId && (
+            <div style={{
+              backgroundColor: '#f8fffa',
+              border: '1px solid #d1fae5',
+              borderRadius: '12px',
+              padding: '1.5rem',
+              marginTop: '1rem'
+            }}>
+              <div style={{ maxWidth: '500px', margin: '0 auto' }}>
+                <h4 style={{ marginBottom: '1rem', color: '#1a1a1a' }}>Profile Music Settings</h4>
+
+                {/* File Upload Option */}
+                <div style={{ marginBottom: '1.5rem' }}>
+                  <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, color: '#495057' }}>
+                    Upload Music File (MP3, WAV, OGG, FLAC, AAC - Max 10MB)
+                  </label>
+                  <input
+                    type="file"
+                    accept="audio/*"
+                    onChange={(e) => handleFileUpload(e, editingMusicUserId)}
+                    disabled={uploadingMusic}
+                    style={{
+                      width: '100%',
+                      padding: '0.75rem',
+                      border: '1px solid #ddd',
+                      borderRadius: '8px',
+                      fontSize: '0.95rem',
+                      backgroundColor: '#fff',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                  {uploadingMusic && (
+                    <div style={{ marginTop: '0.5rem', color: '#666' }}>
+                      Uploading...
+                    </div>
+                  )}
+                </div>
+
+                <div style={{ textAlign: 'center', margin: '1rem 0', color: '#999' }}>
+                  — OR —
+                </div>
+
+                {/* URL Option */}
+                <div style={{ marginBottom: '1rem' }}>
+                  <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, color: '#495057' }}>
+                    Music URL (MP3, WAV, etc.)
+                  </label>
+                  <input
+                    type="url"
+                    value={musicUrlInput}
+                    onChange={(e) => setMusicUrlInput(e.target.value)}
+                    placeholder="https://example.com/music.mp3"
+                    style={{
+                      width: '100%',
+                      padding: '0.75rem',
+                      border: '1px solid #ddd',
+                      borderRadius: '8px',
+                      fontSize: '0.95rem',
+                      backgroundColor: '#fff',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </div>
+
+                <div style={{ marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <input
+                    type="checkbox"
+                    id="music-enabled-mobile"
+                    checked={musicEnabledInput}
+                    onChange={(e) => setMusicEnabledInput(e.target.checked)}
+                    style={{ transform: 'scale(1.1)' }}
+                  />
+                  <label htmlFor="music-enabled-mobile" style={{ fontWeight: 500, color: '#495057' }}>
+                    Enable profile music
+                  </label>
+                </div>
+
+                <div style={{ display: 'flex', gap: '1rem' }}>
+                  <button
+                    onClick={() => updateProfileMusic(editingMusicUserId)}
+                    style={{
+                      flex: 1,
+                      backgroundColor: '#1dbf73',
+                      color: '#fff',
+                      padding: '0.875rem 1.5rem',
+                      border: 'none',
+                      borderRadius: '8px',
+                      fontWeight: 600,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Save Changes
+                  </button>
+                  <button
+                    onClick={() => setEditingMusicUserId(null)}
+                    style={{
+                      flex: 1,
+                      backgroundColor: '#fff',
+                      color: '#666',
+                      padding: '0.875rem 1.5rem',
+                      border: '1px solid #ddd',
+                      borderRadius: '8px',
+                      fontWeight: 600,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </>
   );
