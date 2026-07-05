@@ -11,7 +11,7 @@ const EngagementOverTime = ({ data = [] }) => {
         <h3>Engagement Over Time</h3>
         <p>Daily new activity across the platform (last 30 days)</p>
       </div>
-      <ResponsiveContainer width="100%" height={300}>
+      <ResponsiveContainer width="100%" height={280}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e9ecef" />
           <XAxis 

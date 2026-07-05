@@ -11,22 +11,27 @@ const GigCategories = ({ data = [] }) => {
         <h3>Gig Categories</h3>
         <p>Gigs posted per category</p>
       </div>
-      <ResponsiveContainer width="100%" height={300}>
-        <BarChart data={chartData} layout="vertical">
+      <ResponsiveContainer width="100%" height={260}>
+        <BarChart data={chartData} layout="vertical" margin={{ left: 0, right: 10 }}>
           <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e9ecef" />
           <XAxis 
             type="number"
-            tick={{ fontSize: 12, fill: '#6c757d' }}
+            tick={{ fontSize: 11, fill: '#6c757d' }}
             axisLine={{ stroke: '#e9ecef' }}
             tickLine={{ stroke: '#e9ecef' }}
           />
           <YAxis 
             type="category"
             dataKey="category"
-            tick={{ fontSize: 12, fill: '#6c757d' }}
+            tick={{ 
+              fontSize: 11, 
+              fill: '#6c757d',
+              width: 100
+            }}
             axisLine={{ stroke: '#e9ecef' }}
             tickLine={{ stroke: '#e9ecef' }}
-            width={80}
+            width={110}
+            tickMargin={8}
           />
           <Tooltip 
             contentStyle={{ 

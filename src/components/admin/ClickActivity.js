@@ -15,7 +15,7 @@ const ClickActivity = ({ dailyData = [], hourlyData = [] }) => {
           <h3>Click Activity</h3>
           <p>Daily clicks (last 30 days)</p>
         </div>
-        <ResponsiveContainer width="100%" height={250}>
+        <ResponsiveContainer width="100%" height={230}>
           <LineChart data={dailyChartData}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e9ecef" />
             <XAxis 
@@ -58,7 +58,7 @@ const ClickActivity = ({ dailyData = [], hourlyData = [] }) => {
           <h3>Click Activity by Hour</h3>
           <p>When users are clicking gigs (24h distribution)</p>
         </div>
-        <ResponsiveContainer width="100%" height={250}>
+        <ResponsiveContainer width="100%" height={230}>
           <BarChart data={hourlyChartData}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e9ecef" />
             <XAxis 
