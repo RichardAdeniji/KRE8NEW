@@ -312,10 +312,10 @@ router.get('/gig-categories', async (req, res) => {
           id: 'desc'
         }
       },
-      take: 10
+      take: 6
     });
 
-    const categoryData = gigsByCategory.slice(0, 10).map(item => ({
+    const categoryData = gigsByCategory.slice(0, 6).map(item => ({
       category: item.category || 'Uncategorized',
       count: item._count.id
     }));
