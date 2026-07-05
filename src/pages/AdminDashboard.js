@@ -23,7 +23,8 @@ import {
   LuShieldAlert,
   LuTrash2,
   LuPencil,
-  LuX
+  LuX,
+  LuMenu
 } from 'react-icons/lu';
 import './AdminDashboard.css';
 import { GIG_CATEGORY_SUGGESTIONS } from '../constants/gigCategories';
@@ -73,6 +74,7 @@ const AdminDashboard = () => {
   const [musicEnabledInput, setMusicEnabledInput] = useState(false);
   const [editingProfileUserId, setEditingProfileUserId] = useState(null);
   const [editingGig, setEditingGig] = useState(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [gigFormData, setGigFormData] = useState({
     title: '',
     description: '',
@@ -1221,8 +1223,16 @@ const AdminDashboard = () => {
 
   return (
     <div className="admin-dashboard-layout">
+      {/* Mobile Sidebar Overlay */}
+      {sidebarOpen && (
+        <div 
+          className="admin-sidebar-overlay" 
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+      
       {/* Sidebar */}
-      <aside className="admin-sidebar">
+      <aside className={`admin-sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="admin-sidebar-logo">
           <div className="admin-brand-mark">
             <img src="/Logo.png" alt="" className="admin-brand-logo-img" />
@@ -1235,35 +1245,35 @@ const AdminDashboard = () => {
 
         <nav className="admin-sidebar-nav">
           <button 
-            onClick={() => setActiveTab('overview')} 
+            onClick={() => { setActiveTab('overview'); setSidebarOpen(false); }} 
             className={`nav-item ${activeTab === 'overview' ? 'active' : ''}`}
           >
             <LuLayoutDashboard className="nav-icon" />
             <span>Overview</span>
           </button>
           <button 
-            onClick={() => setActiveTab('users')} 
+            onClick={() => { setActiveTab('users'); setSidebarOpen(false); }} 
             className={`nav-item ${activeTab === 'users' ? 'active' : ''}`}
           >
             <LuUsers className="nav-icon" />
             <span>Users</span>
           </button>
           <button 
-            onClick={() => setActiveTab('gigs')} 
+            onClick={() => { setActiveTab('gigs'); setSidebarOpen(false); }} 
             className={`nav-item ${activeTab === 'gigs' ? 'active' : ''}`}
           >
             <LuBriefcase className="nav-icon" />
             <span>Gigs</span>
           </button>
           <button 
-            onClick={() => setActiveTab('applications')} 
+            onClick={() => { setActiveTab('applications'); setSidebarOpen(false); }} 
             className={`nav-item ${activeTab === 'applications' ? 'active' : ''}`}
           >
             <LuFileText className="nav-icon" />
             <span>Applications</span>
           </button>
           <button 
-            onClick={() => setActiveTab('moderation')} 
+            onClick={() => { setActiveTab('moderation'); setSidebarOpen(false); }} 
             className={`nav-item ${activeTab === 'moderation' ? 'active' : ''}`}
           >
             <LuFlag className="nav-icon" />
@@ -1281,6 +1291,18 @@ const AdminDashboard = () => {
 
       {/* Main Content */}
       <main className="admin-main-content">
+        {/* Mobile Header with Hamburger */}
+        <div className="admin-mobile-header">
+          <button 
+            className="hamburger-btn"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Open menu"
+          >
+            <LuMenu />
+          </button>
+          <h2>Admin Dashboard</h2>
+        </div>
+        
         {loading ? (
           <div className="loading-state">
             <div className="spinner"></div>
