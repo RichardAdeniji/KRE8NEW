@@ -25,7 +25,7 @@ const VideoCard = () => {
           <span>See KRE8 in Action</span>
         </div>
         <p className="video-description">
-          Watch how creators connect with opportunities and grow their careers
+          The difference between you and other jobseekers is that you are here, and thats why you will find that job you are looking for.
         </p>
       </div>
     </div>
