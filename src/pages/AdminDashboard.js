@@ -62,6 +62,7 @@ const AdminDashboard = () => {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [userTypeFilter, setUserTypeFilter] = useState('all');
   const [gigStatusFilter, setGigStatusFilter] = useState('all');
   const [gigsPage, setGigsPage] = useState(1);
@@ -99,6 +100,17 @@ const AdminDashboard = () => {
   const [gigEngagementData, setGigEngagementData] = useState([]);
   const [clickActivityData, setClickActivityData] = useState({ dailyData: [], hourlyData: [] });
 
+  // Debounce search query
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+    }, 300); // 300ms debounce
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [searchQuery]);
+
   useEffect(() => {
     if (!isAuthenticated || !user || !hasAdminDashboardAccess(user)) {
       navigate('/admin/login');
@@ -106,7 +118,7 @@ const AdminDashboard = () => {
     }
     fetchDashboardData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated, user, navigate, activeTab, userTypeFilter, gigStatusFilter, gigsPage]);
+  }, [isAuthenticated, user, navigate, activeTab, userTypeFilter, gigStatusFilter, gigsPage, debouncedSearchQuery]);
 
   useEffect(() => {
     setSearchQuery('');
@@ -114,7 +126,7 @@ const AdminDashboard = () => {
 
   useEffect(() => {
     setGigsPage(1);
-  }, [gigStatusFilter]);
+  }, [gigStatusFilter, debouncedSearchQuery]);
 
   const fetchDashboardData = async () => {
     setLoading(true);
@@ -163,22 +175,31 @@ const AdminDashboard = () => {
 
       // Fetch specific tab data
       if (activeTab === 'users') {
-        const usersQs =
-          userTypeFilter !== 'all'
-            ? `?role=${encodeURIComponent(userTypeFilter)}`
-            : '';
+        const usersParams = new URLSearchParams();
+        if (userTypeFilter !== 'all') {
+          usersParams.set('role', userTypeFilter);
+        }
+        if (debouncedSearchQuery) {
+          usersParams.set('search', debouncedSearchQuery);
+        }
+        const usersQs = usersParams.toString() ? `?${usersParams.toString()}` : '';
         const res = await fetch(buildApiUrl(`/admin/users${usersQs}`), {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         const json = await res.json();
         if (json.success) setData(json.users);
       } else if (activeTab === 'gigs') {
-        const gigsParams = new URLSearchParams({
-          page: gigsPage.toString(),
-          limit: GIGS_PAGE_SIZE.toString()
-        });
+        const gigsParams = new URLSearchParams();
+        // When searching, show all results without pagination
+        if (!debouncedSearchQuery) {
+          gigsParams.set('page', gigsPage.toString());
+          gigsParams.set('limit', GIGS_PAGE_SIZE.toString());
+        }
         if (gigStatusFilter !== 'all') {
           gigsParams.set('status', gigStatusFilter);
+        }
+        if (debouncedSearchQuery) {
+          gigsParams.set('search', debouncedSearchQuery);
         }
         const res = await fetch(buildApiUrl(`/admin/gigs?${gigsParams}`), {
           headers: { 'Authorization': `Bearer ${token}` }
@@ -187,7 +208,7 @@ const AdminDashboard = () => {
         if (json.success) {
           setData(json.gigs);
           setGigsPagination({
-            totalPages: json.totalPages || 1,
+            totalPages: debouncedSearchQuery ? 1 : (json.totalPages || 1),
             totalCount: json.totalCount ?? json.gigs?.length ?? 0
           });
         }
@@ -508,12 +529,6 @@ const AdminDashboard = () => {
 
   const filteredData = data.filter(item => {
     const search = searchQuery.toLowerCase();
-    if (activeTab === 'users') {
-      return item.fullName?.toLowerCase().includes(search) || item.email?.toLowerCase().includes(search);
-    }
-    if (activeTab === 'gigs') {
-      return item.title?.toLowerCase().includes(search) || item.companyName?.toLowerCase().includes(search);
-    }
     if (activeTab === 'applications') {
       return item.gig?.title?.toLowerCase().includes(search) || item.applicant?.fullName?.toLowerCase().includes(search);
     }
@@ -1284,30 +1299,32 @@ const AdminDashboard = () => {
         </table>
         </div>
 
-        <div className="admin-table-pagination">
-          <button
-            type="button"
-            className="admin-pagination-btn"
-            disabled={gigsPage <= 1 || loading}
-            onClick={() => setGigsPage((p) => Math.max(1, p - 1))}
-          >
-            Previous
-          </button>
-          <span className="admin-pagination-info">
-            Page {gigsPage} of {gigsPagination.totalPages}
-            {gigsPagination.totalCount > 0 && (
-              <> · {gigsPagination.totalCount.toLocaleString()} total gigs</>
-            )}
-          </span>
-          <button
-            type="button"
-            className="admin-pagination-btn"
-            disabled={gigsPage >= gigsPagination.totalPages || loading}
-            onClick={() => setGigsPage((p) => p + 1)}
-          >
-            Next
-          </button>
-        </div>
+        {!debouncedSearchQuery && (
+          <div className="admin-table-pagination">
+            <button
+              type="button"
+              className="admin-pagination-btn"
+              disabled={gigsPage <= 1 || loading}
+              onClick={() => setGigsPage((p) => Math.max(1, p - 1))}
+            >
+              Previous
+            </button>
+            <span className="admin-pagination-info">
+              Page {gigsPage} of {gigsPagination.totalPages}
+              {gigsPagination.totalCount > 0 && (
+                <> · {gigsPagination.totalCount.toLocaleString()} total gigs</>
+              )}
+            </span>
+            <button
+              type="button"
+              className="admin-pagination-btn"
+              disabled={gigsPage >= gigsPagination.totalPages || loading}
+              onClick={() => setGigsPage((p) => p + 1)}
+            >
+              Next
+            </button>
+          </div>
+        )}
       </div>
     </>
   );

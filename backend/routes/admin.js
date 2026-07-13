@@ -958,9 +958,8 @@ router.delete('/users/:userId', async (req, res) => {
 // Gig Management - Get all gigs
 router.get('/gigs', async (req, res) => {
   try {
-    const { page = 1, limit = 50, status, category } = req.query;
-    const skip = (page - 1) * limit;
-
+    const { page, limit, status, category, search } = req.query;
+    
     let whereClause = {};
     
     if (status && status !== 'all') {
@@ -971,27 +970,44 @@ router.get('/gigs', async (req, res) => {
       whereClause.category = category;
     }
 
-    const [gigs, totalCount] = await Promise.all([
-      prisma.gig.findMany({
-        where: whereClause,
-        skip: parseInt(skip),
-        take: parseInt(limit),
-        include: {
-          createdBy: {
-            select: {
-              id: true,
-              fullName: true,
-              email: true
-            }
-          },
-          _count: {
-            select: {
-              applications: true
-            }
+    if (search) {
+      whereClause.OR = [
+        { title: { contains: search, mode: 'insensitive' } },
+        { companyName: { contains: search, mode: 'insensitive' } },
+        { category: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+        { skills: { contains: search, mode: 'insensitive' } },
+        { location: { contains: search, mode: 'insensitive' } }
+      ];
+    }
+
+    const queryOptions = {
+      where: whereClause,
+      include: {
+        createdBy: {
+          select: {
+            id: true,
+            fullName: true,
+            email: true
           }
         },
-        orderBy: { createdAt: 'desc' }
-      }),
+        _count: {
+          select: {
+            applications: true
+          }
+        }
+      },
+      orderBy: { createdAt: 'desc' }
+    };
+
+    // Only add pagination if page and limit are provided
+    if (page && limit) {
+      queryOptions.skip = (parseInt(page) - 1) * parseInt(limit);
+      queryOptions.take = parseInt(limit);
+    }
+
+    const [gigs, totalCount] = await Promise.all([
+      prisma.gig.findMany(queryOptions),
       prisma.gig.count({ where: whereClause })
     ]);
 
@@ -999,8 +1015,8 @@ router.get('/gigs', async (req, res) => {
       success: true,
       gigs,
       totalCount,
-      currentPage: parseInt(page),
-      totalPages: Math.ceil(totalCount / limit)
+      currentPage: page ? parseInt(page) : 1,
+      totalPages: page && limit ? Math.ceil(totalCount / limit) : 1
     });
   } catch (error) {
     console.error('Error fetching gigs:', error);
