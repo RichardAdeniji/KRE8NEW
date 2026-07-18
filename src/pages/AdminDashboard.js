@@ -49,6 +49,17 @@ function hasAdminDashboardAccess(u) {
   );
 }
 
+function isSuperAdmin(u) {
+  return u?.userType === 'super_admin';
+}
+
+function targetHasAdminAccess(u) {
+  return (
+    u?.role === 'admin' ||
+    (u?.userType && ['admin', 'super_admin'].includes(u.userType))
+  );
+}
+
 function formatRoleLabel(value) {
   if (!value) return 'Not set';
   return value.replace(/_/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
@@ -654,7 +665,17 @@ const AdminDashboard = () => {
     </>
   );
 
-  const renderUsers = () => (
+  const renderUsers = () => {
+    const editableAccountTypes = isSuperAdmin(user)
+      ? ACCOUNT_TYPES
+      : ACCOUNT_TYPES.filter((t) => !['admin', 'super_admin'].includes(t));
+    const editablePlatformRoles = isSuperAdmin(user)
+      ? PLATFORM_ROLES
+      : PLATFORM_ROLES.filter((r) => r !== 'admin');
+    const canEditUserRoles = (targetUser) =>
+      isSuperAdmin(user) || !targetHasAdminAccess(targetUser);
+
+    return (
     <>
       <header className="admin-header">
         <h1>Users</h1>
@@ -722,7 +743,7 @@ const AdminDashboard = () => {
                       <select
                         className="admin-role-select"
                         value={u.userType || ''}
-                        disabled={updatingRolesUserId === u.id || loading}
+                        disabled={updatingRolesUserId === u.id || loading || !canEditUserRoles(u)}
                         aria-label={`Account type for ${u.fullName}`}
                         onChange={(e) => {
                           const next = e.target.value;
@@ -733,7 +754,10 @@ const AdminDashboard = () => {
                         <option value="" disabled>
                           Not set
                         </option>
-                        {ACCOUNT_TYPES.map((t) => (
+                        {(isSuperAdmin(user) && targetHasAdminAccess(u)
+                          ? ACCOUNT_TYPES
+                          : editableAccountTypes
+                        ).map((t) => (
                           <option key={t} value={t}>
                             {formatRoleLabel(t)}
                           </option>
@@ -744,11 +768,14 @@ const AdminDashboard = () => {
                       <select
                         className="admin-role-select"
                         value={PLATFORM_ROLES.includes(u.role) ? u.role : 'user'}
-                        disabled={updatingRolesUserId === u.id || loading}
+                        disabled={updatingRolesUserId === u.id || loading || !canEditUserRoles(u)}
                         aria-label={`Platform role for ${u.fullName}`}
                         onChange={(e) => patchUserRoles(u.id, { role: e.target.value })}
                       >
-                        {PLATFORM_ROLES.map((r) => (
+                        {(isSuperAdmin(user) && targetHasAdminAccess(u)
+                          ? PLATFORM_ROLES
+                          : editablePlatformRoles
+                        ).map((r) => (
                           <option key={r} value={r}>
                             {formatRoleLabel(r)}
                           </option>
@@ -1141,6 +1168,7 @@ const AdminDashboard = () => {
       </div>
     </>
   );
+  };
 
   const renderGigs = () => (
     <>

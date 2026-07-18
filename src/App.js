@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import { Helmet, HelmetProvider } from 'react-helmet-async';
 import 'react-toastify/dist/ReactToastify.css';
@@ -18,7 +18,6 @@ import ApplicationManagement from './pages/ApplicationManagement';
 import AuthCallback from './pages/AuthCallback';
 import ErrorPage from './pages/ErrorPage';
 import AdminLogin from './pages/AdminLogin';
-import AdminSignUp from './pages/AdminSignUp';
 import AdminDashboard from './pages/AdminDashboard';
 import TermsOfService from './pages/TermsOfService';
 import Contact from './pages/Contact';
@@ -108,7 +107,7 @@ function App() {
                 <Route path="/hire-talent" element={<HireTalent />} />
                 <Route path="/founders" element={<Founders />} />
                 <Route path="/admin/login" element={<AdminLogin />} />
-                <Route path="/admin/signup" element={<AdminSignUp />} />
+                <Route path="/admin/signup" element={<Navigate to="/admin/login" replace />} />
                 <Route path="/admin/dashboard" element={<AdminDashboard />} />
                 <Route path="/auth/callback" element={<AuthCallback />} />
                 <Route path="/terms" element={<TermsOfService />} />

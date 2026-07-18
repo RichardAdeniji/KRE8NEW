@@ -523,6 +523,13 @@ router.patch('/users/:userId/roles', async (req, res) => {
 
     const actorId = req.user.userId || req.user.id;
 
+    const actor = await prisma.user.findUnique({
+      where: { id: actorId },
+      select: { userType: true, role: true }
+    });
+
+    const isSuperAdmin = actor?.userType === 'super_admin';
+
     const current = await prisma.user.findUnique({
       where: { id: userId },
       select: { userType: true, role: true }
@@ -546,6 +553,29 @@ router.patch('/users/:userId/roles', async (req, res) => {
     const willHaveAdminDashboardAccess =
       nextRole === 'admin' ||
       (nextUserType && ADMIN_USER_TYPES.includes(nextUserType));
+
+    const assignsAdminUserType =
+      userType !== undefined &&
+      ADMIN_USER_TYPES.includes(userType) &&
+      userType !== current.userType;
+    const assignsAdminRole =
+      role !== undefined && role === 'admin' && role !== current.role;
+    const changesAdminUser =
+      hadAdminDashboardAccess || willHaveAdminDashboardAccess;
+
+    if (!isSuperAdmin && (assignsAdminUserType || assignsAdminRole || changesAdminUser)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Only the super admin can grant or change admin access.'
+      });
+    }
+
+    if (userType === 'super_admin' && current.userType !== 'super_admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Super admin role cannot be assigned through the dashboard.'
+      });
+    }
 
     if (userId === actorId && hadAdminDashboardAccess && !willHaveAdminDashboardAccess) {
       return res.status(400).json({

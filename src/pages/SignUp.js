@@ -9,9 +9,6 @@ const SignUp = () => {
   const navigate = useNavigate();
   const { register } = useUser();
   
-  const [adminExists, setAdminExists] = useState(false);
-  const [loading, setLoading] = useState(true);
-  
   const skillOptions = [
     'Graphic Design', 'Web Development', 'Mobile Development', 'UI/UX Design',
     'Content Writing', 'Copywriting', 'Video Editing', 'Photography',
@@ -82,25 +79,6 @@ const SignUp = () => {
       }
     };
   }, [formData.email]);
-
-  // Check if admin exists
-  useEffect(() => {
-    const checkAdminExists = async () => {
-      try {
-        const response = await fetch(buildApiUrl('/auth/check-admin'));
-        const data = await response.json();
-        setAdminExists(data.exists);
-      } catch (error) {
-        console.error('Error checking admin existence:', error);
-        // If API fails, assume admin exists to hide admin signup
-        setAdminExists(true);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    checkAdminExists();
-  }, []);
 
   // Real-time username validation
   useEffect(() => {
@@ -300,8 +278,6 @@ const SignUp = () => {
             ? 'Create Your Account' 
             : formData.userType === 'company'
             ? 'Complete Your Company Profile'
-            : formData.userType === 'admin'
-            ? 'Complete Your Admin Profile'
             : 'Complete Your Freelancer Profile'}
         </h3>
         
@@ -328,24 +304,6 @@ const SignUp = () => {
                       <small>Offer your services and find clients</small>
                     </div>
                   </label>
-                  {!loading && !adminExists && (
-                    <label className={`radio-label ${formData.userType === 'admin' ? 'selected' : ''}`}>
-                      <input
-                        type="radio"
-                        name="userType"
-                        value="admin"
-                        checked={formData.userType === 'admin'}
-                        onChange={handleChange}
-                      />
-                      <div className="radio-label-content">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                        </svg>
-                        <strong>Admin</strong>
-                        <small>Manage and oversee the platform</small>
-                      </div>
-                    </label>
-                  )}
                 </div>
                 {errors.userType && <span className="error-message">{errors.userType}</span>}
               </div>
@@ -356,7 +314,7 @@ const SignUp = () => {
                 <>
               <div className="form-group">
                 <label htmlFor="fullName">
-                  {formData.userType === 'company' ? 'Company/Contact Name' : formData.userType === 'admin' ? 'Admin Name' : 'Full Name'}
+                  {formData.userType === 'company' ? 'Company/Contact Name' : 'Full Name'}
                 </label>
                 <input
                   type="text"
@@ -367,8 +325,6 @@ const SignUp = () => {
                   placeholder={
                     formData.userType === 'company' 
                       ? "Enter company or contact name" 
-                      : formData.userType === 'admin'
-                      ? "Enter admin name"
                       : "Enter your full name"
                   }
                   className={errors.fullName ? 'error' : ''}

@@ -16,6 +16,8 @@ if (!JWT_SECRET) {
 
 const SECRET_KEY = JWT_SECRET || 'your-secret-key-change-this-in-production';
 
+const PUBLIC_USER_TYPES = ['freelancer', 'company', 'professional', 'client'];
+
 // Add environment variable checking
 console.log('Environment variables check:', {
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ? 'SET' : 'MISSING',
@@ -205,39 +207,19 @@ router.post('/register', async (req, res) => {
       });
     }
 
+    if (!userType || !PUBLIC_USER_TYPES.includes(userType)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Invalid account type. Admin accounts cannot be created through registration.'
+      });
+    }
+
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Check if this is the first admin and assign super_admin role
-    let finalUserType = userType;
-    let finalRole = 'user';
-    let finalStatus = 'active';
-
-    if (userType === 'admin') {
-      try {
-        const existingAdmins = await prisma.user.count({
-          where: {
-            userType: {
-              in: ['admin', 'super_admin']
-            }
-          }
-        });
-        
-        if (existingAdmins === 0) {
-          finalUserType = 'super_admin';
-          finalRole = 'admin';
-          console.log('👑 Creating first super admin:', email);
-        } else {
-          finalRole = 'admin';
-          console.log('🛡️ Creating secondary admin:', email);
-        }
-      } catch (adminCheckError) {
-        console.error('⚠️ Admin check failed, trying fallback:', adminCheckError.message);
-        // Fallback: If enum check fails, just assign as admin and continue
-        finalUserType = 'admin';
-        finalRole = 'admin';
-      }
-    }
+    const finalUserType = userType;
+    const finalRole = 'user';
+    const finalStatus = 'active';
 
     // Create new user
     console.log('📝 Attempting user creation:', {
@@ -255,8 +237,8 @@ router.post('/register', async (req, res) => {
       phoneNumber &&
       primarySkill &&
       secondarySkill &&
-      finalUserType // since userType is selected during signup
-    ) || userType === 'admin'; // Admins are considered complete
+      finalUserType
+    );
 
     const user = await prisma.user.create({
       data: {
