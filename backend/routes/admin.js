@@ -336,28 +336,36 @@ router.get('/gig-categories', async (req, res) => {
 // Gig Engagement - Get top clicked gigs
 router.get('/gig-engagement', async (req, res) => {
   try {
-    // Note: This requires a click tracking system to be implemented
-    // Return sample data for demonstration purposes
-    const topGigs = await prisma.gig.findMany({
-      take: 5,
-      orderBy: { createdAt: 'desc' },
+    // Get gigs with their click counts
+    const gigsWithClicks = await prisma.gig.findMany({
       select: {
         id: true,
         title: true,
-        companyName: true
-      }
+        companyName: true,
+        _count: {
+          select: {
+            clicks: true
+          }
+        }
+      },
+      orderBy: {
+        clicks: {
+          _count: 'desc'
+        }
+      },
+      take: 5
     });
-    
-    const sampleData = topGigs.map((gig, index) => ({
+
+    const engagementData = gigsWithClicks.map(gig => ({
       id: gig.id,
       title: gig.title,
       companyName: gig.companyName || 'Unknown',
-      clickCount: Math.floor(Math.random() * 500) + 50
+      clickCount: gig._count.clicks
     }));
 
     res.json({
       success: true,
-      data: sampleData
+      data: engagementData
     });
   } catch (error) {
     console.error('Error fetching gig engagement:', error);
@@ -371,26 +379,58 @@ router.get('/gig-engagement', async (req, res) => {
 // Click Activity - Get daily and hourly click data
 router.get('/click-activity', async (req, res) => {
   try {
-    // Note: This requires a click tracking system to be implemented
-    // Return sample data for demonstration purposes
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    
+    // Get daily clicks for last 30 days
+    const clicksByDay = await prisma.$queryRaw`
+      SELECT 
+        DATE(created_at) as date,
+        COUNT(*) as count
+      FROM gig_clicks
+      WHERE created_at >= ${thirtyDaysAgo}
+      GROUP BY DATE(created_at)
+      ORDER BY date ASC
+    `;
+
+    // Generate daily data with actual counts
     const dailyData = [];
     const today = new Date();
-
+    
     for (let i = 29; i >= 0; i--) {
       const date = new Date(today);
       date.setDate(date.getDate() - i);
+      const dateStr = date.toISOString().split('T')[0];
+      
+      const dayData = clicksByDay.find(d => d.date.toISOString().split('T')[0] === dateStr);
+      
       dailyData.push({
         date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-        clicks: Math.floor(Math.random() * 200) + 20
+        clicks: dayData ? parseInt(dayData.count) : 0
       });
     }
 
+    // Get hourly clicks for today
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    
+    const clicksByHour = await prisma.$queryRaw`
+      SELECT 
+        EXTRACT(HOUR FROM created_at) as hour,
+        COUNT(*) as count
+      FROM gig_clicks
+      WHERE created_at >= ${todayStart}
+      GROUP BY EXTRACT(HOUR FROM created_at)
+      ORDER BY hour ASC
+    `;
+
+    // Generate hourly data with actual counts
     const hourlyData = [];
     for (let i = 0; i < 24; i++) {
+      const hourData = clicksByHour.find(h => parseInt(h.hour) === i);
+      
       hourlyData.push({
         hour: `${i.toString().padStart(2, '0')}:00`,
-        clicks: Math.floor(Math.random() * 50) + 5
+        clicks: hourData ? parseInt(hourData.count) : 0
       });
     }
 

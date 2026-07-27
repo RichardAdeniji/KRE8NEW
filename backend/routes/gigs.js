@@ -22,6 +22,52 @@ const {
 
 const prisma = new PrismaClient();
 
+// Track gig click/view (public endpoint)
+router.post('/:id/click', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+    
+    let userId = null;
+    if (token) {
+      const jwt = require('jsonwebtoken');
+      try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key-change-this-in-production');
+        userId = decoded.userId || decoded.id;
+      } catch (err) {
+        // Invalid token, proceed without user tracking
+      }
+    }
+
+    // Get IP address and user agent
+    const ipAddress = req.ip || req.connection.remoteAddress;
+    const userAgent = req.headers['user-agent'];
+
+    // Create click record
+    await prisma.gigClick.create({
+      data: {
+        gigId: id,
+        userId,
+        ipAddress,
+        userAgent
+      }
+    });
+
+    res.json({
+      success: true,
+      message: 'Click recorded'
+    });
+  } catch (error) {
+    console.error('Error recording gig click:', error);
+    // Don't fail the request if click tracking fails
+    res.json({
+      success: true,
+      message: 'Click recorded (with errors)'
+    });
+  }
+});
+
 // Create a new gig (Supports both authenticated and guest users)
 router.post('/', async (req, res) => {
   try {

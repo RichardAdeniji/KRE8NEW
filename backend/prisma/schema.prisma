@@ -117,6 +117,7 @@ model Gig {
   applications  GigApplication[]
   conversations Conversation[]
   reports       Report[]
+  clicks        GigClick[]
 
   @@map("gigs")
 }
@@ -266,4 +267,20 @@ model Company {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("companies")
+}
+
+model GigClick {
+  id        String   @id @default(uuid())
+  gigId     String
+  userId    String?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  // Relations
+  gig Gig @relation(fields: [gigId], references: [id], onDelete: Cascade)
+
+  @@index([gigId])
+  @@index([createdAt])
+  @@map("gig_clicks")
 }

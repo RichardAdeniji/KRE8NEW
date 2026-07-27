@@ -26,6 +26,28 @@ const GigDetails = () => {
   const [portfolioLink, setPortfolioLink] = useState('');
   const [isApplying, setIsApplying] = useState(false);
 
+  // Track gig click/view
+  const trackGigClick = async (gigId) => {
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const headers = {
+        'Content-Type': 'application/json'
+      };
+      
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
+      await fetch(buildApiUrl(`/gigs/${gigId}/click`), {
+        method: 'POST',
+        headers
+      });
+    } catch (error) {
+      // Silently fail - don't interrupt user experience
+      console.log('Click tracking failed:', error);
+    }
+  };
+
   // Require login before viewing gig details
   useEffect(() => {
     if (authLoading) return;
@@ -70,6 +92,10 @@ const GigDetails = () => {
 
         if (gigData.success) {
           setGig(gigData.gig);
+          
+          // Track gig click/view
+          trackGigClick(id);
+          
           // Check if current gig is saved
           if (savedData && savedData.success) {
             const isGigSaved = savedData.savedGigs.some(sg => sg.gigId === id);

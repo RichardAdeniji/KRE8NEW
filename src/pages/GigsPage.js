@@ -26,6 +26,28 @@ const GigsPage = () => {
   const categories = ['All Categories', 'Design', 'Development', 'Writing', 'Marketing', 'Video & Animation', 'Music & Audio', 'Business'];
   const locations = ['All Locations']; // Will be populated dynamically
 
+  // Track gig click/view
+  const trackGigClick = async (gigId) => {
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const headers = {
+        'Content-Type': 'application/json'
+      };
+      
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
+      await fetch(buildApiUrl(`/gigs/${gigId}/click`), {
+        method: 'POST',
+        headers
+      });
+    } catch (error) {
+      // Silently fail - don't interrupt user experience
+      console.log('Click tracking failed:', error);
+    }
+  };
+
   // Allow public access - no authentication redirect
   // useEffect(() => {
   //   if (!authLoading && !isAuthenticated) {
@@ -295,6 +317,9 @@ const GigsPage = () => {
                 location={gig.location || gig.createdBy?.location || 'Remote'}
                 skills={gig.skills || ''}
                 onClick={() => {
+                  // Track gig click before navigation
+                  trackGigClick(gig.id);
+                  
                   if (authLoading) return;
                   if (!isAuthenticated || !user) {
                     toast.info('Please log in to view job details');
