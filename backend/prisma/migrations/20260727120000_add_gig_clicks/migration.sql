@@ -1,6 +1,3 @@
--- CreateEnum
-CREATE TYPE "UserType" AS ENUM ('freelancer', 'company', 'admin', 'super_admin', 'professional', 'client');
-
 -- CreateTable
 CREATE TABLE "gig_clicks" (
     "id" TEXT NOT NULL,
