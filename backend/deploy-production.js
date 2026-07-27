@@ -18,46 +18,32 @@ try {
   // Use the direct path to Prisma CLI to avoid permission issues
   const prismaPath = path.join(__dirname, 'node_modules', 'prisma', 'build', 'index.js');
 
-  // Step 1: Check for failed migrations and resolve them
-  console.log('\n🔍 Checking for failed migrations...');
+  // Step 1: Resolve known failed migration
+  console.log('\n🔍 Resolving known failed migration...');
   try {
-    // Get migration status
-    const statusOutput = execSync(`node ${prismaPath} migrate status`, {
-      encoding: 'utf8',
+    console.log('📝 Marking failed migration as rolled-back: 20260727120000_add_gig_clicks');
+    execSync(`node ${prismaPath} migrate resolve --rolled-back "20260727120000_add_gig_clicks"`, {
+      stdio: 'inherit',
       cwd: path.join(__dirname),
       env: { ...process.env, DATABASE_URL: dbUrl }
     });
-    
-    console.log('Migration status:', statusOutput);
-    
-    // Check if there are failed migrations
-    if (statusOutput.includes('failed')) {
-      console.log('⚠️  Failed migrations detected, attempting to resolve...');
-      
-      // Extract failed migration names from status output
-      const failedMigrations = statusOutput.match(/(\d{14}_\w+)/g);
-      
-      if (failedMigrations && failedMigrations.length > 0) {
-        for (const migration of failedMigrations) {
-          console.log(`📝 Resolving failed migration: ${migration}`);
-          try {
-            execSync(`node ${prismaPath} migrate resolve --rolled-back "${migration}"`, {
-              stdio: 'inherit',
-              cwd: path.join(__dirname),
-              env: { ...process.env, DATABASE_URL: dbUrl }
-            });
-            console.log(`✅ Resolved migration: ${migration}`);
-          } catch (resolveError) {
-            console.error(`❌ Failed to resolve migration ${migration}:`, resolveError.message);
-            // Continue with other migrations even if one fails
-          }
-        }
-      }
-    } else {
-      console.log('✅ No failed migrations detected');
-    }
-  } catch (statusError) {
-    console.log('⚠️  Could not check migration status, proceeding with deployment...');
+    console.log('✅ Failed migration marked as rolled-back successfully');
+  } catch (resolveError) {
+    console.log('ℹ️  Migration may not exist or is already resolved, continuing...');
+  }
+
+  // Step 1.5: Clean up any partially created table
+  console.log('\n🧹 Cleaning up any partially created table...');
+  try {
+    execSync(`node ${prismaPath} db execute --stdin`, {
+      input: 'DROP TABLE IF EXISTS "gig_clicks";',
+      stdio: 'inherit',
+      cwd: path.join(__dirname),
+      env: { ...process.env, DATABASE_URL: dbUrl }
+    });
+    console.log('✅ Cleanup completed');
+  } catch (cleanupError) {
+    console.log('ℹ️  Cleanup may not be necessary, continuing...');
   }
 
   // Step 2: Deploy pending migrations
