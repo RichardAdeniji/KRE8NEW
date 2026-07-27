@@ -15,11 +15,14 @@ try {
 
   console.log('📡 Using production database');
 
+  // Use the direct path to Prisma CLI to avoid permission issues
+  const prismaPath = path.join(__dirname, 'node_modules', 'prisma', 'build', 'index.js');
+
   // Step 1: Check for failed migrations and resolve them
   console.log('\n🔍 Checking for failed migrations...');
   try {
     // Get migration status
-    const statusOutput = execSync('npx prisma migrate status', {
+    const statusOutput = execSync(`node ${prismaPath} migrate status`, {
       encoding: 'utf8',
       cwd: path.join(__dirname),
       env: { ...process.env, DATABASE_URL: dbUrl }
@@ -38,7 +41,7 @@ try {
         for (const migration of failedMigrations) {
           console.log(`📝 Resolving failed migration: ${migration}`);
           try {
-            execSync(`npx prisma migrate resolve --rolled-back "${migration}"`, {
+            execSync(`node ${prismaPath} migrate resolve --rolled-back "${migration}"`, {
               stdio: 'inherit',
               cwd: path.join(__dirname),
               env: { ...process.env, DATABASE_URL: dbUrl }
@@ -59,7 +62,7 @@ try {
 
   // Step 2: Deploy pending migrations
   console.log('\n🔄 Deploying pending migrations...');
-  execSync('npx prisma migrate deploy', {
+  execSync(`node ${prismaPath} migrate deploy`, {
     stdio: 'inherit',
     cwd: path.join(__dirname),
     env: { ...process.env, DATABASE_URL: dbUrl }
