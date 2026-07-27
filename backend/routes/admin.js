@@ -235,33 +235,33 @@ router.get('/engagement-over-time', async (req, res) => {
     // Get daily user registrations
     const usersByDay = await prisma.$queryRaw`
       SELECT 
-        DATE(created_at) as date,
+        DATE("createdAt") as date,
         COUNT(*) as count
       FROM users
-      WHERE created_at >= ${thirtyDaysAgo}
-      GROUP BY DATE(created_at)
+      WHERE "createdAt" >= ${thirtyDaysAgo}
+      GROUP BY DATE("createdAt")
       ORDER BY date ASC
     `;
 
     // Get daily gig creations
     const gigsByDay = await prisma.$queryRaw`
       SELECT 
-        DATE(created_at) as date,
+        DATE("createdAt") as date,
         COUNT(*) as count
       FROM gigs
-      WHERE created_at >= ${thirtyDaysAgo}
-      GROUP BY DATE(created_at)
+      WHERE "createdAt" >= ${thirtyDaysAgo}
+      GROUP BY DATE("createdAt")
       ORDER BY date ASC
     `;
 
     // Get daily applications
     const applicationsByDay = await prisma.$queryRaw`
       SELECT 
-        DATE(created_at) as date,
+        DATE("createdAt") as date,
         COUNT(*) as count
       FROM gig_applications
-      WHERE created_at >= ${thirtyDaysAgo}
-      GROUP BY DATE(created_at)
+      WHERE "createdAt" >= ${thirtyDaysAgo}
+      GROUP BY DATE("createdAt")
       ORDER BY date ASC
     `;
 
@@ -384,11 +384,11 @@ router.get('/click-activity', async (req, res) => {
     // Get daily clicks for last 30 days
     const clicksByDay = await prisma.$queryRaw`
       SELECT 
-        DATE(created_at) as date,
+        DATE("createdAt") as date,
         COUNT(*) as count
       FROM gig_clicks
-      WHERE created_at >= ${thirtyDaysAgo}
-      GROUP BY DATE(created_at)
+      WHERE "createdAt" >= ${thirtyDaysAgo}
+      GROUP BY DATE("createdAt")
       ORDER BY date ASC
     `;
 
@@ -415,11 +415,11 @@ router.get('/click-activity', async (req, res) => {
     
     const clicksByHour = await prisma.$queryRaw`
       SELECT 
-        EXTRACT(HOUR FROM created_at) as hour,
+        EXTRACT(HOUR FROM "createdAt") as hour,
         COUNT(*) as count
       FROM gig_clicks
-      WHERE created_at >= ${todayStart}
-      GROUP BY EXTRACT(HOUR FROM created_at)
+      WHERE "createdAt" >= ${todayStart}
+      GROUP BY EXTRACT(HOUR FROM "createdAt")
       ORDER BY hour ASC
     `;
 
