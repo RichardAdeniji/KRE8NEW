@@ -566,6 +566,7 @@ const AdminDashboard = () => {
           </div>
           <span className="stat-value">{stats?.totalUsers || 0}</span>
           <span className="stat-label">Total Users</span>
+          <span className="stat-change positive">+{stats?.weeklyGrowth || 0} this week</span>
         </div>
 
         <div className="stat-card">
@@ -574,6 +575,7 @@ const AdminDashboard = () => {
           </div>
           <span className="stat-value">{stats?.activeGigs || 0}</span>
           <span className="stat-label">Active Gigs</span>
+          <span className="stat-change">{stats?.completedGigs || 0} completed</span>
         </div>
 
         <div className="stat-card">
@@ -582,14 +584,52 @@ const AdminDashboard = () => {
           </div>
           <span className="stat-value">{stats?.applications || 0}</span>
           <span className="stat-label">Applications</span>
+          <span className="stat-change">{stats?.applicationsPending || 0} pending</span>
         </div>
 
         <div className="stat-card">
           <div className="stat-icon-wrapper orange">
             <LuFlag />
           </div>
-          <span className="stat-value">0</span>
-          <span className="stat-label">Portfolio Items</span>
+          <span className="stat-value">{stats?.newReports || 0}</span>
+          <span className="stat-label">New Reports</span>
+          <span className="stat-change">Last 24 hours</span>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon-wrapper blue">
+            <LuUsers />
+          </div>
+          <span className="stat-value">{stats?.freelancers || 0}</span>
+          <span className="stat-label">Freelancers</span>
+          <span className="stat-change">{stats?.companies || 0} companies</span>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon-wrapper green">
+            <LuBriefcase />
+          </div>
+          <span className="stat-value">{stats?.totalGigs || 0}</span>
+          <span className="stat-label">Total Gigs</span>
+          <span className="stat-change">All time</span>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon-wrapper purple">
+            <LuCircleCheck />
+          </div>
+          <span className="stat-value">{stats?.applicationsAccepted || 0}</span>
+          <span className="stat-label">Accepted</span>
+          <span className="stat-change">{stats?.applicationsRejected || 0} rejected</span>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon-wrapper orange">
+            <LuShieldAlert />
+          </div>
+          <span className="stat-value">{stats?.pendingVerifications || 0}</span>
+          <span className="stat-label">Pending Review</span>
+          <span className="stat-change">Needs attention</span>
         </div>
       </div>
 
