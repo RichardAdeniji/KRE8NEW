@@ -24,7 +24,7 @@ const CreatorCard = ({ creator }) => {
     <div className="creator-card">
       <div className="creator-card-header">
         <img 
-          src={creator.profileImage || `https://ui-avatars.com/api/?name=${encodeURIComponent(creator.fullName)}&background=random`} 
+          src={creator.profilePicture ? buildApiUrl(creator.profilePicture) : `https://ui-avatars.com/api/?name=${encodeURIComponent(creator.fullName)}&background=random`} 
           alt={creator.fullName} 
           className="creator-avatar" 
         />
