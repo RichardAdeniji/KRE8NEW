@@ -113,6 +113,71 @@
   background-color: #dc2626;
 }
 
+/* New Avatar Upload Section Styles */
+.avatar-upload-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  background-color: var(--color-gray-50, #f9fafb);
+  border-radius: var(--radius-base, 8px);
+  border: 1px dashed var(--color-gray-300, #d1d5db);
+}
+
+.avatar-preview-container {
+  width: 120px;
+  height: 120px;
+  border-radius: var(--radius-full, 50%);
+  overflow: hidden;
+  background-color: var(--color-gray-100, #f3f4f6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--color-white, #ffffff);
+  box-shadow: var(--shadow-md, 0 4px 6px rgba(0, 0, 0, 0.1));
+}
+
+.avatar-preview-container .avatar-preview-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-preview-container .avatar-preview-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted, #6b7280);
+  font-size: 0.85rem;
+  gap: 0.5rem;
+  text-align: center;
+  padding: 1rem;
+}
+
+.avatar-upload-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.btn-upload-avatar:hover {
+  background-color: var(--color-primary-dark, #00cc6a);
+  transform: translateY(-1px);
+}
+
+.btn-save-avatar:hover:not(:disabled) {
+  background-color: var(--color-primary-dark, #00cc6a);
+  transform: translateY(-1px);
+}
+
+.btn-remove-avatar:hover {
+  background-color: var(--color-secondary, #ef4444);
+  color: var(--color-white, #ffffff);
+}
+
 /* Modal Header */
 .modal-header {
   display: flex;

@@ -3,9 +3,27 @@ const router = express.Router();
 const { authenticateToken } = require('../middleware/auth');
 const multer = require('multer');
 const path = require('path');
+const fs = require('fs').promises;
 
-// Configure multer for file uploads
-const storage = multer.memoryStorage();
+// Configure multer for file uploads with disk storage
+const storage = multer.diskStorage({
+  destination: async (req, file, cb) => {
+    const uploadDir = path.join(__dirname, '../uploads/avatars');
+    try {
+      await fs.mkdir(uploadDir, { recursive: true });
+      cb(null, uploadDir);
+    } catch (error) {
+      cb(error);
+    }
+  },
+  filename: (req, file, cb) => {
+    // Generate unique filename: userId-timestamp.ext
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const ext = path.extname(file.originalname);
+    cb(null, `avatar-${req.user.userId}-${uniqueSuffix}${ext}`);
+  }
+});
+
 const upload = multer({
   storage: storage,
   limits: {
@@ -44,6 +62,7 @@ router.get('/all', async (req, res) => {
         instagram: true,
         twitter: true,
         portfolio: true,
+        profilePicture: true,
         // portfolioLinks: true, // Temporarily commented out during database setup
         availability: true,
         profileMusicUrl: true,
@@ -76,7 +95,38 @@ router.get('/profile', authenticateToken, async (req, res) => {
     const prisma = req.prisma || new PrismaClient();
     
     const user = await prisma.user.findUnique({
-      where: { id: req.user.userId }
+      where: { id: req.user.userId },
+      select: {
+        id: true,
+        fullName: true,
+        username: true,
+        email: true,
+        phoneNumber: true,
+        password: true,
+        userType: true,
+        primarySkill: true,
+        secondarySkill: true,
+        location: true,
+        bio: true,
+        hourlyRate: true,
+        additionalSkills: true,
+        instagram: true,
+        twitter: true,
+        portfolio: true,
+        portfolioLinks: true,
+        profilePicture: true,
+        availability: true,
+        profileMusicUrl: true,
+        profileMusicEnabled: true,
+        role: true,
+        status: true,
+        suspensionReason: true,
+        googleId: true,
+        agreeToTerms: true,
+        profileComplete: true,
+        createdAt: true,
+        updatedAt: true
+      }
     });
 
     if (!user) {
@@ -118,7 +168,8 @@ router.put('/profile', authenticateToken, async (req, res) => {
       twitter,
       portfolio,
       portfolioLinks,
-      availability
+      availability,
+      profilePicture
     } = req.body;
     const { PrismaClient } = require('@prisma/client');
     const prisma = req.prisma || new PrismaClient();
@@ -142,7 +193,8 @@ router.put('/profile', authenticateToken, async (req, res) => {
       ...(twitter !== undefined && { twitter }),
       ...(portfolio !== undefined && { portfolio }),
       ...(portfolioLinks !== undefined && { portfolioLinks }),
-      ...(availability !== undefined && { availability })
+      ...(availability !== undefined && { availability }),
+      ...(profilePicture !== undefined && { profilePicture })
     };
 
     // Merge current data with update data to check completion
@@ -180,6 +232,105 @@ router.put('/profile', authenticateToken, async (req, res) => {
     res.status(500).json({ 
       success: false, 
       message: 'Failed to update profile' 
+    });
+  }
+});
+
+// Upload avatar
+router.post('/avatar', authenticateToken, upload.single('avatar'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'No file uploaded' 
+      });
+    }
+
+    const { PrismaClient } = require('@prisma/client');
+    const prisma = req.prisma || new PrismaClient();
+    
+    // Delete old avatar if exists
+    const currentUser = await prisma.user.findUnique({
+      where: { id: req.user.userId },
+      select: { profilePicture: true }
+    });
+
+    if (currentUser && currentUser.profilePicture) {
+      try {
+        const oldAvatarPath = path.join(__dirname, '..', currentUser.profilePicture);
+        await fs.unlink(oldAvatarPath);
+      } catch (error) {
+        console.log('Old avatar file not found or could not be deleted:', error.message);
+      }
+    }
+
+    // Update user with new avatar URL
+    const avatarUrl = `/uploads/avatars/${req.file.filename}`;
+    
+    const user = await prisma.user.update({
+      where: { id: req.user.userId },
+      data: { profilePicture: avatarUrl }
+    });
+
+    // Remove password from response
+    const { password, ...userWithoutPassword } = user;
+
+    res.json({
+      success: true,
+      message: 'Avatar uploaded successfully',
+      user: userWithoutPassword,
+      avatarUrl: avatarUrl
+    });
+  } catch (error) {
+    console.error('Avatar upload error:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Failed to upload avatar' 
+    });
+  }
+});
+
+// Delete avatar
+router.delete('/avatar', authenticateToken, async (req, res) => {
+  try {
+    const { PrismaClient } = require('@prisma/client');
+    const prisma = req.prisma || new PrismaClient();
+    
+    // Get current user data
+    const currentUser = await prisma.user.findUnique({
+      where: { id: req.user.userId },
+      select: { profilePicture: true }
+    });
+
+    // Delete avatar file if exists
+    if (currentUser && currentUser.profilePicture) {
+      try {
+        const avatarPath = path.join(__dirname, '..', currentUser.profilePicture);
+        await fs.unlink(avatarPath);
+      } catch (error) {
+        console.log('Avatar file not found or could not be deleted:', error.message);
+      }
+    }
+
+    // Remove avatar URL from user profile
+    const user = await prisma.user.update({
+      where: { id: req.user.userId },
+      data: { profilePicture: null }
+    });
+
+    // Remove password from response
+    const { password, ...userWithoutPassword } = user;
+
+    res.json({
+      success: true,
+      message: 'Avatar deleted successfully',
+      user: userWithoutPassword
+    });
+  } catch (error) {
+    console.error('Avatar deletion error:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Failed to delete avatar' 
     });
   }
 });
@@ -231,6 +382,7 @@ router.get('/:username', async (req, res) => {
         twitter: true,
         portfolio: true,
         portfolioLinks: true,
+        profilePicture: true,
         availability: true,
         profileMusicUrl: true,
         profileMusicEnabled: true,

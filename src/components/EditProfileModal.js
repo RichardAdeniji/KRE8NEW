@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
+import { buildApiUrl } from '../utils/api';
 import './EditProfileModal.css';
 
 const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
@@ -22,6 +23,9 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hoveredVideo, setHoveredVideo] = useState(null);
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState(null);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
   // Initialize form data when user prop changes
   useEffect(() => {
@@ -40,8 +44,123 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
         portfolio: user.portfolio || '',
         portfolioLinks: user.portfolioLinks || []
       });
+      
+      // Set avatar preview if user has profile picture
+      if (user.profilePicture) {
+        setAvatarPreview(user.profilePicture.startsWith('http') ? user.profilePicture : buildApiUrl(user.profilePicture));
+      } else {
+        setAvatarPreview(null);
+      }
     }
   }, [user]);
+
+  // Handle avatar file selection
+  const handleAvatarChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      // Validate file size (5MB limit)
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error('File size must be less than 5MB');
+        return;
+      }
+      
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        toast.error('Only image files are allowed');
+        return;
+      }
+      
+      setAvatarFile(file);
+      
+      // Create preview
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setAvatarPreview(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Handle avatar upload
+  const handleAvatarUpload = async () => {
+    if (!avatarFile) return;
+    
+    setIsUploadingAvatar(true);
+    const loadingToast = toast.loading('Uploading avatar...');
+    
+    try {
+      const formData = new FormData();
+      formData.append('avatar', avatarFile);
+      
+      const token = localStorage.getItem('kre8_token');
+      const response = await fetch(buildApiUrl('/users/avatar'), {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: formData
+      });
+      
+      const data = await response.json();
+      
+      toast.dismiss(loadingToast);
+      
+      if (data.success) {
+        toast.success('Avatar uploaded successfully!');
+        setAvatarFile(null);
+        setAvatarPreview(buildApiUrl(data.avatarUrl));
+        
+        // Update user context with new avatar
+        if (onUpdateProfile) {
+          await onUpdateProfile({ profilePicture: data.avatarUrl });
+        }
+      } else {
+        toast.error(data.message || 'Failed to upload avatar');
+      }
+    } catch (error) {
+      console.error('Avatar upload error:', error);
+      toast.dismiss(loadingToast);
+      toast.error('Network error. Failed to upload avatar.');
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
+
+  // Handle avatar deletion
+  const handleAvatarDelete = async () => {
+    const loadingToast = toast.loading('Removing avatar...');
+    
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const response = await fetch(buildApiUrl('/users/avatar'), {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      
+      const data = await response.json();
+      
+      toast.dismiss(loadingToast);
+      
+      if (data.success) {
+        toast.success('Avatar removed successfully!');
+        setAvatarFile(null);
+        setAvatarPreview(null);
+        
+        // Update user context
+        if (onUpdateProfile) {
+          await onUpdateProfile({ profilePicture: null });
+        }
+      } else {
+        toast.error(data.message || 'Failed to remove avatar');
+      }
+    } catch (error) {
+      console.error('Avatar deletion error:', error);
+      toast.dismiss(loadingToast);
+      toast.error('Network error. Failed to remove avatar.');
+    }
+  };
 
   if (!isOpen) {
     console.log('EditProfileModal: isOpen is false, returning null');
@@ -163,6 +282,130 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
 
         <form onSubmit={handleSubmit} className="edit-profile-form">
           <div className="form-scroll">
+            {/* Avatar Upload Section */}
+            <div className="form-section">
+              <h3 className="section-title">Profile Picture</h3>
+              
+              <div className="avatar-upload-section">
+                <div className="avatar-preview-container">
+                  {avatarPreview ? (
+                    <img 
+                      src={avatarPreview} 
+                      alt="Avatar preview" 
+                      className="avatar-preview-image"
+                    />
+                  ) : (
+                    <div className="avatar-preview-placeholder">
+                      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                      </svg>
+                      <span>No avatar</span>
+                    </div>
+                  )}
+                </div>
+                
+                <div className="avatar-upload-actions">
+                  <input
+                    type="file"
+                    id="avatar-upload"
+                    accept="image/*"
+                    onChange={handleAvatarChange}
+                    style={{ display: 'none' }}
+                  />
+                  
+                  <label 
+                    htmlFor="avatar-upload" 
+                    className="btn-upload-avatar"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      padding: '0.5rem 1rem',
+                      background: 'var(--color-primary, #00ff88)',
+                      color: 'var(--color-black, #000000)',
+                      border: 'none',
+                      borderRadius: 'var(--radius-base, 6px)',
+                      fontSize: '0.85rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease'
+                    }}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                      <polyline points="17 8 12 3 7 8"/>
+                      <line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                    Choose Image
+                  </label>
+                  
+                  {avatarFile && (
+                    <button
+                      type="button"
+                      onClick={handleAvatarUpload}
+                      disabled={isUploadingAvatar}
+                      className="btn-save-avatar"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        padding: '0.5rem 1rem',
+                        background: 'var(--color-primary, #00ff88)',
+                        color: 'var(--color-black, #000000)',
+                        border: 'none',
+                        borderRadius: 'var(--radius-base, 6px)',
+                        fontSize: '0.85rem',
+                        fontWeight: 600,
+                        cursor: isUploadingAvatar ? 'not-allowed' : 'pointer',
+                        opacity: isUploadingAvatar ? 0.6 : 1,
+                        transition: 'all 0.2s ease'
+                      }}
+                    >
+                      {isUploadingAvatar ? 'Uploading...' : 'Upload Avatar'}
+                    </button>
+                  )}
+                  
+                  {avatarPreview && !avatarFile && (
+                    <button
+                      type="button"
+                      onClick={handleAvatarDelete}
+                      className="btn-remove-avatar"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        padding: '0.5rem 1rem',
+                        background: 'transparent',
+                        color: 'var(--color-secondary, #ef4444)',
+                        border: '1px solid var(--color-secondary, #ef4444)',
+                        borderRadius: 'var(--radius-base, 6px)',
+                        fontSize: '0.85rem',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        transition: 'all 0.2s ease'
+                      }}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                      </svg>
+                      Remove Avatar
+                    </button>
+                  )}
+                </div>
+                
+                <small style={{
+                  color: 'var(--text-muted, #6b7280)',
+                  fontSize: '0.75rem',
+                  marginTop: '0.5rem',
+                  display: 'block'
+                }}>
+                  Accepted formats: JPG, PNG, GIF, WebP. Max size: 5MB
+                </small>
+              </div>
+            </div>
+
             {/* Basic Info */}
             <div className="form-section">
               <h3 className="section-title">Basic Information</h3>

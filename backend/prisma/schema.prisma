@@ -37,6 +37,9 @@ model User {
   // Google OAuth fields
   googleId String? @unique
 
+  // Profile picture
+  profilePicture   String? // URL to profile picture image
+
   // Additional profile fields
   location         String?
   bio              String?

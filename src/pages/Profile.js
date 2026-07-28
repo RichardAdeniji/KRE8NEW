@@ -7,6 +7,7 @@ import { buildApiUrl } from '../utils/api';
 import Navbar from '../components/Navbar';
 import EditProfileModal from '../components/EditProfileModal';
 import MyGigs from '../components/MyGigs';
+import Avatar from '../components/Avatar';
 import { ProfileSkeleton } from '../components/Skeleton';
 import '../components/Portfolio.css';
 import './ProfileNew.css';
@@ -571,9 +572,7 @@ const Profile = () => {
             {/* Profile Card */}
             <div className="profile-user-card mobile-order-2">
               <div className="profile-avatar-circle">
-                <div className="profile-avatar-fallback" style={{display: 'flex'}}>
-                  {user.fullName.charAt(0).toUpperCase()}
-                </div>
+                <Avatar user={user} size="xlarge" className="profile-avatar-component" />
               </div>
               
               <h2 className="profile-user-fullname">{user.fullName}</h2>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { buildApiUrl } from '../utils/api';
 import './Avatar.css';
 
 const Avatar = ({ 
@@ -41,12 +42,36 @@ const Avatar = ({
     }
   };
 
+  const getAvatarUrl = () => {
+    if (user?.profilePicture) {
+      // If it's already a full URL, use it as is
+      if (user.profilePicture.startsWith('http')) {
+        return user.profilePicture;
+      }
+      // Otherwise, build the full URL using the API helper
+      return buildApiUrl(user.profilePicture);
+    }
+    return null;
+  };
+
+  const avatarUrl = getAvatarUrl();
+  const hasAvatar = !!avatarUrl;
+
   return (
     <div className={avatarClass}>
+      {hasAvatar && (
+        <img 
+          src={avatarUrl}
+          alt={alt || `${user?.fullName || 'User'} avatar`}
+          className="avatar-image"
+          onError={handleImageError}
+          style={{ display: 'block' }}
+        />
+      )}
       {showFallback && (
         <div 
           className="avatar-fallback" 
-          style={{ display: 'flex' }}
+          style={{ display: hasAvatar ? 'none' : 'flex' }}
         >
           {getFallbackText()}
         </div>
