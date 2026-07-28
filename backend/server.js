@@ -84,11 +84,19 @@ app.use(cors({
 app.options('*', cors());
 app.use(express.json());
 
-// Serve uploaded profile music files
-app.use('/api/uploads/profile-music', cors(), express.static(path.join(__dirname, 'uploads/profile-music')));
+// Serve uploaded profile music files with permissive CORS
+app.use('/api/uploads/profile-music', cors({
+  origin: '*',
+  methods: ['GET'],
+  allowedHeaders: ['Content-Type']
+}), express.static(path.join(__dirname, 'uploads/profile-music')));
 
-// Serve uploaded avatar files
-app.use('/api/uploads/avatars', cors(), express.static(path.join(__dirname, 'uploads/avatars')));
+// Serve uploaded avatar files with permissive CORS
+app.use('/api/uploads/avatars', cors({
+  origin: '*',
+  methods: ['GET'],
+  allowedHeaders: ['Content-Type']
+}), express.static(path.join(__dirname, 'uploads/avatars')));
 
 // Session middleware for OAuth
 const sessionSecret = process.env.SESSION_SECRET;
