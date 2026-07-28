@@ -257,7 +257,9 @@ router.post('/avatar', authenticateToken, upload.single('avatar'), async (req, r
 
     if (currentUser && currentUser.profilePicture) {
       try {
-        const oldAvatarPath = path.join(__dirname, '..', currentUser.profilePicture);
+        // Remove /api prefix from URL to get filesystem path
+        const oldAvatarUrl = currentUser.profilePicture.replace('/api', '');
+        const oldAvatarPath = path.join(__dirname, '..', oldAvatarUrl);
         await fs.unlink(oldAvatarPath);
       } catch (error) {
         console.log('Old avatar file not found or could not be deleted:', error.message);
@@ -265,7 +267,7 @@ router.post('/avatar', authenticateToken, upload.single('avatar'), async (req, r
     }
 
     // Update user with new avatar URL
-    const avatarUrl = `/uploads/avatars/${req.file.filename}`;
+    const avatarUrl = `/api/uploads/avatars/${req.file.filename}`;
     
     const user = await prisma.user.update({
       where: { id: req.user.userId },
@@ -305,7 +307,9 @@ router.delete('/avatar', authenticateToken, async (req, res) => {
     // Delete avatar file if exists
     if (currentUser && currentUser.profilePicture) {
       try {
-        const avatarPath = path.join(__dirname, '..', currentUser.profilePicture);
+        // Remove /api prefix from URL to get filesystem path
+        const avatarUrl = currentUser.profilePicture.replace('/api', '');
+        const avatarPath = path.join(__dirname, '..', avatarUrl);
         await fs.unlink(avatarPath);
       } catch (error) {
         console.log('Avatar file not found or could not be deleted:', error.message);
