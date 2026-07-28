@@ -44,32 +44,23 @@ const Avatar = ({
 
   const getAvatarUrl = () => {
     if (user?.profilePicture) {
-      console.log('Avatar: profilePicture from user:', user.profilePicture);
       // If it's already a full URL, use it as is
       if (user.profilePicture.startsWith('http')) {
-        console.log('Avatar: Using full URL');
         return user.profilePicture;
       }
       // If it already starts with /api, prepend the base URL directly
       if (user.profilePicture.startsWith('/api')) {
         const baseUrl = API_URL.endsWith('/api') ? API_URL.slice(0, -4) : API_URL;
-        const fullUrl = `${baseUrl}${user.profilePicture}`;
-        console.log('Avatar: Using /api prefix, baseUrl:', baseUrl, 'fullUrl:', fullUrl);
-        return fullUrl;
+        return `${baseUrl}${user.profilePicture}`;
       }
       // Otherwise, build the full URL using the API helper
-      const fullUrl = buildApiUrl(user.profilePicture);
-      console.log('Avatar: Using buildApiUrl, fullUrl:', fullUrl);
-      return fullUrl;
+      return buildApiUrl(user.profilePicture);
     }
-    console.log('Avatar: No profilePicture found');
     return null;
   };
 
   const avatarUrl = getAvatarUrl();
   const hasAvatar = !!avatarUrl;
-  
-  console.log('Avatar: Rendering with', { hasAvatar, avatarUrl, user: user?.fullName });
 
   return (
     <div className={avatarClass}>

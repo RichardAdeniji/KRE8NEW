@@ -85,10 +85,10 @@ app.options('*', cors());
 app.use(express.json());
 
 // Serve uploaded profile music files
-app.use('/api/uploads/profile-music', express.static(path.join(__dirname, 'uploads/profile-music')));
+app.use('/api/uploads/profile-music', cors(), express.static(path.join(__dirname, 'uploads/profile-music')));
 
 // Serve uploaded avatar files
-app.use('/api/uploads/avatars', express.static(path.join(__dirname, 'uploads/avatars')));
+app.use('/api/uploads/avatars', cors(), express.static(path.join(__dirname, 'uploads/avatars')));
 
 // Session middleware for OAuth
 const sessionSecret = process.env.SESSION_SECRET;
