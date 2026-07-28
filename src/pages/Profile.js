@@ -44,7 +44,19 @@ function formatPlatformRoleLabel(role) {
 // Function to fetch user profile from the backend API
 const fetchUserProfile = async (username) => {
   try {
-    const response = await fetch(buildApiUrl(`/users/${encodeURIComponent(username)}`));
+    const token = localStorage.getItem('kre8_token');
+    const headers = {
+      'Content-Type': 'application/json'
+    };
+    
+    // Include authentication token if available
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    
+    const response = await fetch(buildApiUrl(`/users/${encodeURIComponent(username)}`), {
+      headers
+    });
     const data = await response.json();
     
     if (data.success && data.user) {
