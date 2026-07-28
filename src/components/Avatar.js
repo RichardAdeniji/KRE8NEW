@@ -48,6 +48,11 @@ const Avatar = ({
       if (user.profilePicture.startsWith('http')) {
         return user.profilePicture;
       }
+      // If it starts with /uploads, prepend /api and base URL
+      if (user.profilePicture.startsWith('/uploads')) {
+        const baseUrl = API_URL.endsWith('/api') ? API_URL.slice(0, -4) : API_URL;
+        return `${baseUrl}/api${user.profilePicture}`;
+      }
       // If it already starts with /api/uploads, it's a complete path
       // Just prepend the base URL without /api
       if (user.profilePicture.startsWith('/api/uploads')) {

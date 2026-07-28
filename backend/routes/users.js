@@ -257,8 +257,10 @@ router.post('/avatar', authenticateToken, upload.single('avatar'), async (req, r
 
     if (currentUser && currentUser.profilePicture) {
       try {
-        // Remove /api prefix from URL to get filesystem path
-        const oldAvatarUrl = currentUser.profilePicture.replace('/api', '');
+        // Remove leading / if present and construct filesystem path
+        const oldAvatarUrl = currentUser.profilePicture.startsWith('/') 
+          ? currentUser.profilePicture.substring(1) 
+          : currentUser.profilePicture;
         const oldAvatarPath = path.join(__dirname, '..', oldAvatarUrl);
         await fs.unlink(oldAvatarPath);
       } catch (error) {
@@ -266,8 +268,8 @@ router.post('/avatar', authenticateToken, upload.single('avatar'), async (req, r
       }
     }
 
-    // Update user with new avatar URL
-    const avatarUrl = `/api/uploads/avatars/${req.file.filename}`;
+    // Update user with new avatar URL (without /api prefix)
+    const avatarUrl = `/uploads/avatars/${req.file.filename}`;
     
     const user = await prisma.user.update({
       where: { id: req.user.userId },

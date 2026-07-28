@@ -16,7 +16,11 @@ const app = express();
 const prisma = new PrismaClient();
 
 // 1. Helmet for security headers
-app.use(helmet());
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: "cross-origin" },
+  // Optional but recommended while you're serving images cross-origin:
+  crossOriginEmbedderPolicy: false,
+}));
 
 // 2. Rate Limiters
 // Login/Register limiter: 10 attempts per 15 minutes per IP
