@@ -4,6 +4,7 @@ const cors = require('cors');
 const session = require('express-session');
 const bcrypt = require('bcryptjs');
 const path = require('path');
+const fs = require('fs').promises;
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const { authenticateToken, isAdmin } = require('./middleware/auth');
