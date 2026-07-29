@@ -4,25 +4,10 @@ const { authenticateToken } = require('../middleware/auth');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs').promises;
+const { uploadToR2, deleteFromR2, extractKeyFromUrl } = require('../services/storage');
 
-// Configure multer for file uploads with disk storage
-const storage = multer.diskStorage({
-  destination: async (req, file, cb) => {
-    const uploadDir = path.join(__dirname, '../uploads/avatars');
-    try {
-      await fs.mkdir(uploadDir, { recursive: true });
-      cb(null, uploadDir);
-    } catch (error) {
-      cb(error);
-    }
-  },
-  filename: (req, file, cb) => {
-    // Generate unique filename: userId-timestamp.ext
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    const ext = path.extname(file.originalname);
-    cb(null, `avatar-${req.user.userId}-${uniqueSuffix}${ext}`);
-  }
-});
+// Configure multer for file uploads with memory storage (for R2 upload)
+const storage = multer.memoryStorage();
 
 const upload = multer({
   storage: storage,
@@ -249,7 +234,7 @@ router.post('/avatar', authenticateToken, upload.single('avatar'), async (req, r
     const { PrismaClient } = require('@prisma/client');
     const prisma = req.prisma || new PrismaClient();
     
-    // Delete old avatar if exists
+    // Delete old avatar from R2 if exists
     const currentUser = await prisma.user.findUnique({
       where: { id: req.user.userId },
       select: { profilePicture: true }
@@ -257,20 +242,25 @@ router.post('/avatar', authenticateToken, upload.single('avatar'), async (req, r
 
     if (currentUser && currentUser.profilePicture) {
       try {
-        // Remove leading / if present and construct filesystem path
-        const oldAvatarUrl = currentUser.profilePicture.startsWith('/') 
-          ? currentUser.profilePicture.substring(1) 
-          : currentUser.profilePicture;
-        const oldAvatarPath = path.join(__dirname, '..', oldAvatarUrl);
-        await fs.unlink(oldAvatarPath);
+        const oldKey = extractKeyFromUrl(currentUser.profilePicture);
+        if (oldKey) {
+          await deleteFromR2(oldKey);
+          console.log('Old avatar deleted from R2:', oldKey);
+        }
       } catch (error) {
         console.log('Old avatar file not found or could not be deleted:', error.message);
       }
     }
 
-    // Update user with new avatar URL (without /api prefix)
-    const avatarUrl = `/uploads/avatars/${req.file.filename}`;
+    // Generate unique filename for R2
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const ext = path.extname(req.file.originalname);
+    const key = `avatars/avatar-${req.user.userId}-${uniqueSuffix}${ext}`;
     
+    // Upload to R2
+    const avatarUrl = await uploadToR2(req.file.buffer, key, req.file.mimetype);
+    
+    // Update user with new avatar URL
     const user = await prisma.user.update({
       where: { id: req.user.userId },
       data: { profilePicture: avatarUrl }
@@ -306,13 +296,14 @@ router.delete('/avatar', authenticateToken, async (req, res) => {
       select: { profilePicture: true }
     });
 
-    // Delete avatar file if exists
+    // Delete avatar from R2 if exists
     if (currentUser && currentUser.profilePicture) {
       try {
-        // Remove /api prefix from URL to get filesystem path
-        const avatarUrl = currentUser.profilePicture.replace('/api', '');
-        const avatarPath = path.join(__dirname, '..', avatarUrl);
-        await fs.unlink(avatarPath);
+        const key = extractKeyFromUrl(currentUser.profilePicture);
+        if (key) {
+          await deleteFromR2(key);
+          console.log('Avatar deleted from R2:', key);
+        }
       } catch (error) {
         console.log('Avatar file not found or could not be deleted:', error.message);
       }

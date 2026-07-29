@@ -88,6 +88,27 @@ app.use(cors({
 app.options('*', cors());
 app.use(express.json());
 
+// Ensure upload directories exist
+const ensureUploadDirectories = async () => {
+  const dirs = [
+    path.join(__dirname, 'uploads'),
+    path.join(__dirname, 'uploads/avatars'),
+    path.join(__dirname, 'uploads/profile-music')
+  ];
+  
+  for (const dir of dirs) {
+    try {
+      await fs.mkdir(dir, { recursive: true });
+      console.log(`✅ Directory ensured: ${dir}`);
+    } catch (error) {
+      console.log(`⚠️ Directory already exists or error creating: ${dir}`, error.message);
+    }
+  }
+};
+
+// Ensure directories on startup
+ensureUploadDirectories();
+
 // Serve uploaded profile music files with permissive CORS
 app.use('/api/uploads/profile-music', cors({
   origin: '*',
