@@ -31,8 +31,8 @@ async function uploadToR2(fileBuffer, key, contentType) {
 
     await r2Client.send(command);
     
-    // Return public URL (assuming bucket is public or you have a custom domain)
-    const publicUrl = `${process.env.R2_PUBLIC_URL || process.env.R2_ENDPOINT}/${BUCKET_NAME}/${key}`;
+    // Return public URL (without bucket name in path for custom domain)
+    const publicUrl = `${process.env.R2_PUBLIC_URL}/${key}`;
     return publicUrl;
   } catch (error) {
     console.error('Error uploading to R2:', error);
@@ -89,7 +89,15 @@ function extractKeyFromUrl(url) {
   if (!url) return null;
   
   try {
-    // Handle both public URL and custom domain formats
+    // Handle new format: {R2_PUBLIC_URL}/{key} (no bucket name)
+    if (url.includes('/avatars/')) {
+      return url.split('/avatars/')[1];
+    }
+    if (url.includes('/profile-music/')) {
+      return url.split('/profile-music/')[1];
+    }
+    
+    // Handle old format with bucket name for backward compatibility
     const patterns = [
       new RegExp(`${BUCKET_NAME}/(.+)$`),
       new RegExp(`avatars/(.+)`),
@@ -99,14 +107,6 @@ function extractKeyFromUrl(url) {
     for (const pattern of patterns) {
       const match = url.match(pattern);
       if (match) return match[1];
-    }
-    
-    // If URL contains the key directly
-    if (url.includes('/avatars/')) {
-      return url.split('/avatars/')[1];
-    }
-    if (url.includes('/profile-music/')) {
-      return url.split('/profile-music/')[1];
     }
     
     return null;
