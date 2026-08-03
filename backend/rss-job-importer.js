@@ -572,17 +572,252 @@ const KNOWN_APPLY_DOMAINS = [
 ];
 
 /**
- * Fetch the live job page on MyJobMag and try to extract the real
- * "Method of Application" section (email, external apply link, or
- * internal MyJobMag application form).
+ * Look for the "Method of Application" section on a *previously fetched*
+ * MyJobMag job page. Inputs are the cheerio instance $ + the already
+ * extracted clean method text.
+ *
+ * Pure helper — no HTTP calls.
  */
-async function extractRealApplicationMethod(sourceUrl) {
+function extractRealApplicationMethodFromHtml($, cleanMethodText, sourceUrl) {
+  const safeRaw = (cleanMethodText || '').slice(0, 300) || null;
+
+  if (!cleanMethodText || cleanMethodText.length < 2) {
+    return { type: null, target: null, raw: safeRaw };
+  }
+
+  // 1) Check for MyJobMag internal apply form link
+  const applyLink = $('a[href*="/job-application/"]').first();
+  if (applyLink.length > 0) {
+    let href = applyLink.attr('href') || '';
+    if (href && !href.startsWith('http')) {
+      try { href = new URL(href, 'https://www.myjobmag.com').href; } catch {}
+    }
+    if (href) {
+      return { type: 'myjobmag_form', target: href, raw: safeRaw };
+    }
+  }
+
+  // Also search method text for /job-application/{id}
+  const formMatch = cleanMethodText.match(/\/job-application\/(\d+)/i);
+  if (formMatch && formMatch[1]) {
+    const href = `https://www.myjobmag.com/job-application/${formMatch[1]}`;
+    return { type: 'myjobmag_form', target: href, raw: safeRaw };
+  }
+
+  // 2) Extract external URLs
+  const urlRegex = /https?:\/\/[^\s<>"')]+/g;
+  const urls = (cleanMethodText.match(urlRegex) || []).filter(u => {
+    try {
+      const host = new URL(u).hostname;
+      return !host.includes('myjobmag.com');
+    } catch {
+      return false;
+    }
+  });
+
+  // "Go to Company on domain.com to apply" style patterns
+  const goToCompanyPattern = cleanMethodText.match(/go\s+to\s+([A-Za-z0-9.-]+)(?:\s+on\s+([A-Za-z0-9.-]+))?\s+to\s+apply/i);
+  if (goToCompanyPattern && urls.length > 0) {
+    return { type: 'external_url', target: urls[0], raw: safeRaw };
+  }
+
+  // Known ATS domains first
+  for (const u of urls) {
+    try {
+      const host = new URL(u).hostname.toLowerCase();
+      const isAts = KNOWN_APPLY_DOMAINS.some(d => host === d || host.endsWith('.' + d));
+      if (isAts) return { type: 'external_url', target: u, raw: safeRaw };
+    } catch {}
+  }
+
+  // Fallback: any first non-myjobmag url is likely apply url
+  if (urls.length > 0) {
+    return { type: 'external_url', target: urls[0], raw: safeRaw };
+  }
+
+  // 3) Extract email (exclude @myjobmag.com)
+  const emailRegex = /([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g;
+  const emails = (cleanMethodText.match(emailRegex) || []).filter(e => !e.toLowerCase().endsWith('@myjobmag.com'));
+  if (emails.length > 0) {
+    return { type: 'email', target: emails[0], raw: safeRaw };
+  }
+
+  // 4) Generic Apply Now link check
+  let genericApplyLink = null;
+  $('a').each((i, el) => {
+    if (genericApplyLink) return;
+    const text = $(el).text() || '';
+    const href = $(el).attr('href') || '';
+    if (!href || !href.startsWith('http')) return;
+    try {
+      const host = new URL(href).hostname;
+      if (host.includes('myjobmag.com')) return;
+    } catch {
+      return;
+    }
+    if (/apply/i.test(text) || /click here/i.test(text)) {
+      genericApplyLink = href;
+    }
+  });
+  if (genericApplyLink) {
+    return { type: 'external_url', target: genericApplyLink, raw: safeRaw };
+  }
+
+  return { type: null, target: null, raw: safeRaw };
+}
+
+// Vague / qualitative salary words that should be preserved as text only.
+const VAGUE_SALARY_WORDS = [
+  'negotiable', 'competitive', 'attractive', 'attractive package',
+  'very attractive', 'market rate', 'market related', 'excellent',
+  'good pay', 'fair pay', 'best in industry', 'performance based',
+  'commission based', 'commission', 'salary + commission',
+  'open', 'confidential', 'not specified', 'unspecified', 'lucrative'
+];
+
+/**
+ * Pure salary extraction helper — runs on the *already fetched* HTML
+ * (cheerio $ object + the full body text). No HTTP calls.
+ *
+ * Returns: { salaryText, amount, isRange, raw }
+ */
+function extractSalaryFromHtml($, bodyText) {
+  const fullText = (bodyText || $('body').text() || '').toString();
+  if (!fullText) return { salaryText: null, amount: null, isRange: false, raw: null };
+
+  // Narrow the search window: look for "Salary", "Remuneration", "Pay", "Compensation",
+  // "Package", "Range" sections first.
+  const anchorWords = [
+    'salary', 'remuneration', 'pay', 'compensation', 'pay range',
+    'salary range', 'package', 'monthly pay', 'annual pay',
+    'annual salary', 'monthly salary'
+  ];
+
+  let searchText = fullText;
+  let sliceSource = null;
+  for (const w of anchorWords) {
+    const idx = fullText.search(new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i'));
+    if (idx !== -1) {
+      // Grab a 1200-char window around the anchor
+      const start = Math.max(0, idx - 100);
+      sliceSource = fullText.slice(start, start + 1200);
+      break;
+    }
+  }
+  if (sliceSource) searchText = sliceSource;
+
+  const clean = striptags(searchText).replace(/\s+/g, ' ').trim();
+
+  // -----------------------------------------------------------------------
+  // 1) Look for numeric patterns
+  //    Patterns (all optional spaces / separators):
+  //      ₦ 350,000    NGN 150,000    150,000 naira    N150,000
+  //      150k / 250k   150k - 250k    150 – 250k
+  //      "per month" / "monthly" / "per annum" / "annually"
+  // -----------------------------------------------------------------------
+  const numericPatterns = [
+    // ₦ / NGN / Naira with optional range — highest priority
+    /(?:₦|NGN|N(?:aira)?)\s*(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)\s*(?:[-–—]\s*(?:₦|NGN|N)?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{2})?))?/i,
+    // Explicit "Salary: 150,000 – 250,000" — range with keyword prefix to reduce false positives
+    /\b(?:salary|remuneration|pay|package|range)\b[^\d]{0,40}(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)\s*[-–—]\s*(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)/i,
+    // "150k – 250k" k-shorthand range with optional separator or start of text
+    /(?:^|[:\s(])\s*(\d{1,3})\s*[Kk]\s*(?:per\s*\w+)?\s*[-–—]\s*(\d{1,3})\s*[Kk]/,
+    // Single "k" amount: "150k monthly" / "Salary: 250K"
+    /(?:^|[:\s(])\s*(\d{1,3})\s*[Kk]\b/,
+    // Plain number right after a salary-related phrase (no currency symbol)
+    /\b(?:salary|remuneration|pay|package)\s*[:\s-]*\s*(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)/i
+  ];
+
+  function parseAmount(raw) {
+    if (!raw) return null;
+    const digits = raw.toString().replace(/[^\d.]/g, '');
+    if (!digits) return null;
+    const n = parseFloat(digits);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  for (const rx of numericPatterns) {
+    const m = clean.match(rx);
+    if (!m) continue;
+
+    const lowRaw = m[1];
+    const highRaw = m[2] || null;
+    const low = parseAmount(lowRaw);
+    const high = highRaw ? parseAmount(highRaw) : null;
+    const isRange = !!highRaw && !!high;
+
+    if (low === null) continue;
+
+    let lowValue = low;
+    let highValue = high;
+
+    // Handle k-shorthand (low < 1000 AND pattern had K)
+    if (rx.toString().includes('[Kk]') && low < 1000) {
+      lowValue = low * 1000;
+      if (highValue !== null && highValue < 1000) highValue = highValue * 1000;
+    }
+
+    // Build salaryText
+    let salaryText;
+    if (isRange) {
+      salaryText = `₦${lowValue.toLocaleString('en-NG')} – ₦${highValue.toLocaleString('en-NG')}`;
+    } else {
+      salaryText = `₦${lowValue.toLocaleString('en-NG')}`;
+    }
+
+    // Append frequency if present
+    const freqMatch = clean.slice(m.index || 0, (m.index || 0) + 200).match(/\b(per\s*month|monthly|per\s*annum|annually|per\s*year|yearly|per\s*hour|hourly|daily)\b/i);
+    if (freqMatch) {
+      salaryText += ` ${freqMatch[1].replace(/\s+/g, ' ')}`;
+    }
+
+    return {
+      salaryText,
+      amount: lowValue,
+      isRange,
+      raw: m[0].trim().slice(0, 120)
+    };
+  }
+
+  // -----------------------------------------------------------------------
+  // 2) Vague / qualitative salary words (Negotiable, Competitive, etc.)
+  // -----------------------------------------------------------------------
+  const lower = clean.toLowerCase();
+  for (const w of VAGUE_SALARY_WORDS) {
+    if (lower.includes(w)) {
+      const capitalised = w.charAt(0).toUpperCase() + w.slice(1);
+      return {
+        salaryText: capitalised,
+        amount: null,
+        isRange: false,
+        raw: capitalised
+      };
+    }
+  }
+
+  return { salaryText: null, amount: null, isRange: false, raw: null };
+}
+
+/**
+ * Single source of truth for scraping a MyJobMag job page:
+ * ONE HTTP request → BOTH application method AND salary.
+ *
+ * Returns:
+ * {
+ *   applicationMethod: { type, target, raw },
+ *   salary:            { salaryText, amount, isRange, raw }
+ * }
+ */
+async function scrapeJobPage(sourceUrl) {
+  const nullApp = { type: null, target: null, raw: null };
+  const nullSal = { salaryText: null, amount: null, isRange: false, raw: null };
+
   if (!sourceUrl || typeof sourceUrl !== 'string' || !sourceUrl.includes('myjobmag.com')) {
-    return { type: null, target: null, raw: null };
+    return { applicationMethod: nullApp, salary: nullSal };
   }
 
   try {
-    console.log(`🔍 Fetching application method from: ${sourceUrl}`);
+    console.log(`🔍 Scraping job page: ${sourceUrl}`);
 
     const response = await axios.get(sourceUrl, {
       headers: {
@@ -593,17 +828,16 @@ async function extractRealApplicationMethod(sourceUrl) {
 
     if (!response || !response.data) {
       console.warn(`⚠️ Could not fetch page for ${sourceUrl}: no response data`);
-      return { type: null, target: null, raw: null };
+      return { applicationMethod: nullApp, salary: nullSal };
     }
 
     const html = typeof response.data === 'string' ? response.data : '';
     const $ = cheerio.load(html);
+    const bodyText = $('body').text() || '';
 
-    // 1) Try to find the "Method of Application" section
+    // --- Extract application method (on same $ object) ---
     let methodText = '';
-
-    // Look for headings that contain "Method of Application"
-    const selectors = [
+    const appSelectors = [
       'h2:contains("Method of Application")',
       'h3:contains("Method of Application")',
       'h4:contains("Method of Application")',
@@ -612,148 +846,40 @@ async function extractRealApplicationMethod(sourceUrl) {
       '.method-of-application',
       '#method-of-application'
     ];
-
-    for (const sel of selectors) {
+    for (const sel of appSelectors) {
       const el = $(sel).first();
       if (el.length > 0) {
-        // Grab next sibling blocks until we hit another heading or end
         let container = el.parent();
         if (!container.length) container = el;
         methodText = container.text() || '';
         if (methodText && methodText.length > 20) break;
       }
     }
-
-    // Fallback: search the whole page text for "Method of Application"
     if (!methodText || methodText.length < 20) {
-      const fullText = $('body').text() || '';
-      const idx = fullText.search(/Method of Application/i);
-      if (idx !== -1) {
-        methodText = fullText.slice(idx, idx + 2000);
-      }
+      const idx = bodyText.search(/Method of Application/i);
+      if (idx !== -1) methodText = bodyText.slice(idx, idx + 2000);
     }
-
-    if (!methodText) {
-      return { type: null, target: null, raw: null };
-    }
-
     const cleanMethodText = striptags(methodText).trim();
+    const applicationMethod = extractRealApplicationMethodFromHtml($, cleanMethodText, sourceUrl);
 
-    // 2) Check for MyJobMag internal apply form link
-    const applyLink = $('a[href*="/job-application/"]').first();
-    if (applyLink.length > 0) {
-      let href = applyLink.attr('href') || '';
-      if (href && !href.startsWith('http')) {
-        href = new URL(href, 'https://www.myjobmag.com').href;
-      }
-      if (href) {
-        return {
-          type: 'myjobmag_form',
-          target: href,
-          raw: cleanMethodText.slice(0, 300)
-        };
-      }
-    }
+    // --- Extract salary (on same $ object / bodyText) ---
+    const salary = extractSalaryFromHtml($, bodyText);
 
-    // Also search method text for /job-application/{id}
-    const formMatch = cleanMethodText.match(/\/job-application\/(\d+)/i);
-    if (formMatch && formMatch[1]) {
-      const href = `https://www.myjobmag.com/job-application/${formMatch[1]}`;
-      return {
-        type: 'myjobmag_form',
-        target: href,
-        raw: cleanMethodText.slice(0, 300)
-      };
-    }
-
-    // 3) Extract external URLs (highest priority after explicit ATS pattern)
-    const urlRegex = /https?:\/\/[^\s<>"')]+/g;
-    const urls = (cleanMethodText.match(urlRegex) || []).filter(u => {
-      try {
-        const host = new URL(u).hostname;
-        return !host.includes('myjobmag.com');
-      } catch {
-        return false;
-      }
-    });
-
-    // Look for Go to Company on domain.com / Apply on Company Website patterns
-    const goToCompanyPattern = cleanMethodText.match(/go\s+to\s+([A-Za-z0-9.-]+)(?:\s+on\s+([A-Za-z0-9.-]+))?\s+to\s+apply/i);
-    if (goToCompanyPattern && urls.length > 0) {
-      return {
-        type: 'external_url',
-        target: urls[0],
-        raw: cleanMethodText.slice(0, 300)
-      };
-    }
-
-    // Check for known ATS domains first
-    for (const u of urls) {
-      try {
-        const host = new URL(u).hostname.toLowerCase();
-        const isAts = KNOWN_APPLY_DOMAINS.some(d => host === d || host.endsWith('.' + d));
-        if (isAts) {
-          return {
-            type: 'external_url',
-            target: u,
-            raw: cleanMethodText.slice(0, 300)
-          };
-        }
-      } catch {}
-    }
-
-    // Fallback: any first non-myjobmag url is likely apply url
-    if (urls.length > 0) {
-      return {
-        type: 'external_url',
-        target: urls[0],
-        raw: cleanMethodText.slice(0, 300)
-      };
-    }
-
-    // 4) Extract email (exclude @myjobmag.com)
-    const emailRegex = /([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g;
-    const emails = (cleanMethodText.match(emailRegex) || []).filter(e => !e.toLowerCase().endsWith('@myjobmag.com'));
-    if (emails.length > 0) {
-      return {
-        type: 'email',
-        target: emails[0],
-        raw: cleanMethodText.slice(0, 300)
-      };
-    }
-
-    // 5) Generic Apply Now link check (any non-myjobmag link with "apply" text)
-    let genericApplyLink = null;
-    $('a').each((i, el) => {
-      if (genericApplyLink) return;
-      const text = $(el).text() || '';
-      const href = $(el).attr('href') || '';
-      if (!href || !href.startsWith('http')) return;
-      try {
-        const host = new URL(href).hostname;
-        if (host.includes('myjobmag.com')) return;
-      } catch {
-        return;
-      }
-      if (/apply/i.test(text) || /click here/i.test(text)) {
-        genericApplyLink = href;
-      }
-    });
-
-    if (genericApplyLink) {
-      return {
-        type: 'external_url',
-        target: genericApplyLink,
-        raw: cleanMethodText.slice(0, 300)
-      };
-    }
-
-    return { type: null, target: null, raw: cleanMethodText.slice(0, 300) || null };
+    return { applicationMethod, salary };
 
   } catch (error) {
-    console.warn(`⚠️ Failed to extract application method for ${sourceUrl}:`, error.message);
-    return { type: null, target: null, raw: null };
+    console.warn(`⚠️ Failed to scrape job page ${sourceUrl}:`, error.message);
+    return { applicationMethod: nullApp, salary: nullSal };
   }
+}
+
+/**
+ * Backwards-compatible wrapper for any callers that only want
+ * application method and not salary details.
+ */
+async function extractRealApplicationMethod(sourceUrl) {
+  const { applicationMethod } = await scrapeJobPage(sourceUrl);
+  return applicationMethod;
 }
 
 // Helper function to extract data from feed item
@@ -951,34 +1077,55 @@ async function importJobs(options = {}) {
         }
 
         // ------------------------------------------------------------------
-        // Try to scrape the real "Method of Application" from the live job
-        // page, but only if this is a new job AND the current mode is still
-        // the generic RSS-level fallback.
+        // Single MyJobMag page scrape — reuses the same HTTP response for
+        // BOTH application method and salary extraction.
+        //
+        // We fetch the page when EITHER:
+        //   a) the application method is still the generic RSS fallback, OR
+        //   b) we still don't have a salary value from the RSS feed.
         // ------------------------------------------------------------------
         let finalModeOfApplication = jobData.modeOfApplication;
+        let finalSalary = jobData.salary;
+        let price = 0;
+
         const isGenericFallback =
           jobData.modeOfApplication === genericFallbackMessage(config.sourceName);
+        const salaryMissing = !jobData.salary || jobData.salary.trim().length === 0;
+        const needPageScrape = (isGenericFallback || salaryMissing) && !!jobData.sourceUrl;
 
-        if (isGenericFallback && jobData.sourceUrl) {
-          const realMethod = await extractRealApplicationMethod(jobData.sourceUrl);
+        if (needPageScrape) {
+          const { applicationMethod, salary: scrapedSalary } = await scrapeJobPage(jobData.sourceUrl);
 
-          if (realMethod && realMethod.type && realMethod.target) {
-            switch (realMethod.type) {
+          // (A) Application method (only upgrade if it's still the fallback)
+          if (isGenericFallback && applicationMethod && applicationMethod.type && applicationMethod.target) {
+            switch (applicationMethod.type) {
               case 'email':
-                finalModeOfApplication = `Send your CV/application to: ${realMethod.target}`;
+                finalModeOfApplication = `Send your CV/application to: ${applicationMethod.target}`;
                 break;
               case 'external_url':
-                finalModeOfApplication = `Apply here: ${realMethod.target}`;
+                finalModeOfApplication = `Apply here: ${applicationMethod.target}`;
                 break;
               case 'myjobmag_form':
-                finalModeOfApplication = `Apply via MyJobMag: ${realMethod.target}`;
+                finalModeOfApplication = `Apply via MyJobMag: ${applicationMethod.target}`;
                 break;
               default:
                 finalModeOfApplication = jobData.modeOfApplication;
             }
-
             if (finalModeOfApplication !== jobData.modeOfApplication) {
-              console.log(`✅ Found real application method for "${jobData.title}": ${realMethod.type}`);
+              console.log(`✅ Found real application method for "${jobData.title}": ${applicationMethod.type}`);
+            }
+          }
+
+          // (B) Salary + price (only upgrade if nothing was in the RSS feed)
+          if (salaryMissing && scrapedSalary) {
+            if (scrapedSalary.salaryText) {
+              finalSalary = scrapedSalary.salaryText;
+              console.log(`💰 Found salary for "${jobData.title}": ${scrapedSalary.salaryText}`);
+            }
+            // Numeric price: only set when a concrete number was found.
+            // Vague text ("Negotiable", "Competitive") keeps price = 0.
+            if (typeof scrapedSalary.amount === 'number' && scrapedSalary.amount > 0) {
+              price = scrapedSalary.amount;
             }
           }
 
@@ -986,10 +1133,9 @@ async function importJobs(options = {}) {
           await sleep(800, 1200);
         }
 
-        // Parse price from salary
-        let price = 0;
-        if (jobData.salary) {
-          const priceMatch = jobData.salary.match(/(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)/);
+        // If we didn't scrape (RSS already had salary), still derive price from RSS salary text.
+        if (!needPageScrape && finalSalary) {
+          const priceMatch = finalSalary.match(/(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)/);
           if (priceMatch) {
             price = parseFloat(priceMatch[1].replace(/,/g, ''));
           }
@@ -1008,7 +1154,7 @@ async function importJobs(options = {}) {
             workArrangement: jobData.workArrangement,
             companyName: jobData.companyName,
             modeOfApplication: finalModeOfApplication,
-            salary: jobData.salary,
+            salary: finalSalary,
             sourceUrl: jobData.sourceUrl,
             source: config.sourceName,
             isImported: true,
@@ -1072,4 +1218,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { importJobs, extractJobData, resolveCompanyName, extractRealApplicationMethod, genericFallbackMessage, sleep, mapCategoryFromTitle, extractSkillsFromJob, OFFICIAL_CATEGORIES };
+module.exports = { importJobs, extractJobData, resolveCompanyName, extractRealApplicationMethod, extractRealApplicationMethodFromHtml, extractSalaryFromHtml, scrapeJobPage, genericFallbackMessage, sleep, mapCategoryFromTitle, extractSkillsFromJob, OFFICIAL_CATEGORIES };
