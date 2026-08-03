@@ -112,6 +112,437 @@ function resolveCompanyName({ title, companyTag, description }) {
   return null;
 }
 
+// ============================================================================
+// CATEGORY MAPPING: infer KRE8 category from job title (+ description backup).
+// Pure function — never uses MyJobMag's "industry" field.
+// ============================================================================
+const OFFICIAL_CATEGORIES = [
+  'Web Development',
+  'Mobile Development',
+  'Graphic Design',
+  'Writing & Translation',
+  'Digital Marketing',
+  'Video & Animation',
+  'Music & Audio',
+  'Business',
+  'Data Science',
+  'Photography',
+  'Engineering / Technical',
+  'Consulting',
+  'Healthcare / Medical',
+  'Real Estate',
+  'Education / Teaching',
+  'Other'
+];
+
+/**
+ * Ordered list of KRE8 categories with keyword patterns that indicate them.
+ * Earlier categories win on ties (put more specific / tech-heavy ones first).
+ */
+const CATEGORY_RULES = [
+  {
+    category: 'Web Development',
+    keywords: [
+      'backend', 'front end', 'frontend', 'full stack', 'fullstack',
+      'web developer', 'web design', 'node', 'nodejs', 'node.js', 'react',
+      'vue', 'angular', 'javascript', 'typescript', 'php', 'laravel',
+      'django', 'ruby on rails', '.net', 'asp.net', 'next.js', 'nextjs',
+      'html', 'css', 'wordpress', 'shopify', 'api', 'devops',
+      'software engineer', 'software developer', 'programmer',
+      'aws', 'cloud engineer', 'sysadmin', 'system admin', 'it support',
+      'cyber security', 'cybersecurity', 'qa', 'quality assurance', 'tester'
+    ]
+  },
+  {
+    category: 'Mobile Development',
+    keywords: [
+      'mobile developer', 'mobile app', 'android', 'ios', 'flutter',
+      'react native', 'reactnative', 'swift', 'kotlin', 'xamarin',
+      'ios developer', 'android developer'
+    ]
+  },
+  {
+    category: 'Graphic Design',
+    keywords: [
+      'graphic designer', 'graphic design', 'ui/ux', 'ui ux', 'ui designer',
+      'ux designer', 'product designer', 'brand designer', 'branding',
+      'illustrator', 'illustration', 'logo designer', 'figma', 'adobe xd',
+      'photoshop', 'coreldraw', 'indesign', 'visual designer'
+    ]
+  },
+  {
+    category: 'Writing & Translation',
+    keywords: [
+      'content writer', 'copywriter', 'copy write', 'technical writer',
+      'ghostwriter', 'blogger', 'article writer', 'editor', 'proofreader',
+      'translator', 'translation', 'language', 'content creator',
+      'creative writer', 'journalist', 'script writer'
+    ]
+  },
+  {
+    category: 'Digital Marketing',
+    keywords: [
+      'digital marketing', 'seo', 'search engine optimization',
+      'social media manager', 'social media marketing', 'smm',
+      'content marketing', 'google ads', 'facebook ads',
+      'ppc', 'pay per click', 'growth hacker', 'growth marketing',
+      'influencer marketing', 'email marketing', 'brand manager',
+      'marketing officer', 'marketing executive', 'marketing manager',
+      'community manager'
+    ]
+  },
+  {
+    category: 'Video & Animation',
+    keywords: [
+      'video editor', 'video editing', 'motion graphics', 'motion designer',
+      'animator', 'animation', '3d artist', '3d modeling', 'after effects',
+      'premiere pro', 'final cut', 'vfx', 'visual effects', 'filmmaker',
+      'videographer', 'video producer'
+    ]
+  },
+  {
+    category: 'Music & Audio',
+    keywords: [
+      'music producer', 'sound designer', 'sound engineer', 'audio engineer',
+      'mixing engineer', 'mastering', 'voice over', 'voiceover',
+      'podcast producer', 'dj', 'singer', 'songwriter', 'composer',
+      'music director', 'beat maker'
+    ]
+  },
+  {
+    category: 'Data Science',
+    keywords: [
+      'data scientist', 'data science', 'data analyst', 'data analysis',
+      'machine learning', 'ml engineer', 'ai engineer', 'artificial intelligence',
+      'deep learning', 'python', 'r programmer', 'statistician',
+      'business intelligence', 'bi analyst', 'sql analyst',
+      'data engineer', 'etl', 'big data'
+    ]
+  },
+  {
+    category: 'Photography',
+    keywords: [
+      'photographer', 'photography', 'photo editor', 'retoucher',
+      'wedding photographer', 'product photographer', 'portrait',
+      'fashion photographer'
+    ]
+  },
+  {
+    category: 'Engineering / Technical',
+    keywords: [
+      'mechanical engineer', 'mechanical engineering',
+      'civil engineer', 'civil engineering',
+      'electrical engineer', 'electrical engineering',
+      'chemical engineer', 'chemical engineering',
+      'petroleum engineer', 'structural engineer',
+      'qa/qc', 'quality control', 'quality manager',
+      'automation engineer', 'project engineer', 'site engineer',
+      'facility', 'facilities', 'maintenance engineer',
+      'architect', 'architecture', 'autocad', 'revit', 'solidworks',
+      'piping', 'instrumentation', 'electronics', 'telecom',
+      'network engineer', 'networking', 'field engineer',
+      'engineer', 'engineering', 'technician', 'technologist'
+    ]
+  },
+  {
+    category: 'Healthcare / Medical',
+    keywords: [
+      'nurse', 'nursing', 'registered nurse', 'doctor', 'physician',
+      'medical doctor', 'md', 'mbbs', 'pharmacist', 'pharmacy',
+      'clinical officer', 'community health', 'health officer',
+      'dentist', 'dental', 'optometrist', 'optometry',
+      'physiotherapist', 'physical therapist',
+      'laboratory', 'lab scientist', 'lab technician',
+      'public health', 'epidemiologist', 'biomedical',
+      'medical', 'healthcare', 'hospital', 'clinic'
+    ]
+  },
+  {
+    category: 'Real Estate',
+    keywords: [
+      'real estate', 'realtor', 'property', 'land surveyor',
+      'estate surveyor', 'estate manager', 'property manager',
+      'valuation', 'land economist', 'quantity surveyor'
+    ]
+  },
+  {
+    category: 'Education / Teaching',
+    keywords: [
+      'teacher', 'teaching', 'tutor', 'tutoring', 'lecturer',
+      'professor', 'educator', 'instructor', 'academic',
+      'school', 'education officer', 'curriculum',
+      'head teacher', 'principal', 'subject teacher'
+    ]
+  },
+  {
+    category: 'Business',
+    keywords: [
+      'sales executive', 'sales representative', 'sales officer',
+      'sales manager', 'business development', 'bdm',
+      'account manager', 'account officer',
+      'customer service', 'customer support', 'csr',
+      'operations manager', 'operations officer', 'coo',
+      'project manager', 'pmo', 'scrum master',
+      'product manager', 'product owner',
+      'human resources', 'recruiter', 'recruitment',
+      'admin officer', 'administrative assistant', 'secretary',
+      'personal assistant', 'office manager', 'admin manager',
+      'finance officer', 'accountant', 'accounting',
+      'financial analyst', 'audit', 'auditor', 'cfa', 'acca',
+      'supply chain', 'logistics', 'procurement', 'warehouse',
+      'business analyst', 'banking officer',
+      'founder', 'entrepreneur', 'investment analyst',
+      'banker', 'loan officer', 'credit analyst', 'insurance agent'
+    ]
+  },
+  {
+    category: 'Consulting',
+    keywords: [
+      'consultant', 'consulting', 'strategy', 'analyst',
+      'advisory', 'mc kinsey', 'mckinsey', 'bcg',
+      'big 4', 'big four', 'pwc', 'deloitte', 'ey', 'kpmg',
+      'management consultant', 'risk consultant',
+      'financial consultant', 'it consultant'
+    ]
+  }
+];
+
+function mapCategoryFromTitle(title, description = '') {
+  const titleStr = (title || '').toString();
+  const descStr = (description || '').toString();
+
+  // 1) Score each category — a keyword match inside the title counts for more.
+  //    Use word-boundary-aware regexes so "officer" / "management" substrings
+  //    inside unrelated words don't leak points to wrong categories.
+  const scores = new Map();
+  for (const rule of CATEGORY_RULES) {
+    let score = 0;
+    for (const kw of rule.keywords) {
+      const rx = skillWordBoundaryRegex(kw.toLowerCase());
+      if (rx.test(titleStr)) score += 3;
+      else if (rx.test(descStr)) score += 1;
+    }
+    if (score > 0) scores.set(rule.category, score);
+  }
+
+  // 2) Pick the highest-scoring category
+  if (scores.size > 0) {
+    let best = null;
+    let bestScore = -1;
+    for (const [cat, s] of scores.entries()) {
+      if (s > bestScore) {
+        best = cat;
+        bestScore = s;
+      }
+    }
+    if (best && OFFICIAL_CATEGORIES.includes(best)) {
+      return best;
+    }
+  }
+
+  // 3) Default — keep in the enum-safe list.
+  return 'Other';
+}
+
+// ============================================================================
+// SKILL EXTRACTION: pull concrete skills from title + description.
+// Pure function — returns a comma-separated string, max 6 skills.
+// ============================================================================
+
+// Concrete technical / professional skills we prefer to capture.
+const SKILL_DICTIONARY = [
+  // Web/Software
+  'React', 'Node.js', 'TypeScript', 'JavaScript', 'Vue.js', 'Angular',
+  'Next.js', 'Python', 'Django', 'Flask', 'PHP', 'Laravel',
+  'Ruby on Rails', '.NET', 'C#', 'Java', 'Spring Boot', 'Go', 'Rust',
+  'GraphQL', 'REST API', 'HTML', 'CSS', 'Tailwind', 'Bootstrap',
+  'WordPress', 'Shopify', 'MySQL', 'PostgreSQL', 'MongoDB', 'Redis',
+  'Docker', 'Kubernetes', 'AWS', 'Azure', 'GCP', 'Git', 'CI/CD',
+  'Jest', 'Cypress', 'Selenium',
+
+  // Mobile
+  'Flutter', 'React Native', 'Swift', 'Kotlin', 'Android', 'iOS',
+  'Xcode', 'Android Studio',
+
+  // Data
+  'SQL', 'Excel', 'Power BI', 'Tableau', 'Python', 'R',
+  'Machine Learning', 'Deep Learning', 'TensorFlow', 'PyTorch',
+  'Pandas', 'NumPy', 'ETL', 'BigQuery', 'Data Analysis',
+  'Statistical Analysis', 'Business Intelligence',
+
+  // Design
+  'Figma', 'Adobe XD', 'Photoshop', 'Illustrator', 'InDesign',
+  'Sketch', 'CorelDRAW', 'AutoCAD', 'Revit', 'SolidWorks',
+  'UI/UX Design', 'Prototyping', 'Branding', 'Illustration',
+
+  // Video / Audio
+  'After Effects', 'Premiere Pro', 'Final Cut Pro', 'DaVinci Resolve',
+  'Blender', 'Cinema 4D', 'Motion Graphics', 'Video Editing',
+  'Audacity', 'Ableton', 'FL Studio', 'Pro Tools', 'Logic Pro',
+  'Sound Design', 'Mixing & Mastering', 'Voice-Over',
+
+  // Writing / Marketing
+  'Copywriting', 'Content Writing', 'SEO', 'SEM', 'Google Ads',
+  'Meta Ads', 'Social Media Management', 'Email Marketing',
+  'Analytics', 'Google Analytics', 'Influencer Marketing',
+  'Translation', 'Editing', 'Proofreading', 'Ghostwriting',
+
+  // Finance / Ops
+  'Accounting', 'Bookkeeping', 'QuickBooks', 'Xero', 'Sage',
+  'Financial Analysis', 'Financial Modeling', 'Audit', 'Taxation',
+  'Supply Chain', 'Logistics', 'Procurement', 'Risk Management',
+  'Project Management', 'Agile', 'Scrum', 'Jira', 'Asana', 'Trello',
+  'MS Office', 'PowerPoint', 'Outlook', 'SharePoint', 'Salesforce',
+  'SAP', 'Oracle',
+
+  // Engineering
+  'AutoCAD', 'Revit', 'SolidWorks', 'Civil 3D', 'MATLAB',
+  'Quality Control', 'QA/QC', 'PLC', 'SCADA', 'HVAC',
+  'Piping Design', 'Instrumentation',
+
+  // Business soft-skills-but-concrete
+  'Sales', 'Negotiation', 'Customer Service', 'Lead Generation',
+  'CRM', 'B2B Marketing', 'Market Research', 'Recruitment',
+  'HR Management', 'Performance Management', 'Strategic Planning',
+
+  // Medical / Pharma
+  'Pharmacy', 'Clinical Trials', 'Patient Care', 'Nursing',
+  'Pharmacovigilance', 'Laboratory Techniques',
+
+  // Education
+  'Curriculum Development', 'Lesson Planning', 'Classroom Management',
+  'Educational Assessment'
+];
+
+// These look like skills but are fluff — skip them.
+const SKIP_WORDS = new Set([
+  'team', 'team player', 'teamwork', 'communication', 'hard working',
+  'hardworking', 'self motivated', 'self-motivated', 'detail oriented',
+  'detail-oriented', 'problem solving', 'problem-solving', 'leadership',
+  'time management', 'interpersonal', 'critical thinking',
+  'multi tasking', 'multitasking', 'organised', 'organized',
+  'punctual', 'honest', 'reliable', 'proactive', 'dynamic',
+  'flexible', 'hard working', 'dedicated', 'committed', 'excellent',
+  'strong', 'good', 'great', 'outstanding', 'analytical',
+  'working', 'willing', 'able', 'experience', 'experienced'
+]);
+
+function cleanSkill(str) {
+  let s = (str || '').toString();
+  s = striptags(s).trim();
+  // Remove stray punctuation at start/end
+  s = s.replace(/^[\s,.()[\]"':;/-]+|[\s,.()[\]"':;/-]+$/g, '');
+  // Collapse whitespace
+  s = s.replace(/\s+/g, ' ');
+  if (s.length > 40) s = s.slice(0, 40);
+  return s;
+}
+
+// Build a regex for a skill that respects word boundaries.
+// Handles alphanumerics and punctuation like ".", "+", "#", "/" inside skill names.
+function skillWordBoundaryRegex(lower) {
+  const escaped = lower.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // Use negative lookaround so that "C#" doesn't match inside "AC#d",
+  // "Go" doesn't match inside "Google", etc.
+  return new RegExp(
+    `(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`,
+    'i'
+  );
+}
+
+function extractSkillsFromJob(title, description = '') {
+  const titleStr = (title || '').toString();
+  const descStr = (description || '').toString();
+  const titleLower = titleStr.toLowerCase();
+  const descLower = descStr.toLowerCase();
+  const combinedLower = `${titleLower} ${descLower}`;
+
+  const found = new Map(); // skillName -> score
+
+  // 1) Dictionary matches (use word-boundary aware regex)
+  for (const skill of SKILL_DICTIONARY) {
+    const lower = skill.toLowerCase();
+    const rx = skillWordBoundaryRegex(lower);
+    let score = 0;
+    if (rx.test(titleStr)) score += 3;
+    if (rx.test(descStr)) score += 1;
+    if (score > 0) {
+      found.set(skill, (found.get(skill) || 0) + score);
+    }
+  }
+
+  // 2) Catch common tech acronyms / versioned items not in dict
+  const techPatterns = [
+    /\bC\+\+\b/gi,
+    /\bNode\.?js\b/gi,
+    /\bReact\.?js\b/gi,
+    /\bNext\.?js\b/gi,
+    /\bVue\.?js\b/gi,
+    /\bExpress\.?js\b/gi,
+    /\bTailwind\s*CSS\b/gi,
+    /\bMS\s*Excel\b/gi,
+    /\bMS\s*Word\b/gi,
+    /\bMS\s*PowerPoint\b/gi,
+    /\bASP\.?NET\b/gi,
+    /\bVB\.?NET\b/gi
+  ];
+  for (const rx of techPatterns) {
+    let m;
+    while ((m = rx.exec(combinedLower)) !== null) {
+      const cleaned = cleanSkill(m[0]);
+      if (!cleaned) continue;
+      const titleBoost = titleLower.includes(cleaned.toLowerCase()) ? 3 : 1;
+      const key = cleaned;
+      found.set(key, (found.get(key) || 0) + titleBoost);
+    }
+  }
+
+  // 3) Pull out capitalised 2-3 word phrases from title that look like
+  //    concrete skill names (catch things like "Brand Management")
+  const titlePhraseRx = /\b([A-Z][a-z]{2,}(?:\s+(?:&|[A-Z][a-z]{2,})){0,2})\b/g;
+  let tm;
+  while ((tm = titlePhraseRx.exec(titleStr)) !== null) {
+    const phrase = cleanSkill(tm[1]);
+    if (!phrase) continue;
+    const lower = phrase.toLowerCase();
+    if (phrase.split(' ').length < 1) continue;
+    if (lower.length < 4) continue;
+    if (SKIP_WORDS.has(lower)) continue;
+    if ([...SKIP_WORDS].some(sw => lower === sw || lower.endsWith(' ' + sw))) continue;
+    // only keep if it looks like a skill: not a sentence start
+    if (!descLower.includes(lower)) continue;
+    found.set(phrase, (found.get(phrase) || 0) + 2);
+  }
+
+  // 4) Remove anything that is fluff or not actually a skill
+  const entries = [...found.entries()]
+    .map(([skill, score]) => [cleanSkill(skill), score])
+    .filter(([skill]) => {
+      if (!skill) return false;
+      if (skill.length < 2) return false;
+      const lower = skill.toLowerCase();
+      if (SKIP_WORDS.has(lower)) return false;
+      // Filter sentence fragments
+      if (/^(the|and|with|for|our|you|your|must|should|will|have|has|had|using|used|work|working|apply|to|of|in|on|at|from|by)\b/i.test(skill)) return false;
+      return true;
+    });
+
+  // 5) Sort by score (highest first), de-duplicate case-insensitively, keep ≤6
+  const keep = [];
+  const seen = new Set();
+  entries
+    .sort((a, b) => b[1] - a[1])
+    .forEach(([skill]) => {
+      if (keep.length >= 6) return;
+      const key = skill.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      keep.push(skill);
+    });
+
+  return keep.join(', ');
+}
+
 // Helper: random delay between 800-1200ms
 function sleep(min = 800, max = 1200) {
   const delay = Math.floor(Math.random() * (max - min + 1)) + min;
@@ -430,6 +861,12 @@ function extractJobData(item) {
     }
   }
   
+  // Category: prefer title-derived KRE8 category (ignores MyJobMag industry field)
+  const resolvedCategory = mapCategoryFromTitle(title, description);
+
+  // Skills: up to 6 concrete, comma-separated
+  const skills = extractSkillsFromJob(title, description);
+
   return {
     title,
     description,
@@ -440,7 +877,9 @@ function extractJobData(item) {
     salary,
     modeOfApplication,
     workArrangement,
-    category: industry,
+    category: resolvedCategory,
+    industryRaw: industry,
+    skills,
     sourceUrl
   };
 }
@@ -562,6 +1001,7 @@ async function importJobs(options = {}) {
             title: jobData.title,
             description: jobData.description,
             category: jobData.category || config.defaultCategory,
+            skills: jobData.skills || null,
             price,
             deliveryTime: config.defaultDeliveryTime,
             location: jobData.location,
@@ -632,4 +1072,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { importJobs, extractJobData, resolveCompanyName, extractRealApplicationMethod, genericFallbackMessage, sleep };
+module.exports = { importJobs, extractJobData, resolveCompanyName, extractRealApplicationMethod, genericFallbackMessage, sleep, mapCategoryFromTitle, extractSkillsFromJob, OFFICIAL_CATEGORIES };
