@@ -3,22 +3,10 @@ const archiver = require('archiver');
 
 const prisma = new PrismaClient();
 
+// Export configuration - only use model names that exist in Prisma schema
+// No nested relations to avoid dependency issues during export
 const EXPORT_TABLES = [
-  {
-    model: 'user',
-    table: 'users',
-    include: {
-      gigs: true,
-      gigApplications: true,
-      savedGigs: true,
-      notifications: true,
-      reportsSubmitted: true,
-      reportsAgainst: true,
-      conversations: true,
-      messages: true,
-      company: true,
-    },
-  },
+  { model: 'user', table: 'users' },
   { model: 'company', table: 'companies' },
   { model: 'gig', table: 'gigs' },
   { model: 'savedGig', table: 'saved_gigs' },
@@ -28,7 +16,8 @@ const EXPORT_TABLES = [
   { model: 'conversationParticipant', table: 'conversation_participants' },
   { model: 'message', table: 'messages' },
   { model: 'report', table: 'reports' },
-  { model: 'gigClick', table: 'gig_clicks' },
+  // Note: gigClick model is defined in schema but may not be in all environments
+  // { model: 'gigClick', table: 'gig_clicks' },
 ];
 
 const SQL_INSERT_ORDER = [
@@ -42,7 +31,6 @@ const SQL_INSERT_ORDER = [
   'conversation_participants',
   'messages',
   'reports',
-  'gig_clicks',
 ];
 
 function escapeSqlValue(value) {
@@ -94,32 +82,53 @@ function sanitizeForExport(row, fieldType) {
 
 async function fetchAllTableData() {
   const results = {};
+  const exportLog = {
+    successful: [],
+    failed: [],
+    skipped: []
+  };
 
   for (const tableDef of EXPORT_TABLES) {
-    const findManyFn = prisma[tableDef.model].findMany;
+    try {
+      // Check if the model exists in Prisma client
+      if (!prisma[tableDef.model]) {
+        console.warn(`⚠️  Model '${tableDef.model}' not found in Prisma client, skipping ${tableDef.table}`);
+        exportLog.skipped.push({ model: tableDef.model, table: tableDef.table, reason: 'Model not found' });
+        continue;
+      }
 
-    const options = tableDef.include ? { include: tableDef.include } : {};
-    const rows = await findManyFn(options);
+      const findManyFn = prisma[tableDef.model].findMany;
+      const rows = await findManyFn();
 
-    results[tableDef.table] = rows.map((row) => sanitizeForExport(row, 'json'));
+      results[tableDef.table] = rows.map((row) => sanitizeForExport(row, 'json'));
+      exportLog.successful.push({ model: tableDef.model, table: tableDef.table, count: rows.length });
+      console.log(`✅ Exported ${rows.length} records from ${tableDef.table}`);
+    } catch (error) {
+      console.error(`❌ Failed to export ${tableDef.table}:`, error.message);
+      exportLog.failed.push({ model: tableDef.model, table: tableDef.table, error: error.message });
+      // Continue with other tables instead of crashing
+      results[tableDef.table] = [];
+    }
   }
 
-  return results;
+  console.log('📊 Export summary:', exportLog);
+  return { results, exportLog };
 }
 
 async function generateJsonExport() {
-  const data = await fetchAllTableData();
+  const { results, exportLog } = await fetchAllTableData();
   const exportObj = {
     metadata: {
       exportedAt: new Date().toISOString(),
       version: '1.0',
       platform: 'KRE8',
       recordCounts: {},
+      exportLog: exportLog
     },
     tables: {},
   };
 
-  for (const [tableName, rows] of Object.entries(data)) {
+  for (const [tableName, rows] of Object.entries(results)) {
     exportObj.metadata.recordCounts[tableName] = rows.length;
     exportObj.tables[tableName] = rows;
   }
@@ -131,8 +140,21 @@ async function fetchRawRowsForSql() {
   const results = {};
 
   for (const tableDef of EXPORT_TABLES) {
-    const rows = await prisma[tableDef.model].findMany();
-    results[tableDef.table] = rows;
+    try {
+      // Check if the model exists in Prisma client
+      if (!prisma[tableDef.model]) {
+        console.warn(`⚠️  Model '${tableDef.model}' not found in Prisma client, skipping ${tableDef.table} for SQL export`);
+        results[tableDef.table] = [];
+        continue;
+      }
+
+      const rows = await prisma[tableDef.model].findMany();
+      results[tableDef.table] = rows;
+    } catch (error) {
+      console.error(`❌ Failed to fetch ${tableDef.table} for SQL export:`, error.message);
+      // Continue with other tables instead of crashing
+      results[tableDef.table] = [];
+    }
   }
 
   return results;
@@ -181,6 +203,9 @@ async function generateSqlExport() {
 
   const body = SQL_INSERT_ORDER.map((tableName) => {
     const rows = allData[tableName] || [];
+    if (rows.length === 0) {
+      return `-- No data for ${tableName} (table may not exist or be empty)\n`;
+    }
     return buildInsertStatements(tableName, rows);
   }).join('\n');
 
@@ -255,4 +280,5 @@ module.exports = {
   exportDatabase,
   generateJsonExport,
   generateSqlExport,
+  EXPORT_TABLES,
 };
