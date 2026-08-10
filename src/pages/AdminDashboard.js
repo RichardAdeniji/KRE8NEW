@@ -509,7 +509,14 @@ const AdminDashboard = () => {
       const objectUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = objectUrl;
-      a.download = match?.[1] || `kre8-db-export-${Date.now()}.zip`;
+
+      // Use filename from header if available, otherwise generate appropriate filename based on format
+      if (match?.[1]) {
+        a.download = match[1];
+      } else {
+        const extension = format === 'both' ? 'zip' : format;
+        a.download = `kre8-db-export-${Date.now()}.${extension}`;
+      }
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
