@@ -3,11 +3,12 @@ const archiver = require('archiver');
 
 const prisma = new PrismaClient();
 
-// Export configuration - only use model names that exist in Prisma schema
+// Export configuration - only use model names that exist in Prisma schema AND in actual database
 // No nested relations to avoid dependency issues during export
 const EXPORT_TABLES = [
   { model: 'user', table: 'users' },
-  { model: 'company', table: 'companies' },
+  // Note: company model exists in Prisma but table may not exist in database
+  // { model: 'company', table: 'companies' },
   { model: 'gig', table: 'gigs' },
   { model: 'savedGig', table: 'saved_gigs' },
   { model: 'gigApplication', table: 'gig_applications' },
@@ -16,13 +17,10 @@ const EXPORT_TABLES = [
   { model: 'conversationParticipant', table: 'conversation_participants' },
   { model: 'message', table: 'messages' },
   { model: 'report', table: 'reports' },
-  // Note: gigClick model is defined in schema but may not be in all environments
-  // { model: 'gigClick', table: 'gig_clicks' },
 ];
 
 const SQL_INSERT_ORDER = [
   'users',
-  'companies',
   'gigs',
   'saved_gigs',
   'gig_applications',
@@ -246,7 +244,7 @@ async function exportBothAsZip() {
     filename: zipFilename,
     contentType: 'application/zip',
     getStream: () => {
-      const archive = archiver('zip', { zlib: { level: 9 } });
+      const archive = new archiver.Archiver('zip', { zlib: { level: 9 } });
 
       setImmediate(() => {
         archive.append(Buffer.from(jsonContent, 'utf8'), { name: jsonName });
