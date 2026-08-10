@@ -1,0 +1,258 @@
+const { PrismaClient } = require('@prisma/client');
+const archiver = require('archiver');
+
+const prisma = new PrismaClient();
+
+const EXPORT_TABLES = [
+  {
+    model: 'user',
+    table: 'users',
+    include: {
+      gigs: true,
+      gigApplications: true,
+      savedGigs: true,
+      notifications: true,
+      reportsSubmitted: true,
+      reportsAgainst: true,
+      conversations: true,
+      messages: true,
+      company: true,
+    },
+  },
+  { model: 'company', table: 'companies' },
+  { model: 'gig', table: 'gigs' },
+  { model: 'savedGig', table: 'saved_gigs' },
+  { model: 'gigApplication', table: 'gig_applications' },
+  { model: 'notification', table: 'notifications' },
+  { model: 'conversation', table: 'conversations' },
+  { model: 'conversationParticipant', table: 'conversation_participants' },
+  { model: 'message', table: 'messages' },
+  { model: 'report', table: 'reports' },
+  { model: 'gigClick', table: 'gig_clicks' },
+];
+
+const SQL_INSERT_ORDER = [
+  'users',
+  'companies',
+  'gigs',
+  'saved_gigs',
+  'gig_applications',
+  'notifications',
+  'conversations',
+  'conversation_participants',
+  'messages',
+  'reports',
+  'gig_clicks',
+];
+
+function escapeSqlValue(value) {
+  if (value === null || value === undefined) {
+    return 'NULL';
+  }
+  if (typeof value === 'boolean') {
+    return value ? 'TRUE' : 'FALSE';
+  }
+  if (typeof value === 'number') {
+    if (Number.isInteger(value)) {
+      return value.toString();
+    }
+    return value.toString();
+  }
+  if (typeof value === 'string') {
+    return "'" + value.replace(/'/g, "''").replace(/\0/g, '') + "'";
+  }
+  if (value instanceof Date) {
+    return "'" + value.toISOString().replace('T', ' ').replace('Z', '') + "'";
+  }
+  if (typeof value === 'object') {
+    return "'" + JSON.stringify(value).replace(/'/g, "''") + "'";
+  }
+  return "'" + String(value).replace(/'/g, "''") + "'";
+}
+
+function escapeSqlIdentifier(identifier) {
+  return '"' + identifier.replace(/"/g, '""') + '"';
+}
+
+function sanitizeForExport(row, fieldType) {
+  const sanitized = {};
+  for (const [key, value] of Object.entries(row)) {
+    if (fieldType === 'json' && key === 'password') {
+      sanitized[key] = '[REDACTED]';
+      continue;
+    }
+    if (value instanceof Date) {
+      sanitized[key] = value.toISOString();
+    } else if (typeof value === 'bigint') {
+      sanitized[key] = value.toString();
+    } else {
+      sanitized[key] = value;
+    }
+  }
+  return sanitized;
+}
+
+async function fetchAllTableData() {
+  const results = {};
+
+  for (const tableDef of EXPORT_TABLES) {
+    const findManyFn = prisma[tableDef.model].findMany;
+
+    const options = tableDef.include ? { include: tableDef.include } : {};
+    const rows = await findManyFn(options);
+
+    results[tableDef.table] = rows.map((row) => sanitizeForExport(row, 'json'));
+  }
+
+  return results;
+}
+
+async function generateJsonExport() {
+  const data = await fetchAllTableData();
+  const exportObj = {
+    metadata: {
+      exportedAt: new Date().toISOString(),
+      version: '1.0',
+      platform: 'KRE8',
+      recordCounts: {},
+    },
+    tables: {},
+  };
+
+  for (const [tableName, rows] of Object.entries(data)) {
+    exportObj.metadata.recordCounts[tableName] = rows.length;
+    exportObj.tables[tableName] = rows;
+  }
+
+  return JSON.stringify(exportObj, null, 2);
+}
+
+async function fetchRawRowsForSql() {
+  const results = {};
+
+  for (const tableDef of EXPORT_TABLES) {
+    const rows = await prisma[tableDef.model].findMany();
+    results[tableDef.table] = rows;
+  }
+
+  return results;
+}
+
+function buildInsertStatements(tableName, rows) {
+  if (!rows || rows.length === 0) {
+    return `-- No records in ${tableName}\n`;
+  }
+
+  const statements = [];
+  statements.push(`-- Table: ${tableName} (${rows.length} records)`);
+
+  const columnNames = Object.keys(rows[0]);
+  const columnsSql = columnNames.map(escapeSqlIdentifier).join(', ');
+
+  for (const row of rows) {
+    const valuesSql = columnNames
+      .map((col) => escapeSqlValue(row[col]))
+      .join(', ');
+    statements.push(
+      `INSERT INTO ${escapeSqlIdentifier(tableName)} (${columnsSql}) VALUES (${valuesSql});`
+    );
+  }
+
+  statements.push('');
+  return statements.join('\n');
+}
+
+async function generateSqlExport() {
+  const allData = await fetchRawRowsForSql();
+  const now = new Date().toISOString();
+
+  const header = [
+    '-- ========================================',
+    '-- KRE8 Platform Database Export',
+    `-- Generated: ${now}`,
+    '-- Format: PostgreSQL INSERT statements',
+    '-- ========================================',
+    '',
+    'BEGIN;',
+    '',
+  ].join('\n');
+
+  const footer = ['', 'COMMIT;', ''].join('\n');
+
+  const body = SQL_INSERT_ORDER.map((tableName) => {
+    const rows = allData[tableName] || [];
+    return buildInsertStatements(tableName, rows);
+  }).join('\n');
+
+  return header + body + footer;
+}
+
+async function exportJsonOnly() {
+  return {
+    type: 'json',
+    filename: `kre8-db-export-${Date.now()}.json`,
+    contentType: 'application/json',
+    content: await generateJsonExport(),
+  };
+}
+
+async function exportSqlOnly() {
+  return {
+    type: 'sql',
+    filename: `kre8-db-export-${Date.now()}.sql`,
+    contentType: 'text/plain',
+    content: await generateSqlExport(),
+  };
+}
+
+async function exportBothAsZip() {
+  const [jsonContent, sqlContent] = await Promise.all([
+    generateJsonExport(),
+    generateSqlExport(),
+  ]);
+
+  const timestamp = Date.now();
+  const zipFilename = `kre8-db-export-${timestamp}.zip`;
+  const jsonName = `kre8-db-export-${timestamp}.json`;
+  const sqlName = `kre8-db-export-${timestamp}.sql`;
+
+  return {
+    type: 'zip',
+    filename: zipFilename,
+    contentType: 'application/zip',
+    getStream: () => {
+      const archive = archiver('zip', { zlib: { level: 9 } });
+
+      setImmediate(() => {
+        archive.append(Buffer.from(jsonContent, 'utf8'), { name: jsonName });
+        archive.append(Buffer.from(sqlContent, 'utf8'), { name: sqlName });
+        archive.finalize();
+      });
+
+      return archive;
+    },
+  };
+}
+
+/**
+ * Export the database in the requested format.
+ * @param {'json'|'sql'|'both'} format
+ * @returns {Promise<Object>} export result
+ */
+async function exportDatabase(format = 'both') {
+  switch (format) {
+    case 'json':
+      return exportJsonOnly();
+    case 'sql':
+      return exportSqlOnly();
+    case 'both':
+    default:
+      return exportBothAsZip();
+  }
+}
+
+module.exports = {
+  exportDatabase,
+  generateJsonExport,
+  generateSqlExport,
+};

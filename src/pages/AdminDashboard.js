@@ -24,7 +24,10 @@ import {
   LuTrash2,
   LuPencil,
   LuX,
-  LuMenu
+  LuMenu,
+  LuDownload,
+  LuDatabase,
+  LuChevronDown
 } from 'react-icons/lu';
 import './AdminDashboard.css';
 import { GIG_CATEGORY_SUGGESTIONS } from '../constants/gigCategories';
@@ -79,6 +82,9 @@ const AdminDashboard = () => {
   const [gigsPage, setGigsPage] = useState(1);
   const [gigsPagination, setGigsPagination] = useState({ totalPages: 1, totalCount: 0 });
   const [importingJobs, setImportingJobs] = useState(false);
+  const [exportingDb, setExportingDb] = useState(false);
+  const [exportFormat, setExportFormat] = useState('both');
+  const [exportMenuOpen, setExportMenuOpen] = useState(null);
   const [updatingRolesUserId, setUpdatingRolesUserId] = useState(null);
   const [uploadingMusic, setUploadingMusic] = useState(false);
   const [editingMusicUserId, setEditingMusicUserId] = useState(null);
@@ -474,6 +480,51 @@ const AdminDashboard = () => {
     }
   };
 
+  const triggerExport = async (format) => {
+    setExportingDb(true);
+    setExportMenuOpen(null);
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const url = buildApiUrl(`/admin/export?type=${encodeURIComponent(format)}`);
+
+      const res = await fetch(url, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      if (!res.ok) {
+        let errMsg = 'Export failed';
+        try {
+          const json = await res.json();
+          errMsg = json?.message || errMsg;
+        } catch (_) { /* ignore non-JSON error */ }
+        toast.error(errMsg);
+        return;
+      }
+
+      const disposition = res.headers.get('Content-Disposition') || '';
+      const match = disposition.match(/filename="?([^"]+)"?/);
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      a.download = match?.[1] || `kre8-db-export-${Date.now()}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
+
+      const fmtLabel = format === 'both' ? 'JSON + SQL (ZIP)' : format.toUpperCase();
+      toast.success(`Database exported successfully (${fmtLabel})`);
+    } catch (err) {
+      console.error('Export error:', err);
+      toast.error('Network error while exporting. Please try again.');
+    } finally {
+      setExportingDb(false);
+    }
+  };
+
   const openEditGigModal = (gig) => {
     setEditingGig(gig);
     setGigFormData({
@@ -554,8 +605,138 @@ const AdminDashboard = () => {
   const renderOverview = () => (
     <>
       <header className="admin-header">
-        <h1>Overview</h1>
-        <p>Platform health at a glance</p>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
+          <div>
+            <h1>Overview</h1>
+            <p>Platform health at a glance</p>
+          </div>
+          <div style={{ position: 'relative' }}>
+            <button
+              onClick={() => setExportMenuOpen(exportMenuOpen === 'overview' ? null : 'overview')}
+              disabled={exportingDb}
+              style={{
+                backgroundColor: '#fff',
+                color: '#1f2937',
+                padding: '10px 16px',
+                borderRadius: '8px',
+                border: '1px solid #e5e7eb',
+                cursor: exportingDb ? 'not-allowed' : 'pointer',
+                opacity: exportingDb ? 0.7 : 1,
+                fontWeight: '600',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                fontSize: '0.9rem',
+                boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                transition: 'all 0.15s ease',
+              }}
+              onMouseEnter={(e) => { if (!exportingDb) e.currentTarget.style.backgroundColor = '#f9fafb'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#fff'; }}
+            >
+              {exportingDb ? (
+                <div style={{
+                  width: '15px',
+                  height: '15px',
+                  border: '2px solid rgba(0,0,0,0.15)',
+                  borderTopColor: '#1dbf73',
+                  borderRadius: '50%',
+                  animation: 'spin 0.8s linear infinite',
+                }} />
+              ) : (
+                <LuDatabase size={16} style={{ color: '#6366f1' }} />
+              )}
+              {exportingDb ? 'Exporting...' : 'Export Database'}
+              <LuChevronDown size={14} style={{ opacity: 0.6 }} />
+            </button>
+
+            {exportMenuOpen === 'overview' && (
+              <>
+                <div
+                  onClick={() => setExportMenuOpen(null)}
+                  style={{
+                    position: 'fixed',
+                    top: 0, left: 0, right: 0, bottom: 0,
+                    zIndex: 90,
+                  }}
+                />
+                <div style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 6px)',
+                  right: 0,
+                  minWidth: '240px',
+                  backgroundColor: '#fff',
+                  borderRadius: '10px',
+                  border: '1px solid #e5e7eb',
+                  boxShadow: '0 10px 25px -10px rgba(0,0,0,0.15), 0 4px 10px -4px rgba(0,0,0,0.08)',
+                  padding: '6px',
+                  zIndex: 100,
+                }}>
+                  <div style={{
+                    padding: '8px 12px',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    color: '#6b7280',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.03em',
+                  }}>
+                    Choose Format
+                  </div>
+                  {[
+                    { key: 'both', label: 'JSON + SQL (ZIP)', desc: 'Recommended — Full backup', icon: LuDownload, color: '#1dbf73' },
+                    { key: 'json', label: 'JSON', desc: 'All tables with relations', icon: LuFileText, color: '#6366f1' },
+                    { key: 'sql', label: 'SQL', desc: 'INSERT statements', icon: LuDatabase, color: '#f59e0b' },
+                  ].map((opt) => {
+                    const Icon = opt.icon;
+                    return (
+                      <button
+                        key={opt.key}
+                        onClick={() => triggerExport(opt.key)}
+                        disabled={exportingDb}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          width: '100%',
+                          padding: '10px 12px',
+                          borderRadius: '7px',
+                          border: 'none',
+                          backgroundColor: 'transparent',
+                          cursor: exportingDb ? 'not-allowed' : 'pointer',
+                          textAlign: 'left',
+                          color: '#111827',
+                          fontSize: '0.9rem',
+                          fontWeight: 500,
+                          opacity: exportingDb ? 0.5 : 1,
+                          transition: 'background-color 0.1s ease',
+                        }}
+                        onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#f3f4f6'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+                      >
+                        <div style={{
+                          width: '32px',
+                          height: '32px',
+                          borderRadius: '8px',
+                          backgroundColor: `${opt.color}15`,
+                          color: opt.color,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}>
+                          <Icon size={15} />
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                          <span style={{ fontWeight: 600, lineHeight: 1.2 }}>{opt.label}</span>
+                          <span style={{ fontSize: '0.75rem', color: '#6b7280', fontWeight: 400 }}>{opt.desc}</span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       </header>
 
       {/* Stat Cards */}
