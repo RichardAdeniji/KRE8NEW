@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { PrismaClient } = require('@prisma/client');
 const { authenticateToken, isAdmin } = require('../middleware/auth');
+const { exportDatabase } = require('../services/databaseExportService');
 const prisma = new PrismaClient();
 const multer = require('multer');
 const path = require('path');
@@ -1351,6 +1352,55 @@ router.patch('/reports/:reportId', async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Failed to update report'
+    });
+  }
+});
+
+// Database Export - Export database in JSON, SQL, or ZIP format
+router.get('/export', async (req, res) => {
+  try {
+    const { type = 'both' } = req.query;
+    
+    // Validate export type
+    if (!['json', 'sql', 'both'].includes(type)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid export type. Must be json, sql, or both'
+      });
+    }
+
+    console.log(`📦 Admin export requested by ${req.user.email} | Type: ${type}`);
+    
+    const exportResult = await exportDatabase(type);
+
+    if (exportResult.type === 'zip') {
+      // Stream ZIP file
+      res.setHeader('Content-Type', exportResult.contentType);
+      res.setHeader('Content-Disposition', `attachment; filename="${exportResult.filename}"`);
+      
+      const stream = exportResult.getStream();
+      stream.pipe(res);
+      
+      stream.on('error', (err) => {
+        console.error('Zip stream error:', err);
+        if (!res.headersSent) {
+          res.status(500).json({
+            success: false,
+            message: 'Failed to generate export file'
+          });
+        }
+      });
+    } else {
+      // Send JSON or SQL as string
+      res.setHeader('Content-Type', exportResult.contentType);
+      res.setHeader('Content-Disposition', `attachment; filename="${exportResult.filename}"`);
+      res.send(exportResult.content);
+    }
+  } catch (error) {
+    console.error('Error during database export:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to export database'
     });
   }
 });
