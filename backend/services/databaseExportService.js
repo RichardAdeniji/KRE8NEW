@@ -1,14 +1,12 @@
 const { PrismaClient } = require('@prisma/client');
-const archiver = require('archiver');
 
 const prisma = new PrismaClient();
 
-// Export configuration - only use model names that exist in Prisma schema AND in actual database
-// No nested relations to avoid dependency issues during export
+// Export configuration - use model names that exist in Prisma schema
+// The service will skip any model whose table doesn't exist in the database
 const EXPORT_TABLES = [
   { model: 'user', table: 'users' },
-  // Note: company model exists in Prisma but table may not exist in database
-  // { model: 'company', table: 'companies' },
+  { model: 'company', table: 'companies' },
   { model: 'gig', table: 'gigs' },
   { model: 'savedGig', table: 'saved_gigs' },
   { model: 'gigApplication', table: 'gig_applications' },
@@ -17,10 +15,13 @@ const EXPORT_TABLES = [
   { model: 'conversationParticipant', table: 'conversation_participants' },
   { model: 'message', table: 'messages' },
   { model: 'report', table: 'reports' },
+  // Note: gigClick model exists in schema but may not be in generated Prisma client
+  // { model: 'gigClick', table: 'gig_clicks' },
 ];
 
 const SQL_INSERT_ORDER = [
   'users',
+  'companies',
   'gigs',
   'saved_gigs',
   'gig_applications',
@@ -102,10 +103,17 @@ async function fetchAllTableData() {
       exportLog.successful.push({ model: tableDef.model, table: tableDef.table, count: rows.length });
       console.log(`✅ Exported ${rows.length} records from ${tableDef.table}`);
     } catch (error) {
-      console.error(`❌ Failed to export ${tableDef.table}:`, error.message);
-      exportLog.failed.push({ model: tableDef.model, table: tableDef.table, error: error.message });
-      // Continue with other tables instead of crashing
-      results[tableDef.table] = [];
+      // Check if error is due to table not existing
+      if (error.message && error.message.includes('table') && error.message.includes('does not exist')) {
+        console.warn(`⚠️  Table '${tableDef.table}' does not exist in database, skipping`);
+        exportLog.skipped.push({ model: tableDef.model, table: tableDef.table, reason: 'Table does not exist' });
+        results[tableDef.table] = [];
+      } else {
+        console.error(`❌ Failed to export ${tableDef.table}:`, error.message);
+        exportLog.failed.push({ model: tableDef.model, table: tableDef.table, error: error.message });
+        // Continue with other tables instead of crashing
+        results[tableDef.table] = [];
+      }
     }
   }
 
@@ -149,9 +157,15 @@ async function fetchRawRowsForSql() {
       const rows = await prisma[tableDef.model].findMany();
       results[tableDef.table] = rows;
     } catch (error) {
-      console.error(`❌ Failed to fetch ${tableDef.table} for SQL export:`, error.message);
-      // Continue with other tables instead of crashing
-      results[tableDef.table] = [];
+      // Check if error is due to table not existing
+      if (error.message && error.message.includes('table') && error.message.includes('does not exist')) {
+        console.warn(`⚠️  Table '${tableDef.table}' does not exist in database, skipping for SQL export`);
+        results[tableDef.table] = [];
+      } else {
+        console.error(`❌ Failed to fetch ${tableDef.table} for SQL export:`, error.message);
+        // Continue with other tables instead of crashing
+        results[tableDef.table] = [];
+      }
     }
   }
 
@@ -243,17 +257,10 @@ async function exportBothAsZip() {
     type: 'zip',
     filename: zipFilename,
     contentType: 'application/zip',
-    getStream: () => {
-      const archive = new archiver.Archiver('zip', { zlib: { level: 9 } });
-
-      setImmediate(() => {
-        archive.append(Buffer.from(jsonContent, 'utf8'), { name: jsonName });
-        archive.append(Buffer.from(sqlContent, 'utf8'), { name: sqlName });
-        archive.finalize();
-      });
-
-      return archive;
-    },
+    jsonContent,
+    sqlContent,
+    jsonName,
+    sqlName,
   };
 }
 

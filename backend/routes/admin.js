@@ -7,6 +7,8 @@ const prisma = new PrismaClient();
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const archiver = require('archiver');
+const { Buffer } = require('buffer');
 
 // Configure multer storage for profile music uploads
 const storage = multer.diskStorage({
@@ -1360,7 +1362,7 @@ router.patch('/reports/:reportId', async (req, res) => {
 router.get('/export', async (req, res) => {
   try {
     const { type = 'both' } = req.query;
-    
+
     // Validate export type
     if (!['json', 'sql', 'both'].includes(type)) {
       return res.status(400).json({
@@ -1370,25 +1372,53 @@ router.get('/export', async (req, res) => {
     }
 
     console.log(`📦 Admin export requested by ${req.user.email} | Type: ${type}`);
-    
+
     const exportResult = await exportDatabase(type);
 
     if (exportResult.type === 'zip') {
-      // Stream ZIP file
-      res.setHeader('Content-Type', exportResult.contentType);
+      // Create ZIP archive and stream it properly
+      res.setHeader('Content-Type', 'application/zip');
       res.setHeader('Content-Disposition', `attachment; filename="${exportResult.filename}"`);
-      
-      const stream = exportResult.getStream();
-      stream.pipe(res);
-      
-      stream.on('error', (err) => {
-        console.error('Zip stream error:', err);
+
+      const archive = archiver('zip', { zlib: { level: 9 } });
+
+      // Handle archive errors
+      archive.on('error', (err) => {
+        console.error('Archive error:', err);
         if (!res.headersSent) {
           res.status(500).json({
             success: false,
-            message: 'Failed to generate export file'
+            message: 'Failed to generate ZIP archive'
           });
         }
+      });
+
+      // Handle archive warnings
+      archive.on('warning', (err) => {
+        if (err.code === 'ENOENT') {
+          console.warn('Archive warning:', err);
+        } else {
+          console.error('Archive warning:', err);
+        }
+      });
+
+      // Pipe archive data to the response
+      archive.pipe(res);
+
+      // Add files to the archive
+      archive.append(Buffer.from(exportResult.jsonContent, 'utf8'), { name: exportResult.jsonName });
+      archive.append(Buffer.from(exportResult.sqlContent, 'utf8'), { name: exportResult.sqlName });
+
+      // Finalize the archive - this is crucial for ZIP integrity
+      await archive.finalize();
+
+      // Wait for the archive to finish
+      return new Promise((resolve, reject) => {
+        archive.on('end', () => {
+          console.log(`✅ Archive finalized: ${archive.pointer()} total bytes`);
+          resolve();
+        });
+        archive.on('error', reject);
       });
     } else {
       // Send JSON or SQL as string
@@ -1398,10 +1428,12 @@ router.get('/export', async (req, res) => {
     }
   } catch (error) {
     console.error('Error during database export:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to export database'
-    });
+    if (!res.headersSent) {
+      res.status(500).json({
+        success: false,
+        message: 'Failed to export database'
+      });
+    }
   }
 });
 
