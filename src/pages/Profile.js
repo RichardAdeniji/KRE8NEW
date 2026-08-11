@@ -726,7 +726,7 @@ const Profile = () => {
               {!(user.email || user.emailAddress) && !(user.phoneNumber || user.phone) && (
                 <div className="stat-row" style={{color: 'var(--text-muted)', fontStyle: 'italic'}}>
                   <span className="stat-row-value" style={{fontSize: '0.85rem'}}>
-                    No contact information available
+                    Log in to view contact information
                   </span>
                 </div>
               )}
