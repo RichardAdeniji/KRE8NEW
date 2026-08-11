@@ -455,19 +455,17 @@ router.get('/:username', async (req, res) => {
       });
     }
     
-    // If not the owner or admin, redact email/phone
-    if (!isAuthenticated || (requesterId && requesterId !== user.id)) {
+    // If authenticated but not the owner or admin, redact email/phone
+    if (isAuthenticated && requesterId && requesterId !== user.id) {
       // Check if requester is admin
       let isAdmin = false;
-      if (isAuthenticated && requesterId) {
-        const requester = await prisma.user.findUnique({
-          where: { id: requesterId },
-          select: { role: true, userType: true }
-        });
-        isAdmin = requester && (requester.role === 'admin' || ['admin', 'super_admin'].includes(requester.userType));
-      }
+      const requester = await prisma.user.findUnique({
+        where: { id: requesterId },
+        select: { role: true, userType: true }
+      });
+      isAdmin = requester && (requester.role === 'admin' || ['admin', 'super_admin'].includes(requester.userType));
       
-      if (!isAdmin && requesterId !== user.id) {
+      if (!isAdmin) {
         user.email = undefined;
         user.phoneNumber = undefined;
       }

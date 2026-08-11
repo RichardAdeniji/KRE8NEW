@@ -654,9 +654,6 @@ const Profile = () => {
             <div className="profile-stats-card mobile-order-3">
               <h3 className="sidebar-card-title">Contact Info</h3>
               
-              {/* Debug: Log user contact info */}
-              {console.log('Contact info debug:', { email: user.email, phoneNumber: user.phoneNumber, isAuthenticated })}
-              
               {/* Show email only to authenticated users */}
               {isAuthenticated && (user.email || user.emailAddress) ? (
                 <div className="stat-row">
