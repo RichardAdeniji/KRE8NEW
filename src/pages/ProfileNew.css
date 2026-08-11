@@ -279,7 +279,8 @@
 }
 
 .edit-profile-button,
-.message-user-button {
+.message-user-button,
+.post-gig-btn {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -291,13 +292,17 @@
   font-weight: var(--font-weight-bold);
   cursor: pointer;
   transition: all var(--transition-fast);
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 179, 107, 0.2);
 }
 
 .edit-profile-button:hover,
-.message-user-button:hover {
+.message-user-button:hover,
+.post-gig-btn:hover {
   background-color: var(--color-primary-dark);
   transform: translateY(-2px);
-  box-shadow: var(--shadow-primary);
+  box-shadow: 0 4px 16px rgba(0, 179, 107, 0.3);
 }
 
 /* Two Column Layout */
@@ -653,7 +658,8 @@
     gap: var(--space-4);
   }
 
-  .edit-profile-button {
+  .edit-profile-button,
+  .post-gig-btn {
     width: 100%;
     justify-content: center;
     padding: var(--space-4);
