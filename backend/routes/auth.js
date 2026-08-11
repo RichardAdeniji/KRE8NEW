@@ -264,11 +264,14 @@ router.post('/register', async (req, res) => {
         await prisma.company.create({
           data: {
             companyName: fullName,
-            user: { connect: { id: user.id } }
+            userId: user.id
           }
         });
+        console.log('✅ Company record created for user:', user.id);
       } catch (e) {
-        console.error('Company creation error:', e);
+        console.error('❌ Company creation error:', e);
+        // Don't fail registration if company creation fails, but log the error
+        // The user can complete company profile later
       }
     }
 

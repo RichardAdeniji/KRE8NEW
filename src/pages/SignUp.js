@@ -128,7 +128,7 @@ const SignUp = () => {
   const validateStep0 = () => {
     const newErrors = {};
     if (!formData.userType) {
-      newErrors.userType = 'Please select whether you are a Freelancer or Company';
+      newErrors.userType = 'Please select whether you are a Talent or Company';
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -302,6 +302,23 @@ const SignUp = () => {
                       </svg>
                       <strong>Talent</strong>
                       <small>Offer your services and find clients</small>
+                    </div>
+                  </label>
+                  <label className={`radio-label ${formData.userType === 'company' ? 'selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="userType"
+                      value="company"
+                      checked={formData.userType === 'company'}
+                      onChange={handleChange}
+                    />
+                    <div className="radio-label-content">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+                        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                      </svg>
+                      <strong>Company</strong>
+                      <small>Find talent and post projects</small>
                     </div>
                   </label>
                 </div>
