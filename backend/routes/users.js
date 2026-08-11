@@ -424,9 +424,8 @@ router.get('/:username', async (req, res) => {
       select: {
         id: true,
         fullName: true,
-        // Only show email/phone if requester is the user themselves or an admin
-        email: isAuthenticated ? true : false,
-        phoneNumber: isAuthenticated ? true : false,
+        email: true,
+        phoneNumber: true,
         userType: true,
         primarySkill: true,
         secondarySkill: true,
@@ -453,22 +452,6 @@ router.get('/:username', async (req, res) => {
         success: false, 
         message: 'User not found' 
       });
-    }
-    
-    // If authenticated but not the owner or admin, redact email/phone
-    if (isAuthenticated && requesterId && requesterId !== user.id) {
-      // Check if requester is admin
-      let isAdmin = false;
-      const requester = await prisma.user.findUnique({
-        where: { id: requesterId },
-        select: { role: true, userType: true }
-      });
-      isAdmin = requester && (requester.role === 'admin' || ['admin', 'super_admin'].includes(requester.userType));
-      
-      if (!isAdmin) {
-        user.email = undefined;
-        user.phoneNumber = undefined;
-      }
     }
 
     res.json({
