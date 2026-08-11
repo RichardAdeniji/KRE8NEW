@@ -110,7 +110,10 @@
 .signup-card .form-group input[type="email"],
 .signup-card .form-group input[type="tel"],
 .signup-card .form-group input[type="password"],
-.signup-card .form-group select {
+.signup-card .form-group input[type="url"],
+.signup-card .form-group input[type="number"],
+.signup-card .form-group select,
+.signup-card .form-group textarea {
   background-color: var(--color-white);
   border: 1px solid var(--color-gray-200);
   color: var(--color-black);
@@ -118,6 +121,12 @@
   border-radius: 10px;
   font-size: 0.95rem;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  font-family: inherit;
+}
+
+.signup-card .form-group textarea {
+  resize: vertical;
+  min-height: 100px;
 }
 
 .form-group select {
@@ -139,20 +148,25 @@
 .signup-card .form-group input[type="email"]:focus,
 .signup-card .form-group input[type="tel"]:focus,
 .signup-card .form-group input[type="password"]:focus,
-.signup-card .form-group select:focus {
+.signup-card .form-group input[type="url"]:focus,
+.signup-card .form-group input[type="number"]:focus,
+.signup-card .form-group select:focus,
+.signup-card .form-group textarea:focus {
   outline: none;
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px rgba(0, 179, 107, 0.12);
 }
 
 .signup-card .form-group input.error,
-.signup-card .form-group select.error {
+.signup-card .form-group select.error,
+.signup-card .form-group textarea.error {
   border-color: #dc3545;
   box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.12);
 }
 
 .signup-card .form-group input.error:focus,
-.signup-card .form-group select.error:focus {
+.signup-card .form-group select.error:focus,
+.signup-card .form-group textarea.error:focus {
   border-color: #dc3545;
   box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.2);
 }
@@ -307,6 +321,94 @@
 
 .checkbox-label a:hover {
   text-decoration: underline;
+}
+
+.logo-upload-container {
+  width: 100%;
+}
+
+.logo-upload-area {
+  border: 2px dashed var(--color-gray-200);
+  border-radius: 10px;
+  padding: 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.logo-upload-area:hover {
+  border-color: var(--color-primary);
+  background-color: rgba(0, 179, 107, 0.05);
+}
+
+.logo-input {
+  display: none;
+}
+
+.logo-upload-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.logo-upload-label svg {
+  color: var(--color-gray-400);
+  transition: color 0.2s ease;
+}
+
+.logo-upload-area:hover .logo-upload-label svg {
+  color: var(--color-primary);
+}
+
+.logo-upload-label span {
+  color: var(--color-black);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.logo-upload-label small {
+  color: var(--color-gray-500);
+  font-size: 0.85rem;
+}
+
+.logo-preview {
+  position: relative;
+  display: inline-block;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid var(--color-gray-200);
+}
+
+.logo-preview img {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  display: block;
+}
+
+.remove-logo-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background-color: rgba(220, 53, 69, 0.9);
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  transition: background-color 0.2s ease;
+}
+
+.remove-logo-btn:hover {
+  background-color: rgba(220, 53, 69, 1);
 }
 
 .form-actions {

@@ -284,6 +284,65 @@ router.post('/avatar', authenticateToken, upload.single('avatar'), async (req, r
   }
 });
 
+// Upload company logo
+router.post('/upload-company-logo', authenticateToken, upload.single('logo'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: 'No file uploaded'
+      });
+    }
+
+    const { PrismaClient } = require('@prisma/client');
+    const prisma = req.prisma || new PrismaClient();
+
+    // Check if user is a company
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.userId },
+      select: { userType: true }
+    });
+
+    if (!user || user.userType !== 'company') {
+      return res.status(403).json({
+        success: false,
+        message: 'Only company users can upload logos'
+      });
+    }
+
+    // Generate unique filename
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const ext = path.extname(req.file.originalname);
+    const key = `company-logos/logo-${req.user.userId}-${uniqueSuffix}${ext}`;
+
+    // Upload to R2
+    const logoUrl = await uploadToR2(req.file.buffer, key, req.file.mimetype);
+
+    // Update or create company record with logo
+    const company = await prisma.company.upsert({
+      where: { userId: req.user.userId },
+      update: { logo: logoUrl },
+      create: {
+        userId: req.user.userId,
+        companyName: 'Company', // Will be updated later
+        logo: logoUrl
+      }
+    });
+
+    res.json({
+      success: true,
+      message: 'Company logo uploaded successfully',
+      logoUrl: logoUrl
+    });
+  } catch (error) {
+    console.error('Company logo upload error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to upload company logo'
+    });
+  }
+});
+
 // Delete avatar
 router.delete('/avatar', authenticateToken, async (req, res) => {
   try {

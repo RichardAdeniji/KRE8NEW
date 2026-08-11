@@ -7,7 +7,7 @@ import './SignUp.css';
 
 const SignUp = () => {
   const navigate = useNavigate();
-  const { register } = useUser();
+  const { register, setUser, setIsAuthenticated } = useUser();
   
   const skillOptions = [
     'Graphic Design', 'Web Development', 'Mobile Development', 'UI/UX Design',
@@ -15,6 +15,16 @@ const SignUp = () => {
     'Social Media Management', 'Digital Marketing', 'SEO', 'Animation',
     'Illustration', 'Brand Strategy', 'Product Management', 'Data Analysis',
     'Voice Over', 'Music Production', '3D Modeling', 'Game Development'
+  ];
+
+  const industryOptions = [
+    'Technology', 'Media & Entertainment', 'Advertising & Marketing', 'Agency',
+    'Startup', 'Corporate', 'E-commerce', 'Education', 'Finance', 'Healthcare',
+    'Manufacturing', 'Real Estate', 'Retail', 'Telecommunications', 'Other'
+  ];
+
+  const companySizeOptions = [
+    '1-10', '11-50', '51-200', '200+'
   ];
 
   const [currentStep, setCurrentStep] = useState(0); // Start at step 0 for user type selection
@@ -28,7 +38,14 @@ const SignUp = () => {
     userType: '', // Start empty - must be selected first
     primarySkill: '',
     secondarySkill: '',
-    agreeToTerms: false
+    agreeToTerms: false,
+    // Company-specific fields
+    companyDescription: '',
+    companyWebsite: '',
+    companyIndustry: '',
+    companySize: '',
+    companyLocation: '',
+    companyFoundedYear: ''
   });
 
   const [errors, setErrors] = useState({});
@@ -36,6 +53,8 @@ const SignUp = () => {
   const [isCheckingUsername, setIsCheckingUsername] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [companyLogo, setCompanyLogo] = useState(null);
+  const [logoPreview, setLogoPreview] = useState(null);
   const emailCheckTimeout = useRef(null);
   const usernameCheckTimeout = useRef(null);
 
@@ -125,6 +144,31 @@ const SignUp = () => {
     }
   };
 
+  const handleLogoUpload = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      // Validate file type
+      if (!file.type.match(/image\/(jpeg|png|gif|webp)/)) {
+        setErrors(prev => ({ ...prev, companyLogo: 'Please upload a valid image file (JPEG, PNG, GIF, or WebP)' }));
+        return;
+      }
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        setErrors(prev => ({ ...prev, companyLogo: 'Logo must be less than 5MB' }));
+        return;
+      }
+      setCompanyLogo(file);
+      setLogoPreview(URL.createObjectURL(file));
+      setErrors(prev => ({ ...prev, companyLogo: '' }));
+    }
+  };
+
+  const handleLogoRemove = () => {
+    setCompanyLogo(null);
+    setLogoPreview(null);
+    setErrors(prev => ({ ...prev, companyLogo: '' }));
+  };
+
   const validateStep0 = () => {
     const newErrors = {};
     if (!formData.userType) {
@@ -178,22 +222,49 @@ const SignUp = () => {
   const validateStep2 = () => {
     const newErrors = {};
 
-    if (!formData.primarySkill) {
-      newErrors.primarySkill = formData.userType === 'company' 
-        ? 'Primary service area is required' 
-        : 'Primary skill is required';
+    // Only validate skills for non-company users
+    if (formData.userType !== 'company') {
+      if (!formData.primarySkill) {
+        newErrors.primarySkill = 'Primary skill is required';
+      }
+
+      if (!formData.secondarySkill) {
+        newErrors.secondarySkill = 'Secondary skill is required';
+      }
+
+      if (formData.primarySkill && formData.secondarySkill && formData.primarySkill === formData.secondarySkill) {
+        newErrors.secondarySkill = 'Secondary skill must be different from primary skill';
+      }
     }
 
-    if (!formData.secondarySkill) {
-      newErrors.secondarySkill = formData.userType === 'company'
-        ? 'Secondary service area is required'
-        : 'Secondary skill is required';
-    }
+    // Company-specific validations
+    if (formData.userType === 'company') {
+      if (!formData.companyDescription.trim()) {
+        newErrors.companyDescription = 'Company description is required';
+      } else if (formData.companyDescription.length < 20) {
+        newErrors.companyDescription = 'Description must be at least 20 characters';
+      }
 
-    if (formData.primarySkill && formData.secondarySkill && formData.primarySkill === formData.secondarySkill) {
-      newErrors.secondarySkill = formData.userType === 'company'
-        ? 'Secondary service area must be different from primary'
-        : 'Secondary skill must be different from primary skill';
+      if (!formData.companyIndustry) {
+        newErrors.companyIndustry = 'Industry is required';
+      }
+
+      if (!formData.companySize) {
+        newErrors.companySize = 'Company size is required';
+      }
+
+      if (!formData.companyLocation.trim()) {
+        newErrors.companyLocation = 'Location is required';
+      }
+
+      // Optional fields validation
+      if (formData.companyWebsite && !/^(https?:\/\/)?([\da-z\.-]+)\.([a-z\.]{2,6})([\/\w \.-]*)*\/?$/.test(formData.companyWebsite)) {
+        newErrors.companyWebsite = 'Please enter a valid website URL';
+      }
+
+      if (formData.companyFoundedYear && (formData.companyFoundedYear < 1800 || formData.companyFoundedYear > new Date().getFullYear())) {
+        newErrors.companyFoundedYear = 'Please enter a valid year';
+      }
     }
 
     if (!formData.agreeToTerms) {
@@ -224,22 +295,51 @@ const SignUp = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (validateStep2()) {
       // Show loading toast
       const loadingToast = toast.loading('Creating your account...');
-      
+
       // Remove confirmPassword before saving (don't store it)
       const { confirmPassword, ...userDataToSave } = formData;
-      
+
       // Register user via API
       const result = await register(userDataToSave);
-      
+
       // Dismiss loading toast
       toast.dismiss(loadingToast);
-      
+
       if (result.success) {
         console.log('Account created:', result.user);
+
+        // Handle company logo upload after successful registration
+        if (formData.userType === 'company' && companyLogo) {
+          try {
+            const logoFormData = new FormData();
+            logoFormData.append('logo', companyLogo);
+
+            const token = localStorage.getItem('kre8_token');
+            const logoResponse = await fetch(buildApiUrl('/users/upload-company-logo'), {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${token}`
+              },
+              body: logoFormData
+            });
+
+            if (logoResponse.ok) {
+              toast.success('Company account created with logo!');
+            } else {
+              toast.warn('Account created, but logo upload failed. You can add it later.');
+            }
+          } catch (logoError) {
+            console.error('Logo upload error:', logoError);
+            toast.warn('Account created, but logo upload failed. You can add it later.');
+          }
+        } else {
+          toast.success('Account created successfully!');
+        }
+
         setTimeout(() => navigate('/profile'), 1500);
       } else {
         toast.error(result.message || 'Registration failed. Please try again.');
@@ -456,45 +556,167 @@ const SignUp = () => {
 
               {currentStep === 2 && (
                 <>
-              <div className="form-group">
-                <label htmlFor="primarySkill">
-                  {formData.userType === 'company' ? 'Primary Service Area' : 'Primary Skill'}
-                </label>
-                <input
-                  type="text"
-                  id="primarySkill"
-                  name="primarySkill"
-                  value={formData.primarySkill}
-                  onChange={handleChange}
-                  placeholder={
-                    formData.userType === 'company'
-                      ? "What services do you typically need? (e.g., Web Development, Graphic Design)"
-                      : "Enter your primary skill (e.g., Graphic Design, Web Development)"
-                  }
-                  className={errors.primarySkill ? 'error' : ''}
-                />
-                {errors.primarySkill && <span className="error-message">{errors.primarySkill}</span>}
-              </div>
+              {formData.userType !== 'company' && (
+                <>
+                <div className="form-group">
+                  <label htmlFor="primarySkill">Primary Skill</label>
+                  <input
+                    type="text"
+                    id="primarySkill"
+                    name="primarySkill"
+                    value={formData.primarySkill}
+                    onChange={handleChange}
+                    placeholder="Enter your primary skill (e.g., Graphic Design, Web Development)"
+                    className={errors.primarySkill ? 'error' : ''}
+                  />
+                  {errors.primarySkill && <span className="error-message">{errors.primarySkill}</span>}
+                </div>
 
-              <div className="form-group">
-                <label htmlFor="secondarySkill">
-                  {formData.userType === 'company' ? 'Secondary Service Area' : 'Secondary Skill'}
-                </label>
-                <input
-                  type="text"
-                  id="secondarySkill"
-                  name="secondarySkill"
-                  value={formData.secondarySkill}
-                  onChange={handleChange}
-                  placeholder={
-                    formData.userType === 'company'
-                      ? "What other services do you need? (e.g., Content Writing, Video Editing)"
-                      : "Enter your secondary skill (e.g., Content Writing, Video Editing)"
-                  }
-                  className={errors.secondarySkill ? 'error' : ''}
-                />
-                {errors.secondarySkill && <span className="error-message">{errors.secondarySkill}</span>}
-              </div>
+                <div className="form-group">
+                  <label htmlFor="secondarySkill">Secondary Skill</label>
+                  <input
+                    type="text"
+                    id="secondarySkill"
+                    name="secondarySkill"
+                    value={formData.secondarySkill}
+                    onChange={handleChange}
+                    placeholder="Enter your secondary skill (e.g., Content Writing, Video Editing)"
+                    className={errors.secondarySkill ? 'error' : ''}
+                  />
+                  {errors.secondarySkill && <span className="error-message">{errors.secondarySkill}</span>}
+                </div>
+                </>
+              )}
+
+              {formData.userType === 'company' && (
+                <>
+                <div className="form-group">
+                  <label>Company Logo (Optional)</label>
+                  <div className="logo-upload-container">
+                    {logoPreview ? (
+                      <div className="logo-preview">
+                        <img src={logoPreview} alt="Company logo preview" />
+                        <button type="button" onClick={handleLogoRemove} className="remove-logo-btn">
+                          Remove
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="logo-upload-area">
+                        <input
+                          type="file"
+                          id="companyLogo"
+                          accept="image/jpeg,image/png,image/gif,image/webp"
+                          onChange={handleLogoUpload}
+                          className="logo-input"
+                        />
+                        <label htmlFor="companyLogo" className="logo-upload-label">
+                          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                            <circle cx="8.5" cy="8.5" r="1.5"/>
+                            <polyline points="21 15 16 10 5 21"/>
+                          </svg>
+                          <span>Upload Logo</span>
+                          <small>JPEG, PNG, GIF, WebP (max 5MB)</small>
+                        </label>
+                      </div>
+                    )}
+                  </div>
+                  {errors.companyLogo && <span className="error-message">{errors.companyLogo}</span>}
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="companyDescription">Company Description *</label>
+                  <textarea
+                    id="companyDescription"
+                    name="companyDescription"
+                    value={formData.companyDescription}
+                    onChange={handleChange}
+                    placeholder="Tell us about your company, what you do, and what makes you unique..."
+                    rows="4"
+                    className={errors.companyDescription ? 'error' : ''}
+                  />
+                  {errors.companyDescription && <span className="error-message">{errors.companyDescription}</span>}
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="companyWebsite">Website (Optional)</label>
+                  <input
+                    type="url"
+                    id="companyWebsite"
+                    name="companyWebsite"
+                    value={formData.companyWebsite}
+                    onChange={handleChange}
+                    placeholder="https://yourcompany.com"
+                    className={errors.companyWebsite ? 'error' : ''}
+                  />
+                  {errors.companyWebsite && <span className="error-message">{errors.companyWebsite}</span>}
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="companyIndustry">Industry *</label>
+                  <select
+                    id="companyIndustry"
+                    name="companyIndustry"
+                    value={formData.companyIndustry}
+                    onChange={handleChange}
+                    className={errors.companyIndustry ? 'error' : ''}
+                  >
+                    <option value="">Select your industry</option>
+                    {industryOptions.map(industry => (
+                      <option key={industry} value={industry}>{industry}</option>
+                    ))}
+                  </select>
+                  {errors.companyIndustry && <span className="error-message">{errors.companyIndustry}</span>}
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="companySize">Company Size *</label>
+                  <select
+                    id="companySize"
+                    name="companySize"
+                    value={formData.companySize}
+                    onChange={handleChange}
+                    className={errors.companySize ? 'error' : ''}
+                  >
+                    <option value="">Select company size</option>
+                    {companySizeOptions.map(size => (
+                      <option key={size} value={size}>{size} employees</option>
+                    ))}
+                  </select>
+                  {errors.companySize && <span className="error-message">{errors.companySize}</span>}
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="companyLocation">Location *</label>
+                  <input
+                    type="text"
+                    id="companyLocation"
+                    name="companyLocation"
+                    value={formData.companyLocation}
+                    onChange={handleChange}
+                    placeholder="City, Country (e.g., Lagos, Nigeria)"
+                    className={errors.companyLocation ? 'error' : ''}
+                  />
+                  {errors.companyLocation && <span className="error-message">{errors.companyLocation}</span>}
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="companyFoundedYear">Year Founded (Optional)</label>
+                  <input
+                    type="number"
+                    id="companyFoundedYear"
+                    name="companyFoundedYear"
+                    value={formData.companyFoundedYear}
+                    onChange={handleChange}
+                    placeholder="e.g., 2015"
+                    min="1800"
+                    max={new Date().getFullYear()}
+                    className={errors.companyFoundedYear ? 'error' : ''}
+                  />
+                  {errors.companyFoundedYear && <span className="error-message">{errors.companyFoundedYear}</span>}
+                </div>
+                </>
+              )}
 
               <div className="form-group checkbox-group">
                 <label className="checkbox-label">

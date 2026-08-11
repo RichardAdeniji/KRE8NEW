@@ -154,7 +154,7 @@ router.get('/check-username', async (req, res) => {
 // Register new user
 router.post('/register', async (req, res) => {
   try {
-    const { fullName, username, email, phoneNumber, password, userType, primarySkill, secondarySkill, agreeToTerms } = req.body;
+    const { fullName, username, email, phoneNumber, password, userType, primarySkill, secondarySkill, agreeToTerms, companyDescription, companyWebsite, companyIndustry, companySize, companyLocation, companyFoundedYear } = req.body;
     const { PrismaClient } = require('@prisma/client');
     const prisma = req.prisma || new PrismaClient();
 
@@ -264,7 +264,13 @@ router.post('/register', async (req, res) => {
         await prisma.company.create({
           data: {
             companyName: fullName,
-            userId: user.id
+            userId: user.id,
+            description: companyDescription || null,
+            website: companyWebsite || null,
+            industry: companyIndustry || null,
+            companySize: companySize || null,
+            location: companyLocation || null,
+            foundedYear: companyFoundedYear ? parseInt(companyFoundedYear) : null
           }
         });
         console.log('✅ Company record created for user:', user.id);
@@ -323,11 +329,11 @@ router.post('/register', async (req, res) => {
       });
     }
     
-    res.status(400).json({ 
-      success: false, 
-      message: process.env.NODE_ENV === 'production' 
+    res.status(400).json({
+      success: false,
+      message: process.env.NODE_ENV === 'production'
         ? 'Registration failed: ' + (error.message.split('\n')[0] || 'Unknown error')
-        : error.message || 'Registration failed' 
+        : error.message || 'Registration failed'
     });
   }
 });
