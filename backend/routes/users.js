@@ -453,6 +453,12 @@ router.get('/:username', async (req, res) => {
         message: 'User not found' 
       });
     }
+    
+    // Redact email and phone if not authenticated
+    if (!isAuthenticated) {
+      user.email = undefined;
+      user.phoneNumber = undefined;
+    }
 
     res.json({
       success: true,
