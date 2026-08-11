@@ -221,7 +221,7 @@
 }
 
 .gig-date,
-.gig-applicants {
+.gig-views {
   font-size: 0.875rem;
   color: var(--text-muted);
   font-weight: 500;

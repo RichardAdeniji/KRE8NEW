@@ -143,7 +143,7 @@ const MyGigs = ({ userId, isCurrentUser = true, showTitle = true }) => {
               <div className="gig-item-body">
                 <div className="gig-meta">
                   <span className="gig-date">{gig.createdAt ? new Date(gig.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'No date'}</span>
-                  <span className="gig-applicants">{gig.applicantsCount || 0} applicants</span>
+                  <span className="gig-views">{gig.views || 0} views</span>
                 </div>
                 <div className="gig-tags">
                   {gig.category && (
