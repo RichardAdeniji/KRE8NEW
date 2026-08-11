@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import './MyGigs.css';
 
-const MyGigs = ({ userId, isCurrentUser = true }) => {
+const MyGigs = ({ userId, isCurrentUser = true, showTitle = true }) => {
   const navigate = useNavigate();
   const [gigs, setGigs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -93,37 +93,42 @@ const MyGigs = ({ userId, isCurrentUser = true }) => {
 
   return (
     <div className="my-gigs-container">
-      <div className="my-gigs-header">
-        <h2>{isCurrentUser ? 'My Gigs' : 'Gigs'}</h2>
-        <div className="gig-filters">
-          <button 
-            className={`filter-btn ${filterStatus === 'all' ? 'active' : ''}`}
-            onClick={() => setFilterStatus('all')}
-          >
-            All
-          </button>
-          <button 
-            className={`filter-btn ${filterStatus === 'active' ? 'active' : ''}`}
-            onClick={() => setFilterStatus('active')}
-          >
-            Active
-          </button>
-          <button 
-            className={`filter-btn ${filterStatus === 'completed' ? 'active' : ''}`}
-            onClick={() => setFilterStatus('completed')}
-          >
-            Completed
-          </button>
+      {showTitle && (
+        <div className="my-gigs-header">
+          <div className="my-gigs-title-section">
+            <h2>{isCurrentUser ? 'Active Jobs' : 'Jobs'}</h2>
+            <span className="jobs-count">{filteredGigs.length} total</span>
+          </div>
+          <div className="gig-filters">
+            <button 
+              className={`filter-btn ${filterStatus === 'all' ? 'active' : ''}`}
+              onClick={() => setFilterStatus('all')}
+            >
+              All
+            </button>
+            <button 
+              className={`filter-btn ${filterStatus === 'active' ? 'active' : ''}`}
+              onClick={() => setFilterStatus('active')}
+            >
+              Active
+            </button>
+            <button 
+              className={`filter-btn ${filterStatus === 'completed' ? 'active' : ''}`}
+              onClick={() => setFilterStatus('completed')}
+            >
+              Completed
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       
       {filteredGigs.length === 0 ? (
         <div className="no-gigs-message">
-          <p>No gigs found{filterStatus !== 'all' ? ` with status "${filterStatus}"` : ''}.</p>
+          <p>No jobs found{filterStatus !== 'all' ? ` with status "${filterStatus}"` : ''}.</p>
           {isCurrentUser && (
             <Link to="/create-gig" className="create-gig-link">
-              Create Gig
+              Post a Job
             </Link>
           )}
         </div>
@@ -131,31 +136,48 @@ const MyGigs = ({ userId, isCurrentUser = true }) => {
         <div className="gigs-list">
           {filteredGigs.map(gig => (
             <div key={gig.id} className="gig-item">
-              <div className="gig-item-topline">
-                <span className="pill pill-category">{gig.category || 'general'}</span>
-                <span className={`pill pill-status-${gig.status}`}>{gig.status || 'open'}</span>
+              <div className="gig-item-header">
+                <h3 className="gig-title">{gig.title}</h3>
+                <span className={`gig-status gig-status-${gig.status || 'active'}`}>{gig.status || 'Active'}</span>
               </div>
-              <div className="gig-body">
-                <div className="gig-main">
-                  <h3 className="gig-title">{gig.title}</h3>
-                  {gig.description && (
-                    <p className="gig-description">{gig.description}</p>
-                  )}
-                  <div className="gig-specs-row">
-                    <div className="spec"><span className="value">${gig.price}</span></div>
-                    <div className="spec"><span className="value">{gig.deadline ? new Date(gig.deadline).toLocaleDateString() : '—'}</span></div>
-                  </div>
+              <div className="gig-item-body">
+                <div className="gig-meta">
+                  <span className="gig-date">{gig.createdAt ? new Date(gig.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'No date'}</span>
+                  <span className="gig-applicants">{gig.applicantsCount || 0} applicants</span>
                 </div>
-                <div className="gig-actions-column">
-                  {isCurrentUser ? (
-                    <>
-                      <button className="btn-outline" onClick={() => navigate(`/gig/${gig.id}/edit`)}>Edit</button>
-                      <button className="btn-danger" onClick={() => handleDeleteGig(gig.id, gig.title)}>Delete</button>
-                    </>
-                  ) : (
-                    <button className="btn-primary" onClick={() => navigate(`/gig/${gig.id}`)}>View</button>
+                <div className="gig-tags">
+                  {gig.category && (
+                    <span className="gig-tag">{gig.category}</span>
                   )}
+                  {gig.skills && gig.skills.slice(0, 2).map((skill, idx) => (
+                    <span key={idx} className="gig-tag">{skill}</span>
+                  ))}
                 </div>
+              </div>
+              <div className="gig-item-actions">
+                {isCurrentUser ? (
+                  <>
+                    <button 
+                      className="gig-action-btn delete-btn" 
+                      onClick={() => handleDeleteGig(gig.id, gig.title)}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                        <line x1="10" y1="11" x2="10" y2="17"/>
+                        <line x1="14" y1="11" x2="14" y2="17"/>
+                      </svg>
+                      Delete
+                    </button>
+                    <button className="gig-action-btn view-btn" onClick={() => navigate(`/gig/${gig.id}`)}>
+                      View
+                    </button>
+                  </>
+                ) : (
+                  <button className="gig-action-btn view-btn" onClick={() => navigate(`/gig/${gig.id}`)}>
+                    View
+                  </button>
+                )}
               </div>
             </div>
           ))}

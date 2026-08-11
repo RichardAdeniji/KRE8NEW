@@ -654,8 +654,8 @@ const Profile = () => {
             <div className="profile-stats-card mobile-order-3">
               <h3 className="sidebar-card-title">Contact Info</h3>
               
-              {/* Show email to everyone if it exists */}
-              {user.email && (
+              {/* Show email only to authenticated users */}
+              {isAuthenticated && user.email ? (
                 <div className="stat-row">
                   <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
@@ -664,10 +664,32 @@ const Profile = () => {
                     <a href={`mailto:${user.email}`}>{user.email}</a>
                   </span>
                 </div>
-              )}
+              ) : !isAuthenticated && user.email ? (
+                <div className="stat-row">
+                  <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                      <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1H2zm13 2.383l-4.758 2.855L15 11.114v-5.73zm-.034 6.878L9.271 8.82 8 9.583 6.728 8.82l-5.694 3.44A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.739zM1 11.114l4.758-2.876L1 5.383v5.73z"/>
+                    </svg>
+                    <button 
+                      onClick={() => navigate('/login')}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--color-primary)',
+                        cursor: 'pointer',
+                        fontSize: '0.85rem',
+                        textDecoration: 'underline',
+                        padding: 0
+                      }}
+                    >
+                      Log in to view email
+                    </button>
+                  </span>
+                </div>
+              ) : null}
               
-              {/* Show phone number to everyone if it exists */}
-              {user.phoneNumber && (
+              {/* Show phone number only to authenticated users */}
+              {isAuthenticated && user.phoneNumber ? (
                 <div className="stat-row">
                   <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
@@ -676,10 +698,40 @@ const Profile = () => {
                     {user.phoneNumber}
                   </span>
                 </div>
-              )}
+              ) : !isAuthenticated && user.phoneNumber ? (
+                <div className="stat-row">
+                  <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                      <path d="M3.654 1.328a.678.678 0 0 0-1.015-.063L1.605 2.3c-.483.484-.661 1.169-.45 1.77a17.568 17.568 0 0 0 4.168 6.608 17.569 17.569 0 0 0 6.608 4.168c.601.211 1.286.033 1.77-.45l1.034-1.034a.678.678 0 0 0-.063-1.015l-2.307-1.794a.678.678 0 0 0-.58-.122l-2.19.547a1.745 1.745 0 0 1-1.657-.459L5.482 8.062a1.745 1.745 0 0 1-.46-1.657l.548-2.19a.678.678 0 0 0-.122-.58L3.654 1.328z"/>
+                    </svg>
+                    <button 
+                      onClick={() => navigate('/login')}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--color-primary)',
+                        cursor: 'pointer',
+                        fontSize: '0.85rem',
+                        textDecoration: 'underline',
+                        padding: 0
+                      }}
+                    >
+                      Log in to view phone
+                    </button>
+                  </span>
+                </div>
+              ) : null}
               
               {/* Show message if no contact info */}
-              {!user.email && !user.phoneNumber && (
+              {isAuthenticated && !user.email && !user.phoneNumber && (
+                <div className="stat-row" style={{color: 'var(--text-muted)', fontStyle: 'italic'}}>
+                  <span className="stat-row-value" style={{fontSize: '0.85rem'}}>
+                    No contact information available
+                  </span>
+                </div>
+              )}
+              
+              {!isAuthenticated && !user.email && !user.phoneNumber && (
                 <div className="stat-row" style={{color: 'var(--text-muted)', fontStyle: 'italic'}}>
                   <span className="stat-row-value" style={{fontSize: '0.85rem'}}>
                     No contact information available
@@ -808,46 +860,47 @@ const Profile = () => {
               )}
             </div>
 
-            {/* Specialties & Skills */}
-            <div className="content-card mobile-order-5">
-              <h3 className="content-card-title">
-                {user.userType === 'company' ? 'Services Offered' : 'Specialties & Skills'}
-              </h3>
-              
-              <div className="skills-section">
-                <h4 className="skills-section-title">
-                  {user.userType === 'company' ? '' : 'Skills'}
-                </h4>
-                <div className="skills-tags">
-                  <span className={`skill-tag purple ${user.role === 'admin' ? 'admin' : ''}`}>{user.primarySkill}</span>
-                  <span className={`skill-tag purple ${user.role === 'admin' ? 'admin' : ''}`}>{user.secondarySkill}</span>
-                </div>
+            {/* Posted Jobs for Companies / Specialties & Skills for others */}
+            {user.userType === 'company' ? (
+              <div className="content-card mobile-order-5">
+                <h3 className="content-card-title">Posted Jobs</h3>
+                <MyGigs userId={user.id} isCurrentUser={isCurrentUser} showTitle={false} />
               </div>
-
-              {(user.additionalSkills || isCurrentUser) && (
+            ) : (
+              <div className="content-card mobile-order-5">
+                <h3 className="content-card-title">Specialties & Skills</h3>
+                
                 <div className="skills-section">
-                  <h4 className="skills-section-title">
-                    {user.userType === 'company' ? 'Additional Services' : 'Tools & Technologies/ Other Skills'}
-                  </h4>
+                  <h4 className="skills-section-title">Skills</h4>
                   <div className="skills-tags">
-                    {user.additionalSkills ? (
-                      user.additionalSkills.split(',').map((skill, index) => (
-                        <span key={index} className={`skill-tag gray ${user.role === 'admin' ? 'admin' : ''}`}>{skill.trim()}</span>
-                      ))
-                    ) : isCurrentUser ? (
-                      <span className={`skill-tag gray ${user.role === 'admin' ? 'admin' : ''}`} style={{opacity: 0.5}}>
-                        {user.userType === 'company' ? 'Add more services' : 'Add more skills'}
-                      </span>
-                    ) : null}
+                    <span className={`skill-tag purple ${user.role === 'admin' ? 'admin' : ''}`}>{user.primarySkill}</span>
+                    <span className={`skill-tag purple ${user.role === 'admin' ? 'admin' : ''}`}>{user.secondarySkill}</span>
                   </div>
-                  {!user.additionalSkills && isCurrentUser && (
-                    <p style={{color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '0.5rem'}}>
-                      Click "Edit Profile" to {user.userType === 'company' ? 'add more services' : 'add more skills'}
-                    </p>
-                  )}
                 </div>
-              )}
-            </div>
+
+                {(user.additionalSkills || isCurrentUser) && (
+                  <div className="skills-section">
+                    <h4 className="skills-section-title">Tools & Technologies/ Other Skills</h4>
+                    <div className="skills-tags">
+                      {user.additionalSkills ? (
+                        user.additionalSkills.split(',').map((skill, index) => (
+                          <span key={index} className={`skill-tag gray ${user.role === 'admin' ? 'admin' : ''}`}>{skill.trim()}</span>
+                        ))
+                      ) : isCurrentUser ? (
+                        <span className={`skill-tag gray ${user.role === 'admin' ? 'admin' : ''}`} style={{opacity: 0.5}}>
+                          Add more skills
+                        </span>
+                      ) : null}
+                    </div>
+                    {!user.additionalSkills && isCurrentUser && (
+                      <p style={{color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '0.5rem'}}>
+                        Click "Edit Profile" to add more skills
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Enhanced Portfolio */}
             <div className="content-card mobile-order-6">
