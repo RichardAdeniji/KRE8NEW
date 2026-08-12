@@ -312,7 +312,7 @@ router.get('/unsubscribe', async (req, res) => {
  * POST /api/admin/send-newsletter
  * Admin route to send newsletter to all subscribed users
  * Protected by x-admin-secret header
- * Body: { subject, html }
+ * Body: { subject, html, userType }
  */
 router.post('/api/admin/send-newsletter', async (req, res) => {
   try {
@@ -325,7 +325,7 @@ router.post('/api/admin/send-newsletter', async (req, res) => {
       });
     }
 
-    const { subject, html } = req.body;
+    const { subject, html, userType } = req.body;
 
     // Validate input
     if (!subject || !html) {
@@ -342,11 +342,19 @@ router.post('/api/admin/send-newsletter', async (req, res) => {
       });
     }
 
+    if (userType !== undefined && typeof userType !== 'string') {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid input type: userType must be a string'
+      });
+    }
+
     console.log('Admin newsletter send request received');
     console.log('Subject:', subject);
+    console.log('User type filter:', userType || 'all');
 
-    // Send newsletter
-    const result = await sendToAllUsers(subject, html);
+    // Send newsletter with optional userType filter
+    const result = await sendToAllUsers(subject, html, userType);
 
     res.json({
       success: true,

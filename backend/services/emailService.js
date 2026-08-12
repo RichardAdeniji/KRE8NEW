@@ -14,29 +14,39 @@ const BATCH_DELAY_MS = 1000; // 1 second delay between batches
  * Send newsletter to all subscribed users
  * @param {string} subject - Email subject line
  * @param {string} htmlContent - HTML content of the email
+ * @param {string} userTypeFilter - Optional filter by userType (e.g., 'freelancer', 'company', 'all')
  * @returns {Promise<{success: number, failed: number, total: number, errors: Array}>}
  */
-async function sendToAllUsers(subject, htmlContent) {
+async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all') {
   try {
     console.log('Starting newsletter send process...');
+    console.log(`User type filter: ${userTypeFilter}`);
 
-    // Fetch all subscribed users
+    // Build where clause based on userType filter
+    const whereClause = {
+      emailSubscribed: true,
+      email: {
+        not: null
+      }
+    };
+
+    if (userTypeFilter && userTypeFilter !== 'all') {
+      whereClause.userType = userTypeFilter;
+    }
+
+    // Fetch subscribed users based on filter
     const users = await prisma.user.findMany({
-      where: {
-        emailSubscribed: true,
-        email: {
-          not: null
-        }
-      },
+      where: whereClause,
       select: {
         id: true,
         email: true,
-        fullName: true
+        fullName: true,
+        userType: true
       }
     });
 
     const totalUsers = users.length;
-    console.log(`Found ${totalUsers} subscribed users`);
+    console.log(`Found ${totalUsers} subscribed users${userTypeFilter !== 'all' ? ` with userType: ${userTypeFilter}` : ''}`);
 
     if (totalUsers === 0) {
       return {
@@ -83,7 +93,7 @@ async function sendToAllUsers(subject, htmlContent) {
             throw new Error(result.error.message);
           }
 
-          console.log(`✓ Email sent to ${user.email}`);
+          console.log(`✓ Email sent to ${user.email} (${user.userType})`);
           return { success: true, email: user.email };
         } catch (error) {
           console.error(`✗ Failed to send to ${user.email}:`, error.message);
@@ -114,12 +124,7 @@ async function sendToAllUsers(subject, htmlContent) {
     // Update lastNewsletterSent for all users who received the email
     const now = new Date();
     await prisma.user.updateMany({
-      where: {
-        emailSubscribed: true,
-        email: {
-          not: null
-        }
-      },
+      where: whereClause,
       data: {
         lastNewsletterSent: now
       }

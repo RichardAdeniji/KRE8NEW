@@ -27,7 +27,8 @@ import {
   LuMenu,
   LuDownload,
   LuDatabase,
-  LuChevronDown
+  LuChevronDown,
+  LuMail
 } from 'react-icons/lu';
 import './AdminDashboard.css';
 import { GIG_CATEGORY_SUGGESTIONS } from '../constants/gigCategories';
@@ -110,7 +111,15 @@ const AdminDashboard = () => {
     adminNotes: '',
     status: ''
   });
-  
+
+  // Newsletter form state
+  const [newsletterForm, setNewsletterForm] = useState({
+    subject: '',
+    html: '',
+    userType: 'all'
+  });
+  const [sendingNewsletter, setSendingNewsletter] = useState(false);
+
   // Analytics data states
   const [engagementData, setEngagementData] = useState([]);
   const [gigCategoriesData, setGigCategoriesData] = useState([]);
@@ -594,6 +603,55 @@ const AdminDashboard = () => {
   const handleSignOut = () => {
     logout();
     navigate('/admin/login');
+  };
+
+  const handleNewsletterFormChange = (e) => {
+    const { name, value } = e.target;
+    setNewsletterForm(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const sendNewsletter = async () => {
+    if (!newsletterForm.subject || !newsletterForm.html) {
+      toast.error('Please fill in both subject and email content');
+      return;
+    }
+
+    setSendingNewsletter(true);
+    try {
+      const response = await fetch(buildApiUrl('/api/admin/send-newsletter'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-secret': process.env.REACT_APP_ADMIN_SECRET || 'your-admin-secret'
+        },
+        body: JSON.stringify({
+          subject: newsletterForm.subject,
+          html: newsletterForm.html,
+          userType: newsletterForm.userType
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        toast.error(data.message || 'Failed to send newsletter');
+        return;
+      }
+
+      toast.success(`Newsletter sent successfully! ${data.success} emails sent, ${data.failed} failed`);
+      setNewsletterForm({
+        subject: '',
+        html: '',
+        userType: 'all'
+      });
+    } catch (error) {
+      toast.error('Network error. Please try again.');
+    } finally {
+      setSendingNewsletter(false);
+    }
   };
 
   const filteredData = data.filter(item => {
@@ -1712,6 +1770,163 @@ const AdminDashboard = () => {
     </>
   );
 
+  const renderNewsletter = () => (
+    <>
+      <header className="admin-header">
+        <div>
+          <h1>Newsletter</h1>
+          <p>Send newsletters to subscribed users</p>
+        </div>
+      </header>
+
+      <div style={{
+        backgroundColor: 'white',
+        borderRadius: '12px',
+        padding: '24px',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+      }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div>
+            <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: '#1f2937' }}>
+              Subject *
+            </label>
+            <input
+              type="text"
+              name="subject"
+              value={newsletterForm.subject}
+              onChange={handleNewsletterFormChange}
+              placeholder="Enter newsletter subject"
+              style={{
+                width: '100%',
+                padding: '12px',
+                border: '1px solid #e5e7eb',
+                borderRadius: '8px',
+                fontSize: '14px',
+                outline: 'none',
+                transition: 'border-color 0.2s'
+              }}
+              onFocus={(e) => e.currentTarget.style.borderColor = '#6366f1'}
+              onBlur={(e) => e.currentTarget.style.borderColor = '#e5e7eb'}
+            />
+          </div>
+
+          <div>
+            <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: '#1f2937' }}>
+              Target Audience
+            </label>
+            <select
+              name="userType"
+              value={newsletterForm.userType}
+              onChange={handleNewsletterFormChange}
+              style={{
+                width: '100%',
+                padding: '12px',
+                border: '1px solid #e5e7eb',
+                borderRadius: '8px',
+                fontSize: '14px',
+                outline: 'none',
+                backgroundColor: 'white',
+                cursor: 'pointer'
+              }}
+            >
+              <option value="all">All Subscribed Users</option>
+              <option value="freelancer">Freelancers Only</option>
+              <option value="company">Companies Only</option>
+              <option value="professional">Professionals Only</option>
+              <option value="client">Clients Only</option>
+            </select>
+          </div>
+
+          <div>
+            <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: '#1f2937' }}>
+              Email Content (HTML) *
+            </label>
+            <textarea
+              name="html"
+              value={newsletterForm.html}
+              onChange={handleNewsletterFormChange}
+              placeholder="Enter HTML content for the newsletter..."
+              rows={12}
+              style={{
+                width: '100%',
+                padding: '12px',
+                border: '1px solid #e5e7eb',
+                borderRadius: '8px',
+                fontSize: '14px',
+                fontFamily: 'monospace',
+                outline: 'none',
+                resize: 'vertical',
+                transition: 'border-color 0.2s'
+              }}
+              onFocus={(e) => e.currentTarget.style.borderColor = '#6366f1'}
+              onBlur={(e) => e.currentTarget.style.borderColor = '#e5e7eb'}
+            />
+            <p style={{ fontSize: '12px', color: '#6b7280', marginTop: '6px' }}>
+              Tip: Use HTML tags for formatting. An unsubscribe link will be automatically added to the bottom of every email.
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+            <button
+              onClick={() => setNewsletterForm({ subject: '', html: '', userType: 'all' })}
+              disabled={sendingNewsletter}
+              style={{
+                padding: '12px 24px',
+                borderRadius: '8px',
+                border: '1px solid #e5e7eb',
+                backgroundColor: 'white',
+                color: '#374151',
+                fontWeight: 600,
+                cursor: sendingNewsletter ? 'not-allowed' : 'pointer',
+                opacity: sendingNewsletter ? 0.5 : 1,
+                transition: 'all 0.2s'
+              }}
+            >
+              Clear
+            </button>
+            <button
+              onClick={sendNewsletter}
+              disabled={sendingNewsletter}
+              style={{
+                padding: '12px 24px',
+                borderRadius: '8px',
+                border: 'none',
+                backgroundColor: '#6366f1',
+                color: 'white',
+                fontWeight: 600,
+                cursor: sendingNewsletter ? 'not-allowed' : 'pointer',
+                opacity: sendingNewsletter ? 0.7 : 1,
+                transition: 'all 0.2s',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}
+            >
+              {sendingNewsletter ? (
+                <>
+                  <div style={{
+                    width: '16px',
+                    height: '16px',
+                    border: '2px solid rgba(255,255,255,0.3)',
+                    borderTopColor: 'white',
+                    borderRadius: '50%',
+                    animation: 'spin 0.8s linear infinite'
+                  }} />
+                  Sending...
+                </>
+              ) : (
+                <>
+                  <LuMail size={18} />
+                  Send Newsletter
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+
   // Find the user we're editing
   const editingUser = editingProfileUserId 
     ? (activeTab === 'users' ? data : data.flatMap(r => [r.reporter, r.reportedUser].filter(Boolean)))
@@ -1776,6 +1991,13 @@ const AdminDashboard = () => {
             <LuFlag className="nav-icon" />
             <span>Moderation</span>
           </button>
+          <button 
+            onClick={() => { setActiveTab('newsletter'); setSidebarOpen(false); }} 
+            className={`nav-item ${activeTab === 'newsletter' ? 'active' : ''}`}
+          >
+            <LuMail className="nav-icon" />
+            <span>Newsletter</span>
+          </button>
         </nav>
 
         <div className="admin-sidebar-footer">
@@ -1812,6 +2034,7 @@ const AdminDashboard = () => {
             {activeTab === 'gigs' && renderGigs()}
             {activeTab === 'applications' && renderApplications()}
             {activeTab === 'moderation' && renderModeration()}
+            {activeTab === 'newsletter' && renderNewsletter()}
           </>
         )}
       </main>
