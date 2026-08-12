@@ -621,7 +621,7 @@ const AdminDashboard = () => {
 
     setSendingNewsletter(true);
     try {
-      const response = await fetch(buildApiUrl('/api/admin/send-newsletter'), {
+      const response = await fetch(buildApiUrl('/admin/send-newsletter'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
