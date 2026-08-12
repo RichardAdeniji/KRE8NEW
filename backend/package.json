@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "deploy": "node deploy-production.js",
-    "build": "node build-and-setup.js",
+    "build": "npx prisma generate && npx prisma migrate deploy && node build-and-setup.js",
     "dev": "nodemon server.js",
     "setup": "node setup-db.js",
     "seed": "node seed-database.js",
