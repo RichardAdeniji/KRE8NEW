@@ -1,9 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { sendToAllUsers, unsubscribeUser } = require('../services/emailService');
-
-// Admin secret for protecting the admin route
-const ADMIN_SECRET = process.env.ADMIN_SECRET;
+const { authenticateToken, isAdmin } = require('../middleware/auth');
 
 /**
  * GET /unsubscribe
@@ -311,20 +309,11 @@ router.get('/unsubscribe', async (req, res) => {
 /**
  * POST /api/admin/send-newsletter
  * Admin route to send newsletter to all subscribed users
- * Protected by x-admin-secret header
+ * Protected by JWT authentication and admin role
  * Body: { subject, html, userType }
  */
-router.post('/api/admin/send-newsletter', async (req, res) => {
+router.post('/api/admin/send-newsletter', authenticateToken, isAdmin, async (req, res) => {
   try {
-    // Verify admin secret
-    const adminSecret = req.headers['x-admin-secret'];
-    if (!ADMIN_SECRET || adminSecret !== ADMIN_SECRET) {
-      return res.status(403).json({
-        success: false,
-        message: 'Unauthorized: Invalid or missing admin secret'
-      });
-    }
-
     const { subject, html, userType } = req.body;
 
     // Validate input
@@ -352,6 +341,7 @@ router.post('/api/admin/send-newsletter', async (req, res) => {
     console.log('Admin newsletter send request received');
     console.log('Subject:', subject);
     console.log('User type filter:', userType || 'all');
+    console.log('Sent by admin:', req.user.id);
 
     // Send newsletter with optional userType filter
     const result = await sendToAllUsers(subject, html, userType);

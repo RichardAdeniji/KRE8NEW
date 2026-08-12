@@ -621,11 +621,12 @@ const AdminDashboard = () => {
 
     setSendingNewsletter(true);
     try {
+      const token = localStorage.getItem('kre8_token');
       const response = await fetch(buildApiUrl('/admin/send-newsletter'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-admin-secret': process.env.REACT_APP_ADMIN_SECRET || 'your-admin-secret'
+          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
           subject: newsletterForm.subject,
