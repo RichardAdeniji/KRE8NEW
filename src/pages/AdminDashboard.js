@@ -119,6 +119,8 @@ const AdminDashboard = () => {
     userType: 'all'
   });
   const [sendingNewsletter, setSendingNewsletter] = useState(false);
+  const [newsletterHistory, setNewsletterHistory] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
 
   // Analytics data states
   const [engagementData, setEngagementData] = useState([]);
@@ -143,6 +145,10 @@ const AdminDashboard = () => {
       return;
     }
     fetchDashboardData();
+    // Fetch newsletter history when newsletter tab is active
+    if (activeTab === 'newsletter') {
+      fetchNewsletterHistory();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, user, navigate, activeTab, userTypeFilter, gigStatusFilter, gigsPage, debouncedSearchQuery]);
 
@@ -613,6 +619,44 @@ const AdminDashboard = () => {
     }));
   };
 
+  // Convert plain text to HTML with preserved formatting
+  const textToHtml = (text) => {
+    if (!text) return '';
+    // Escape HTML characters
+    const escaped = text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    // Convert line breaks to <br> and double line breaks to paragraphs
+    const paragraphs = escaped.split(/\n\n+/);
+    return paragraphs
+      .map(para => para.replace(/\n/g, '<br>'))
+      .map(para => `<p>${para}</p>`)
+      .join('');
+  };
+
+  const fetchNewsletterHistory = async () => {
+    setLoadingHistory(true);
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const response = await fetch(buildApiUrl('/admin/newsletters'), {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        setNewsletterHistory(data.newsletters);
+      }
+    } catch (error) {
+      console.error('Error fetching newsletter history:', error);
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
   const sendNewsletter = async () => {
     if (!newsletterForm.subject || !newsletterForm.html) {
       toast.error('Please fill in both subject and email content');
@@ -622,6 +666,7 @@ const AdminDashboard = () => {
     setSendingNewsletter(true);
     try {
       const token = localStorage.getItem('kre8_token');
+      const htmlContent = textToHtml(newsletterForm.html);
       const response = await fetch(buildApiUrl('/admin/send-newsletter'), {
         method: 'POST',
         headers: {
@@ -630,7 +675,7 @@ const AdminDashboard = () => {
         },
         body: JSON.stringify({
           subject: newsletterForm.subject,
-          html: newsletterForm.html,
+          html: htmlContent,
           userType: newsletterForm.userType
         })
       });
@@ -648,6 +693,8 @@ const AdminDashboard = () => {
         html: '',
         userType: 'all'
       });
+      // Refresh history after sending
+      fetchNewsletterHistory();
     } catch (error) {
       toast.error('Network error. Please try again.');
     } finally {
@@ -1784,7 +1831,8 @@ const AdminDashboard = () => {
         backgroundColor: 'white',
         borderRadius: '12px',
         padding: '24px',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+        boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+        marginBottom: '24px'
       }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <div>
@@ -1840,13 +1888,13 @@ const AdminDashboard = () => {
 
           <div>
             <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: '#1f2937' }}>
-              Email Content (HTML) *
+              Email Content *
             </label>
             <textarea
               name="html"
               value={newsletterForm.html}
               onChange={handleNewsletterFormChange}
-              placeholder="Enter HTML content for the newsletter..."
+              placeholder="Enter your newsletter content here...&#10;&#10;Line breaks will be preserved automatically.&#10;&#10;Use double line breaks for new paragraphs."
               rows={12}
               style={{
                 width: '100%',
@@ -1854,7 +1902,7 @@ const AdminDashboard = () => {
                 border: '1px solid #e5e7eb',
                 borderRadius: '8px',
                 fontSize: '14px',
-                fontFamily: 'monospace',
+                fontFamily: 'inherit',
                 outline: 'none',
                 resize: 'vertical',
                 transition: 'border-color 0.2s'
@@ -1863,7 +1911,7 @@ const AdminDashboard = () => {
               onBlur={(e) => e.currentTarget.style.borderColor = '#e5e7eb'}
             />
             <p style={{ fontSize: '12px', color: '#6b7280', marginTop: '6px' }}>
-              Tip: Use HTML tags for formatting. An unsubscribe link will be automatically added to the bottom of every email.
+              Tip: Line breaks will be preserved automatically. An unsubscribe link will be added to the bottom of every email.
             </p>
           </div>
 
@@ -1924,6 +1972,63 @@ const AdminDashboard = () => {
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Newsletter History */}
+      <div style={{
+        backgroundColor: 'white',
+        borderRadius: '12px',
+        padding: '24px',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+      }}>
+        <h3 style={{ marginBottom: '16px', color: '#1f2937' }}>Newsletter History</h3>
+        {loadingHistory ? (
+          <div style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
+            Loading history...
+          </div>
+        ) : newsletterHistory.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
+            No newsletters sent yet
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {newsletterHistory.map(newsletter => (
+              <div
+                key={newsletter.id}
+                style={{
+                  padding: '16px',
+                  border: '1px solid #e5e7eb',
+                  borderRadius: '8px',
+                  backgroundColor: '#f9fafb'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
+                  <div>
+                    <h4 style={{ margin: 0, color: '#1f2937', fontWeight: 600 }}>{newsletter.subject}</h4>
+                    <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#6b7280' }}>
+                      {new Date(newsletter.sentAt).toLocaleString()}
+                    </p>
+                  </div>
+                  <div style={{
+                    padding: '4px 12px',
+                    backgroundColor: '#dbeafe',
+                    color: '#1e40af',
+                    borderRadius: '12px',
+                    fontSize: '12px',
+                    fontWeight: 600
+                  }}>
+                    {newsletter.totalSent} sent
+                  </div>
+                </div>
+                {newsletter.sender && (
+                  <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#6b7280' }}>
+                    Sent by: {newsletter.sender.fullName} ({newsletter.sender.email})
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </>
   );

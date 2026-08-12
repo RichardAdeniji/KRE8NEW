@@ -78,6 +78,7 @@ model User {
   conversations    ConversationParticipant[]
   messages         Message[]
   company          Company?
+  sentNewsletters  Newsletter[]
 
   @@map("users")
 }
@@ -291,4 +292,19 @@ model GigClick {
   @@index([gigId])
   @@index([createdAt])
   @@map("gig_clicks")
+}
+
+model Newsletter {
+  id        String   @id @default(uuid())
+  subject   String
+  content   String   // HTML content
+  sentAt    DateTime @default(now())
+  sentBy    String?  // Admin user ID who sent it
+  totalSent Int      @default(0)
+
+  // Relations
+  sender User? @relation(fields: [sentBy], references: [id], onDelete: SetNull)
+
+  @@index([sentAt])
+  @@map("newsletters")
 }

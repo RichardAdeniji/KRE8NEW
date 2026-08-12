@@ -346,6 +346,22 @@ router.post('/api/admin/send-newsletter', authenticateToken, isAdmin, async (req
     // Send newsletter with optional userType filter
     const result = await sendToAllUsers(subject, html, userType);
 
+    // Save newsletter to database
+    try {
+      await prisma.newsletter.create({
+        data: {
+          subject: subject,
+          content: html,
+          sentBy: req.user.id,
+          totalSent: result.success
+        }
+      });
+      console.log('Newsletter saved to database');
+    } catch (saveError) {
+      console.error('Error saving newsletter to database:', saveError);
+      // Don't fail the request if saving fails, just log it
+    }
+
     res.json({
       success: true,
       message: 'Newsletter send completed',
@@ -356,6 +372,42 @@ router.post('/api/admin/send-newsletter', authenticateToken, isAdmin, async (req
     res.status(500).json({
       success: false,
       message: 'Failed to send newsletter',
+      error: error.message
+    });
+  }
+});
+
+/**
+ * GET /api/admin/newsletters
+ * Admin route to fetch newsletter history
+ * Protected by JWT authentication and admin role
+ */
+router.get('/api/admin/newsletters', authenticateToken, isAdmin, async (req, res) => {
+  try {
+    const newsletters = await prisma.newsletter.findMany({
+      orderBy: {
+        sentAt: 'desc'
+      },
+      include: {
+        sender: {
+          select: {
+            id: true,
+            fullName: true,
+            email: true
+          }
+        }
+      }
+    });
+
+    res.json({
+      success: true,
+      newsletters: newsletters
+    });
+  } catch (error) {
+    console.error('Error fetching newsletters:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch newsletters',
       error: error.message
     });
   }
