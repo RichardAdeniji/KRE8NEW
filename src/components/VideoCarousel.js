@@ -16,11 +16,28 @@ const VideoCarousel = () => {
       const response = await fetch(buildApiUrl('/homepage-videos'));
       const data = await response.json();
 
+      // Always include the default hero-demo.mp4 as the first video
+      const defaultVideo = {
+        id: 'default',
+        url: '/hero-demo.mp4',
+        order: -1,
+        isActive: true
+      };
+
       if (data.success && data.videos.length > 0) {
-        setVideos(data.videos);
+        setVideos([defaultVideo, ...data.videos]);
+      } else {
+        setVideos([defaultVideo]);
       }
     } catch (error) {
       console.error('Error fetching homepage videos:', error);
+      // Always show default video even on error
+      setVideos([{
+        id: 'default',
+        url: '/hero-demo.mp4',
+        order: -1,
+        isActive: true
+      }]);
     } finally {
       setLoading(false);
     }
@@ -82,7 +99,8 @@ const VideoCarousel = () => {
       width: '100%',
       height: '500px',
       overflow: 'hidden',
-      backgroundColor: '#000'
+      backgroundColor: '#000',
+      borderRadius: '15px'
     }}>
       {/* Video Slides */}
       <div style={{

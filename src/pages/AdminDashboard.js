@@ -699,8 +699,9 @@ const AdminDashboard = () => {
     const file = e.target.files[0];
     if (!file) return;
 
+    // Max 4 uploaded videos (default video is always present)
     if (heroVideos.length >= 4) {
-      toast.error('Maximum of 4 videos allowed. Delete or deactivate a video first.');
+      toast.error('Maximum of 4 uploaded videos allowed. Delete or deactivate a video first.');
       return;
     }
 
@@ -2234,7 +2235,7 @@ const AdminDashboard = () => {
             color: heroVideos.length >= 4 ? '#ef4444' : '#6b7280',
             fontWeight: 600
           }}>
-            {heroVideos.length}/4 videos
+            {heroVideos.length}/4 uploaded videos
           </span>
         </div>
 
@@ -2292,7 +2293,7 @@ const AdminDashboard = () => {
                 {uploadingVideo ? 'Uploading...' : 'Click to upload video'}
               </p>
               <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#6b7280' }}>
-                MP4, WebM, or OGG (max 50MB)
+                MP4, WebM, or OGG (max 100MB)
               </p>
             </div>
           </label>
@@ -2318,7 +2319,12 @@ const AdminDashboard = () => {
         padding: '24px',
         boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
       }}>
-        <h3 style={{ marginBottom: '16px', color: '#1f2937' }}>Video List</h3>
+        <div style={{ marginBottom: '16px' }}>
+          <h3 style={{ margin: 0, color: '#1f2937' }}>Uploaded Videos</h3>
+          <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#6b7280' }}>
+            Default hero-demo.mp4 is always shown first on the homepage
+          </p>
+        </div>
         {loadingVideos ? (
           <div style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
             Loading videos...

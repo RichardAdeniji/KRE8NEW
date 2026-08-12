@@ -3,27 +3,16 @@ const router = express.Router();
 const { PrismaClient } = require('@prisma/client');
 const { authenticateToken, isAdmin } = require('../middleware/auth');
 const multer = require('multer');
-const { S3Client, PutObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
+const { uploadToR2, deleteFromR2, extractKeyFromUrl } = require('../services/storage');
 
 const prisma = new PrismaClient();
-
-// Configure S3
-const s3Client = new S3Client({
-  region: process.env.AWS_REGION || 'us-east-1',
-  credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY
-  }
-});
-
-const BUCKET_NAME = process.env.AWS_S3_BUCKET_NAME || 'kre8-uploads';
 
 // Configure multer for memory storage
 const storage = multer.memoryStorage();
 const upload = multer({
   storage,
   limits: {
-    fileSize: 50 * 1024 * 1024 // 50MB limit
+    fileSize: 100 * 1024 * 1024 // 100MB limit
   },
   fileFilter: (req, file, cb) => {
     const allowedTypes = ['video/mp4', 'video/webm', 'video/ogg'];
@@ -112,21 +101,11 @@ router.post('/api/admin/homepage-videos', authenticateToken, isAdmin, upload.sin
       });
     }
 
-    // Upload to S3
+    // Upload to R2 (same location as profile pictures)
     const fileName = `homepage-videos/${Date.now()}-${req.file.originalname}`;
     const publicId = fileName;
 
-    const command = new PutObjectCommand({
-      Bucket: BUCKET_NAME,
-      Key: fileName,
-      Body: req.file.buffer,
-      ContentType: req.file.mimetype
-    });
-
-    await s3Client.send(command);
-
-    // Construct the URL
-    const url = `https://${BUCKET_NAME}.s3.${process.env.AWS_REGION || 'us-east-1'}.amazonaws.com/${fileName}`;
+    const url = await uploadToR2(req.file.buffer, fileName, req.file.mimetype);
 
     // Get the next order value
     const maxOrder = await prisma.homepageVideo.findFirst({
@@ -264,17 +243,13 @@ router.delete('/api/admin/homepage-videos/:id', authenticateToken, isAdmin, asyn
       });
     }
 
-    // Delete from S3 if publicId exists
+    // Delete from R2 if publicId exists
     if (video.publicId) {
       try {
-        const command = new DeleteObjectCommand({
-          Bucket: BUCKET_NAME,
-          Key: video.publicId
-        });
-        await s3Client.send(command);
-      } catch (s3Error) {
-        console.error('Error deleting from S3:', s3Error);
-        // Continue with database deletion even if S3 deletion fails
+        await deleteFromR2(video.publicId);
+      } catch (r2Error) {
+        console.error('Error deleting from R2:', r2Error);
+        // Continue with database deletion even if R2 deletion fails
       }
     }
 
