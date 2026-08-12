@@ -24,10 +24,7 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all') {
 
     // Build where clause based on userType filter
     const whereClause = {
-      emailSubscribed: true,
-      email: {
-        not: null
-      }
+      emailSubscribed: true
     };
 
     if (userTypeFilter && userTypeFilter !== 'all') {
@@ -45,8 +42,11 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all') {
       }
     });
 
-    const totalUsers = users.length;
-    console.log(`Found ${totalUsers} subscribed users${userTypeFilter !== 'all' ? ` with userType: ${userTypeFilter}` : ''}`);
+    // Filter out users without email addresses
+    const usersWithEmail = users.filter(user => user.email !== null && user.email !== undefined && user.email !== '');
+
+    const totalUsers = usersWithEmail.length;
+    console.log(`Found ${totalUsers} subscribed users with valid emails${userTypeFilter !== 'all' ? ` with userType: ${userTypeFilter}` : ''}`);
 
     if (totalUsers === 0) {
       return {
@@ -62,8 +62,8 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all') {
     const errors = [];
 
     // Process users in batches
-    for (let i = 0; i < users.length; i += BATCH_SIZE) {
-      const batch = users.slice(i, i + BATCH_SIZE);
+    for (let i = 0; i < usersWithEmail.length; i += BATCH_SIZE) {
+      const batch = usersWithEmail.slice(i, i + BATCH_SIZE);
       console.log(`Processing batch ${Math.floor(i / BATCH_SIZE) + 1} (${batch.length} users)`);
 
       const batchPromises = batch.map(async (user) => {
@@ -115,7 +115,7 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all') {
       });
 
       // Add delay between batches to avoid rate limiting
-      if (i + BATCH_SIZE < users.length) {
+      if (i + BATCH_SIZE < usersWithEmail.length) {
         console.log(`Waiting ${BATCH_DELAY_MS}ms before next batch...`);
         await new Promise(resolve => setTimeout(resolve, BATCH_DELAY_MS));
       }
@@ -124,7 +124,11 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all') {
     // Update lastNewsletterSent for all users who received the email
     const now = new Date();
     await prisma.user.updateMany({
-      where: whereClause,
+      where: {
+        id: {
+          in: usersWithEmail.map(u => u.id)
+        }
+      },
       data: {
         lastNewsletterSent: now
       }
