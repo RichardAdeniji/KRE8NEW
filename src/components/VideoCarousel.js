@@ -22,6 +22,7 @@ const VideoCarousel = () => {
   const handleMouseEnter = () => {
     setIsHovered(true);
     if (videoRefs.current[currentIndex]) {
+      videoRefs.current[currentIndex].muted = false;
       videoRefs.current[currentIndex].volume = 1.0;
     }
   };
@@ -35,6 +36,8 @@ const VideoCarousel = () => {
 
   const handleVideoClick = () => {
     if (videoRefs.current[currentIndex]) {
+      // Unmute on first click to enable audio
+      videoRefs.current[currentIndex].muted = false;
       if (isPaused) {
         videoRefs.current[currentIndex].play();
         setIsPaused(false);
@@ -77,7 +80,9 @@ const VideoCarousel = () => {
           backgroundColor: '#ffffff',
           borderRadius: '15px',
         overflow: 'hidden'
-      }}>
+      }}
+      className="video-card-container"
+      >
         {/* Video Slides */}
         <div style={{
           display: 'flex',
@@ -101,6 +106,7 @@ const VideoCarousel = () => {
               <video
                 ref={(el) => (videoRefs.current[index] = el)}
                 src={video}
+                muted
                 autoPlay={index === currentIndex}
                 onEnded={handleVideoEnd}
                 onClick={handleVideoClick}
@@ -109,7 +115,8 @@ const VideoCarousel = () => {
                   height: '100%',
                   display: 'block',
                   borderRadius: '15px',
-                  cursor: 'pointer'
+                  cursor: 'pointer',
+                  objectFit: 'contain'
                 }}
                 className="carousel-video"
               />
@@ -117,6 +124,20 @@ const VideoCarousel = () => {
           ))}
         </div>
       </div>
+
+      {/* Mobile Responsive Styles */}
+      <style>{`
+        @media (max-width: 768px) {
+          .video-card-container {
+            height: 35vh !important;
+          }
+          .carousel-video {
+            width: 100% !important;
+            height: 100% !important;
+            border-radius: 15px !important;
+          }
+        }
+      `}</style>
 
     </div>
   );
