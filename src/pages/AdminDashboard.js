@@ -8,12 +8,12 @@ import EngagementOverTime from '../components/admin/EngagementOverTime';
 import GigCategories from '../components/admin/GigCategories';
 import GigEngagement from '../components/admin/GigEngagement';
 import ClickActivity from '../components/admin/ClickActivity';
-import { 
-  LuLayoutDashboard, 
-  LuUsers, 
-  LuBriefcase, 
-  LuFileText, 
-  LuFlag, 
+import {
+  LuLayoutDashboard,
+  LuUsers,
+  LuBriefcase,
+  LuFileText,
+  LuFlag,
   LuLogOut,
   LuClock,
   LuCircleCheck,
@@ -28,7 +28,13 @@ import {
   LuDownload,
   LuDatabase,
   LuChevronDown,
-  LuMail
+  LuMail,
+  LuVideo,
+  LuUpload,
+  LuGripVertical,
+  LuToggleLeft,
+  LuToggleRight,
+  LuPlus
 } from 'react-icons/lu';
 import './AdminDashboard.css';
 import { GIG_CATEGORY_SUGGESTIONS } from '../constants/gigCategories';
@@ -122,6 +128,12 @@ const AdminDashboard = () => {
   const [newsletterHistory, setNewsletterHistory] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
 
+  // Hero videos state
+  const [heroVideos, setHeroVideos] = useState([]);
+  const [loadingVideos, setLoadingVideos] = useState(false);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [draggedVideoId, setDraggedVideoId] = useState(null);
+
   // Analytics data states
   const [engagementData, setEngagementData] = useState([]);
   const [gigCategoriesData, setGigCategoriesData] = useState([]);
@@ -148,6 +160,10 @@ const AdminDashboard = () => {
     // Fetch newsletter history when newsletter tab is active
     if (activeTab === 'newsletter') {
       fetchNewsletterHistory();
+    }
+    // Fetch hero videos when hero videos tab is active
+    if (activeTab === 'heroVideos') {
+      fetchHeroVideos();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, user, navigate, activeTab, userTypeFilter, gigStatusFilter, gigsPage, debouncedSearchQuery]);
@@ -655,6 +671,168 @@ const AdminDashboard = () => {
     } finally {
       setLoadingHistory(false);
     }
+  };
+
+  const fetchHeroVideos = async () => {
+    setLoadingVideos(true);
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const response = await fetch(buildApiUrl('/admin/homepage-videos'), {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        setHeroVideos(data.videos);
+      }
+    } catch (error) {
+      console.error('Error fetching hero videos:', error);
+    } finally {
+      setLoadingVideos(false);
+    }
+  };
+
+  const handleVideoUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (heroVideos.length >= 4) {
+      toast.error('Maximum of 4 videos allowed. Delete or deactivate a video first.');
+      return;
+    }
+
+    setUploadingVideo(true);
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const formData = new FormData();
+      formData.append('video', file);
+
+      const response = await fetch(buildApiUrl('/admin/homepage-videos'), {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: formData
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        toast.error(data.message || 'Failed to upload video');
+        return;
+      }
+
+      toast.success('Video uploaded successfully');
+      fetchHeroVideos();
+    } catch (error) {
+      toast.error('Network error. Please try again.');
+    } finally {
+      setUploadingVideo(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleToggleVideo = async (id) => {
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const response = await fetch(buildApiUrl(`/admin/homepage-videos/${id}/toggle`), {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        toast.error(data.message || 'Failed to toggle video');
+        return;
+      }
+
+      toast.success(data.message);
+      fetchHeroVideos();
+    } catch (error) {
+      toast.error('Network error. Please try again.');
+    }
+  };
+
+  const handleDeleteVideo = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this video?')) {
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const response = await fetch(buildApiUrl(`/admin/homepage-videos/${id}`), {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        toast.error(data.message || 'Failed to delete video');
+        return;
+      }
+
+      toast.success('Video deleted successfully');
+      fetchHeroVideos();
+    } catch (error) {
+      toast.error('Network error. Please try again.');
+    }
+  };
+
+  const handleVideoReorder = async (newOrder) => {
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const response = await fetch(buildApiUrl('/admin/homepage-videos/reorder'), {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ videoIds: newOrder })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        toast.error(data.message || 'Failed to reorder videos');
+        return;
+      }
+
+      fetchHeroVideos();
+    } catch (error) {
+      toast.error('Network error. Please try again.');
+    }
+  };
+
+  const handleDragStart = (e, id) => {
+    setDraggedVideoId(id);
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+  };
+
+  const handleDrop = (e, targetId) => {
+    e.preventDefault();
+    if (draggedVideoId === targetId) return;
+
+    const newOrder = [...heroVideos];
+    const draggedIndex = newOrder.findIndex(v => v.id === draggedVideoId);
+    const targetIndex = newOrder.findIndex(v => v.id === targetId);
+
+    const [draggedVideo] = newOrder.splice(draggedIndex, 1);
+    newOrder.splice(targetIndex, 0, draggedVideo);
+
+    handleVideoReorder(newOrder.map(v => v.id));
+    setDraggedVideoId(null);
   };
 
   const sendNewsletter = async () => {
@@ -2033,6 +2211,233 @@ const AdminDashboard = () => {
     </>
   );
 
+  const renderHeroVideos = () => (
+    <>
+      <header className="admin-header">
+        <div>
+          <h1>Hero Videos</h1>
+          <p>Manage homepage video carousel (max 4 videos)</p>
+        </div>
+      </header>
+
+      <div style={{
+        backgroundColor: 'white',
+        borderRadius: '12px',
+        padding: '24px',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+        marginBottom: '24px'
+      }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+          <h3 style={{ margin: 0, color: '#1f2937' }}>Upload New Video</h3>
+          <span style={{
+            fontSize: '12px',
+            color: heroVideos.length >= 4 ? '#ef4444' : '#6b7280',
+            fontWeight: 600
+          }}>
+            {heroVideos.length}/4 videos
+          </span>
+        </div>
+
+        <div style={{
+          border: '2px dashed #e5e7eb',
+          borderRadius: '8px',
+          padding: '40px',
+          textAlign: 'center',
+          cursor: heroVideos.length >= 4 ? 'not-allowed' : 'pointer',
+          opacity: heroVideos.length >= 4 ? 0.5 : 1,
+          transition: 'all 0.2s'
+        }}>
+          <input
+            type="file"
+            accept="video/mp4,video/webm,video/ogg"
+            onChange={handleVideoUpload}
+            disabled={uploadingVideo || heroVideos.length >= 4}
+            style={{ display: 'none' }}
+            id="video-upload"
+          />
+          <label
+            htmlFor="video-upload"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '12px',
+              cursor: heroVideos.length >= 4 ? 'not-allowed' : 'pointer'
+            }}
+          >
+            <div style={{
+              width: '48px',
+              height: '48px',
+              borderRadius: '50%',
+              backgroundColor: '#f3f4f6',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}>
+              {uploadingVideo ? (
+                <div style={{
+                  width: '24px',
+                  height: '24px',
+                  border: '2px solid #e5e7eb',
+                  borderTopColor: '#6366f1',
+                  borderRadius: '50%',
+                  animation: 'spin 0.8s linear infinite'
+                }} />
+              ) : (
+                <LuUpload size={24} style={{ color: '#6b7280' }} />
+              )}
+            </div>
+            <div>
+              <p style={{ margin: 0, fontWeight: 600, color: '#1f2937' }}>
+                {uploadingVideo ? 'Uploading...' : 'Click to upload video'}
+              </p>
+              <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#6b7280' }}>
+                MP4, WebM, or OGG (max 50MB)
+              </p>
+            </div>
+          </label>
+        </div>
+
+        {heroVideos.length >= 4 && (
+          <p style={{
+            marginTop: '12px',
+            fontSize: '12px',
+            color: '#ef4444',
+            textAlign: 'center',
+            fontWeight: 600
+          }}>
+            Maximum of 4 videos reached. Delete or deactivate a video first.
+          </p>
+        )}
+      </div>
+
+      {/* Video List */}
+      <div style={{
+        backgroundColor: 'white',
+        borderRadius: '12px',
+        padding: '24px',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+      }}>
+        <h3 style={{ marginBottom: '16px', color: '#1f2937' }}>Video List</h3>
+        {loadingVideos ? (
+          <div style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
+            Loading videos...
+          </div>
+        ) : heroVideos.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
+            No videos uploaded yet
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {heroVideos.map((video, index) => (
+              <div
+                key={video.id}
+                draggable
+                onDragStart={(e) => handleDragStart(e, video.id)}
+                onDragOver={handleDragOver}
+                onDrop={(e) => handleDrop(e, video.id)}
+                style={{
+                  padding: '16px',
+                  border: '1px solid #e5e7eb',
+                  borderRadius: '8px',
+                  backgroundColor: '#f9fafb',
+                  display: 'flex',
+                  gap: '16px',
+                  alignItems: 'center',
+                  cursor: 'grab',
+                  transition: 'all 0.2s'
+                }}
+              >
+                <LuGripVertical size={20} style={{ color: '#9ca3af', flexShrink: 0 }} />
+                <div style={{
+                  width: '120px',
+                  height: '68px',
+                  borderRadius: '6px',
+                  overflow: 'hidden',
+                  flexShrink: 0,
+                  backgroundColor: '#000'
+                }}>
+                  <video
+                    src={video.url}
+                    muted
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover'
+                    }}
+                  />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                    <span style={{ fontWeight: 600, color: '#1f2937' }}>
+                      Video #{index + 1}
+                    </span>
+                    <span style={{
+                      padding: '2px 8px',
+                      borderRadius: '12px',
+                      fontSize: '10px',
+                      fontWeight: 600,
+                      backgroundColor: video.isActive ? '#dbeafe' : '#f3f4f6',
+                      color: video.isActive ? '#1e40af' : '#6b7280'
+                    }}>
+                      {video.isActive ? 'Active' : 'Inactive'}
+                    </span>
+                  </div>
+                  <p style={{ margin: 0, fontSize: '12px', color: '#6b7280', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {video.url}
+                  </p>
+                  <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: '#9ca3af' }}>
+                    Uploaded: {new Date(video.createdAt).toLocaleDateString()}
+                  </p>
+                </div>
+                <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+                  <button
+                    onClick={() => handleToggleVideo(video.id)}
+                    title={video.isActive ? 'Deactivate' : 'Activate'}
+                    style={{
+                      padding: '8px',
+                      borderRadius: '6px',
+                      border: '1px solid #e5e7eb',
+                      backgroundColor: 'white',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transition: 'all 0.2s'
+                    }}
+                  >
+                    {video.isActive ? (
+                      <LuToggleRight size={18} style={{ color: '#10b981' }} />
+                    ) : (
+                      <LuToggleLeft size={18} style={{ color: '#9ca3af' }} />
+                    )}
+                  </button>
+                  <button
+                    onClick={() => handleDeleteVideo(video.id)}
+                    title="Delete"
+                    style={{
+                      padding: '8px',
+                      borderRadius: '6px',
+                      border: '1px solid #e5e7eb',
+                      backgroundColor: 'white',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transition: 'all 0.2s'
+                    }}
+                  >
+                    <LuTrash2 size={18} style={{ color: '#ef4444' }} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
+
   // Find the user we're editing
   const editingUser = editingProfileUserId 
     ? (activeTab === 'users' ? data : data.flatMap(r => [r.reporter, r.reportedUser].filter(Boolean)))
@@ -2097,12 +2502,19 @@ const AdminDashboard = () => {
             <LuFlag className="nav-icon" />
             <span>Moderation</span>
           </button>
-          <button 
-            onClick={() => { setActiveTab('newsletter'); setSidebarOpen(false); }} 
+          <button
+            onClick={() => { setActiveTab('newsletter'); setSidebarOpen(false); }}
             className={`nav-item ${activeTab === 'newsletter' ? 'active' : ''}`}
           >
             <LuMail className="nav-icon" />
             <span>Newsletter</span>
+          </button>
+          <button
+            onClick={() => { setActiveTab('heroVideos'); setSidebarOpen(false); }}
+            className={`nav-item ${activeTab === 'heroVideos' ? 'active' : ''}`}
+          >
+            <LuVideo className="nav-icon" />
+            <span>Hero Videos</span>
           </button>
         </nav>
 
@@ -2141,6 +2553,7 @@ const AdminDashboard = () => {
             {activeTab === 'applications' && renderApplications()}
             {activeTab === 'moderation' && renderModeration()}
             {activeTab === 'newsletter' && renderNewsletter()}
+            {activeTab === 'heroVideos' && renderHeroVideos()}
           </>
         )}
       </main>

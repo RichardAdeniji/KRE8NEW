@@ -308,3 +308,16 @@ model Newsletter {
   @@index([sentAt])
   @@map("newsletters")
 }
+
+model HomepageVideo {
+  id        String   @id @default(uuid())
+  url       String
+  publicId  String?
+  order     Int
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([order])
+  @@map("homepage_videos")
+}
