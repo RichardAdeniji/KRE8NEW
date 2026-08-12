@@ -55,10 +55,15 @@ model User {
   role             String  @default("user") // user, admin, moderator
   status           String  @default("active") // active, inactive, suspended, pending
   suspensionReason String?
-  
+
   // Profile music (admin-only setting)
   profileMusicUrl  String? // URL to audio file
   profileMusicEnabled Boolean @default(false)
+
+  // Newsletter fields
+  emailSubscribed     Boolean  @default(true)
+  emailUnsubscribedAt DateTime?
+  lastNewsletterSent  DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

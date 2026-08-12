@@ -55,6 +55,7 @@
     "passport-google-oauth20": "^2.0.0",
     "paystack": "^2.0.1",
     "prisma": "^5.22.0",
+    "resend": "^6.19.0",
     "rss-parser": "^3.13.0",
     "striptags": "^3.2.0"
   },

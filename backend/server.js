@@ -386,6 +386,9 @@ app.use('/api/messages', authenticatedLimiter, require('./routes/messages'));
 app.use('/api/admin', authenticatedLimiter, require('./routes/admin'));
 app.use('/api/import', importLimiter, authenticateToken, isAdmin, require('./routes/import'));
 
+// Newsletter routes (public unsubscribe, protected admin send)
+app.use(require('./routes/newsletter'));
+
 // Initialize database
 initializeDatabase();
 
