@@ -389,9 +389,6 @@ app.use('/api/import', importLimiter, authenticateToken, isAdmin, require('./rou
 // Newsletter routes (public unsubscribe, protected admin send)
 app.use(require('./routes/newsletter'));
 
-// Homepage videos routes (public fetch, protected admin CRUD)
-app.use(require('./routes/homepageVideos'));
-
 // Initialize database
 initializeDatabase();
 
