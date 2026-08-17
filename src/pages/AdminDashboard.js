@@ -93,7 +93,7 @@ const AdminDashboard = () => {
   const [musicEnabledInput, setMusicEnabledInput] = useState(false);
   const [editingProfileUserId, setEditingProfileUserId] = useState(null);
   const [editingGig, setEditingGig] = useState(null);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [openDropdownUserId, setOpenDropdownUserId] = useState(null);
   const [gigFormData, setGigFormData] = useState({
@@ -2041,92 +2041,87 @@ const AdminDashboard = () => {
 
   return (
     <div className="admin-dashboard-layout">
-      {/* Mobile Sidebar Overlay */}
-      {sidebarOpen && (
-        <div 
-          className="admin-sidebar-overlay" 
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-      
-      {/* Sidebar */}
-      <aside className={`admin-sidebar ${sidebarOpen ? 'open' : ''}`}>
-        <div className="admin-sidebar-logo" onClick={() => { navigate('/'); setSidebarOpen(false); }} style={{ cursor: 'pointer' }}>
+      {/* Top Navigation Bar */}
+      <nav className="admin-top-nav">
+        <div className="admin-nav-brand" onClick={() => navigate('/')} style={{ cursor: 'pointer' }}>
           <div className="admin-brand-mark">
             <img src="/Logo.png" alt="" className="admin-brand-logo-img" />
           </div>
-          <div className="admin-sidebar-logo-text">
+          <div className="admin-nav-brand-text">
             <span className="logo-text">KRE8</span>
             <span className="admin-badge">Admin</span>
           </div>
         </div>
 
-        <nav className="admin-sidebar-nav">
-          <button 
-            onClick={() => { setActiveTab('overview'); setSidebarOpen(false); }} 
-            className={`nav-item ${activeTab === 'overview' ? 'active' : ''}`}
-          >
-            <LuLayoutDashboard className="nav-icon" />
-            <span>Overview</span>
-          </button>
-          <button 
-            onClick={() => { setActiveTab('users'); setSidebarOpen(false); }} 
-            className={`nav-item ${activeTab === 'users' ? 'active' : ''}`}
-          >
-            <LuUsers className="nav-icon" />
-            <span>Users</span>
-          </button>
-          <button 
-            onClick={() => { setActiveTab('gigs'); setSidebarOpen(false); }} 
-            className={`nav-item ${activeTab === 'gigs' ? 'active' : ''}`}
-          >
-            <LuBriefcase className="nav-icon" />
-            <span>Gigs</span>
-          </button>
-          <button 
-            onClick={() => { setActiveTab('applications'); setSidebarOpen(false); }} 
-            className={`nav-item ${activeTab === 'applications' ? 'active' : ''}`}
-          >
-            <LuFileText className="nav-icon" />
-            <span>Applications</span>
-          </button>
-          <button 
-            onClick={() => { setActiveTab('moderation'); setSidebarOpen(false); }} 
-            className={`nav-item ${activeTab === 'moderation' ? 'active' : ''}`}
-          >
-            <LuFlag className="nav-icon" />
-            <span>Moderation</span>
-          </button>
+        <div className="admin-nav-actions">
           <button
-            onClick={() => { setActiveTab('newsletter'); setSidebarOpen(false); }}
-            className={`nav-item ${activeTab === 'newsletter' ? 'active' : ''}`}
-          >
-            <LuMail className="nav-icon" />
-            <span>Newsletter</span>
-          </button>
-        </nav>
-
-        <div className="admin-sidebar-footer">
-          <button className="sign-out-btn" onClick={handleSignOut}>
-            <LuLogOut className="nav-icon" />
-            <span>Sign Out</span>
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Content */}
-      <main className="admin-main-content">
-        {/* Mobile Header with Hamburger */}
-        <div className="admin-mobile-header">
-          <button 
-            className="hamburger-btn"
-            onClick={() => setSidebarOpen(true)}
-            aria-label="Open menu"
+            className="admin-menu-trigger"
+            onClick={() => setMenuOpen(!menuOpen)}
+            aria-label="Toggle menu"
           >
             <LuMenu />
           </button>
-          <h2>Admin Dashboard</h2>
+
+          {/* Dropdown Menu */}
+          {menuOpen && (
+            <div className="admin-dropdown-menu">
+            <button
+              onClick={() => { setActiveTab('overview'); setMenuOpen(false); }}
+              className={`dropdown-item ${activeTab === 'overview' ? 'active' : ''}`}
+            >
+              <LuLayoutDashboard className="dropdown-icon" />
+              <span>Overview</span>
+            </button>
+            <button
+              onClick={() => { setActiveTab('users'); setMenuOpen(false); }}
+              className={`dropdown-item ${activeTab === 'users' ? 'active' : ''}`}
+            >
+              <LuUsers className="dropdown-icon" />
+              <span>Users</span>
+            </button>
+            <button
+              onClick={() => { setActiveTab('gigs'); setMenuOpen(false); }}
+              className={`dropdown-item ${activeTab === 'gigs' ? 'active' : ''}`}
+            >
+              <LuBriefcase className="dropdown-icon" />
+              <span>Gigs</span>
+            </button>
+            <button
+              onClick={() => { setActiveTab('applications'); setMenuOpen(false); }}
+              className={`dropdown-item ${activeTab === 'applications' ? 'active' : ''}`}
+            >
+              <LuFileText className="dropdown-icon" />
+              <span>Applications</span>
+            </button>
+            <button
+              onClick={() => { setActiveTab('moderation'); setMenuOpen(false); }}
+              className={`dropdown-item ${activeTab === 'moderation' ? 'active' : ''}`}
+            >
+              <LuFlag className="dropdown-icon" />
+              <span>Moderation</span>
+            </button>
+            <button
+              onClick={() => { setActiveTab('newsletter'); setMenuOpen(false); }}
+              className={`dropdown-item ${activeTab === 'newsletter' ? 'active' : ''}`}
+            >
+              <LuMail className="dropdown-icon" />
+              <span>Newsletter</span>
+            </button>
+            <div className="dropdown-divider" />
+            <button
+              onClick={handleSignOut}
+              className="dropdown-item dropdown-signout"
+            >
+              <LuLogOut className="dropdown-icon" />
+              <span>Sign Out</span>
+            </button>
+          </div>
+          )}
         </div>
+      </nav>
+
+      {/* Main Content */}
+      <main className="admin-main-content">
         
         {loading ? (
           <div className="loading-state">

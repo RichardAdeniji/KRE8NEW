@@ -4,11 +4,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import './MyGigs.css';
 
-const MyGigs = ({ userId, isCurrentUser = true, showTitle = true }) => {
+const MyGigs = ({ userId, isCurrentUser = true, showTitle = true, externalSearchQuery = '', onSearchChange = null }) => {
   const navigate = useNavigate();
   const [gigs, setGigs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState('all');
+  const [internalSearchQuery, setInternalSearchQuery] = useState('');
+  const searchQuery = externalSearchQuery || internalSearchQuery;
+  const setSearchQuery = onSearchChange || setInternalSearchQuery;
 
   useEffect(() => {
     fetchUserGigs();
@@ -77,9 +80,14 @@ const MyGigs = ({ userId, isCurrentUser = true, showTitle = true }) => {
     }
   };
 
-  const filteredGigs = filterStatus === 'all' 
-    ? gigs 
-    : gigs.filter(gig => gig.status === filterStatus);
+  const filteredGigs = gigs.filter(gig => {
+    const matchesStatus = filterStatus === 'all' || gig.status === filterStatus;
+    const matchesSearch = searchQuery === '' ||
+      gig.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (gig.category && gig.category.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (gig.companyName && gig.companyName.toLowerCase().includes(searchQuery.toLowerCase()));
+    return matchesStatus && matchesSearch;
+  });
 
   
 
@@ -99,25 +107,38 @@ const MyGigs = ({ userId, isCurrentUser = true, showTitle = true }) => {
             <h2>{isCurrentUser ? 'Active Jobs' : 'Jobs'}</h2>
             <span className="jobs-count">{filteredGigs.length} total</span>
           </div>
-          <div className="gig-filters">
-            <button 
-              className={`filter-btn ${filterStatus === 'all' ? 'active' : ''}`}
-              onClick={() => setFilterStatus('all')}
-            >
-              All
-            </button>
-            <button 
-              className={`filter-btn ${filterStatus === 'active' ? 'active' : ''}`}
-              onClick={() => setFilterStatus('active')}
-            >
-              Active
-            </button>
-            <button 
-              className={`filter-btn ${filterStatus === 'completed' ? 'active' : ''}`}
-              onClick={() => setFilterStatus('completed')}
-            >
-              Completed
-            </button>
+          <div className="gig-controls">
+            {!externalSearchQuery && (
+              <div className="gig-search">
+                <input
+                  type="text"
+                  placeholder="Search jobs..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="gig-search-input"
+                />
+              </div>
+            )}
+            <div className="gig-filters">
+              <button 
+                className={`filter-btn ${filterStatus === 'all' ? 'active' : ''}`}
+                onClick={() => setFilterStatus('all')}
+              >
+                All
+              </button>
+              <button 
+                className={`filter-btn ${filterStatus === 'active' ? 'active' : ''}`}
+                onClick={() => setFilterStatus('active')}
+              >
+                Active
+              </button>
+              <button 
+                className={`filter-btn ${filterStatus === 'completed' ? 'active' : ''}`}
+                onClick={() => setFilterStatus('completed')}
+              >
+                Completed
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -125,8 +146,8 @@ const MyGigs = ({ userId, isCurrentUser = true, showTitle = true }) => {
       
       {filteredGigs.length === 0 ? (
         <div className="no-gigs-message">
-          <p>No jobs found{filterStatus !== 'all' ? ` with status "${filterStatus}"` : ''}.</p>
-          {isCurrentUser && (
+          <p>No jobs found{searchQuery ? ` matching "${searchQuery}"` : filterStatus !== 'all' ? ` with status "${filterStatus}"` : ''}.</p>
+          {isCurrentUser && !searchQuery && (
             <Link to="/create-gig" className="create-gig-link">
               Post a Job
             </Link>
@@ -149,7 +170,7 @@ const MyGigs = ({ userId, isCurrentUser = true, showTitle = true }) => {
                   {gig.category && (
                     <span className="gig-tag">{gig.category}</span>
                   )}
-                  {gig.skills && gig.skills.slice(0, 2).map((skill, idx) => (
+                  {Array.isArray(gig.skills) && gig.skills.slice(0, 2).map((skill, idx) => (
                     <span key={idx} className="gig-tag">{skill}</span>
                   ))}
                 </div>

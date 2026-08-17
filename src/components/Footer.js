@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FaInstagram, FaTwitter, FaFacebookF, FaWhatsapp } from 'react-icons/fa';
+import { FaInstagram, FaTwitter, FaEnvelope, FaWhatsapp } from 'react-icons/fa';
 import './Footer.css';
 
 const Footer = () => {
@@ -10,13 +10,13 @@ const Footer = () => {
         {/* Social Links - Left */}
         <div className="footer-section social-section">
           <div className="social-links">
-            <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
-              <FaFacebookF />
+            <a href="mailto:use.kre8@gmail.com" aria-label="Email">
+              <FaEnvelope />
             </a>
             <a href="https://www.instagram.com/try.kre8/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
               <FaInstagram />
             </a>
-            <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" aria-label="Twitter">
+            <a href="https://x.com/usekre8" target="_blank" rel="noopener noreferrer" aria-label="Twitter">
               <FaTwitter />
             </a>
             <a href="https://wa.me/2347054304225" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">

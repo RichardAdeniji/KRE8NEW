@@ -221,6 +221,7 @@ const Profile = () => {
   const [isCurrentUser, setIsCurrentUser] = useState(false);
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
   const audioRef = useRef(null);
+  const [jobSearchQuery, setJobSearchQuery] = useState('');
   
   // Helper function to extract Instagram post ID
   const getInstagramPostId = (url) => {
@@ -855,8 +856,25 @@ const Profile = () => {
             {/* Posted Jobs for Companies / Specialties & Skills for others */}
             {user.userType === 'company' ? (
               <div className="content-card mobile-order-5">
-                <h3 className="content-card-title">Posted Jobs</h3>
-                <MyGigs userId={user.id} isCurrentUser={isCurrentUser} showTitle={false} />
+                <div className="jobs-header-with-search">
+                  <h3 className="content-card-title">Posted Jobs</h3>
+                  <div className="jobs-search-bar">
+                    <input
+                      type="text"
+                      placeholder="Search jobs..."
+                      value={jobSearchQuery}
+                      onChange={(e) => setJobSearchQuery(e.target.value)}
+                      className="jobs-search-input"
+                    />
+                  </div>
+                </div>
+                <MyGigs 
+                  userId={user.id} 
+                  isCurrentUser={isCurrentUser} 
+                  showTitle={false} 
+                  externalSearchQuery={jobSearchQuery}
+                  onSearchChange={setJobSearchQuery}
+                />
               </div>
             ) : (
               <div className="content-card mobile-order-5">
@@ -894,67 +912,65 @@ const Profile = () => {
               </div>
             )}
 
-            {/* Enhanced Portfolio */}
-            <div className="content-card mobile-order-6">
-              <h3 className="content-card-title">
-                {user.userType === 'company' ? 'Projects' : 'Portfolio'}
-              </h3>
-              
-              {/* Portfolio Items Grid */}
-              {(user.portfolioLinks && user.portfolioLinks.length > 0) || user.portfolio ? (
-                <div className="portfolio-items-grid">
-                  {/* Legacy single portfolio link */}
-                  {user.portfolio && (
-                    <div className="portfolio-item">
-                      {isInstagramPost(user.portfolio) ? (
-                        <InstagramPostPreview url={user.portfolio} postId={getInstagramPostId(user.portfolio)} />
-                      ) : isYoutubeVideo(user.portfolio) ? (
-                        <YoutubeVideoPreview url={user.portfolio} videoId={getYoutubeVideoId(user.portfolio)} />
-                      ) : (
-                        <WebsiteLinkPreview url={user.portfolio} title="Portfolio" />
-                      )}
-                    </div>
-                  )}
-                  
-                  {/* Multiple portfolio links */}
-                  {user.portfolioLinks && user.portfolioLinks.map((link, index) => (
-                    <div key={index} className="portfolio-item">
-                      {isInstagramPost(link.url) ? (
-                        <InstagramPostPreview url={link.url} postId={getInstagramPostId(link.url)} title={link.title} />
-                      ) : isYoutubeVideo(link.url) ? (
-                        <YoutubeVideoPreview url={link.url} videoId={getYoutubeVideoId(link.url)} title={link.title} />
-                      ) : (
-                        <WebsiteLinkPreview url={link.url} title={link.title || 'Portfolio Item'} type={link.type} />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <>
-                  <div className="portfolio-image-grid">
-                    <div className="portfolio-image-item">
-                      <div className="portfolio-image-placeholder">
-                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2">
-                          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                          <circle cx="8.5" cy="8.5" r="1.5"/>
-                          <polyline points="21 15 16 10 5 21"/>
-                        </svg>
-                        <p style={{color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '1rem'}}>
-                          {user.userType === 'company' 
-                            ? 'No projects yet' 
-                            : 'No portfolio items yet'}
-                        </p>
+            {/* Enhanced Portfolio - Only for non-company accounts */}
+            {user.userType !== 'company' && (
+              <div className="content-card mobile-order-6">
+                <h3 className="content-card-title">Portfolio</h3>
+                
+                {/* Portfolio Items Grid */}
+                {(user.portfolioLinks && user.portfolioLinks.length > 0) || user.portfolio ? (
+                  <div className="portfolio-items-grid">
+                    {/* Legacy single portfolio link */}
+                    {user.portfolio && (
+                      <div className="portfolio-item">
+                        {isInstagramPost(user.portfolio) ? (
+                          <InstagramPostPreview url={user.portfolio} postId={getInstagramPostId(user.portfolio)} />
+                        ) : isYoutubeVideo(user.portfolio) ? (
+                          <YoutubeVideoPreview url={user.portfolio} videoId={getYoutubeVideoId(user.portfolio)} />
+                        ) : (
+                          <WebsiteLinkPreview url={user.portfolio} title="Portfolio" />
+                        )}
+                      </div>
+                    )}
+                    
+                    {/* Multiple portfolio links */}
+                    {user.portfolioLinks && user.portfolioLinks.map((link, index) => (
+                      <div key={index} className="portfolio-item">
+                        {isInstagramPost(link.url) ? (
+                          <InstagramPostPreview url={link.url} postId={getInstagramPostId(link.url)} title={link.title} />
+                        ) : isYoutubeVideo(link.url) ? (
+                          <YoutubeVideoPreview url={link.url} videoId={getYoutubeVideoId(link.url)} title={link.title} />
+                        ) : (
+                          <WebsiteLinkPreview url={link.url} title={link.title || 'Portfolio Item'} type={link.type} />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <>
+                    <div className="portfolio-image-grid">
+                      <div className="portfolio-image-item">
+                        <div className="portfolio-image-placeholder">
+                          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                            <circle cx="8.5" cy="8.5" r="1.5"/>
+                            <polyline points="21 15 16 10 5 21"/>
+                          </svg>
+                          <p style={{color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '1rem'}}>
+                            No portfolio items yet
+                          </p>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  {isCurrentUser && (
-                    <p style={{color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '1rem', textAlign: 'center'}}>
-                      Click "Edit Profile" to add {user.userType === 'company' ? 'projects' : 'portfolio'} URLs
-                    </p>
-                  )}
-                </>
-              )}
-            </div>
+                    {isCurrentUser && (
+                      <p style={{color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '1rem', textAlign: 'center'}}>
+                        Click "Edit Profile" to add portfolio URLs
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
             
           </div>
         </div>
