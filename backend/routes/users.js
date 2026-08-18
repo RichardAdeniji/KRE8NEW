@@ -226,19 +226,22 @@ router.put('/profile', authenticateToken, async (req, res) => {
         if (companyLocation !== undefined) companyUpdateData.location = companyLocation;
         if (fullName) companyUpdateData.companyName = fullName;
 
-        await prisma.company.upsert({
-          where: { userId: req.user.userId },
-          update: companyUpdateData,
-          create: {
-            userId: req.user.userId,
-            companyName: fullName || currentUser.fullName,
-            description: companyDescription || bio || null,
-            website: companyWebsite || null,
-            industry: companyIndustry || null,
-            companySize: companySize || null,
-            location: companyLocation || location || null
-          }
-        });
+        // Only run upsert if we have data to update
+        if (Object.keys(companyUpdateData).length > 0) {
+          await prisma.company.upsert({
+            where: { userId: req.user.userId },
+            update: companyUpdateData,
+            create: {
+              userId: req.user.userId,
+              companyName: fullName || currentUser.fullName,
+              description: companyDescription || bio || null,
+              website: companyWebsite || null,
+              industry: companyIndustry || null,
+              companySize: companySize || null,
+              location: companyLocation || location || null
+            }
+          });
+        }
       } catch (companyError) {
         // Log company error but don't crash the whole request
         console.error('Company update error (non-fatal):', companyError);
@@ -446,7 +449,7 @@ router.delete('/avatar', authenticateToken, async (req, res) => {
 router.get('/:username', async (req, res) => {
   try {
     const { username } = req.params;
-    const prisma = req.prisma;
+    const prisma = req.prisma || new (require('@prisma/client').PrismaClient)();
     
     // Check if requester is authenticated
     const authHeader = req.headers['authorization'];
@@ -465,13 +468,14 @@ router.get('/:username', async (req, res) => {
       }
     }
     
+    // Build where clause - only include id lookup if username matches UUID v4 format
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    const whereClause = uuidRegex.test(username) 
+      ? { OR: [{ username: username }, { id: username }] }
+      : { username: username };
+    
     const user = await prisma.user.findFirst({
-      where: {
-        OR: [
-          { username: username },
-          { id: username } // Also allow lookup by ID
-        ]
-      },
+      where: whereClause,
       include: {
         company: true
       }
@@ -501,7 +505,8 @@ router.get('/:username', async (req, res) => {
     console.error('Get user by username error:', error);
     res.status(500).json({ 
       success: false, 
-      message: 'Failed to get user profile' 
+      message: 'Failed to get user profile',
+      error: error.message
     });
   }
 });
