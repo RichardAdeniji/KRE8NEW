@@ -256,9 +256,9 @@ const SignUp = () => {
         newErrors.companyLocation = 'Location is required';
       }
 
-      // Optional fields validation
-      if (formData.companyWebsite && !/^(https?:\/\/)?([\da-z\.-]+)\.([a-z\.]{2,6})([\/\w \.-]*)*\/?$/.test(formData.companyWebsite)) {
-        newErrors.companyWebsite = 'Please enter a valid website URL';
+      // Optional fields validation - allow both https:// and www. formats
+      if (formData.companyWebsite && !/^(https?:\/\/)?(www\.)?[\da-z\.-]+\.[a-z\.]{2,6}([\/\w \.-]*)*\/?$/i.test(formData.companyWebsite)) {
+        newErrors.companyWebsite = 'Please enter a valid website URL (e.g., www.yourcompany.com or https://yourcompany.com)';
       }
     }
 

@@ -700,45 +700,6 @@ const Profile = () => {
                 </div>
               ) : null}
               
-              {/* Company-specific additional info */}
-              {user.userType === 'company' && (
-                <>
-                  {user.company?.website && (
-                    <div className="stat-row">
-                      <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
-                        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                          <path d="M8 0a5 5 0 0 0-5 5c0 3.5 5 11 5 11s5-7.5 5-11a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/>
-                        </svg>
-                        <a href={user.company.website} target="_blank" rel="noopener noreferrer" style={{color: 'var(--color-primary)', textDecoration: 'none'}}>
-                          {user.company.website}
-                        </a>
-                      </span>
-                    </div>
-                  )}
-                  {user.company?.industry && (
-                    <div className="stat-row">
-                      <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
-                        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                          <rect x="2" y="7" width="12" height="2" />
-                          <rect x="2" y="11" width="12" height="2" />
-                        </svg>
-                        {user.company.industry}
-                      </span>
-                    </div>
-                  )}
-                  {user.company?.companySize && (
-                    <div className="stat-row">
-                      <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
-                        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                          <path d="M3 6h10M7 3v13"/>
-                        </svg>
-                        {user.company.companySize} employees
-                      </span>
-                    </div>
-                  )}
-                </>
-              )}
-              
               {/* Show phone number only to authenticated users */}
               {isAuthenticated && (user.phoneNumber || user.phone) ? (
                 <div className="stat-row">
@@ -921,13 +882,19 @@ const Profile = () => {
                 <div className="company-details-grid">
                   {user.company?.website && (
                     <div className="company-detail-item">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-3 3a5 5 0 0 0 1.41 1.41z"/>
-                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0-7.07 7.07l3-3a5 5 0 0 0 1.41-1.41z"/>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="2" y1="12" x2="22" y2="12"/>
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
                       </svg>
                       <div>
                         <span className="company-detail-label">Website</span>
-                        <a href={user.company.website} target="_blank" rel="noopener noreferrer" className="company-detail-value">
+                        <a 
+                          href={user.company.website.startsWith('http') ? user.company.website : `https://${user.company.website}`} 
+                          target="_blank" 
+                          rel="noopener noreferrer" 
+                          className="company-detail-value"
+                        >
                           {user.company.website}
                         </a>
                       </div>
@@ -935,7 +902,7 @@ const Profile = () => {
                   )}
                   {user.company?.industry && (
                     <div className="company-detail-item">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
                         <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
                       </svg>
@@ -947,7 +914,7 @@ const Profile = () => {
                   )}
                   {user.company?.companySize && (
                     <div className="company-detail-item">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
                         <circle cx="9" cy="7" r="4"/>
                         <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
@@ -961,9 +928,9 @@ const Profile = () => {
                   )}
                   {user.company?.location && (
                     <div className="company-detail-item">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M21 10c0 7-9 13-9 13a9 9 0 0 1-9-13"/>
-                        <path d="M3.6 9h16.8"/>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                        <circle cx="12" cy="10" r="3"/>
                       </svg>
                       <div>
                         <span className="company-detail-label">Location</span>
