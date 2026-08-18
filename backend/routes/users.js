@@ -392,9 +392,6 @@ router.get('/:username', async (req, res) => {
           { username: username },
           { id: username } // Also allow lookup by ID
         ]
-      },
-      include: {
-        company: true
       }
     });
 
@@ -417,9 +414,12 @@ router.get('/:username', async (req, res) => {
     });
   } catch (error) {
     console.error('Get user by username error:', error);
+    console.error('Error details:', error.message);
+    console.error('Error stack:', error.stack);
     res.status(500).json({ 
       success: false, 
-      message: 'Failed to get user profile' 
+      message: 'Failed to get user profile',
+      error: error.message
     });
   }
 });
