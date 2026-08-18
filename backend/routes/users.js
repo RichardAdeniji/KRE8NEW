@@ -81,36 +81,8 @@ router.get('/profile', authenticateToken, async (req, res) => {
     
     const user = await prisma.user.findUnique({
       where: { id: req.user.userId },
-      select: {
-        id: true,
-        fullName: true,
-        username: true,
-        email: true,
-        phoneNumber: true,
-        password: true,
-        userType: true,
-        primarySkill: true,
-        secondarySkill: true,
-        location: true,
-        bio: true,
-        hourlyRate: true,
-        additionalSkills: true,
-        instagram: true,
-        twitter: true,
-        portfolio: true,
-        portfolioLinks: true,
-        profilePicture: true,
-        availability: true,
-        profileMusicUrl: true,
-        profileMusicEnabled: true,
-        role: true,
-        status: true,
-        suspensionReason: true,
-        googleId: true,
-        agreeToTerms: true,
-        profileComplete: true,
-        createdAt: true,
-        updatedAt: true
+      include: {
+        company: true
       }
     });
 
@@ -421,39 +393,8 @@ router.get('/:username', async (req, res) => {
           { id: username } // Also allow lookup by ID
         ]
       },
-      select: {
-        id: true,
-        fullName: true,
-        email: true,
-        phoneNumber: true,
-        userType: true,
-        primarySkill: true,
-        secondarySkill: true,
-        location: true,
-        bio: true,
-        hourlyRate: true,
-        additionalSkills: true,
-        instagram: true,
-        twitter: true,
-        portfolio: true,
-        portfolioLinks: true,
-        profilePicture: true,
-        availability: true,
-        profileMusicUrl: true,
-        profileMusicEnabled: true,
-        createdAt: true,
-        username: true,
-        role: true,
-        company: {
-          select: {
-            companyName: true,
-            industry: true,
-            companySize: true,
-            website: true,
-            description: true,
-            location: true
-          }
-        }
+      include: {
+        company: true
       }
     });
 

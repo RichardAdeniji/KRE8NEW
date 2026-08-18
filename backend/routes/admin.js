@@ -480,49 +480,23 @@ router.get('/users', async (req, res) => {
           where: whereClause,
           skip: parseInt(skip),
           take: parseInt(limit),
-          select: {
-            id: true,
-            fullName: true,
-            email: true,
-            username: true,
-            userType: true,
-            status: true,
-            createdAt: true,
-            role: true,
-            profileMusicUrl: true,
-            profileMusicEnabled: true,
-            phoneNumber: true,
-            location: true,
-            bio: true,
-            primarySkill: true,
-            secondarySkill: true,
-            hourlyRate: true,
-            additionalSkills: true,
-            instagram: true,
-            twitter: true,
-            portfolio: true,
-            portfolioLinks: true,
-            availability: true,
-            profileComplete: true,
-            company: {
-              select: {
-                companyName: true,
-                industry: true,
-                companySize: true,
-                website: true,
-                description: true,
-                location: true
-              }
-            }
+          include: {
+            company: true
           },
           orderBy: { createdAt: 'desc' }
         }),
       prisma.user.count({ where: whereClause })
     ]);
 
+    // Remove password from response
+    const usersWithoutPasswords = users.map(user => {
+      const { password, ...userWithoutPassword } = user;
+      return userWithoutPassword;
+    });
+
     res.json({
       success: true,
-      users,
+      users: usersWithoutPasswords,
       totalCount,
       currentPage: parseInt(page),
       totalPages: Math.ceil(totalCount / limit)
