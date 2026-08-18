@@ -142,23 +142,58 @@ router.put('/profile', authenticateToken, async (req, res) => {
       where: { id: req.user.userId }
     });
 
-    // Determine which fields we're updating
-    const updateData = {
-      ...(fullName && { fullName }),
-      ...(phoneNumber && { phoneNumber }),
-      ...(primarySkill && { primarySkill }),
-      ...(secondarySkill && { secondarySkill }),
-      ...(location !== undefined && { location }),
-      ...(bio !== undefined && { bio }),
-      ...(hourlyRate !== undefined && { hourlyRate }),
-      ...(additionalSkills !== undefined && { additionalSkills }),
-      ...(instagram !== undefined && { instagram }),
-      ...(twitter !== undefined && { twitter }),
-      ...(portfolio !== undefined && { portfolio }),
-      ...(portfolioLinks !== undefined && { portfolioLinks }),
-      ...(availability !== undefined && { availability }),
-      ...(profilePicture !== undefined && { profilePicture })
-    };
+    // Null check for currentUser
+    if (!currentUser) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    // Determine which fields we're updating with safer field spreading
+    const updateData = {};
+    if (fullName !== undefined && fullName !== null && fullName.trim() !== '') {
+      updateData.fullName = fullName;
+    }
+    if (phoneNumber !== undefined && phoneNumber !== null && phoneNumber.trim() !== '') {
+      updateData.phoneNumber = phoneNumber;
+    }
+    if (primarySkill !== undefined && primarySkill !== null && primarySkill.trim() !== '') {
+      updateData.primarySkill = primarySkill;
+    }
+    if (secondarySkill !== undefined && secondarySkill !== null && secondarySkill.trim() !== '') {
+      updateData.secondarySkill = secondarySkill;
+    }
+    if (location !== undefined) {
+      updateData.location = location;
+    }
+    if (bio !== undefined) {
+      updateData.bio = bio;
+    }
+    if (hourlyRate !== undefined) {
+      updateData.hourlyRate = hourlyRate;
+    }
+    if (additionalSkills !== undefined) {
+      updateData.additionalSkills = additionalSkills;
+    }
+    if (instagram !== undefined) {
+      updateData.instagram = instagram;
+    }
+    if (twitter !== undefined) {
+      updateData.twitter = twitter;
+    }
+    if (portfolio !== undefined) {
+      updateData.portfolio = portfolio;
+    }
+    if (portfolioLinks !== undefined) {
+      updateData.portfolioLinks = portfolioLinks;
+    }
+    if (availability !== undefined) {
+      updateData.availability = availability;
+    }
+    if (profilePicture !== undefined) {
+      updateData.profilePicture = profilePicture;
+    }
 
     // Merge current data with update data to check completion
     const mergedUser = { ...currentUser, ...updateData };
@@ -182,27 +217,33 @@ router.put('/profile', authenticateToken, async (req, res) => {
 
     // Handle company-specific updates if user is a company
     if (currentUser.userType === 'company') {
-      const companyUpdateData = {};
-      if (companyDescription !== undefined) companyUpdateData.description = companyDescription;
-      if (companyWebsite !== undefined) companyUpdateData.website = companyWebsite;
-      if (companyIndustry !== undefined) companyUpdateData.industry = companyIndustry;
-      if (companySize !== undefined) companyUpdateData.companySize = companySize;
-      if (companyLocation !== undefined) companyUpdateData.location = companyLocation;
-      if (fullName) companyUpdateData.companyName = fullName;
+      try {
+        const companyUpdateData = {};
+        if (companyDescription !== undefined) companyUpdateData.description = companyDescription;
+        if (companyWebsite !== undefined) companyUpdateData.website = companyWebsite;
+        if (companyIndustry !== undefined) companyUpdateData.industry = companyIndustry;
+        if (companySize !== undefined) companyUpdateData.companySize = companySize;
+        if (companyLocation !== undefined) companyUpdateData.location = companyLocation;
+        if (fullName) companyUpdateData.companyName = fullName;
 
-      await prisma.company.upsert({
-        where: { userId: req.user.userId },
-        update: companyUpdateData,
-        create: {
-          userId: req.user.userId,
-          companyName: fullName || currentUser.fullName,
-          description: companyDescription || bio || null,
-          website: companyWebsite || null,
-          industry: companyIndustry || null,
-          companySize: companySize || null,
-          location: companyLocation || location || null
-        }
-      });
+        await prisma.company.upsert({
+          where: { userId: req.user.userId },
+          update: companyUpdateData,
+          create: {
+            userId: req.user.userId,
+            companyName: fullName || currentUser.fullName,
+            description: companyDescription || bio || null,
+            website: companyWebsite || null,
+            industry: companyIndustry || null,
+            companySize: companySize || null,
+            location: companyLocation || location || null
+          }
+        });
+      } catch (companyError) {
+        // Log company error but don't crash the whole request
+        console.error('Company update error (non-fatal):', companyError);
+        // Continue to return the updated user even if company update failed
+      }
     }
 
     // Fetch updated user with company relation
@@ -225,7 +266,8 @@ router.put('/profile', authenticateToken, async (req, res) => {
     console.error('Update profile error:', error);
     res.status(500).json({ 
       success: false, 
-      message: 'Failed to update profile' 
+      message: 'Failed to update profile',
+      error: error.message
     });
   }
 });
