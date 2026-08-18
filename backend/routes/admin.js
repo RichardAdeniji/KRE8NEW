@@ -480,9 +480,6 @@ router.get('/users', async (req, res) => {
           where: whereClause,
           skip: parseInt(skip),
           take: parseInt(limit),
-          include: {
-            company: true
-          },
           orderBy: { createdAt: 'desc' }
         }),
       prisma.user.count({ where: whereClause })
@@ -503,9 +500,12 @@ router.get('/users', async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching users:', error);
+    console.error('Error details:', error.message);
+    console.error('Error stack:', error.stack);
     res.status(500).json({
       success: false,
-      message: 'Failed to fetch users'
+      message: 'Failed to fetch users',
+      error: error.message
     });
   }
 });
