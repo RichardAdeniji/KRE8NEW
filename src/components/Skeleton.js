@@ -159,4 +159,90 @@ export const CreatorCardSkeleton = () => {
   );
 };
 
+export const AdminStatsSkeleton = () => {
+  return (
+    <div className="stats-grid">
+      {[...Array(4)].map((_, i) => (
+        <div key={i} className="stat-card stat-card-skeleton">
+          <div className="stat-icon-wrapper skeleton skeleton-card" style={{ width: '40px', height: '40px', marginBottom: '0.5rem' }} />
+          <Skeleton type="title" height="28px" width="60%" style={{ marginBottom: '0.25rem' }} />
+          <Skeleton type="text" height="14px" width="40%" />
+        </div>
+      ))}
+    </div>
+  );
+};
+
+export const AdminTableSkeleton = ({ rows = 5 }) => {
+  return (
+    <div className="data-table-container data-table-skeleton">
+      <div className="table-controls skeleton">
+        <div className="search-bar skeleton skeleton-card" style={{ height: '40px', width: '300px', borderRadius: '8px' }} />
+        <div className="filter-options">
+          <Skeleton type="text" height="14px" width="80px" />
+          <Skeleton type="card" height="40px" width="150px" style={{ borderRadius: '8px' }} />
+        </div>
+      </div>
+      <div className="admin-table-scroll">
+        <table className="admin-table">
+          <thead>
+            <tr>
+              {[...Array(6)].map((_, i) => (
+                <th key={i}>
+                  <Skeleton type="text" height="14px" width="60%" />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {[...Array(rows)].map((_, rowIndex) => (
+              <tr key={rowIndex}>
+                {[...Array(6)].map((_, colIndex) => (
+                  <td key={colIndex}>
+                    <Skeleton type="text" height="16px" width="70%" />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
+
+export const AdminDashboardSkeleton = () => {
+  return (
+    <div className="admin-dashboard-layout">
+      {/* Top Navigation Bar */}
+      <nav className="admin-top-nav admin-nav-skeleton">
+        <div className="admin-nav-brand">
+          <div className="admin-brand-mark skeleton skeleton-card" style={{ width: '40px', height: '40px', borderRadius: '8px' }} />
+          <div className="admin-nav-brand-text">
+            <Skeleton type="title" height="24px" width="80px" />
+            <Skeleton type="text" height="16px" width="50px" style={{ marginTop: '0.25rem' }} />
+          </div>
+        </div>
+        <div className="admin-nav-actions">
+          <div className="skeleton skeleton-card" style={{ width: '44px', height: '44px', borderRadius: '8px' }} />
+        </div>
+      </nav>
+
+      {/* Main Content */}
+      <main className="admin-main-content">
+        <div className="admin-header">
+          <Skeleton type="title" height="36px" width="50%" />
+          <Skeleton type="text" height="18px" width="60%" style={{ marginTop: '0.5rem' }} />
+        </div>
+
+        <AdminStatsSkeleton />
+        <div style={{ marginTop: '2.5rem' }}>
+          <Skeleton type="title" height="28px" width="40%" style={{ marginBottom: '1.5rem' }} />
+          <AdminTableSkeleton rows={6} />
+        </div>
+      </main>
+    </div>
+  );
+};
+
 export default Skeleton;

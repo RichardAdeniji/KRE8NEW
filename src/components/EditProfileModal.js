@@ -18,7 +18,13 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
     instagram: '',
     twitter: '',
     portfolio: '',
-    portfolioLinks: []
+    portfolioLinks: [],
+    // Company-specific fields
+    companyDescription: '',
+    companyWebsite: '',
+    companyIndustry: '',
+    companySize: '',
+    companyLocation: ''
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -31,18 +37,27 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
   useEffect(() => {
     console.log('EditProfileModal useEffect triggered', { user, isOpen });
     if (user) {
+      // For companies, use companyDescription for both bio and companyDescription
+      const companyDescription = user.companyDescription || user.bio || '';
+      
       setFormData({
         fullName: user.fullName || '',
         phoneNumber: user.phoneNumber || '',
         location: user.location || 'Lagos, Nigeria',
-        bio: user.bio || '',
+        bio: user.userType === 'company' ? companyDescription : (user.bio || ''),
         primarySkill: user.primarySkill || '',
         secondarySkill: user.secondarySkill || '',
         additionalSkills: user.additionalSkills || '',
         instagram: user.instagram || '',
         twitter: user.twitter || '',
         portfolio: user.portfolio || '',
-        portfolioLinks: user.portfolioLinks || []
+        portfolioLinks: user.portfolioLinks || [],
+        // Company-specific fields
+        companyDescription: companyDescription,
+        companyWebsite: user.companyWebsite || '',
+        companyIndustry: user.companyIndustry || '',
+        companySize: user.companySize || '',
+        companyLocation: user.companyLocation || ''
       });
       
       // Set avatar preview if user has profile picture
@@ -172,10 +187,19 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setFormData(prev => {
+      const updates = { [name]: value };
+      
+      // For companies, when companyDescription changes, also update bio
+      if (user?.userType === 'company' && name === 'companyDescription') {
+        updates.bio = value;
+      }
+      
+      return {
+        ...prev,
+        ...updates
+      };
+    });
   };
 
   // Portfolio links management functions
@@ -237,11 +261,44 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
     const loadingToast = toast.loading('Updating profile...');
 
     try {
+      // Prepare data based on user type
+      let dataToSend = { ...formData };
+      
+      // For companies, use company-specific fields
+      if (user?.userType === 'company') {
+        dataToSend = {
+          fullName: formData.fullName,
+          phoneNumber: formData.phoneNumber,
+          location: formData.location,
+          bio: formData.companyDescription, // Use companyDescription as bio
+          companyDescription: formData.companyDescription,
+          companyWebsite: formData.companyWebsite,
+          companyIndustry: formData.companyIndustry,
+          companySize: formData.companySize,
+          companyLocation: formData.companyLocation
+        };
+      } else {
+        // For freelancers, use standard fields
+        dataToSend = {
+          fullName: formData.fullName,
+          phoneNumber: formData.phoneNumber,
+          location: formData.location,
+          bio: formData.bio,
+          primarySkill: formData.primarySkill,
+          secondarySkill: formData.secondarySkill,
+          additionalSkills: formData.additionalSkills,
+          instagram: formData.instagram,
+          twitter: formData.twitter,
+          portfolio: formData.portfolio,
+          portfolioLinks: formData.portfolioLinks
+        };
+      }
+
       let result;
       if (onUpdateProfile) {
-        result = await onUpdateProfile(formData);
+        result = await onUpdateProfile(dataToSend);
       } else {
-        result = await updateProfile(formData);
+        result = await updateProfile(dataToSend);
       }
 
       toast.dismiss(loadingToast);
@@ -271,7 +328,7 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h2>Edit Profile</h2>
+          <h2>{user?.userType === 'company' ? 'Edit Company Profile' : 'Edit Profile'}</h2>
           <button className="modal-close" onClick={onClose}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <line x1="18" y1="6" x2="6" y2="18"/>
@@ -434,76 +491,159 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
                 />
               </div>
 
-              <div className="form-group">
-                <label htmlFor="location">Location</label>
-                <input
-                  type="text"
-                  id="location"
-                  name="location"
-                  value={formData.location}
-                  onChange={handleChange}
-                  placeholder="e.g., Lagos, Nigeria"
-                />
-              </div>
+              {user?.userType !== 'company' && (
+                <div className="form-group">
+                  <label htmlFor="location">Location</label>
+                  <input
+                    type="text"
+                    id="location"
+                    name="location"
+                    value={formData.location}
+                    onChange={handleChange}
+                    placeholder="e.g., Lagos, Nigeria"
+                  />
+                </div>
+              )}
             </div>
 
             {/* About */}
             <div className="form-section">
-              <h3 className="section-title">About Me</h3>
+              <h3 className="section-title">{user?.userType === 'company' ? 'About Company' : 'About Me'}</h3>
               
               <div className="form-group">
-                <label htmlFor="bio">Bio</label>
+                <label htmlFor={user?.userType === 'company' ? 'companyDescription' : 'bio'}>
+                  {user?.userType === 'company' ? 'Company Description' : 'Bio'}
+                </label>
                 <textarea
-                  id="bio"
-                  name="bio"
-                  value={formData.bio}
+                  id={user?.userType === 'company' ? 'companyDescription' : 'bio'}
+                  name={user?.userType === 'company' ? 'companyDescription' : 'bio'}
+                  value={user?.userType === 'company' ? formData.companyDescription : formData.bio}
                   onChange={handleChange}
                   rows="4"
-                  placeholder="Tell us about yourself..."
+                  placeholder={user?.userType === 'company' ? 'Tell us about your company and what makes you unique...' : 'Tell us about yourself...'}
                 />
               </div>
             </div>
 
-            {/* Skills */}
-            <div className="form-section">
-              <h3 className="section-title">Skills</h3>
-              
-              <div className="form-group">
-                <label htmlFor="primarySkill">Primary Skill</label>
-                <input
-                  type="text"
-                  id="primarySkill"
-                  name="primarySkill"
-                  value={formData.primarySkill}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
+            {/* Company-specific fields */}
+            {user?.userType === 'company' && (
+              <div className="form-section">
+                <h3 className="section-title">Company Details</h3>
+                
+                <div className="form-group">
+                  <label htmlFor="companyWebsite">Website</label>
+                  <input
+                    type="url"
+                    id="companyWebsite"
+                    name="companyWebsite"
+                    value={formData.companyWebsite}
+                    onChange={handleChange}
+                    placeholder="https://yourcompany.com"
+                  />
+                </div>
 
-              <div className="form-group">
-                <label htmlFor="secondarySkill">Secondary Skill</label>
-                <input
-                  type="text"
-                  id="secondarySkill"
-                  name="secondarySkill"
-                  value={formData.secondarySkill}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
+                <div className="form-group">
+                  <label htmlFor="companyIndustry">Industry *</label>
+                  <select
+                    id="companyIndustry"
+                    name="companyIndustry"
+                    value={formData.companyIndustry}
+                    onChange={handleChange}
+                    required
+                  >
+                    <option value="">Select your industry</option>
+                    <option value="Technology">Technology</option>
+                    <option value="Media & Entertainment">Media & Entertainment</option>
+                    <option value="Advertising & Marketing">Advertising & Marketing</option>
+                    <option value="Agency">Agency</option>
+                    <option value="Startup">Startup</option>
+                    <option value="Corporate">Corporate</option>
+                    <option value="E-commerce">E-commerce</option>
+                    <option value="Education">Education</option>
+                    <option value="Finance">Finance</option>
+                    <option value="Healthcare">Healthcare</option>
+                    <option value="Manufacturing">Manufacturing</option>
+                    <option value="Real Estate">Real Estate</option>
+                    <option value="Retail">Retail</option>
+                    <option value="Telecommunications">Telecommunications</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
 
-              <div className="form-group">
-                <label htmlFor="additionalSkills">Additional Skills (comma-separated)</label>
-                <input
-                  type="text"
-                  id="additionalSkills"
-                  name="additionalSkills"
-                  value={formData.additionalSkills}
-                  onChange={handleChange}
-                  placeholder="e.g., Figma, Photoshop, Illustrator"
-                />
+                <div className="form-group">
+                  <label htmlFor="companySize">Company Size *</label>
+                  <select
+                    id="companySize"
+                    name="companySize"
+                    value={formData.companySize}
+                    onChange={handleChange}
+                    required
+                  >
+                    <option value="">Select company size</option>
+                    <option value="1-10">1-10 employees</option>
+                    <option value="11-50">11-50 employees</option>
+                    <option value="51-200">51-200 employees</option>
+                    <option value="200+">200+ employees</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="companyLocation">Company Location *</label>
+                  <input
+                    type="text"
+                    id="companyLocation"
+                    name="companyLocation"
+                    value={formData.companyLocation}
+                    onChange={handleChange}
+                    placeholder="City, Country (e.g., Lagos, Nigeria)"
+                    required
+                  />
+                </div>
               </div>
-            </div>
+            )}
+
+            {/* Skills - Only for non-company users */}
+            {user?.userType !== 'company' && (
+              <div className="form-section">
+                <h3 className="section-title">Skills</h3>
+                
+                <div className="form-group">
+                  <label htmlFor="primarySkill">Primary Skill</label>
+                  <input
+                    type="text"
+                    id="primarySkill"
+                    name="primarySkill"
+                    value={formData.primarySkill}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="secondarySkill">Secondary Skill</label>
+                  <input
+                    type="text"
+                    id="secondarySkill"
+                    name="secondarySkill"
+                    value={formData.secondarySkill}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="additionalSkills">Additional Skills (comma-separated)</label>
+                  <input
+                    type="text"
+                    id="additionalSkills"
+                    name="additionalSkills"
+                    value={formData.additionalSkills}
+                    onChange={handleChange}
+                    placeholder="e.g., Figma, Photoshop, Illustrator"
+                  />
+                </div>
+              </div>
+            )}
 
             {/* Social Links */}
             <div className="form-section">
@@ -540,9 +680,10 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
               </div>
             </div>
 
-            {/* Portfolio */}
-            <div className="form-section">
-              <h3 className="section-title">Portfolio Links</h3>
+            {/* Portfolio - Only for non-company users */}
+            {user?.userType !== 'company' && (
+              <div className="form-section">
+                <h3 className="section-title">Portfolio Links</h3>
               
               {/* Legacy single portfolio URL field */}
               <div className="form-group">
@@ -804,6 +945,7 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
                 )}
               </div>
             </div>
+            )}
           </div>
 
           <div className="modal-footer">

@@ -44,8 +44,7 @@ const SignUp = () => {
     companyWebsite: '',
     companyIndustry: '',
     companySize: '',
-    companyLocation: '',
-    companyFoundedYear: ''
+    companyLocation: ''
   });
 
   const [errors, setErrors] = useState({});
@@ -261,10 +260,6 @@ const SignUp = () => {
       if (formData.companyWebsite && !/^(https?:\/\/)?([\da-z\.-]+)\.([a-z\.]{2,6})([\/\w \.-]*)*\/?$/.test(formData.companyWebsite)) {
         newErrors.companyWebsite = 'Please enter a valid website URL';
       }
-
-      if (formData.companyFoundedYear && (formData.companyFoundedYear < 1800 || formData.companyFoundedYear > new Date().getFullYear())) {
-        newErrors.companyFoundedYear = 'Please enter a valid year';
-      }
     }
 
     if (!formData.agreeToTerms) {
@@ -465,14 +460,14 @@ const SignUp = () => {
               </div>
 
               <div className="form-group">
-                <label htmlFor="email">Email Address</label>
+                <label htmlFor="email">Company Email Address</label>
                 <input
                   type="email"
                   id="email"
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  placeholder="Enter your email"
+                  placeholder="Enter your company email"
                   className={errors.email ? 'error' : ''}
                 />
                 {isCheckingEmail && <span className="checking-message">Checking availability...</span>}
@@ -698,22 +693,6 @@ const SignUp = () => {
                     className={errors.companyLocation ? 'error' : ''}
                   />
                   {errors.companyLocation && <span className="error-message">{errors.companyLocation}</span>}
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="companyFoundedYear">Year Founded (Optional)</label>
-                  <input
-                    type="number"
-                    id="companyFoundedYear"
-                    name="companyFoundedYear"
-                    value={formData.companyFoundedYear}
-                    onChange={handleChange}
-                    placeholder="e.g., 2015"
-                    min="1800"
-                    max={new Date().getFullYear()}
-                    className={errors.companyFoundedYear ? 'error' : ''}
-                  />
-                  {errors.companyFoundedYear && <span className="error-message">{errors.companyFoundedYear}</span>}
                 </div>
                 </>
               )}

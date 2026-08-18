@@ -1103,3 +1103,41 @@
 .user-dropdown-menu button:disabled:hover {
   background-color: transparent;
 }
+
+/* Admin Skeleton Styles */
+.admin-nav-skeleton {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.stat-card-skeleton {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.data-table-skeleton {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+/* Table Controls Skeleton */
+.table-controls.skeleton {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.5rem;
+  border-bottom: 1px solid #f1f3f5;
+  gap: 1.5rem;
+}
+
+.table-controls.skeleton .filter-options {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}

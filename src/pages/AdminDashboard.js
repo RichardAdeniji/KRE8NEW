@@ -8,6 +8,7 @@ import EngagementOverTime from '../components/admin/EngagementOverTime';
 import GigCategories from '../components/admin/GigCategories';
 import GigEngagement from '../components/admin/GigEngagement';
 import ClickActivity from '../components/admin/ClickActivity';
+import { AdminDashboardSkeleton } from '../components/Skeleton';
 import {
   LuLayoutDashboard,
   LuUsers,
@@ -2124,10 +2125,7 @@ const AdminDashboard = () => {
       <main className="admin-main-content">
         
         {loading ? (
-          <div className="loading-state">
-            <div className="spinner"></div>
-            <p>Fetching data...</p>
-          </div>
+          <AdminDashboardSkeleton />
         ) : (
           <>
             {activeTab === 'overview' && renderOverview()}

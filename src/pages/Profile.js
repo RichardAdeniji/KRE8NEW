@@ -528,9 +528,20 @@ const Profile = () => {
           </div>
           {isCurrentUser && activeTab === 'profile' ? (
             user.userType === 'company' ? (
-              <Link to="/create-gig" className="post-gig-btn">
-                + Post a Job
-              </Link>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                <Link to="/create-gig" className="post-gig-btn">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M8 0a1 1 0 0 1 1 1v6h6a1 1 0 1 1 0 2H9v6a1 1 0 1 1-2 0V9H1a1 1 0 0 1 0-2h6V1a1 1 0 0 1 1-1z"/>
+                  </svg>
+                  Post a Job
+                </Link>
+                <button className="edit-profile-button" onClick={handleEditProfile}>
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10z"/>
+                  </svg>
+                  Edit Profile
+                </button>
+              </div>
             ) : (
               <button className="edit-profile-button" onClick={handleEditProfile}>
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
@@ -647,7 +658,7 @@ const Profile = () => {
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
                   <path d="M8 0a5 5 0 0 0-5 5c0 3.5 5 11 5 11s5-7.5 5-11a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/>
                 </svg>
-                {user.location || 'Lagos, Nigeria'}
+                {user.userType === 'company' ? (user.companyLocation || user.location || 'Company location') : (user.location || 'Lagos, Nigeria')}
               </p>
             </div>
 
@@ -662,7 +673,7 @@ const Profile = () => {
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                       <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1H2zm13 2.383l-4.758 2.855L15 11.114v-5.73zm-.034 6.878L9.271 8.82 8 9.583 6.728 8.82l-5.694 3.44A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.739zM1 11.114l4.758-2.876L1 5.383v5.73z"/>
                     </svg>
-                    <a href={`mailto:${user.email || user.emailAddress}`}>{user.email || user.emailAddress}</a>
+                    <a href={`mailto:${user.email || user.emailAddress}`}>{user.userType === 'company' ? 'Company Email' : user.email || user.emailAddress}</a>
                   </span>
                 </div>
               ) : !isAuthenticated && (user.email || user.emailAddress) ? (
@@ -688,6 +699,45 @@ const Profile = () => {
                   </span>
                 </div>
               ) : null}
+              
+              {/* Company-specific additional info */}
+              {user.userType === 'company' && (
+                <>
+                  {user.companyWebsite && (
+                    <div className="stat-row">
+                      <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                          <path d="M8 0a5 5 0 0 0-5 5c0 3.5 5 11 5 11s5-7.5 5-11a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/>
+                        </svg>
+                        <a href={user.companyWebsite} target="_blank" rel="noopener noreferrer" style={{color: 'var(--color-primary)', textDecoration: 'none'}}>
+                          {user.companyWebsite}
+                        </a>
+                      </span>
+                    </div>
+                  )}
+                  {user.companyIndustry && (
+                    <div className="stat-row">
+                      <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                          <rect x="2" y="7" width="12" height="2" />
+                          <rect x="2" y="11" width="12" height="2" />
+                        </svg>
+                        {user.companyIndustry}
+                      </span>
+                    </div>
+                  )}
+                  {user.companySize && (
+                    <div className="stat-row">
+                      <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                          <path d="M3 6h10M7 3v13"/>
+                        </svg>
+                        {user.companySize} employees
+                      </span>
+                    </div>
+                  )}
+                </>
+              )}
               
               {/* Show phone number only to authenticated users */}
               {isAuthenticated && (user.phoneNumber || user.phone) ? (
@@ -731,14 +781,17 @@ const Profile = () => {
                   </span>
                 </div>
               )}
-              <div className="stat-row">
-                <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                    <path d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/>
-                  </svg>
-                  {user.location || 'Lagos, Nigeria'}
-                </span>
-              </div>
+              {/* Only show location for non-company users (companies have it in company details) */}
+              {user.userType !== 'company' && (
+                <div className="stat-row">
+                  <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                      <path d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/>
+                    </svg>
+                    {user.location || 'Lagos, Nigeria'}
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Connect Card */}
@@ -844,14 +897,88 @@ const Profile = () => {
             {/* About Me */}
             <div className="content-card mobile-order-4">
               <p className="about-me-text">
-                {user.bio || `Award-winning ${user.userType === 'company' ? 'company' : 'professional'} crafting digital experiences that matter. Passionate about ${user.primarySkill} and solving problems through ${user.secondarySkill}.`}
+                {user.userType === 'company' 
+                  ? (user.companyDescription || user.bio || `Tell us about your company and what makes you unique.`)
+                  : (user.bio || `Award-winning professional crafting digital experiences that matter. Passionate about ${user.primarySkill} and solving problems through ${user.secondarySkill}.`)
+                }
               </p>
-              {!user.bio && isCurrentUser && (
+              {user.userType === 'company' && !user.companyDescription && !user.bio && isCurrentUser && (
+                <p style={{color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '1rem', fontStyle: 'italic'}}>
+                  Click "Edit Profile" to add your company description
+                </p>
+              )}
+              {user.userType !== 'company' && !user.bio && isCurrentUser && (
                 <p style={{color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '1rem', fontStyle: 'italic'}}>
                   Click "Edit Profile" to add your custom bio
                 </p>
               )}
             </div>
+
+            {/* Company Details Section - Only for companies */}
+            {user.userType === 'company' && (
+              <div className="content-card mobile-order-5">
+                <h3 className="content-card-title">Company Details</h3>
+                <div className="company-details-grid">
+                  {user.companyWebsite && (
+                    <div className="company-detail-item">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-3 3a5 5 0 0 0 1.41 1.41z"/>
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0-7.07 7.07l3-3a5 5 0 0 0 1.41-1.41z"/>
+                      </svg>
+                      <div>
+                        <span className="company-detail-label">Website</span>
+                        <a href={user.companyWebsite} target="_blank" rel="noopener noreferrer" className="company-detail-value">
+                          {user.companyWebsite}
+                        </a>
+                      </div>
+                    </div>
+                  )}
+                  {user.companyIndustry && (
+                    <div className="company-detail-item">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+                        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                      </svg>
+                      <div>
+                        <span className="company-detail-label">Industry</span>
+                        <span className="company-detail-value">{user.companyIndustry}</span>
+                      </div>
+                    </div>
+                  )}
+                  {user.companySize && (
+                    <div className="company-detail-item">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                      </svg>
+                      <div>
+                        <span className="company-detail-label">Company Size</span>
+                        <span className="company-detail-value">{user.companySize} employees</span>
+                      </div>
+                    </div>
+                  )}
+                  {user.companyLocation && (
+                    <div className="company-detail-item">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M21 10c0 7-9 13-9 13a9 9 0 0 1-9-13"/>
+                        <path d="M3.6 9h16.8"/>
+                      </svg>
+                      <div>
+                        <span className="company-detail-label">Location</span>
+                        <span className="company-detail-value">{user.companyLocation}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {(!user.companyWebsite && !user.companyIndustry && !user.companySize && !user.companyLocation) && isCurrentUser && (
+                  <p style={{color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '1rem', fontStyle: 'italic'}}>
+                    Click "Edit Profile" to add company details
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Posted Jobs for Companies / Specialties & Skills for others */}
             {user.userType === 'company' ? (
