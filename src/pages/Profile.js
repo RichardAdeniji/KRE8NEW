@@ -658,7 +658,7 @@ const Profile = () => {
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
                   <path d="M8 0a5 5 0 0 0-5 5c0 3.5 5 11 5 11s5-7.5 5-11a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/>
                 </svg>
-                {user.userType === 'company' ? (user.companyLocation || user.location || 'Company location') : (user.location || 'Lagos, Nigeria')}
+                {user.userType === 'company' ? (user.company?.location || user.location || 'Company location') : (user.location || 'Lagos, Nigeria')}
               </p>
             </div>
 
@@ -703,36 +703,36 @@ const Profile = () => {
               {/* Company-specific additional info */}
               {user.userType === 'company' && (
                 <>
-                  {user.companyWebsite && (
+                  {user.company?.website && (
                     <div className="stat-row">
                       <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                           <path d="M8 0a5 5 0 0 0-5 5c0 3.5 5 11 5 11s5-7.5 5-11a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/>
                         </svg>
-                        <a href={user.companyWebsite} target="_blank" rel="noopener noreferrer" style={{color: 'var(--color-primary)', textDecoration: 'none'}}>
-                          {user.companyWebsite}
+                        <a href={user.company.website} target="_blank" rel="noopener noreferrer" style={{color: 'var(--color-primary)', textDecoration: 'none'}}>
+                          {user.company.website}
                         </a>
                       </span>
                     </div>
                   )}
-                  {user.companyIndustry && (
+                  {user.company?.industry && (
                     <div className="stat-row">
                       <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                           <rect x="2" y="7" width="12" height="2" />
                           <rect x="2" y="11" width="12" height="2" />
                         </svg>
-                        {user.companyIndustry}
+                        {user.company.industry}
                       </span>
                     </div>
                   )}
-                  {user.companySize && (
+                  {user.company?.companySize && (
                     <div className="stat-row">
                       <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                           <path d="M3 6h10M7 3v13"/>
                         </svg>
-                        {user.companySize} employees
+                        {user.company.companySize} employees
                       </span>
                     </div>
                   )}
@@ -919,7 +919,7 @@ const Profile = () => {
               <div className="content-card mobile-order-5">
                 <h3 className="content-card-title">Company Details</h3>
                 <div className="company-details-grid">
-                  {user.companyWebsite && (
+                  {user.company?.website && (
                     <div className="company-detail-item">
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                         <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-3 3a5 5 0 0 0 1.41 1.41z"/>
@@ -927,13 +927,13 @@ const Profile = () => {
                       </svg>
                       <div>
                         <span className="company-detail-label">Website</span>
-                        <a href={user.companyWebsite} target="_blank" rel="noopener noreferrer" className="company-detail-value">
-                          {user.companyWebsite}
+                        <a href={user.company.website} target="_blank" rel="noopener noreferrer" className="company-detail-value">
+                          {user.company.website}
                         </a>
                       </div>
                     </div>
                   )}
-                  {user.companyIndustry && (
+                  {user.company?.industry && (
                     <div className="company-detail-item">
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                         <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
@@ -941,11 +941,11 @@ const Profile = () => {
                       </svg>
                       <div>
                         <span className="company-detail-label">Industry</span>
-                        <span className="company-detail-value">{user.companyIndustry}</span>
+                        <span className="company-detail-value">{user.company.industry}</span>
                       </div>
                     </div>
                   )}
-                  {user.companySize && (
+                  {user.company?.companySize && (
                     <div className="company-detail-item">
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
@@ -955,11 +955,11 @@ const Profile = () => {
                       </svg>
                       <div>
                         <span className="company-detail-label">Company Size</span>
-                        <span className="company-detail-value">{user.companySize} employees</span>
+                        <span className="company-detail-value">{user.company.companySize} employees</span>
                       </div>
                     </div>
                   )}
-                  {user.companyLocation && (
+                  {user.company?.location && (
                     <div className="company-detail-item">
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                         <path d="M21 10c0 7-9 13-9 13a9 9 0 0 1-9-13"/>
@@ -967,12 +967,12 @@ const Profile = () => {
                       </svg>
                       <div>
                         <span className="company-detail-label">Location</span>
-                        <span className="company-detail-value">{user.companyLocation}</span>
+                        <span className="company-detail-value">{user.company.location}</span>
                       </div>
                     </div>
                   )}
                 </div>
-                {(!user.companyWebsite && !user.companyIndustry && !user.companySize && !user.companyLocation) && isCurrentUser && (
+                {(!user.company?.website && !user.company?.industry && !user.company?.companySize && !user.company?.location) && isCurrentUser && (
                   <p style={{color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '1rem', fontStyle: 'italic'}}>
                     Click "Edit Profile" to add company details
                   </p>

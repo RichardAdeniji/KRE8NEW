@@ -443,7 +443,17 @@ router.get('/:username', async (req, res) => {
         profileMusicEnabled: true,
         createdAt: true,
         username: true,
-        role: true
+        role: true,
+        company: {
+          select: {
+            companyName: true,
+            industry: true,
+            companySize: true,
+            website: true,
+            description: true,
+            location: true
+          }
+        }
       }
     });
 

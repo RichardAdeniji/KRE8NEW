@@ -37,8 +37,8 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
   useEffect(() => {
     console.log('EditProfileModal useEffect triggered', { user, isOpen });
     if (user) {
-      // For companies, use companyDescription for both bio and companyDescription
-      const companyDescription = user.companyDescription || user.bio || '';
+      // For companies, use company description from nested company object or fallback to bio
+      const companyDescription = user.company?.description || user.companyDescription || user.bio || '';
       
       setFormData({
         fullName: user.fullName || '',
@@ -52,12 +52,12 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
         twitter: user.twitter || '',
         portfolio: user.portfolio || '',
         portfolioLinks: user.portfolioLinks || [],
-        // Company-specific fields
+        // Company-specific fields - check nested company object first
         companyDescription: companyDescription,
-        companyWebsite: user.companyWebsite || '',
-        companyIndustry: user.companyIndustry || '',
-        companySize: user.companySize || '',
-        companyLocation: user.companyLocation || ''
+        companyWebsite: user.company?.website || user.companyWebsite || '',
+        companyIndustry: user.company?.industry || user.companyIndustry || '',
+        companySize: user.company?.companySize || user.companySize || '',
+        companyLocation: user.company?.location || user.companyLocation || ''
       });
       
       // Set avatar preview if user has profile picture

@@ -503,7 +503,17 @@ router.get('/users', async (req, res) => {
             portfolio: true,
             portfolioLinks: true,
             availability: true,
-            profileComplete: true
+            profileComplete: true,
+            company: {
+              select: {
+                companyName: true,
+                industry: true,
+                companySize: true,
+                website: true,
+                description: true,
+                location: true
+              }
+            }
           },
           orderBy: { createdAt: 'desc' }
         }),
@@ -840,12 +850,19 @@ router.put('/users/:userId/profile', authenticateToken, async (req, res) => {
       twitter,
       portfolio,
       portfolioLinks,
-      availability
+      availability,
+      // Company-specific fields
+      companyDescription,
+      companyWebsite,
+      companyIndustry,
+      companySize,
+      companyLocation
     } = req.body;
 
     // First get current user data to check completion
     const currentUser = await prisma.user.findUnique({
-      where: { id: userId }
+      where: { id: userId },
+      include: { company: true }
     });
 
     if (!currentUser) {
@@ -855,7 +872,7 @@ router.put('/users/:userId/profile', authenticateToken, async (req, res) => {
       });
     }
 
-    // Determine which fields we're updating
+    // Determine which fields we're updating for User model
     const updateData = {
       ...(fullName && { fullName }),
       ...(phoneNumber && { phoneNumber }),
@@ -872,6 +889,40 @@ router.put('/users/:userId/profile', authenticateToken, async (req, res) => {
       ...(availability !== undefined && { availability })
     };
 
+    // Handle company-specific updates if user is a company
+    if (currentUser.userType === 'company') {
+      if (currentUser.company) {
+        // Update existing company record
+        const companyUpdateData = {};
+        if (companyDescription !== undefined) companyUpdateData.description = companyDescription;
+        if (companyWebsite !== undefined) companyUpdateData.website = companyWebsite;
+        if (companyIndustry !== undefined) companyUpdateData.industry = companyIndustry;
+        if (companySize !== undefined) companyUpdateData.companySize = companySize;
+        if (companyLocation !== undefined) companyUpdateData.location = companyLocation;
+        if (fullName) companyUpdateData.companyName = fullName;
+
+        if (Object.keys(companyUpdateData).length > 0) {
+          await prisma.company.update({
+            where: { userId },
+            data: companyUpdateData
+          });
+        }
+      } else {
+        // Create company record if it doesn't exist
+        await prisma.company.create({
+          data: {
+            userId,
+            companyName: fullName || currentUser.fullName,
+            description: companyDescription || bio || null,
+            website: companyWebsite || null,
+            industry: companyIndustry || null,
+            companySize: companySize || null,
+            location: companyLocation || location || null
+          }
+        });
+      }
+    }
+
     // Merge current data with update data to check completion
     const mergedUser = { ...currentUser, ...updateData };
 
@@ -879,8 +930,6 @@ router.put('/users/:userId/profile', authenticateToken, async (req, res) => {
     const isComplete = !!(
       mergedUser.fullName &&
       mergedUser.phoneNumber &&
-      mergedUser.primarySkill &&
-      mergedUser.secondarySkill &&
       mergedUser.userType // since userType is selected during signup
     );
 
@@ -891,7 +940,8 @@ router.put('/users/:userId/profile', authenticateToken, async (req, res) => {
 
     const user = await prisma.user.update({
       where: { id: userId },
-      data: updateData
+      data: updateData,
+      include: { company: true }
     });
 
     // Remove password from response
