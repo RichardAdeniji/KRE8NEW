@@ -480,6 +480,9 @@ router.get('/users', async (req, res) => {
           where: whereClause,
           skip: parseInt(skip),
           take: parseInt(limit),
+          include: {
+            company: true
+          },
           orderBy: { createdAt: 'desc' }
         }),
       prisma.user.count({ where: whereClause })

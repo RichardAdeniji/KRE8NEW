@@ -126,7 +126,13 @@ router.put('/profile', authenticateToken, async (req, res) => {
       portfolio,
       portfolioLinks,
       availability,
-      profilePicture
+      profilePicture,
+      // Company-specific fields
+      companyDescription,
+      companyWebsite,
+      companyIndustry,
+      companySize,
+      companyLocation
     } = req.body;
     const { PrismaClient } = require('@prisma/client');
     const prisma = req.prisma || new PrismaClient();
@@ -161,8 +167,6 @@ router.put('/profile', authenticateToken, async (req, res) => {
     const isComplete = !!(
       mergedUser.fullName &&
       mergedUser.phoneNumber &&
-      mergedUser.primarySkill &&
-      mergedUser.secondarySkill &&
       mergedUser.userType // since userType is selected during signup
     );
 
@@ -176,8 +180,41 @@ router.put('/profile', authenticateToken, async (req, res) => {
       data: updateData
     });
 
+    // Handle company-specific updates if user is a company
+    if (currentUser.userType === 'company') {
+      const companyUpdateData = {};
+      if (companyDescription !== undefined) companyUpdateData.description = companyDescription;
+      if (companyWebsite !== undefined) companyUpdateData.website = companyWebsite;
+      if (companyIndustry !== undefined) companyUpdateData.industry = companyIndustry;
+      if (companySize !== undefined) companyUpdateData.companySize = companySize;
+      if (companyLocation !== undefined) companyUpdateData.location = companyLocation;
+      if (fullName) companyUpdateData.companyName = fullName;
+
+      await prisma.company.upsert({
+        where: { userId: req.user.userId },
+        update: companyUpdateData,
+        create: {
+          userId: req.user.userId,
+          companyName: fullName || currentUser.fullName,
+          description: companyDescription || bio || null,
+          website: companyWebsite || null,
+          industry: companyIndustry || null,
+          companySize: companySize || null,
+          location: companyLocation || location || null
+        }
+      });
+    }
+
+    // Fetch updated user with company relation
+    const updatedUser = await prisma.user.findUnique({
+      where: { id: req.user.userId },
+      include: {
+        company: true
+      }
+    });
+
     // Remove password from response
-    const { password, ...userWithoutPassword } = user;
+    const { password, ...userWithoutPassword } = updatedUser;
 
     res.json({
       success: true,
@@ -392,6 +429,9 @@ router.get('/:username', async (req, res) => {
           { username: username },
           { id: username } // Also allow lookup by ID
         ]
+      },
+      include: {
+        company: true
       }
     });
 
@@ -408,18 +448,18 @@ router.get('/:username', async (req, res) => {
       user.phoneNumber = undefined;
     }
 
+    // Remove password from response
+    const { password, ...userWithoutPassword } = user;
+
     res.json({
       success: true,
-      user: user
+      user: userWithoutPassword
     });
   } catch (error) {
     console.error('Get user by username error:', error);
-    console.error('Error details:', error.message);
-    console.error('Error stack:', error.stack);
     res.status(500).json({ 
       success: false, 
-      message: 'Failed to get user profile',
-      error: error.message
+      message: 'Failed to get user profile' 
     });
   }
 });
