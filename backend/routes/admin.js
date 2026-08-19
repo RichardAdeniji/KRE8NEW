@@ -872,7 +872,13 @@ router.put('/users/:userId/profile', authenticateToken, async (req, res) => {
         // Update existing company record
         const companyUpdateData = {};
         if (companyDescription !== undefined) companyUpdateData.description = companyDescription;
-        if (companyWebsite !== undefined) companyUpdateData.website = companyWebsite;
+        if (companyWebsite !== undefined) {
+          // Normalize website URL - add https:// if not present
+          const normalizedWebsite = companyWebsite.startsWith('http') 
+            ? companyWebsite 
+            : `https://${companyWebsite}`;
+          companyUpdateData.website = normalizedWebsite;
+        }
         if (companyIndustry !== undefined) companyUpdateData.industry = companyIndustry;
         if (companySize !== undefined) companyUpdateData.companySize = companySize;
         if (companyLocation !== undefined) companyUpdateData.location = companyLocation;
@@ -886,12 +892,17 @@ router.put('/users/:userId/profile', authenticateToken, async (req, res) => {
         }
       } else {
         // Create company record if it doesn't exist
+        // Normalize website URL for create as well
+        const normalizedWebsite = companyWebsite 
+          ? (companyWebsite.startsWith('http') ? companyWebsite : `https://${companyWebsite}`)
+          : null;
+
         await prisma.company.create({
           data: {
             userId,
             companyName: fullName || currentUser.fullName,
             description: companyDescription || bio || null,
-            website: companyWebsite || null,
+            website: normalizedWebsite,
             industry: companyIndustry || null,
             companySize: companySize || null,
             location: companyLocation || location || null

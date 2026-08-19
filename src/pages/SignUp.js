@@ -636,14 +636,17 @@ const SignUp = () => {
                 <div className="form-group">
                   <label htmlFor="companyWebsite">Website (Optional)</label>
                   <input
-                    type="url"
+                    type="text"
                     id="companyWebsite"
                     name="companyWebsite"
                     value={formData.companyWebsite}
                     onChange={handleChange}
-                    placeholder="https://yourcompany.com"
+                    placeholder="www.yourcompany.com"
                     className={errors.companyWebsite ? 'error' : ''}
                   />
+                  <small style={{color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '0.25rem', display: 'block'}}>
+                    Enter without https:// (e.g., www.yourcompany.com)
+                  </small>
                   {errors.companyWebsite && <span className="error-message">{errors.companyWebsite}</span>}
                 </div>
 

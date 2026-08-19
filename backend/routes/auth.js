@@ -261,12 +261,17 @@ router.post('/register', async (req, res) => {
 // If user is a company, create a Company record linked to the user
     if (user.userType === 'company') {
       try {
+        // Normalize website URL - add https:// if not present
+        const normalizedWebsite = companyWebsite 
+          ? (companyWebsite.startsWith('http') ? companyWebsite : `https://${companyWebsite}`)
+          : null;
+
         await prisma.company.create({
           data: {
             companyName: fullName,
             userId: user.id,
             description: companyDescription || null,
-            website: companyWebsite || null,
+            website: normalizedWebsite,
             industry: companyIndustry || null,
             companySize: companySize || null,
             location: companyLocation || null,

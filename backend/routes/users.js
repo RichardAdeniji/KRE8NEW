@@ -220,7 +220,13 @@ router.put('/profile', authenticateToken, async (req, res) => {
       try {
         const companyUpdateData = {};
         if (companyDescription !== undefined) companyUpdateData.description = companyDescription;
-        if (companyWebsite !== undefined) companyUpdateData.website = companyWebsite;
+        if (companyWebsite !== undefined) {
+          // Normalize website URL - add https:// if not present
+          const normalizedWebsite = companyWebsite.startsWith('http') 
+            ? companyWebsite 
+            : `https://${companyWebsite}`;
+          companyUpdateData.website = normalizedWebsite;
+        }
         if (companyIndustry !== undefined) companyUpdateData.industry = companyIndustry;
         if (companySize !== undefined) companyUpdateData.companySize = companySize;
         if (companyLocation !== undefined) companyUpdateData.location = companyLocation;
@@ -228,6 +234,11 @@ router.put('/profile', authenticateToken, async (req, res) => {
 
         // Only run upsert if we have data to update
         if (Object.keys(companyUpdateData).length > 0) {
+          // Normalize website URL for create as well
+          const normalizedWebsite = companyWebsite 
+            ? (companyWebsite.startsWith('http') ? companyWebsite : `https://${companyWebsite}`)
+            : null;
+
           await prisma.company.upsert({
             where: { userId: req.user.userId },
             update: companyUpdateData,
@@ -235,7 +246,7 @@ router.put('/profile', authenticateToken, async (req, res) => {
               userId: req.user.userId,
               companyName: fullName || currentUser.fullName,
               description: companyDescription || bio || null,
-              website: companyWebsite || null,
+              website: normalizedWebsite,
               industry: companyIndustry || null,
               companySize: companySize || null,
               location: companyLocation || location || null
