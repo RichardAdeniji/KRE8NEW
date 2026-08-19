@@ -329,7 +329,16 @@ const GigsPage = () => {
                   navigate(`/gig/${gig.id}?apply=1`);
                 }}
                 onApply={() => {
-                  toast.info('Applications are temporarily disabled');
+                  // Track gig click before navigation
+                  trackGigClick(gig.id);
+                  
+                  if (authLoading) return;
+                  if (!isAuthenticated || !user) {
+                    toast.info('Please log in to apply for jobs');
+                    navigate('/login', { state: { from: `/gig/${gig.id}?apply=1` } });
+                    return;
+                  }
+                  navigate(`/gig/${gig.id}?apply=1`);
                 }}
               />
             ))

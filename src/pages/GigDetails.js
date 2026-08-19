@@ -13,6 +13,8 @@ const GigDetails = () => {
   const { id } = useParams();
   const locationHook = useLocation();
   const navigate = useNavigate();
+  const searchParams = new URLSearchParams(locationHook.search);
+  const shouldShowApplyForm = searchParams.get('apply') === '1';
   const { user, isAuthenticated, loading: authLoading } = useUser();
   const { addNotification } = useNotifications();
   const [gig, setGig] = useState(null);
@@ -126,6 +128,13 @@ const GigDetails = () => {
 
     fetchGigDetails();
   }, [id, navigate, user, isAuthenticated, authLoading]);
+
+  // Show application form if URL has ?apply=1 parameter
+  useEffect(() => {
+    if (shouldShowApplyForm && gig) {
+      setShowApplicationForm(true);
+    }
+  }, [shouldShowApplyForm, gig]);
 
   // Always show the apply view
   useEffect(() => {

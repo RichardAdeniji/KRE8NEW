@@ -29,7 +29,7 @@ const GigCard = ({
       navigate('/login', { state: { from: `/gig/${id}?apply=1` } });
       return;
     }
-    onApply?.(id);
+    onApply?.();
   };
   const displayTitle = typeof title === 'string' && title.length > 60
     ? `${title.slice(0, 60)}…`
@@ -110,7 +110,7 @@ const GigCard = ({
 
         {/* Action Buttons */}
         <div className="gig-actions">
-          <button className="gig-apply-btn" onClick={handleApply} disabled>
+          <button className="gig-apply-btn" onClick={handleApply}>
             Apply for Job
           </button>
         </div>
