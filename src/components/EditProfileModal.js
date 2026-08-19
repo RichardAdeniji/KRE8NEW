@@ -29,7 +29,6 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hoveredVideo, setHoveredVideo] = useState(null);
-  const [avatarFile, setAvatarFile] = useState(null);
   const [avatarPreview, setAvatarPreview] = useState(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
@@ -69,8 +68,8 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
     }
   }, [user]);
 
-  // Handle avatar file selection
-  const handleAvatarChange = (e) => {
+  // Handle avatar file selection and auto-upload
+  const handleAvatarChange = async (e) => {
     const file = e.target.files[0];
     if (file) {
       // Validate file size (5MB limit)
@@ -85,59 +84,64 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
         return;
       }
       
-      setAvatarFile(file);
-      
-      // Create preview
+      // Create preview immediately
       const reader = new FileReader();
       reader.onloadend = () => {
         setAvatarPreview(reader.result);
       };
       reader.readAsDataURL(file);
-    }
-  };
-
-  // Handle avatar upload
-  const handleAvatarUpload = async () => {
-    if (!avatarFile) return;
-    
-    setIsUploadingAvatar(true);
-    const loadingToast = toast.loading('Uploading avatar...');
-    
-    try {
-      const formData = new FormData();
-      formData.append('avatar', avatarFile);
       
-      const token = localStorage.getItem('kre8_token');
-      const response = await fetch(buildApiUrl('/users/avatar'), {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        },
-        body: formData
-      });
+      // Auto-upload the file
+      setIsUploadingAvatar(true);
+      const loadingToast = toast.loading('Uploading avatar...');
       
-      const data = await response.json();
-      
-      toast.dismiss(loadingToast);
-      
-      if (data.success) {
-        toast.success('Avatar uploaded successfully!');
-        setAvatarFile(null);
-        setAvatarPreview(buildApiUrl(data.avatarUrl));
+      try {
+        const formData = new FormData();
+        formData.append('avatar', file);
         
-        // Update user context with new avatar
-        if (onUpdateProfile) {
-          await onUpdateProfile({ profilePicture: data.avatarUrl });
+        const token = localStorage.getItem('kre8_token');
+        const response = await fetch(buildApiUrl('/users/avatar'), {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`
+          },
+          body: formData
+        });
+        
+        const data = await response.json();
+        
+        toast.dismiss(loadingToast);
+        
+        if (data.success) {
+          toast.success('Avatar uploaded successfully!');
+          setAvatarPreview(buildApiUrl(data.avatarUrl));
+          
+          // Update user context with new avatar
+          if (onUpdateProfile) {
+            await onUpdateProfile({ profilePicture: data.avatarUrl });
+          }
+        } else {
+          toast.error(data.message || 'Failed to upload avatar');
+          // Reset preview on error
+          if (user?.profilePicture) {
+            setAvatarPreview(user.profilePicture.startsWith('http') ? user.profilePicture : buildApiUrl(user.profilePicture));
+          } else {
+            setAvatarPreview(null);
+          }
         }
-      } else {
-        toast.error(data.message || 'Failed to upload avatar');
+      } catch (error) {
+        console.error('Avatar upload error:', error);
+        toast.dismiss(loadingToast);
+        toast.error('Network error. Failed to upload avatar.');
+        // Reset preview on error
+        if (user?.profilePicture) {
+          setAvatarPreview(user.profilePicture.startsWith('http') ? user.profilePicture : buildApiUrl(user.profilePicture));
+        } else {
+          setAvatarPreview(null);
+        }
+      } finally {
+        setIsUploadingAvatar(false);
       }
-    } catch (error) {
-      console.error('Avatar upload error:', error);
-      toast.dismiss(loadingToast);
-      toast.error('Network error. Failed to upload avatar.');
-    } finally {
-      setIsUploadingAvatar(false);
     }
   };
 
@@ -160,7 +164,6 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
       
       if (data.success) {
         toast.success('Avatar removed successfully!');
-        setAvatarFile(null);
         setAvatarPreview(null);
         
         // Update user context
@@ -368,6 +371,7 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
                     id="avatar-upload"
                     accept="image/*"
                     onChange={handleAvatarChange}
+                    disabled={isUploadingAvatar}
                     style={{ display: 'none' }}
                   />
                   
@@ -385,45 +389,36 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
                       borderRadius: 'var(--radius-base, 6px)',
                       fontSize: '0.85rem',
                       fontWeight: 600,
-                      cursor: 'pointer',
+                      cursor: isUploadingAvatar ? 'not-allowed' : 'pointer',
+                      opacity: isUploadingAvatar ? 0.6 : 1,
                       transition: 'all 0.2s ease'
                     }}
                   >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                      <polyline points="17 8 12 3 7 8"/>
-                      <line x1="12" y1="3" x2="12" y2="15"/>
-                    </svg>
-                    Choose Image
+                    {isUploadingAvatar ? (
+                      <>
+                        <div style={{
+                          width: '14px',
+                          height: '14px',
+                          border: '2px solid rgba(0,0,0,0.15)',
+                          borderTopColor: '#000',
+                          borderRadius: '50%',
+                          animation: 'spin 0.8s linear infinite',
+                        }} />
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                          <polyline points="17 8 12 3 7 8"/>
+                          <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                        Choose Image
+                      </>
+                    )}
                   </label>
                   
-                  {avatarFile && (
-                    <button
-                      type="button"
-                      onClick={handleAvatarUpload}
-                      disabled={isUploadingAvatar}
-                      className="btn-save-avatar"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                        padding: '0.5rem 1rem',
-                        background: 'var(--color-primary, #00ff88)',
-                        color: 'var(--color-black, #000000)',
-                        border: 'none',
-                        borderRadius: 'var(--radius-base, 6px)',
-                        fontSize: '0.85rem',
-                        fontWeight: 600,
-                        cursor: isUploadingAvatar ? 'not-allowed' : 'pointer',
-                        opacity: isUploadingAvatar ? 0.6 : 1,
-                        transition: 'all 0.2s ease'
-                      }}
-                    >
-                      {isUploadingAvatar ? 'Uploading...' : 'Upload Avatar'}
-                    </button>
-                  )}
-                  
-                  {avatarPreview && !avatarFile && (
+                  {avatarPreview && !isUploadingAvatar && (
                     <button
                       type="button"
                       onClick={handleAvatarDelete}
@@ -458,7 +453,7 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
                   marginTop: '0.5rem',
                   display: 'block'
                 }}>
-                  Accepted formats: JPG, PNG, GIF, WebP. Max size: 5MB
+                  Image uploads automatically when selected. Accepted formats: JPG, PNG, GIF, WebP. Max size: 5MB
                 </small>
               </div>
             </div>
