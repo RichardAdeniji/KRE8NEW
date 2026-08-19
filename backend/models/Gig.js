@@ -237,6 +237,7 @@ const createGigApplication = async (applicationData) => {
         message: applicationData.message,
         proposedRate: applicationData.proposedRate,
         proposedDeliveryTime: applicationData.proposedDeliveryTime,
+        portfolioLink: applicationData.portfolioLink,
         status: applicationData.status || 'pending'
       },
       include: {
@@ -276,11 +277,15 @@ const getGigApplications = async (gigId) => {
             fullName: true,
             username: true,
             userType: true,
+            email: true,
+            phoneNumber: true,
             location: true,
             bio: true,
             primarySkill: true,
             secondarySkill: true,
-            additionalSkills: true
+            additionalSkills: true,
+            portfolio: true,
+            portfolioLinks: true
           }
         }
       },

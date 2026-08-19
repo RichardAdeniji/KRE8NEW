@@ -220,6 +220,27 @@ const createNewApplicationNotification = async (application) => {
   }
 };
 
+// Create contact intent notification (when client views applicant contact details)
+const createContactIntentNotification = async (applicantId, companyName, contactMethod) => {
+  try {
+    const notification = await createNotification({
+      userId: applicantId,
+      type: 'contact_intent',
+      title: 'Company is interested in you! 🎯',
+      message: `${companyName} is about to reach you via ${contactMethod}`,
+      metadata: {
+        companyName: companyName,
+        contactMethod: contactMethod
+      }
+    });
+    
+    return notification;
+  } catch (error) {
+    console.error('Error creating contact intent notification:', error);
+    return { success: false, error: error.message };
+  }
+};
+
 module.exports = {
   createNotification,
   getUserNotifications,
@@ -230,5 +251,6 @@ module.exports = {
   createApplicationAcceptedNotification,
   createApplicationRejectedNotification,
   createNewMessageNotification,
-  createNewApplicationNotification
+  createNewApplicationNotification,
+  createContactIntentNotification
 };

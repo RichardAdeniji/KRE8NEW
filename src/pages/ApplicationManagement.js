@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { FaUser, FaStar, FaCheckCircle, FaTimesCircle, FaComment, FaEye, FaClock, FaArrowLeft } from 'react-icons/fa';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { FaUser, FaStar, FaCheckCircle, FaTimesCircle, FaComment, FaEye, FaClock, FaArrowLeft, FaEnvelope, FaPhone, FaExternalLinkAlt } from 'react-icons/fa';
 import { buildApiUrl } from '../utils/api';
 import { toast } from 'react-toastify';
 import '../styles/ApplicationManagement.css';
@@ -90,6 +90,32 @@ const ApplicationManagement = () => {
       toast.error('Network error. Please try again.');
     } finally {
       setProcessingApplication(null);
+    }
+  };
+
+  const handleContactIntent = async (applicationId, contactMethod) => {
+    try {
+      const token = localStorage.getItem('kre8_token');
+      
+      const response = await fetch(buildApiUrl(`/gigs/applications/${applicationId}/contact-intent`), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ contactMethod })
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        toast.success('Applicant has been notified');
+      } else {
+        toast.error(data.message || 'Failed to notify applicant');
+      }
+    } catch (error) {
+      console.error('Error recording contact intent:', error);
+      toast.error('Network error. Please try again.');
     }
   };
 
@@ -215,6 +241,63 @@ const ApplicationManagement = () => {
                         <span className="value">{application.proposedDeliveryTime} days</span>
                       </div>
                     )}
+                    {application.portfolioLink && (
+                      <div className="proposal-item">
+                        <span className="label">Portfolio Link:</span>
+                        <a 
+                          href={application.portfolioLink} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="portfolio-link"
+                        >
+                          <FaExternalLinkAlt /> View Portfolio
+                        </a>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="applicant-contact-details">
+                    <h5>Contact Information</h5>
+                    <div className="contact-details-grid">
+                      {application.applicant.email && (
+                        <div className="contact-item">
+                          <FaEnvelope className="contact-icon" />
+                          <div className="contact-info">
+                            <span className="contact-label">Email</span>
+                            <a 
+                              href={`mailto:${application.applicant.email}`}
+                              onClick={() => handleContactIntent(application.id, 'email')}
+                              className="contact-value"
+                            >
+                              {application.applicant.email}
+                            </a>
+                          </div>
+                        </div>
+                      )}
+                      {application.applicant.phoneNumber && (
+                        <div className="contact-item">
+                          <FaPhone className="contact-icon" />
+                          <div className="contact-info">
+                            <span className="contact-label">Phone</span>
+                            <a 
+                              href={`tel:${application.applicant.phoneNumber}`}
+                              onClick={() => handleContactIntent(application.id, 'phone')}
+                              className="contact-value"
+                            >
+                              {application.applicant.phoneNumber}
+                            </a>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <div className="profile-link">
+                      <Link 
+                        to={`/profile/${application.applicant.username}`}
+                        className="view-profile-link"
+                      >
+                        <FaEye /> View Full Profile
+                      </Link>
+                    </div>
                   </div>
 
                   <div className="application-actions">

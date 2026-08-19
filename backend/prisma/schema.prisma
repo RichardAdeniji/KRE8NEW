@@ -153,6 +153,7 @@ model GigApplication {
   message              String?
   proposedRate         Float?
   proposedDeliveryTime Int?
+  portfolioLink        String?
   status               String   @default("pending") // pending, accepted, rejected
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt

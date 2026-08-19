@@ -289,6 +289,97 @@
   font-weight: 600;
 }
 
+.portfolio-link {
+  color: #00ff88;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: color 0.2s ease;
+}
+
+.portfolio-link:hover {
+  color: #00e67a;
+  text-decoration: underline;
+}
+
+.applicant-contact-details {
+  background: #111827;
+  border: 1px solid #1f2937;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.applicant-contact-details h5 {
+  color: #ffffff;
+  margin: 0 0 0.75rem 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.contact-details-grid {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.contact-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.contact-icon {
+  color: #00ff88;
+  font-size: 1rem;
+  width: 20px;
+  text-align: center;
+}
+
+.contact-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.contact-label {
+  color: #9ca3af;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.contact-value {
+  color: #ffffff;
+  font-size: 0.875rem;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.contact-value:hover {
+  color: #00ff88;
+}
+
+.profile-link {
+  margin-top: 0.5rem;
+}
+
+.view-profile-link {
+  color: #00ff88;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.view-profile-link:hover {
+  color: #00e67a;
+  text-decoration: underline;
+}
+
 .application-actions {
   display: flex;
   gap: 0.75rem;

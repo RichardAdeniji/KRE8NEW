@@ -17,7 +17,8 @@ const {
 const {
   createApplicationAcceptedNotification,
   createApplicationRejectedNotification,
-  createNewApplicationNotification
+  createNewApplicationNotification,
+  createContactIntentNotification
 } = require('../models/Notification');
 
 const prisma = new PrismaClient();
@@ -281,6 +282,34 @@ router.get('/user/:userId', async (req, res) => {
   }
 });
 
+// Get current user's applications
+router.get('/my-applications', authenticateToken, async (req, res) => {
+  try {
+    const userId = req.user.userId;
+    const result = await getUserApplications(userId);
+
+    if (result.success) {
+      res.json({
+        success: true,
+        applications: result.applications
+      });
+    } else {
+      res.status(400).json({
+        success: false,
+        message: 'Failed to fetch applications',
+        error: result.error
+      });
+    }
+  } catch (error) {
+    console.error('Get user applications error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error',
+      error: error.message
+    });
+  }
+});
+
 // Update a gig
 router.put('/:id', authenticateToken, async (req, res) => {
   try {
@@ -437,7 +466,7 @@ router.delete('/:id', authenticateToken, async (req, res) => {
 router.post('/:id/apply', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
-    const { message, proposedRate, proposedDeliveryTime } = req.body;
+    const { message, proposedRate, proposedDeliveryTime, portfolioLink } = req.body;
     const applicantId = req.user.userId;
 
     // Check if gig exists and is active
@@ -482,6 +511,7 @@ router.post('/:id/apply', authenticateToken, async (req, res) => {
       message: message || '',
       proposedRate: proposedRate || null,
       proposedDeliveryTime: proposedDeliveryTime || null,
+      portfolioLink: portfolioLink || null,
       status: 'pending'
     };
 
@@ -559,34 +589,6 @@ router.get('/:id/applications', authenticateToken, async (req, res) => {
   }
 });
 
-// Get current user's applications
-router.get('/my-applications', authenticateToken, async (req, res) => {
-  try {
-    const userId = req.user.userId;
-    const result = await getUserApplications(userId);
-
-    if (result.success) {
-      res.json({
-        success: true,
-        applications: result.applications
-      });
-    } else {
-      res.status(400).json({
-        success: false,
-        message: 'Failed to fetch applications',
-        error: result.error
-      });
-    }
-  } catch (error) {
-    console.error('Get user applications error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Server error',
-      error: error.message
-    });
-  }
-});
-
 // Update application status (accept/reject)
 router.put('/applications/:id/status', authenticateToken, async (req, res) => {
   try {
@@ -611,7 +613,8 @@ router.put('/applications/:id/status', authenticateToken, async (req, res) => {
           select: {
             id: true,
             title: true,
-            createdById: true
+            createdById: true,
+            companyName: true
           }
         }
       }
@@ -657,6 +660,70 @@ router.put('/applications/:id/status', authenticateToken, async (req, res) => {
     }
   } catch (error) {
     console.error('Update application status error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error',
+      error: error.message
+    });
+  }
+});
+
+// Record contact intent (when client views applicant contact details)
+router.post('/applications/:id/contact-intent', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { contactMethod } = req.body; // 'email' or 'phone'
+    const userId = req.user.userId;
+
+    // Validate contact method
+    const validMethods = ['email', 'phone'];
+    if (!contactMethod || !validMethods.includes(contactMethod)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid contact method. Must be one of: email, phone'
+      });
+    }
+
+    // Get application details
+    const application = await prisma.gigApplication.findUnique({
+      where: { id },
+      include: {
+        gig: {
+          select: {
+            id: true,
+            title: true,
+            createdById: true,
+            companyName: true
+          }
+        }
+      }
+    });
+
+    if (!application) {
+      return res.status(404).json({
+        success: false,
+        message: 'Application not found'
+      });
+    }
+
+    // Verify the user owns the gig this application is for
+    if (application.gig.createdById !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: 'Not authorized to access this application'
+      });
+    }
+
+    // Create notification for the applicant
+    const companyName = application.gig.companyName || 'A company';
+    await createContactIntentNotification(application.applicantId, companyName, contactMethod);
+
+    res.json({
+      success: true,
+      message: 'Contact intent recorded'
+    });
+  } catch (error) {
+    console.error('Contact intent error:', error);
     res.status(500).json({
       success: false,
       message: 'Server error',

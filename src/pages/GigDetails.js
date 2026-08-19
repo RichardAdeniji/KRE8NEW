@@ -463,9 +463,20 @@ const GigDetails = () => {
               </div>
 
               <div className="apply-actions">
-                <div className="character-count">
-                  Applications via KRE8 website are temporarily disabled. Please check back later.
-                </div>
+                <button
+                  className="submit-application-btn"
+                  onClick={handleApplyToGig}
+                  disabled={isApplying || !applicationMessage.trim()}
+                >
+                  {isApplying ? 'Submitting...' : 'Submit Application'}
+                </button>
+                <button
+                  className="cancel-application-btn"
+                  onClick={() => navigate('/gigs')}
+                  disabled={isApplying}
+                >
+                  Cancel
+                </button>
               </div>
             </section>
           </main>
@@ -675,9 +686,20 @@ const GigDetails = () => {
                     </div>
 
                     <div className="application-form-actions">
-                      <div className="character-count">
-                        Applications via KRE8 website are temporarily disabled. Please check back later.
-                      </div>
+                      <button
+                        className="submit-application-btn"
+                        onClick={handleApplyToGig}
+                        disabled={isApplying || !applicationMessage.trim()}
+                      >
+                        {isApplying ? 'Submitting...' : 'Submit Application'}
+                      </button>
+                      <button
+                        className="cancel-application-btn"
+                        onClick={() => setShowApplicationForm(false)}
+                        disabled={isApplying}
+                      >
+                        Cancel
+                      </button>
                     </div>
                   </div>
                 )}

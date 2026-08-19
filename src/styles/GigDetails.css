@@ -153,8 +153,10 @@
 .apply-actions { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 0.5rem; }
 .btn-primary { background: var(--color-primary); color: #fff; border: none; border-radius: 8px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
 .btn-primary:hover { background: var(--color-primary-dark); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-secondary { background: var(--color-white); color: var(--text-main); border: 1px solid var(--color-gray-200); border-radius: 8px; padding: 10px 16px; font-weight: 600; cursor: pointer; }
 .btn-secondary:hover { background: var(--color-gray-100); }
+.btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
 
 @media (max-width: 1024px) {
   .apply-grid { grid-template-columns: 1fr; }
@@ -632,6 +634,53 @@
   margin-top: 1.5rem;
 }
 
+.submit-application-btn,
+.cancel-application-btn {
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.submit-application-btn {
+  background: #00ff88;
+  color: #0a0a0a;
+}
+
+.submit-application-btn:hover:not(:disabled) {
+  background: #00e67a;
+  transform: translateY(-1px);
+}
+
+.submit-application-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.cancel-application-btn {
+  background: #2a2a2a;
+  color: #fff;
+  border: 1px solid #333;
+}
+
+.cancel-application-btn:hover:not(:disabled) {
+  background: #333;
+  border-color: #444;
+}
+
+.cancel-application-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .cancel-application,
 .submit-application {
   flex: 1;
@@ -926,11 +975,6 @@
   .related-gigs-grid {
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 1rem;
-  }
-
-  /* Hide Your Pitch and Proposal Details sections on mobile */
-  .apply-section {
-    display: none !important;
   }
 }
 
