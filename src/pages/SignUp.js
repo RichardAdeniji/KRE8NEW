@@ -467,7 +467,7 @@ const SignUp = () => {
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  placeholder="Enter your company email"
+                  placeholder="Enter the email you will receive job applications"
                   className={errors.email ? 'error' : ''}
                 />
                 {isCheckingEmail && <span className="checking-message">Checking availability...</span>}
