@@ -68,6 +68,7 @@ const getGigById = async (id) => {
         companyName: true,
         modeOfApplication: true,
         createdAt: true,
+        createdById: true, // Required for ownership checks (applications, edit, delete)
         createdBy: {
           select: {
             id: true,
