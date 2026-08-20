@@ -246,7 +246,14 @@ const createGigApplication = async (applicationData) => {
           select: {
             id: true,
             title: true,
-            createdById: true
+            createdById: true,
+            createdBy: {
+              select: {
+                id: true,
+                fullName: true,
+                companyName: true
+              }
+            }
           }
         },
         applicant: {
@@ -272,6 +279,20 @@ const getGigApplications = async (gigId) => {
     const applications = await prisma.gigApplication.findMany({
       where: { gigId },
       include: {
+        gig: {
+          select: {
+            id: true,
+            title: true,
+            createdById: true,
+            createdBy: {
+              select: {
+                id: true,
+                fullName: true,
+                companyName: true
+              }
+            }
+          }
+        },
         applicant: {
           select: {
             id: true,
@@ -342,7 +363,14 @@ const updateApplicationStatus = async (applicationId, status) => {
           select: {
             id: true,
             title: true,
-            createdById: true
+            createdById: true,
+            createdBy: {
+              select: {
+                id: true,
+                fullName: true,
+                companyName: true
+              }
+            }
           }
         },
         applicant: {

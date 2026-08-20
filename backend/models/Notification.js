@@ -1,4 +1,10 @@
 const { PrismaClient } = require('@prisma/client');
+const { 
+  sendNewApplicationEmail, 
+  sendApplicationAcceptedEmail, 
+  sendApplicationRejectedEmail, 
+  sendContactIntentEmail 
+} = require('../services/emailService');
 const prisma = new PrismaClient();
 
 // Create a notification
@@ -137,6 +143,16 @@ const createApplicationAcceptedNotification = async (application) => {
       }
     });
     
+    // Send email notification
+    if (notification.success) {
+      try {
+        await sendApplicationAcceptedEmail(application);
+      } catch (emailError) {
+        console.error('Error sending application accepted email:', emailError);
+        // Don't fail the notification if email fails
+      }
+    }
+    
     return notification;
   } catch (error) {
     console.error('Error creating application accepted notification:', error);
@@ -159,6 +175,16 @@ const createApplicationRejectedNotification = async (application) => {
         applicationId: application.id
       }
     });
+    
+    // Send email notification
+    if (notification.success) {
+      try {
+        await sendApplicationRejectedEmail(application);
+      } catch (emailError) {
+        console.error('Error sending application rejected email:', emailError);
+        // Don't fail the notification if email fails
+      }
+    }
     
     return notification;
   } catch (error) {
@@ -213,6 +239,16 @@ const createNewApplicationNotification = async (application) => {
       }
     });
     
+    // Send email notification to gig creator
+    if (notification.success) {
+      try {
+        await sendNewApplicationEmail(application);
+      } catch (emailError) {
+        console.error('Error sending new application email:', emailError);
+        // Don't fail the notification if email fails
+      }
+    }
+    
     return notification;
   } catch (error) {
     console.error('Error creating new application notification:', error);
@@ -233,6 +269,16 @@ const createContactIntentNotification = async (applicantId, companyName, contact
         contactMethod: contactMethod
       }
     });
+    
+    // Send email notification to applicant
+    if (notification.success) {
+      try {
+        await sendContactIntentEmail(applicantId, companyName, contactMethod);
+      } catch (emailError) {
+        console.error('Error sending contact intent email:', emailError);
+        // Don't fail the notification if email fails
+      }
+    }
     
     return notification;
   } catch (error) {
