@@ -370,7 +370,7 @@ function createKRE8EmailTemplate(content, recipientName = '') {
           </div>
         </div>
         <div class="footer">
-          <p>© 2024 KRE8. All rights reserved.</p>
+          <p>© 2026 KRE8. All rights reserved.</p>
           <p>You received this email because you have a KRE8 account.</p>
           <p>
             <a href="https://kre8.ng/settings">Manage your email preferences</a>
