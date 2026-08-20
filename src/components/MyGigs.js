@@ -190,8 +190,8 @@ const MyGigs = ({ userId, isCurrentUser = true, showTitle = true, externalSearch
                       </svg>
                       Delete
                     </button>
-                    <button className="gig-action-btn view-btn" onClick={() => navigate(`/gig/${gig.id}`)}>
-                      View
+                    <button className="gig-action-btn view-btn" onClick={() => navigate(`/gig/${gig.id}/applications`)}>
+                      View Applications
                     </button>
                   </>
                 ) : (
