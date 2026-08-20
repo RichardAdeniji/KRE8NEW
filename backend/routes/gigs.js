@@ -20,6 +20,7 @@ const {
   createNewApplicationNotification,
   createContactIntentNotification
 } = require('../models/Notification');
+const { getCompanyName } = require('../services/emailService');
 
 const prisma = new PrismaClient();
 
@@ -744,7 +745,7 @@ router.post('/applications/:id/contact-intent', authenticateToken, async (req, r
     }
 
     // Create notification for the applicant
-    const companyName = application.gig.companyName || application.gig.createdBy?.company?.companyName || application.gig.createdBy?.fullName || 'A company';
+    const companyName = getCompanyName(application.gig);
     await createContactIntentNotification(application.applicantId, companyName, contactMethod);
 
     res.json({

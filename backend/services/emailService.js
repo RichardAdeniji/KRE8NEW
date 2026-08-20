@@ -441,12 +441,14 @@ async function sendApplicationAcceptedEmail(application) {
       return { success: false, error: 'User cannot receive emails' };
     }
 
+    const companyName = getCompanyName(application.gig);
+    
     const content = `
       <p>Great news! Your application has been accepted!</p>
       
       <div class="info-box">
         <strong>Gig:</strong> ${application.gig.title}<br>
-        <strong>Company:</strong> ${application.gig.createdBy.company?.companyName || application.gig.createdBy.fullName || 'The employer'}
+        <strong>Company:</strong> ${companyName}
       </div>
       
       <p>The employer has reviewed your application and would like to move forward with you.</p>
@@ -521,6 +523,18 @@ async function sendApplicationRejectedEmail(application) {
 }
 
 /**
+ * Get company name from gig object with proper fallback logic
+ * @param {Object} gig - Gig object with createdBy relation
+ * @returns {string} Company name
+ */
+function getCompanyName(gig) {
+  return gig.companyName || 
+         gig.createdBy?.company?.companyName || 
+         gig.createdBy?.fullName || 
+         'A company';
+}
+
+/**
  * Send contact intent email to applicant
  * @param {number} applicantId - ID of the applicant
  * @param {string} companyName - Name of the company
@@ -574,6 +588,7 @@ module.exports = {
   unsubscribeUser,
   sendSingleEmail,
   canSendEmailToUser,
+  getCompanyName,
   sendNewApplicationEmail,
   sendApplicationAcceptedEmail,
   sendApplicationRejectedEmail,
