@@ -97,7 +97,7 @@ const ApplicationManagement = () => {
 
   const handleContactIntent = async (applicationId, contactMethod) => {
     try {
-      const token = localStorage.getItem('kre8-token');
+      const token = localStorage.getItem('kre8_token');
       
       const response = await fetch(buildApiUrl(`/gigs/applications/${applicationId}/contact-intent`), {
         method: 'POST',
