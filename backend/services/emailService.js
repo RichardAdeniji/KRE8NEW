@@ -446,7 +446,7 @@ async function sendApplicationAcceptedEmail(application) {
       
       <div class="info-box">
         <strong>Gig:</strong> ${application.gig.title}<br>
-        <strong>Company:</strong> ${application.gig.createdBy.fullName || 'The employer'}
+        <strong>Company:</strong> ${application.gig.createdBy.company?.companyName || application.gig.createdBy.fullName || 'The employer'}
       </div>
       
       <p>The employer has reviewed your application and would like to move forward with you.</p>

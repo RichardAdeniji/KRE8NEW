@@ -614,7 +614,18 @@ router.put('/applications/:id/status', authenticateToken, async (req, res) => {
             id: true,
             title: true,
             createdById: true,
-            companyName: true
+            companyName: true,
+            createdBy: {
+              select: {
+                id: true,
+                fullName: true,
+                company: {
+                  select: {
+                    companyName: true
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -698,7 +709,11 @@ router.post('/applications/:id/contact-intent', authenticateToken, async (req, r
               select: {
                 id: true,
                 fullName: true,
-                companyName: true
+                company: {
+                  select: {
+                    companyName: true
+                  }
+                }
               }
             }
           }
@@ -729,7 +744,7 @@ router.post('/applications/:id/contact-intent', authenticateToken, async (req, r
     }
 
     // Create notification for the applicant
-    const companyName = application.gig.companyName || application.gig.createdBy?.companyName || application.gig.createdBy?.fullName || 'A company';
+    const companyName = application.gig.companyName || application.gig.createdBy?.company?.companyName || application.gig.createdBy?.fullName || 'A company';
     await createContactIntentNotification(application.applicantId, companyName, contactMethod);
 
     res.json({

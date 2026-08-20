@@ -251,7 +251,11 @@ const createGigApplication = async (applicationData) => {
               select: {
                 id: true,
                 fullName: true,
-                companyName: true
+                company: {
+                  select: {
+                    companyName: true
+                  }
+                }
               }
             }
           }
@@ -288,7 +292,11 @@ const getGigApplications = async (gigId) => {
               select: {
                 id: true,
                 fullName: true,
-                companyName: true
+                company: {
+                  select: {
+                    companyName: true
+                  }
+                }
               }
             }
           }
@@ -368,7 +376,11 @@ const updateApplicationStatus = async (applicationId, status) => {
               select: {
                 id: true,
                 fullName: true,
-                companyName: true
+                company: {
+                  select: {
+                    companyName: true
+                  }
+                }
               }
             }
           }
