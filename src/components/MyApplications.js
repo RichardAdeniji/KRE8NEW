@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { FaClock, FaCheckCircle, FaTimesCircle, FaEye, FaComment, FaStar } from 'react-icons/fa';
+import { FaClock, FaCheckCircle, FaTimesCircle, FaEye, FaComment } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useNotifications } from '../context/NotificationContext';
@@ -244,7 +244,7 @@ const MyApplications = ({ userId }) => {
                   <h3>{application.gig.title}</h3>
                   <div className="gig-meta">
                     <span className="gig-category">{application.gig.category}</span>
-                    <span className="gig-price">${application.gig.price}</span>
+                    <span className="gig-price">₦{application.gig.price}</span>
                     <span className="application-date">
                       Applied {getTimeAgo(application.createdAt)}
                     </span>
@@ -267,11 +267,6 @@ const MyApplications = ({ userId }) => {
                     <h4>Client: {application.gig.createdBy.fullName}</h4>
                     <p>@{application.gig.createdBy.username}</p>
                   </div>
-                  <div className="client-rating">
-                    <FaStar className="star" />
-                    <span>New</span>
-                    <span className="review-count">(No reviews yet)</span>
-                  </div>
                 </div>
 
                 {application.message && (
@@ -285,7 +280,7 @@ const MyApplications = ({ userId }) => {
                   <div className="proposed-terms">
                     <div className="term">
                       <span className="term-label">Your Proposed Rate:</span>
-                      <span className="term-value">${application.proposedRate}</span>
+                      <span className="term-value">₦{application.proposedRate}</span>
                     </div>
                     {application.proposedDeliveryTime && (
                       <div className="term">

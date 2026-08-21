@@ -266,7 +266,8 @@ const createGigApplication = async (applicationData) => {
             id: true,
             fullName: true,
             username: true,
-            userType: true
+            userType: true,
+            profilePicture: true
           }
         }
       }
@@ -317,7 +318,8 @@ const getGigApplications = async (gigId) => {
             secondarySkill: true,
             additionalSkills: true,
             portfolio: true,
-            portfolioLinks: true
+            portfolioLinks: true,
+            profilePicture: true
           }
         }
       },
@@ -393,7 +395,8 @@ const updateApplicationStatus = async (applicationId, status) => {
             id: true,
             fullName: true,
             username: true,
-            userType: true
+            userType: true,
+            profilePicture: true
           }
         }
       }

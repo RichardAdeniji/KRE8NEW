@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { FaUser, FaStar, FaCheckCircle, FaTimesCircle, FaComment, FaEye, FaClock, FaArrowLeft, FaEnvelope, FaPhone, FaExternalLinkAlt, FaSearch, FaBriefcase } from 'react-icons/fa';
+import { FaUser, FaCheckCircle, FaTimesCircle, FaEye, FaClock, FaArrowLeft, FaEnvelope, FaPhone, FaExternalLinkAlt, FaSearch } from 'react-icons/fa';
 import { buildApiUrl } from '../utils/api';
 import { toast } from 'react-toastify';
 import '../styles/ApplicationManagement.css';
@@ -119,11 +119,6 @@ const ApplicationManagement = () => {
       console.error('Error recording contact intent:', error);
       toast.error('Network error. Please try again.');
     }
-  };
-
-  const handleMessageApplicant = (applicantId) => {
-    // Navigate to message system or open messaging modal
-    toast.info('Messaging feature coming soon');
   };
 
   const filteredApplications = applications.filter(app => {
@@ -300,23 +295,21 @@ const ApplicationManagement = () => {
                 <div className="applicant-card-header">
                   <div className="applicant-main-info">
                     <div className="applicant-avatar-large">
-                      {application.applicant.fullName?.[0] || 'U'}
+                      {application.applicant.profilePicture ? (
+                        <img 
+                          src={application.applicant.profilePicture} 
+                          alt={application.applicant.fullName}
+                          className="applicant-profile-image"
+                        />
+                      ) : (
+                        <span className="applicant-initial">
+                          {application.applicant.fullName?.[0] || 'U'}
+                        </span>
+                      )}
                     </div>
                     <div className="applicant-details-large">
                       <h3>{application.applicant.fullName}</h3>
                       <p className="applicant-username">@{application.applicant.username}</p>
-                      <div className="applicant-stats">
-                        <div className="stat-item">
-                          <FaStar className="star-icon" />
-                          <span className="stat-value">5.0</span>
-                          <span className="stat-label">(12 reviews)</span>
-                        </div>
-                        <div className="stat-item">
-                          <FaBriefcase className="briefcase-icon" />
-                          <span className="stat-value">15</span>
-                          <span className="stat-label">jobs completed</span>
-                        </div>
-                      </div>
                     </div>
                   </div>
                   <div className="applicant-proposal-info">
@@ -336,7 +329,7 @@ const ApplicationManagement = () => {
                 </div>
 
                 <div className="applicant-experience">
-                  <h4>Experience</h4>
+                  <h4>Cover Letter</h4>
                   <p>{application.message || 'No cover letter provided.'}</p>
                 </div>
 
@@ -403,6 +396,15 @@ const ApplicationManagement = () => {
                     )}
                   </div>
 
+                  <div className="profile-link-section">
+                    <Link 
+                      to={`/profile/${application.applicant.username}`}
+                      className="view-profile-link"
+                    >
+                      <FaEye /> View Full Profile
+                    </Link>
+                  </div>
+
                   <div className="action-buttons">
                     {application.status === 'pending' && (
                       <>
@@ -420,12 +422,6 @@ const ApplicationManagement = () => {
                         >
                           <FaTimesCircle /> Reject
                         </button>
-                        <button
-                          className="action-button message-button"
-                          onClick={() => handleMessageApplicant(application.applicantId)}
-                        >
-                          <FaComment /> Message
-                        </button>
                       </>
                     )}
                     {application.status === 'accepted' && (
@@ -436,157 +432,6 @@ const ApplicationManagement = () => {
                     {application.status === 'rejected' && (
                       <div className="rejected-badge">
                         <FaTimesCircle /> Rejected
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="applications-content">
-        {applications.length === 0 ? (
-          <div className="no-applications">
-            <FaUser className="icon" />
-            <h3>No applications yet</h3>
-            <p>Applications will appear here when freelancers apply to your gig.</p>
-          </div>
-        ) : (
-          <div className="applications-grid">
-            {applications.map((application) => (
-              <div key={application.id} className="application-card">
-                <div className="application-header">
-                  <div className="applicant-info">
-                    <div className="applicant-avatar">
-                      {application.applicant.fullName?.[0] || 'U'}
-                    </div>
-                    <div className="applicant-details">
-                      <h4>{application.applicant.fullName}</h4>
-                      <p>@{application.applicant.username}</p>
-                      <div className="applicant-rating">
-                        <FaStar className="star" />
-                        <span>5.0</span>
-                        <span className="review-count">(12 reviews)</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="application-status">
-                    {getStatusIcon(application.status)}
-                    <span className="status-text">{getStatusText(application.status)}</span>
-                  </div>
-                </div>
-
-                <div className="application-content">
-                  {application.message && (
-                    <div className="application-message">
-                      <h5>Cover Letter</h5>
-                      <p>{application.message}</p>
-                    </div>
-                  )}
-
-                  <div className="proposal-details">
-                    {application.proposedRate && (
-                      <div className="proposal-item">
-                        <span className="label">Proposed Rate:</span>
-                        <span className="value">₦{application.proposedRate}</span>
-                      </div>
-                    )}
-                    {application.proposedDeliveryTime && (
-                      <div className="proposal-item">
-                        <span className="label">Delivery Time:</span>
-                        <span className="value">{application.proposedDeliveryTime} days</span>
-                      </div>
-                    )}
-                    {application.portfolioLink && (
-                      <div className="proposal-item">
-                        <span className="label">Portfolio Link:</span>
-                        <a 
-                          href={application.portfolioLink} 
-                          target="_blank" 
-                          rel="noopener noreferrer"
-                          className="portfolio-link"
-                        >
-                          <FaExternalLinkAlt /> View Portfolio
-                        </a>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="applicant-contact-details">
-                    <h5>Contact Information</h5>
-                    <div className="contact-details-grid">
-                      {application.applicant.email && (
-                        <div className="contact-item">
-                          <FaEnvelope className="contact-icon" />
-                          <div className="contact-info">
-                            <span className="contact-label">Email</span>
-                            <a 
-                              href={`mailto:${application.applicant.email}`}
-                              onClick={() => handleContactIntent(application.id, 'email')}
-                              className="contact-value"
-                            >
-                              {application.applicant.email}
-                            </a>
-                          </div>
-                        </div>
-                      )}
-                      {application.applicant.phoneNumber && (
-                        <div className="contact-item">
-                          <FaPhone className="contact-icon" />
-                          <div className="contact-info">
-                            <span className="contact-label">Phone</span>
-                            <a 
-                              href={`tel:${application.applicant.phoneNumber}`}
-                              onClick={() => handleContactIntent(application.id, 'phone')}
-                              className="contact-value"
-                            >
-                              {application.applicant.phoneNumber}
-                            </a>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                    <div className="profile-link">
-                      <Link 
-                        to={`/profile/${application.applicant.username}`}
-                        className="view-profile-link"
-                      >
-                        <FaEye /> View Full Profile
-                      </Link>
-                    </div>
-                  </div>
-
-                  <div className="application-actions">
-                    {application.status === 'pending' && (
-                      <>
-                        <button
-                          className="action-btn accept-btn"
-                          onClick={() => handleApplicationStatus(application.id, 'accepted')}
-                          disabled={processingApplication === application.id}
-                        >
-                          <FaCheckCircle /> Accept
-                        </button>
-                        <button
-                          className="action-btn reject-btn"
-                          onClick={() => handleApplicationStatus(application.id, 'rejected')}
-                          disabled={processingApplication === application.id}
-                        >
-                          <FaTimesCircle /> Reject
-                        </button>
-                      </>
-                    )}
-                    {application.status === 'accepted' && (
-                      <div className="accepted-status">
-                        <FaCheckCircle className="accepted-icon" />
-                        <span>Application Accepted</span>
-                      </div>
-                    )}
-                    {application.status === 'rejected' && (
-                      <div className="rejected-status">
-                        <FaTimesCircle className="rejected-icon" />
-                        <span>Application Rejected</span>
                       </div>
                     )}
                   </div>

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { buildApiUrl } from '../utils/api';
 import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
-import { FaStar, FaRegStar, FaBookmark, FaRegBookmark, FaArrowLeft, FaPause, FaPlay, FaCheckCircle, FaEdit, FaPaperPlane, FaUser } from 'react-icons/fa';
+import { FaBookmark, FaRegBookmark, FaArrowLeft, FaPause, FaPlay, FaCheckCircle, FaEdit, FaPaperPlane, FaUser, FaStar } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -136,11 +136,6 @@ const GigDetails = () => {
     }
   }, [shouldShowApplyForm, gig]);
 
-  // Always show the apply view
-  useEffect(() => {
-    setShowApplicationForm(true);
-  }, []);
-
   const handleSaveGig = async () => {
     if (!user) {
       toast.info('Please log in to save gigs');
@@ -260,21 +255,6 @@ const GigDetails = () => {
     } finally {
       setIsApplying(false);
     }
-  };
-
-  // Render star ratings
-  const renderStars = (rating) => {
-    const stars = [];
-    for (let i = 1; i <= 5; i++) {
-      stars.push(
-        i <= rating ? (
-          <FaStar key={i} className="star filled" />
-        ) : (
-          <FaRegStar key={i} className="star" />
-        )
-      );
-    }
-    return stars;
   };
 
 // Show loading state while fetching gig data
@@ -452,7 +432,7 @@ const GigDetails = () => {
                   <label>Your Proposed Budget (₦)</label>
                   <input
                     type="number"
-                    placeholder="Between e.g., 800 - 1500"
+                    placeholder="e.g., 1500"
                     value={proposedRate}
                     onChange={(e) => setProposedRate(e.target.value)}
                     min="0"
@@ -628,96 +608,26 @@ const GigDetails = () => {
         <div className="gig-sidebar">
           <div className="pricing-card">
             <h3>Starting at</h3>
-            <div className="price">${gig.price}</div>
+            <div className="price">₦{gig.price}</div>
             <p className="delivery-time">
               Delivery in {gig.deliveryTime} {gig.deliveryTime === 1 ? 'day' : 'days'}
             </p>
 
             {!isOwner ? (
-              <>
-                {!showApplicationForm ? (
-                  <button
-                    className="apply-button"
-                    onClick={() => {
-                      if (!user) {
-                        toast.info('Please log in to apply for jobs');
-                        navigate('/login', { state: { from: `/gig/${id}` } });
-                      } else {
-                        setShowApplicationForm(true);
-                      }
-                    }}
-                  >
-                    <FaPaperPlane /> Apply Now
-                  </button>
-                ) : (
-                  <div className="application-form">
-                    <h4>Apply for this Job</h4>
-                    
-                    <div className="form-group">
-                      <label>Cover Message *</label>
-                      <textarea
-                        placeholder="Tell the client why you're perfect for this gig..."
-                        value={applicationMessage}
-                        onChange={(e) => setApplicationMessage(e.target.value)}
-                        rows={4}
-                        maxLength={500}
-                        required
-                      />
-                      <div className="character-count">
-                        {applicationMessage.length}/500 characters
-                      </div>
-                    </div>
-
-                    <div className="form-row">
-                      <div className="form-group half-width">
-                        <label>Your Proposed Rate ($)</label>
-                        <input
-                          type="number"
-                          placeholder="e.g., 150"
-                          value={proposedRate}
-                          onChange={(e) => setProposedRate(e.target.value)}
-                          min="0"
-                          step="0.01"
-                        />
-                        <small>Optional - leave blank to use gig price</small>
-                      </div>
-                    </div>
-
-                    <div className="form-group">
-                      <label>Portfolio Link</label>
-                      <input
-                        type="url"
-                        placeholder="https://yourportfolio.com"
-                        value={portfolioLink}
-                        onChange={(e) => setPortfolioLink(e.target.value)}
-                      />
-                      <small>Optional - showcase your previous work</small>
-                    </div>
-
-                    <div className="application-form-actions">
-                      <button
-                        className="submit-application-btn"
-                        onClick={handleApplyToGig}
-                        disabled={isApplying || !applicationMessage.trim()}
-                      >
-                        {isApplying ? 'Submitting...' : 'Submit Application'}
-                      </button>
-                      <button
-                        className="cancel-application-btn"
-                        onClick={() => setShowApplicationForm(false)}
-                        disabled={isApplying}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </>
-            ) : (
-              <button className="contact-button">Contact Freelancers</button>
-            )}
-
-            <button className="order-button">Order Now</button>
+              <button
+                className="apply-button"
+                onClick={() => {
+                  if (!user) {
+                    toast.info('Please log in to apply for jobs');
+                    navigate('/login', { state: { from: `/gig/${id}` } });
+                  } else {
+                    setShowApplicationForm(true);
+                  }
+                }}
+              >
+                <FaPaperPlane /> Apply Now
+              </button>
+            ) : null}
           </div>
 
           <div className="freelancer-info">
@@ -740,12 +650,6 @@ const GigDetails = () => {
                     {gig.companyName && (
                       <p className="company-name">{gig.companyName}</p>
                     )}
-                    {!gig.isGuest && (
-                      <div className="freelancer-rating">
-                        {renderStars(5)}
-                        <span>(New Client)</span>
-                      </div>
-                    )}
                   </>
                 )}
               </div>
@@ -757,18 +661,6 @@ const GigDetails = () => {
                   ? 'This client is posting as a guest. All communications will be handled via email.' 
                   : (gig.createdBy?.bio || 'No bio available'))}
             </p>
-            {!gig.isImported && !gig.isGuest && (
-              <div className="freelancer-stats">
-                <div className="stat-item">
-                  <span className="stat-label">Jobs Posted</span>
-                  <span className="stat-value">1</span>
-                </div>
-                <div className="stat-item">
-                  <span className="stat-label">Member since</span>
-                  <span className="stat-value">{new Date(gig.createdBy?.createdAt).getFullYear()}</span>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>
@@ -794,12 +686,7 @@ const GigDetails = () => {
                     />
                     <span>{relatedGig.createdBy?.fullName || 'Unknown'}</span>
                   </div>
-                  <div className="related-gig-rating">
-                    <FaStar className="star-icon" />
-                    <span>5.0</span>
-                    <span className="review-count">(24)</span>
-                  </div>
-                  <div className="related-gig-price">From ${relatedGig.price}</div>
+                  <div className="related-gig-price">From ₦{relatedGig.price}</div>
                 </Link>
               </div>
             ))}
