@@ -26,8 +26,10 @@ const AuthPage = () => {
   };
 
   const handleGoogleAuth = () => {
-    // Redirect to Google OAuth
-    window.location.href = `${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/auth/google`;
+    // Redirect to Google OAuth - Note: auth routes are at /auth, not /api/auth
+    const baseUrl = process.env.REACT_APP_API_URL || 'https://kre8-backend.onrender.com/api';
+    const authBaseUrl = baseUrl.replace('/api', '');
+    window.location.href = `${authBaseUrl}/auth/google`;
   };
 
   const handleEmailAuth = async (e) => {

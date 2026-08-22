@@ -1,6 +1,6 @@
 // Centralized API base URL for frontend -> backend requests
 // Set REACT_APP_API_URL in your frontend environment (e.g., Render) to your backend's /api base
-// Example: https://your-backend.onrender.com/api
+// Example: https://kre8-backend.onrender.com/api
 
 let envApi = process.env.REACT_APP_API_URL;
 
@@ -9,8 +9,8 @@ if (envApi && !/\/?api\/?$/.test(envApi)) {
   envApi = envApi.endsWith('/') ? `${envApi}api` : `${envApi}/api`;
 }
 
-// Fallbacks for local development
-const localFallback = 'http://localhost:5000/api';
+// Fallbacks for local development - Updated to use Render backend
+const localFallback = 'https://kre8-backend.onrender.com/api';
 
 export const API_URL = envApi && envApi.trim().length > 0 ? envApi : localFallback;
 
