@@ -204,6 +204,13 @@ export const UserProvider = ({ children }) => {
     }
   };
 
+  const refreshProfile = async () => {
+    const token = localStorage.getItem('kre8_token');
+    if (token) {
+      await fetchUserProfile(token);
+    }
+  };
+
   const value = {
     user,
     isAuthenticated,
@@ -213,6 +220,7 @@ export const UserProvider = ({ children }) => {
     adminLogin,
     logout,
     updateProfile,
+    refreshProfile,
     setUser,
     setIsAuthenticated,
   };

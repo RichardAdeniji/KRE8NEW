@@ -47,7 +47,7 @@ const Hero = () => {
               </svg>
             </button>
             <button className="btn-secondary" onClick={handleHireFreelancersClick}>
-              Hire Talent
+              Hire Creators
             </button>
           </div>
         </div>

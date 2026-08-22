@@ -95,13 +95,14 @@ const Navbar = () => {
               )}
             </div>
           ) : (
-            <Link to="/signup" className="get-started-btn">
-              Get Started
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-                <polyline points="12 5 19 12 12 19"></polyline>
-              </svg>
-            </Link>
+            <div className="navbar-auth-buttons">
+              <Link to="/login" className="navbar-login-btn">
+                Login
+              </Link>
+              <Link to="/auth" className="navbar-signup-btn">
+                Sign Up
+              </Link>
+            </div>
           )}
         </nav>
 
@@ -147,8 +148,8 @@ const Navbar = () => {
               <Link to="/login" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
                 Login
               </Link>
-              <Link to="/signup" className="mobile-get-started-btn" onClick={() => setIsMenuOpen(false)}>
-                Get Started
+              <Link to="/auth" className="mobile-nav-link mobile-nav-link--primary" onClick={() => setIsMenuOpen(false)}>
+                Sign Up
               </Link>
             </>
           )}

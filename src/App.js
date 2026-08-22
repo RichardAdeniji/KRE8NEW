@@ -26,6 +26,8 @@ import PrivacyPolicy from './pages/PrivacyPolicy';
 import HireTalent from './pages/HireTalent';
 import Founders from './pages/Founders';
 import Footer from './components/Footer';
+import AuthPage from './pages/AuthPage';
+import CompleteProfile from './pages/CompleteProfile';
 import { useEffect } from 'react';
 
 // Scroll to top on route change
@@ -58,6 +60,8 @@ const ConditionalFooter = () => {
   const noFooterPages = [
     '/login', 
     '/signup', 
+    '/auth', 
+    '/complete-profile',
     '/auth/callback', 
     '/admin/login', 
     '/admin/signup', 
@@ -104,6 +108,8 @@ function App() {
                 <Route path="/" element={<Landing />} />
                 <Route path="/signup" element={<SignUp />} />
                 <Route path="/login" element={<Login />} />
+                <Route path="/auth" element={<AuthPage />} />
+                <Route path="/complete-profile" element={<CompleteProfile />} />
                 <Route path="/hire-talent" element={<HireTalent />} />
                 <Route path="/founders" element={<Founders />} />
                 <Route path="/admin/login" element={<AdminLogin />} />
