@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { buildApiUrl } from '../utils/api';
@@ -7,9 +7,11 @@ import './AuthPage.css';
 
 const AuthPage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { login, register } = useUser();
-  const [isLogin, setIsLogin] = useState(true);
+  const [isLogin, setIsLogin] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const hasInitialized = useRef(false);
   
   const [formData, setFormData] = useState({
     email: '',
@@ -24,6 +26,20 @@ const AuthPage = () => {
   const [checkingEmail, setCheckingEmail] = useState(false);
   const [checkingUsername, setCheckingUsername] = useState(false);
   const [passwordError, setPasswordError] = useState('');
+
+  // Check for mode parameter to set login/signup state (only on mount)
+  useEffect(() => {
+    if (!hasInitialized.current) {
+      const mode = searchParams.get('mode');
+      if (mode === 'login') {
+        setIsLogin(true);
+      } else if (mode === 'signup') {
+        setIsLogin(false);
+      }
+      hasInitialized.current = true;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -294,22 +310,6 @@ const AuthPage = () => {
                 </svg>
                 Continue with Google
               </button>
-
-              <button 
-                className="auth-btn email-btn"
-                onClick={() => {
-                  // Toggle the form view
-                  const formSection = document.querySelector('.auth-form');
-                  formSection.scrollIntoView({ behavior: 'smooth' });
-                }}
-                disabled={isLoading}
-              >
-                <svg className="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-                  <polyline points="22,6 12,13 2,6"/>
-                </svg>
-                Continue with email/username
-              </button>
             </div>
 
             {/* Divider */}
@@ -328,7 +328,7 @@ const AuthPage = () => {
                     name="fullName"
                     value={formData.fullName}
                     onChange={handleChange}
-                    placeholder="Full name / Company Name"
+                    placeholder="Full name"
                     required={!isLogin}
                     className="auth-input"
                   />

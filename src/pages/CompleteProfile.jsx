@@ -16,7 +16,9 @@ const CompleteProfile = () => {
     secondarySkill: '',
     location: '',
     bio: '',
-    portfolioLinks: ''
+    portfolioLinks: '',
+    instagram: '',
+    twitter: ''
   });
 
   const skillOptions = [
@@ -31,11 +33,11 @@ const CompleteProfile = () => {
     'UI/UX Design',
     'Web Design',
     'Mobile App Design',
-    'Photography (Portrait, Product, Event, Fashion)',
-    'Photo Editing & Retouching',
+    'Photography',
+    'Photo Editing',
     'Copywriting',
     'Content Writing',
-    'Script Writing (YouTube, Ads, Reels)',
+    'Script Writing',
     'Social Media Content Strategy',
     'Caption Writing',
     'Creative Writing / Storytelling',
@@ -68,7 +70,9 @@ const CompleteProfile = () => {
         secondarySkill: user.secondarySkill || '',
         location: user.location || '',
         bio: user.bio || '',
-        portfolioLinks: user.portfolioLinks?.join(', ') || ''
+        portfolioLinks: user.portfolioLinks?.join(', ') || '',
+        instagram: user.instagram || '',
+        twitter: user.twitter || ''
       }));
     }
   }, [user, navigate]);
@@ -231,6 +235,34 @@ const CompleteProfile = () => {
             />
           </div>
 
+          <div className="form-row">
+            <div className="form-group">
+              <label htmlFor="instagram">Instagram</label>
+              <input
+                type="text"
+                id="instagram"
+                name="instagram"
+                value={formData.instagram}
+                onChange={handleChange}
+                placeholder="@username"
+                className="profile-input"
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="twitter">X (Twitter)</label>
+              <input
+                type="text"
+                id="twitter"
+                name="twitter"
+                value={formData.twitter}
+                onChange={handleChange}
+                placeholder="@username"
+                className="profile-input"
+              />
+            </div>
+          </div>
+
           <div className="form-actions">
             <button
               type="button"
@@ -245,7 +277,7 @@ const CompleteProfile = () => {
               className="btn-primary"
               disabled={isLoading}
             >
-              {isLoading ? 'Saving...' : 'Complete Profile'}
+              {isLoading ? 'Saving...' : 'Finish'}
             </button>
           </div>
         </form>

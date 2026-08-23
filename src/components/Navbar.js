@@ -96,7 +96,7 @@ const Navbar = () => {
             </div>
           ) : (
             <div className="navbar-auth-buttons">
-              <Link to="/login" className="navbar-login-btn">
+              <Link to="/auth?mode=login" className="navbar-login-btn">
                 Login
               </Link>
               <Link to="/auth" className="navbar-signup-btn">
@@ -145,7 +145,7 @@ const Navbar = () => {
             </>
           ) : (
             <>
-              <Link to="/login" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+              <Link to="/auth?mode=login" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
                 Login
               </Link>
               <Link to="/auth" className="mobile-nav-link mobile-nav-link--primary" onClick={() => setIsMenuOpen(false)}>
