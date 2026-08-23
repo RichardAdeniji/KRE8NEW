@@ -292,6 +292,36 @@
   color: #00b36b;
 }
 
+/* Availability Checks */
+.availability-check {
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+  display: block;
+}
+
+.availability-check.checking {
+  color: #999;
+}
+
+.availability-check.available {
+  color: #00b36b;
+  font-weight: 500;
+}
+
+.availability-check.unavailable {
+  color: #dc3545;
+  font-weight: 500;
+}
+
+/* Password Error */
+.password-error {
+  font-size: 0.75rem;
+  color: #dc3545;
+  margin-top: 0.25rem;
+  display: block;
+  font-weight: 500;
+}
+
 /* Responsive Design */
 @media (max-width: 968px) {
   .auth-page {

@@ -136,8 +136,14 @@ router.get('/check-username', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Username is required' });
     }
 
-    const existingUser = await prisma.user.findUnique({
-      where: { username },
+    // Case-insensitive username check
+    const existingUser = await prisma.user.findFirst({
+      where: {
+        username: {
+          equals: username,
+          mode: 'insensitive'
+        }
+      },
       select: {
         id: true
         // Only check existence, exclude portfolioLinks
@@ -191,9 +197,14 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    // Check if username already exists
-    const existingUsername = await prisma.user.findUnique({
-      where: { username },
+    // Check if username already exists (case-insensitive)
+    const existingUsername = await prisma.user.findFirst({
+      where: {
+        username: {
+          equals: username,
+          mode: 'insensitive'
+        }
+      },
       select: {
         id: true
         // Only check existence, exclude portfolioLinks

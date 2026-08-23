@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
+import { buildApiUrl } from '../utils/api';
 import './AuthPage.css';
 
 const AuthPage = () => {
@@ -17,13 +18,126 @@ const AuthPage = () => {
     username: ''
   });
 
+  // Availability and validation states
+  const [emailAvailable, setEmailAvailable] = useState(null);
+  const [usernameAvailable, setUsernameAvailable] = useState(null);
+  const [checkingEmail, setCheckingEmail] = useState(false);
+  const [checkingUsername, setCheckingUsername] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
       [name]: value
     }));
+
+    // Reset availability states when input changes
+    if (name === 'email') {
+      setEmailAvailable(null);
+    }
+    if (name === 'username') {
+      setUsernameAvailable(null);
+    }
+    if (name === 'password') {
+      validatePassword(value);
+    }
   };
+
+  // Password validation function
+  const validatePassword = (password) => {
+    if (!password) {
+      setPasswordError('');
+      return;
+    }
+
+    const errors = [];
+
+    // Check length
+    if (password.length < 8) {
+      errors.push('at least 8 characters');
+    }
+
+    // Check for capital letter
+    if (!/[A-Z]/.test(password)) {
+      errors.push('a capital letter');
+    }
+
+    // Check for small letter
+    if (!/[a-z]/.test(password)) {
+      errors.push('a small letter');
+    }
+
+    // Check for number
+    if (!/[0-9]/.test(password)) {
+      errors.push('a number');
+    }
+
+    // Check for special character
+    if (!/[^a-zA-Z0-9]/.test(password)) {
+      errors.push('a special character');
+    }
+
+    if (errors.length > 0) {
+      setPasswordError(`Password must contain ${errors.join(', ')}`);
+    } else {
+      setPasswordError('');
+    }
+  };
+
+  // Email availability check
+  const checkEmailAvailability = async (email) => {
+    if (!email || !email.includes('@')) return;
+
+    setCheckingEmail(true);
+    try {
+      const response = await fetch(buildApiUrl(`/auth/check-email?email=${encodeURIComponent(email)}`));
+      const data = await response.json();
+      setEmailAvailable(!data.exists);
+    } catch (error) {
+      console.error('Error checking email:', error);
+    } finally {
+      setCheckingEmail(false);
+    }
+  };
+
+  // Username availability check
+  const checkUsernameAvailability = async (username) => {
+    if (!username || username.length < 3) return;
+
+    setCheckingUsername(true);
+    try {
+      // Convert to lowercase for case-insensitive comparison
+      const response = await fetch(buildApiUrl(`/auth/check-username?username=${encodeURIComponent(username.toLowerCase())}`));
+      const data = await response.json();
+      setUsernameAvailable(!data.exists);
+    } catch (error) {
+      console.error('Error checking username:', error);
+    } finally {
+      setCheckingUsername(false);
+    }
+  };
+
+  // Debounced checks
+  useEffect(() => {
+    const emailTimer = setTimeout(() => {
+      if (formData.email && !isLogin) {
+        checkEmailAvailability(formData.email);
+      }
+    }, 500);
+
+    return () => clearTimeout(emailTimer);
+  }, [formData.email, isLogin]);
+
+  useEffect(() => {
+    const usernameTimer = setTimeout(() => {
+      if (formData.username && !isLogin) {
+        checkUsernameAvailability(formData.username);
+      }
+    }, 500);
+
+    return () => clearTimeout(usernameTimer);
+  }, [formData.username, isLogin]);
 
   const handleGoogleAuth = () => {
     // Redirect to Google OAuth - Note: auth routes are at /auth, not /api/auth
@@ -54,9 +168,31 @@ const AuthPage = () => {
           toast.error(result.message || 'Login failed');
         }
       } else {
-        // Registration flow - create account first
+        // Registration flow - validate first
+        // Check email availability
+        if (emailAvailable === false) {
+          toast.error('This email is already registered');
+          setIsLoading(false);
+          return;
+        }
+
+        // Check username availability
+        if (usernameAvailable === false) {
+          toast.error('This username is already taken');
+          setIsLoading(false);
+          return;
+        }
+
+        // Check password requirements
+        if (passwordError) {
+          toast.error(passwordError);
+          setIsLoading(false);
+          return;
+        }
+
         const registrationData = {
           ...formData,
+          username: formData.username.toLowerCase(), // Store username in lowercase for consistency
           userType: 'freelancer', // Default to freelancer for now
           agreeToTerms: true
         };
@@ -209,6 +345,9 @@ const AuthPage = () => {
                     required={!isLogin}
                     className="auth-input"
                   />
+                  {checkingUsername && <span className="availability-check checking">Checking...</span>}
+                  {usernameAvailable === true && <span className="availability-check available">✓ Username available</span>}
+                  {usernameAvailable === false && <span className="availability-check unavailable">✗ Username taken</span>}
                 </div>
               )}
               <div className="form-group">
@@ -221,6 +360,9 @@ const AuthPage = () => {
                   required
                   className="auth-input"
                 />
+                {!isLogin && checkingEmail && <span className="availability-check checking">Checking...</span>}
+                {!isLogin && emailAvailable === true && <span className="availability-check available">✓ Email available</span>}
+                {!isLogin && emailAvailable === false && <span className="availability-check unavailable">✗ Email already registered</span>}
               </div>
               <div className="form-group">
                 <input
@@ -232,6 +374,9 @@ const AuthPage = () => {
                   required
                   className="auth-input"
                 />
+                {!isLogin && passwordError && (
+                  <span className="password-error">{passwordError}</span>
+                )}
               </div>
               <button type="submit" className="auth-submit-btn" disabled={isLoading}>
                 {isLoading ? (isLogin ? 'Signing in...' : 'Creating account...') : (isLogin ? 'Sign in' : 'Create account')}
