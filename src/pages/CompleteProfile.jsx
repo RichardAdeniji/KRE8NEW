@@ -20,11 +20,30 @@ const CompleteProfile = () => {
   });
 
   const skillOptions = [
-    'Graphic Design', 'Web Development', 'Mobile Development', 'UI/UX Design',
-    'Content Writing', 'Copywriting', 'Video Editing', 'Photography',
-    'Social Media Management', 'Digital Marketing', 'SEO', 'Animation',
-    'Illustration', 'Brand Strategy', 'Product Management', 'Data Analysis',
-    'Voice Over', 'Music Production', '3D Modeling', 'Game Development'
+    'Video Editing',
+    'Motion Graphics',
+    'Animation',
+    'YouTube Thumbnail Design',
+    'Video Ads Creation',
+    'Branding',
+    'Social Media Design',
+    'Flyer / Poster / Billboard Design',
+    'UI/UX Design',
+    'Web Design',
+    'Mobile App Design',
+    'Photography (Portrait, Product, Event, Fashion)',
+    'Photo Editing & Retouching',
+    'Copywriting',
+    'Content Writing',
+    'Script Writing (YouTube, Ads, Reels)',
+    'Social Media Content Strategy',
+    'Caption Writing',
+    'Creative Writing / Storytelling',
+    'Social Media Management',
+    'Content Creator',
+    'Digital Marketing',
+    'Music Production',
+    'Voice Over'
   ];
 
   useEffect(() => {

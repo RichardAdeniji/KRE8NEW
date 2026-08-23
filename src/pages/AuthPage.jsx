@@ -328,7 +328,7 @@ const AuthPage = () => {
                     name="fullName"
                     value={formData.fullName}
                     onChange={handleChange}
-                    placeholder="Full name"
+                    placeholder="Full name / Company Name"
                     required={!isLogin}
                     className="auth-input"
                   />
