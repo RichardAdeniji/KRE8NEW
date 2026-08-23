@@ -104,7 +104,6 @@ const AdminDashboard = () => {
     price: '',
     skills: '',
     priceRange: '',
-    negotiable: false,
     location: '',
     workArrangement: '',
     companyName: '',
@@ -557,7 +556,6 @@ const AdminDashboard = () => {
       price: gig.price?.toString() || '',
       skills: gig.skills || '',
       priceRange: gig.priceRange || '',
-      negotiable: gig.negotiable || false,
       location: gig.location || '',
       workArrangement: gig.workArrangement || '',
       companyName: gig.companyName || '',
@@ -2380,16 +2378,6 @@ const AdminDashboard = () => {
                     <option value="completed">Completed</option>
                     <option value="flagged">Flagged</option>
                   </select>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <input
-                    type="checkbox"
-                    id="negotiable"
-                    name="negotiable"
-                    checked={gigFormData.negotiable}
-                    onChange={handleGigFormChange}
-                  />
-                  <label htmlFor="negotiable" style={{ marginBottom: 0 }}>Price Negotiable</label>
                 </div>
               </div>
 

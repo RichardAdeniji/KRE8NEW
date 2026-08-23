@@ -14,7 +14,6 @@ const CreateGig = () => {
     category: '',
     description: '',
     price: '',
-    negotiable: false,
     location: '',
     workArrangement: 'remote', // onsite, remote, hybrid
     requirements: '',
@@ -66,13 +65,10 @@ const CreateGig = () => {
     } else if (formData.description.length < 50) {
       newErrors.description = 'Description should be at least 50 characters';
     }
-    
-    if (!formData.negotiable) {
-      if (!formData.price || isNaN(formData.price)) {
-        newErrors.price = 'Salary/pay is required';
-      } else if (parseFloat(formData.price) < 5) {
-        newErrors.price = 'Minimum salary/pay is ₦5';
-      }
+
+    // Price is optional, but if provided must be valid
+    if (formData.price && (isNaN(formData.price) || parseFloat(formData.price) < 5)) {
+      newErrors.price = 'Minimum salary/pay is ₦5';
     }
 
     if (!isAuthenticated) {
@@ -125,8 +121,7 @@ const CreateGig = () => {
         .map(s => s.trim())
         .filter(Boolean)
         .join(','),
-      price: formData.negotiable ? 0 : parseFloat(formData.price),
-      negotiable: !!formData.negotiable,
+      price: formData.price ? parseFloat(formData.price) : 0,
       location: formData.location,
       workArrangement: formData.workArrangement,
       requirements: formData.requirements,
@@ -272,42 +267,23 @@ const CreateGig = () => {
             {errors.description && <span className="error-message">{errors.description}</span>}
           </div>
           
-          <div className="form-row">
-            <div className="form-group three-quarters-width">
-              <label htmlFor="price">Salary/Pay (₦) *</label>
-              <div className="price-input-wrapper">
-                <span className="currency-symbol">₦</span>
-                <input
-                  type="number"
-                  id="price"
-                  name="price"
-                  value={formData.price}
-                  onChange={handleChange}
-                  min="5"
-                  step="5"
-                  placeholder="e.g., 250000"
-                  className={errors.price ? 'error' : ''}
-                  disabled={formData.negotiable}
-                />
-              </div>
-              {errors.price && <span className="error-message">{errors.price}</span>}
+          <div className="form-group">
+            <label htmlFor="price">Salary/Pay (₦) (Optional)</label>
+            <div className="price-input-wrapper">
+              <span className="currency-symbol">₦</span>
+              <input
+                type="number"
+                id="price"
+                name="price"
+                value={formData.price}
+                onChange={handleChange}
+                min="5"
+                step="5"
+                placeholder="e.g., 250000"
+                className={errors.price ? 'error' : ''}
+              />
             </div>
-
-            <div className="form-group quarter-width">
-              <div className="negotiable-container" onClick={() => setFormData(prev => ({ ...prev, negotiable: !prev.negotiable }))}>
-                <input
-                  type="checkbox"
-                  name="negotiable"
-                  id="negotiable"
-                  checked={formData.negotiable}
-                  onChange={(e) => {
-                    e.stopPropagation();
-                    setFormData(prev => ({ ...prev, negotiable: e.target.checked }));
-                  }}
-                />
-                <label htmlFor="negotiable">Negotiable</label>
-              </div>
-            </div>
+            {errors.price && <span className="error-message">{errors.price}</span>}
           </div>
 
 

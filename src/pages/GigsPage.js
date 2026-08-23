@@ -313,7 +313,6 @@ const GigsPage = () => {
                 category={gig.category}
                 price={gig.price}
                 priceRange={gig.priceRange}
-                negotiable={gig.negotiable}
                 location={gig.location || gig.createdBy?.location || 'Remote'}
                 skills={gig.skills || ''}
                 onClick={() => {

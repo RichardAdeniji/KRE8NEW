@@ -345,7 +345,7 @@ const GigDetails = () => {
               <ul className="apply-gig-meta">
                 <li>
                   <span className="meta-label">Salary/Pay</span>
-                  <span className="meta-value">{gig.negotiable ? 'Negotiable' : (gig.priceRange ? `₦${gig.priceRange}` : (gig.price === 0 ? 'Negotiable' : `₦${gig.price}`))}</span>
+                  <span className="meta-value">{gig.priceRange ? `₦${gig.priceRange}` : (gig.price > 0 ? `₦${parseFloat(gig.price).toLocaleString()}` : '')}</span>
                 </li>
                 {gig.salary && (
                   <li>

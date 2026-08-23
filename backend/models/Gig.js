@@ -13,7 +13,7 @@ const createGig = async (gigData) => {
     requirements: gigData.requirements,
     skills: gigData.skills || null,
     priceRange: gigData.priceRange || null,
-    negotiable: !!gigData.negotiable,
+    negotiable: false,
     location: gigData.location || null,
     workArrangement: gigData.workArrangement || null,
     status: 'active', // active, paused, completed

@@ -13,7 +13,6 @@ const GigCard = ({
   category,
   price,
   priceRange,
-  negotiable,
   location,
   skills = [],
   onClick,
@@ -45,13 +44,12 @@ const GigCard = ({
 
   // Format price display
   const formatPrice = () => {
-    if (negotiable) return 'Negotiable';
     if (priceRange) return priceRange;
-    if (price) {
+    if (price && parseFloat(price) > 0) {
       const numPrice = parseFloat(price);
-      return numPrice >= 1000 ? `₦${numPrice.toLocaleString()}` : `₦${numPrice.toLocaleString()}`;
+      return numPrice >= 1000 ? numPrice.toLocaleString() : numPrice.toLocaleString();
     }
-    return 'Contact for Salary/Pay';
+    return null;
   };
 
   return (
@@ -82,20 +80,15 @@ const GigCard = ({
           {category && (
             <span className="gig-tag category-tag">{category}</span>
           )}
+          {formatPrice() && (
+            <span className="gig-tag price-tag">₦{formatPrice()}</span>
+          )}
           {skillsList.slice(0, 4).map((skill, idx) => (
             <span key={idx} className="gig-tag skill-tag">{skill}</span>
           ))}
           {skillsList.length > 4 && (
             <span className="gig-tag more-tag">+{skillsList.length - 4} more</span>
           )}
-        </div>
-
-        {/* Price Row */}
-        <div className="gig-price-date">
-          <div className="gig-price-info">
-            <span className="price-symbol">₦</span>
-            <span className="price-amount">{formatPrice()}</span>
-          </div>
         </div>
 
         {/* Location */}

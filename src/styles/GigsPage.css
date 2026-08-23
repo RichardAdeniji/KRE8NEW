@@ -323,6 +323,13 @@
   border-color: var(--color-primary);
 }
 
+.price-tag {
+  background: #10b981;
+  color: #ffffff;
+  border-color: #10b981;
+  font-weight: var(--font-weight-semibold);
+}
+
 .more-tag {
   background-color: var(--color-gray-200);
   color: var(--color-gray-600);

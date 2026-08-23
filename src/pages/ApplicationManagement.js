@@ -211,7 +211,7 @@ const ApplicationManagement = () => {
             <div className="job-meta-grid">
               <div className="job-meta-item">
                 <span className="meta-label">Salary Range:</span>
-                <span className="meta-value">{gig.negotiable ? 'Negotiable' : (gig.priceRange ? `₦${gig.priceRange}` : `₦${gig.price}`)}</span>
+                <span className="meta-value">{gig.priceRange ? `₦${gig.priceRange}` : (gig.price > 0 ? `₦${parseFloat(gig.price).toLocaleString()}` : '')}</span>
               </div>
               <div className="job-meta-item">
                 <span className="meta-label">Work Arrangement:</span>
