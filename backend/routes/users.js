@@ -127,6 +127,7 @@ router.put('/profile', authenticateToken, async (req, res) => {
       portfolioLinks,
       availability,
       profilePicture,
+      userType,
       // Company-specific fields
       companyDescription,
       companyWebsite,
@@ -194,20 +195,37 @@ router.put('/profile', authenticateToken, async (req, res) => {
     if (profilePicture !== undefined) {
       updateData.profilePicture = profilePicture;
     }
+    if (userType !== undefined) {
+      updateData.userType = userType;
+    }
 
     // Merge current data with update data to check completion
     const mergedUser = { ...currentUser, ...updateData };
 
-    // Define profile completion criteria
-    const isComplete = !!(
-      mergedUser.fullName &&
-      mergedUser.phoneNumber &&
-      mergedUser.userType // since userType is selected during signup
-    );
+    // Define profile completion criteria based on user type
+    let isComplete = false;
+    
+    if (mergedUser.userType === 'freelancer') {
+      isComplete = !!(
+        mergedUser.fullName &&
+        mergedUser.primarySkill // freelancer needs primary skill
+      );
+    } else if (mergedUser.userType === 'company') {
+      isComplete = !!(
+        mergedUser.fullName &&
+        mergedUser.companyName || mergedUser.fullName // company needs name
+      );
+    } else {
+      // Fallback for users without type set
+      isComplete = !!(
+        mergedUser.fullName &&
+        mergedUser.userType
+      );
+    }
 
-    // Add profileComplete to update data if it's changing
-    if (isComplete !== currentUser.profileComplete) {
-      updateData.profileComplete = isComplete;
+    // Only set profileComplete if it's explicitly requested in the request
+    if (req.body.profileComplete !== undefined) {
+      updateData.profileComplete = req.body.profileComplete;
     }
 
     const user = await prisma.user.update({
@@ -215,8 +233,8 @@ router.put('/profile', authenticateToken, async (req, res) => {
       data: updateData
     });
 
-    // Handle company-specific updates if user is a company
-    if (currentUser.userType === 'company') {
+    // Handle company creation/update when userType is set to company
+    if (userType === 'company' || currentUser.userType === 'company') {
       try {
         const companyUpdateData = {};
         if (companyDescription !== undefined) companyUpdateData.description = companyDescription;
@@ -232,19 +250,19 @@ router.put('/profile', authenticateToken, async (req, res) => {
         if (companyLocation !== undefined) companyUpdateData.location = companyLocation;
         if (fullName) companyUpdateData.companyName = fullName;
 
-        // Only run upsert if we have data to update
-        if (Object.keys(companyUpdateData).length > 0) {
-          // Normalize website URL for create as well
-          const normalizedWebsite = companyWebsite 
-            ? (companyWebsite.startsWith('http') ? companyWebsite : `https://${companyWebsite}`)
-            : null;
+        // Normalize website URL for create as well
+        const normalizedWebsite = companyWebsite 
+          ? (companyWebsite.startsWith('http') ? companyWebsite : `https://${companyWebsite}`)
+          : null;
 
+        // Only create/update company if we have some company data or if userType was just set to company
+        if (Object.keys(companyUpdateData).length > 0 || userType === 'company') {
           await prisma.company.upsert({
             where: { userId: req.user.userId },
             update: companyUpdateData,
             create: {
               userId: req.user.userId,
-              companyName: fullName || currentUser.fullName,
+              companyName: fullName || currentUser.fullName || 'Company',
               description: companyDescription || bio || null,
               website: normalizedWebsite,
               industry: companyIndustry || null,

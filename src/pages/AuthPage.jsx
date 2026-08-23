@@ -178,7 +178,7 @@ const AuthPage = () => {
           if (result.user.profileComplete) {
             navigate('/profile');
           } else {
-            navigate('/complete-profile');
+            navigate('/choose-type');
           }
         } else {
           toast.error(result.message || 'Login failed');
@@ -209,7 +209,6 @@ const AuthPage = () => {
         const registrationData = {
           ...formData,
           username: formData.username.toLowerCase(), // Store username in lowercase for consistency
-          userType: 'freelancer', // Default to freelancer for now
           agreeToTerms: true
         };
 
@@ -217,8 +216,8 @@ const AuthPage = () => {
         
         if (result.success) {
           toast.success('Account created successfully!');
-          // Redirect to profile completion
-          navigate('/complete-profile');
+          // Redirect to account type selection
+          navigate('/choose-type');
         } else {
           toast.error(result.message || 'Registration failed');
         }

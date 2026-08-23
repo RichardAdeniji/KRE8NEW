@@ -53,18 +53,29 @@ const AuthCallback = () => {
             const userData = await response.json();
             setUser(userData.user);
             
-            // Check if this is a new user (profile not complete)
-            const isNewUser = !userData.user.profileComplete || !userData.user.primarySkill;
+            // Check if this is a new user (profile not complete or no userType)
+            const isNewUser = !userData.user.profileComplete || !userData.user.userType;
             
             if (isNewUser) {
-              addNotification({
-                type: 'success',
-                message: `Welcome to KRE8! Let's complete your profile to get started.`,
-                action: '/profile'
-              });
-              
-              // New user - go to profile to complete setup
-              navigate('/profile');
+              // Check if they have a userType set
+              if (userData.user.userType) {
+                // They have a type but incomplete profile - go to appropriate complete profile page
+                const completeProfilePath = `/complete-profile/${userData.user.userType}`;
+                addNotification({
+                  type: 'success',
+                  message: `Welcome to KRE8! Let's complete your ${userData.user.userType} profile to get started.`,
+                  action: completeProfilePath
+                });
+                navigate(completeProfilePath);
+              } else {
+                // No userType set - go to choose account type
+                addNotification({
+                  type: 'success',
+                  message: `Welcome to KRE8! Let's set up your account to get started.`,
+                  action: '/choose-type'
+                });
+                navigate('/choose-type');
+              }
             } else {
               addNotification({
                 type: 'success',
@@ -72,8 +83,8 @@ const AuthCallback = () => {
                 action: '/gigs'
               });
               
-              // Returning user - go to dashboard
-              navigate('/dashboard');
+              // Returning user - go to profile page
+              navigate('/profile');
             }
           } else {
             throw new Error('Failed to fetch user data');

@@ -18,6 +18,102 @@
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
 }
 
+/* Account Type Selection Cards */
+.account-type-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin: 2rem 0;
+}
+
+.account-type-card {
+  background: white;
+  border: 2px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 2rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.account-type-card:hover:not(.disabled) {
+  border-color: #00b36b;
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0, 179, 107, 0.15);
+}
+
+.account-type-card.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.account-type-icon {
+  width: 64px;
+  height: 64px;
+  background: linear-gradient(135deg, #00b36b 0%, #008f56 100%);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  margin-bottom: 1.5rem;
+}
+
+.account-type-title {
+  color: #1a1a1a;
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 0.75rem;
+}
+
+.account-type-description {
+  color: #666;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin-bottom: 1.5rem;
+}
+
+.account-type-features {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.feature-item {
+  color: #666;
+  font-size: 0.85rem;
+  text-align: left;
+  padding: 0.5rem;
+  background: #f8f9fa;
+  border-radius: 6px;
+}
+
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  gap: 1rem;
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid #f0f0f0;
+  border-radius: 50%;
+  border-top-color: #00b36b;
+  animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
 .complete-profile-header {
   text-align: center;
   margin: 0 auto 2rem auto;
@@ -167,6 +263,15 @@
 
   .complete-profile-subtext {
     font-size: 0.9rem;
+  }
+
+  .account-type-cards {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .account-type-card {
+    padding: 1.5rem;
   }
 
   .form-row {
