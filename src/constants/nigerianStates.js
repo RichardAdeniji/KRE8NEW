@@ -1,5 +1,6 @@
 export const NIGERIAN_STATES = [
   'Abia',
+  'Abuja',
   'Adamawa',
   'Akwa Ibom',
   'Anambra',
@@ -34,6 +35,5 @@ export const NIGERIAN_STATES = [
   'Sokoto',
   'Taraba',
   'Yobe',
-  'Zamfara',
-  'Federal Capital Territory (FCT)'
+  'Zamfara'
 ];

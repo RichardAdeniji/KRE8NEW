@@ -24,7 +24,6 @@ const GigDetails = () => {
   const [relatedGigs, setRelatedGigs] = useState([]);
   const [showApplicationForm, setShowApplicationForm] = useState(false);
   const [applicationMessage, setApplicationMessage] = useState('');
-  const [proposedRate, setProposedRate] = useState('');
   const [portfolioLink, setPortfolioLink] = useState('');
   const [isApplying, setIsApplying] = useState(false);
 
@@ -222,7 +221,6 @@ const GigDetails = () => {
         },
         body: JSON.stringify({
           message: applicationMessage.trim(),
-          proposedRate: proposedRate ? parseFloat(proposedRate) : null,
           portfolioLink: portfolioLink.trim() || null
         })
       });
@@ -244,7 +242,6 @@ const GigDetails = () => {
         
         setShowApplicationForm(false);
         setApplicationMessage('');
-        setProposedRate('');
         setPortfolioLink('');
       } else {
         toast.error(data.message || 'Failed to submit application');
@@ -294,7 +291,7 @@ const GigDetails = () => {
         </div>
 
         <div className="apply-grid">
-          {/* Left: Gig Details Card */}
+          {/* Job Details Card */}
           <aside className="apply-gig-card">
             <h3>Job Details</h3>
             <div className="apply-gig-summary">
@@ -388,7 +385,7 @@ const GigDetails = () => {
             </div>
           </aside>
 
-          {/* Right: Profile + Application Form */}
+          {/* Profile + Application Form */}
           <main className="apply-main">
             <section className="apply-profile-card">
               <h3>Your Profile</h3>
@@ -427,20 +424,6 @@ const GigDetails = () => {
 
             <section className="apply-section">
               <h3>Proposal Details</h3>
-              <div className="form-row">
-                <div className="form-group half-width">
-                  <label>Your Proposed Budget (₦)</label>
-                  <input
-                    type="number"
-                    placeholder="e.g., 1500"
-                    value={proposedRate}
-                    onChange={(e) => setProposedRate(e.target.value)}
-                    min="0"
-                    step="1"
-                  />
-                </div>
-              </div>
-
               <div className="form-group">
                 <label>Portfolio Links (optional)</label>
                 <input

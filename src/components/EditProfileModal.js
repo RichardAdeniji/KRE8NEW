@@ -678,7 +678,7 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
               
               {/* Legacy single portfolio URL field */}
               <div className="form-group">
-                <label htmlFor="portfolio">Main Portfolio URL</label>
+                <label htmlFor="portfolio">Main Portfolio</label>
                 <input
                   type="url"
                   id="portfolio"

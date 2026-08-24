@@ -1009,7 +1009,7 @@ const Profile = () => {
             {/* Enhanced Portfolio - Only for non-company accounts */}
             {user.userType !== 'company' && (
               <div className="content-card mobile-order-6">
-                <h3 className="content-card-title">Portfolio</h3>
+                <h3 className="content-card-title">Portfolio/CV</h3>
                 
                 {/* Portfolio Items Grid */}
                 {(user.portfolioLinks && user.portfolioLinks.length > 0) || user.portfolio ? (
