@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, isAdmin } = require('../middleware/auth');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs').promises;
@@ -470,6 +470,67 @@ router.delete('/avatar', authenticateToken, async (req, res) => {
     res.status(500).json({ 
       success: false, 
       message: 'Failed to delete avatar' 
+    });
+  }
+});
+
+// Delete user account (admin only)
+router.delete('/account/:userId', authenticateToken, isAdmin, async (req, res) => {
+  try {
+    const { PrismaClient } = require('@prisma/client');
+    const prisma = req.prisma || new PrismaClient();
+    
+    const { userId } = req.params;
+    
+    // Prevent admins from deleting themselves
+    if (userId === req.user.userId) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Cannot delete your own account through this endpoint' 
+      });
+    }
+    
+    // Get user data before deletion for cleanup
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { profilePicture: true }
+    });
+
+    if (!user) {
+      return res.status(404).json({ 
+        success: false, 
+        message: 'User not found' 
+      });
+    }
+
+    // Delete avatar from R2 if exists
+    if (user.profilePicture) {
+      try {
+        const key = extractKeyFromUrl(user.profilePicture);
+        if (key) {
+          await deleteFromR2(key);
+          console.log('Avatar deleted from R2 during account deletion:', key);
+        }
+      } catch (error) {
+        console.log('Avatar file not found or could not be deleted during account deletion:', error.message);
+      }
+    }
+
+    // Delete user account (cascade will handle related records)
+    await prisma.user.delete({
+      where: { id: userId }
+    });
+
+    res.json({
+      success: true,
+      message: 'Account deleted successfully'
+    });
+  } catch (error) {
+    console.error('Delete account error:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Failed to delete account',
+      error: error.message
     });
   }
 });

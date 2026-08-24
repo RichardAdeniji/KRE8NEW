@@ -340,6 +340,32 @@ const AdminDashboard = () => {
     }
   };
 
+  const deleteUser = async (targetUserId) => {
+    const confirmed = window.confirm(
+      'Are you sure you want to delete this user account? This action cannot be undone and will permanently delete all user data including profile, gigs, applications, and messages.'
+    );
+    if (!confirmed) return;
+
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const res = await fetch(buildApiUrl(`/users/account/${targetUserId}`), {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.message || 'Failed to delete user');
+        return;
+      }
+      toast.success(json.message || 'User deleted successfully');
+      fetchDashboardData();
+    } catch {
+      toast.error('Network error. Please try again.');
+    }
+  };
+
   const handleFileUpload = async (e, targetUserId) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -1170,7 +1196,12 @@ const AdminDashboard = () => {
                       >
                         <LuFileText />
                       </button>
-                      <button className="icon-action-btn delete" title="Delete User" disabled>
+                      <button 
+                        className="icon-action-btn delete" 
+                        title="Delete User"
+                        onClick={() => deleteUser(u.id)}
+                        disabled={loading || updatingRolesUserId === u.id}
+                      >
                         <LuTrash2 />
                       </button>
                     </td>
@@ -1374,7 +1405,15 @@ const AdminDashboard = () => {
                       )}
 
                       {/* Delete User */}
-                      <button disabled>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteUser(u.id);
+                          setOpenDropdownUserId(null);
+                        }}
+                        disabled={loading || updatingRolesUserId === u.id}
+                        style={{ color: '#ef4444' }}
+                      >
                         <LuTrash2 /> Delete User
                       </button>
                     </div>
