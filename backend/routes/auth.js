@@ -218,7 +218,8 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    if (!userType || !PUBLIC_USER_TYPES.includes(userType)) {
+    // Allow registration without userType - user will choose later
+    if (userType && !PUBLIC_USER_TYPES.includes(userType)) {
       return res.status(403).json({
         success: false,
         message: 'Invalid account type. Admin accounts cannot be created through registration.'
@@ -228,7 +229,7 @@ router.post('/register', async (req, res) => {
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const finalUserType = userType;
+    const finalUserType = userType || null; // Allow null if not provided
     const finalRole = 'user';
     const finalStatus = 'active';
 
@@ -268,34 +269,6 @@ router.post('/register', async (req, res) => {
       }
     });
     console.log('✅ User created successfully:', user.id);
-
-// If user is a company, create a Company record linked to the user
-    if (user.userType === 'company') {
-      try {
-        // Normalize website URL - add https:// if not present
-        const normalizedWebsite = companyWebsite 
-          ? (companyWebsite.startsWith('http') ? companyWebsite : `https://${companyWebsite}`)
-          : null;
-
-        await prisma.company.create({
-          data: {
-            companyName: fullName,
-            userId: user.id,
-            description: companyDescription || null,
-            website: normalizedWebsite,
-            industry: companyIndustry || null,
-            companySize: companySize || null,
-            location: companyLocation || null,
-            foundedYear: companyFoundedYear ? parseInt(companyFoundedYear) : null
-          }
-        });
-        console.log('✅ Company record created for user:', user.id);
-      } catch (e) {
-        console.error('❌ Company creation error:', e);
-        // Don't fail registration if company creation fails, but log the error
-        // The user can complete company profile later
-      }
-    }
 
     // Generate JWT token
     const token = jwt.sign(

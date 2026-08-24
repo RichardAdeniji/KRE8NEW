@@ -60,14 +60,14 @@ passport.use(new GoogleStrategy({
         return done(null, user);
       } else {
         console.log('Creating new user from Google account:', profile.emails[0].value);
-        // Create new user
+        // Create new user without userType - they will choose later
         const newUser = await prisma.user.create({
           data: {
             googleId: profile.id,
             fullName: profile.displayName,
             email: profile.emails[0].value,
             username: profile.emails[0].value.split('@')[0] + Math.floor(Math.random() * 1000),
-            userType: 'professional', // Default user type
+            userType: null, // User will choose account type later
             agreeToTerms: true, // Assume user agrees via Google OAuth
             profileComplete: false
           }

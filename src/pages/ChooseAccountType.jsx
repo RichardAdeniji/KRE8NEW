@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
@@ -9,6 +9,33 @@ const ChooseAccountType = () => {
   const navigate = useNavigate();
   const { user } = useUser();
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    // Redirect if not authenticated
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+
+    // If profile is already complete, redirect to profile
+    if (user.profileComplete) {
+      navigate('/profile');
+      return;
+    }
+
+    // If user already has a userType set, redirect to appropriate complete profile page
+    if (user.userType) {
+      if (user.userType === 'freelancer') {
+        navigate('/complete-profile/freelancer');
+      } else if (user.userType === 'company') {
+        navigate('/complete-profile/company');
+      } else {
+        // For other user types, go to profile
+        navigate('/profile');
+      }
+      return;
+    }
+  }, [user, navigate]);
 
   const handleTypeSelection = async (userType) => {
     setIsLoading(true);
