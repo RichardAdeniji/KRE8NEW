@@ -2,7 +2,6 @@ import React, { useState, useRef } from 'react';
 
 const VideoCarousel = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isHovered, setIsHovered] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const videoRefs = useRef([]);
 
@@ -19,25 +18,11 @@ const VideoCarousel = () => {
     }
   };
 
-  const handleMouseEnter = () => {
-    setIsHovered(true);
-    if (videoRefs.current[currentIndex]) {
-      videoRefs.current[currentIndex].muted = false;
-      videoRefs.current[currentIndex].volume = 1.0;
-    }
-  };
-
-  const handleMouseLeave = () => {
-    setIsHovered(false);
-    if (videoRefs.current[currentIndex]) {
-      videoRefs.current[currentIndex].volume = 0.2;
-    }
-  };
-
   const handleVideoClick = () => {
     if (videoRefs.current[currentIndex]) {
-      // Unmute on first click to enable audio
+      // Unmute on click to enable audio
       videoRefs.current[currentIndex].muted = false;
+      videoRefs.current[currentIndex].volume = 1.0;
       if (isPaused) {
         videoRefs.current[currentIndex].play();
         setIsPaused(false);
@@ -48,15 +33,16 @@ const VideoCarousel = () => {
     }
   };
 
-  // Auto-play current video with low volume
+  // Auto-play current video (muted by default)
   React.useEffect(() => {
     if (videoRefs.current[currentIndex]) {
-      videoRefs.current[currentIndex].volume = isHovered ? 1.0 : 0.2;
+      videoRefs.current[currentIndex].muted = true;
+      videoRefs.current[currentIndex].volume = 0;
       if (!isPaused) {
         videoRefs.current[currentIndex].play().catch(console.error);
       }
     }
-  }, [currentIndex, isHovered, isPaused]);
+  }, [currentIndex, isPaused]);
 
   if (videos.length === 0) {
     return null;
@@ -71,8 +57,6 @@ const VideoCarousel = () => {
     }}>
       {/* Video Card Container */}
       <div
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
         style={{
           position: 'relative',
           width: '100%',

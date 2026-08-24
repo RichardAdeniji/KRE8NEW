@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { buildApiUrl } from '../utils/api';
 import EditProfileModal from '../components/EditProfileModal';
+import LocationDropdown from '../components/LocationDropdown';
 import EngagementOverTime from '../components/admin/EngagementOverTime';
 import GigCategories from '../components/admin/GigCategories';
 import GigEngagement from '../components/admin/GigEngagement';
@@ -2322,19 +2323,13 @@ const AdminDashboard = () => {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 <div>
-                  <label style={{ display: 'block', marginBottom: '6px', fontWeight: 500 }}>Location</label>
-                  <input
-                    type="text"
+                  <LocationDropdown
                     name="location"
+                    label="Location (State)"
                     value={gigFormData.location}
                     onChange={handleGigFormChange}
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      border: '1px solid #ddd',
-                      borderRadius: '8px',
-                      fontSize: '14px'
-                    }}
+                    placeholder="Select state"
+                    includeNigeria={false}
                   />
                 </div>
 

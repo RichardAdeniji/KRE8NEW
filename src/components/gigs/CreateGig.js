@@ -3,6 +3,7 @@ import { buildApiUrl } from '../../utils/api';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../../context/UserContext';
+import LocationDropdown from '../LocationDropdown';
 import './GigForm.css';
 import { GIG_CATEGORY_SUGGESTIONS } from '../../constants/gigCategories';
 
@@ -289,14 +290,13 @@ const CreateGig = () => {
 
           <div className="form-row">
             <div className="form-group half-width">
-              <label htmlFor="location">Location (City/Region)</label>
-              <input
-                type="text"
-                id="location"
+              <LocationDropdown
                 name="location"
+                label="Location (State)"
                 value={formData.location}
                 onChange={handleChange}
-                placeholder="e.g., Lagos, NG"
+                placeholder="Select state"
+                includeNigeria={false}
               />
             </div>
 

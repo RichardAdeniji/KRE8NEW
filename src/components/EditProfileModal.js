@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { buildApiUrl } from '../utils/api';
+import LocationDropdown from './LocationDropdown';
 import './EditProfileModal.css';
 
 const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
@@ -487,17 +488,13 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
               </div>
 
               {user?.userType !== 'company' && (
-                <div className="form-group">
-                  <label htmlFor="location">Location</label>
-                  <input
-                    type="text"
-                    id="location"
-                    name="location"
-                    value={formData.location}
-                    onChange={handleChange}
-                    placeholder="e.g., Lagos, Nigeria"
-                  />
-                </div>
+                <LocationDropdown
+                  name="location"
+                  label="Location"
+                  value={formData.location}
+                  onChange={handleChange}
+                  placeholder="Select your state"
+                />
               )}
             </div>
 
@@ -585,18 +582,14 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
                   </select>
                 </div>
 
-                <div className="form-group">
-                  <label htmlFor="companyLocation">Company Location *</label>
-                  <input
-                    type="text"
-                    id="companyLocation"
-                    name="companyLocation"
-                    value={formData.companyLocation}
-                    onChange={handleChange}
-                    placeholder="City, Country (e.g., Lagos, Nigeria)"
-                    required
-                  />
-                </div>
+                <LocationDropdown
+                  name="companyLocation"
+                  label="Company Location"
+                  value={formData.companyLocation}
+                  onChange={handleChange}
+                  placeholder="Select company state"
+                  required
+                />
               </div>
             )}
 
