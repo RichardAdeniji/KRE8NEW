@@ -126,6 +126,7 @@ function App() {
                 <Route path="/privacy" element={<PrivacyPolicy />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/profile/:username" element={<Profile />} />
+                <Route path="/p/:username" element={<Profile />} />
                               <Route path="/gigs" element={<GigsPage />} />
                 <Route path="/gig/:id" element={<GigDetails />} />
                 <Route path="/gig/:id/applications" element={<ApplicationManagement />} />

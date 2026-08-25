@@ -342,6 +342,13 @@ const Profile = () => {
           return;
         }
         
+        // Allow public profile access via /p/:username route without authentication
+        const isPublicRoute = location.pathname.startsWith('/p/');
+        if (!isAuthenticated && !isPublicRoute) {
+          navigate('/login');
+          return;
+        }
+        
         // If we have a username, try to fetch that profile
         const userData = await fetchUserProfile(username);
         
@@ -511,6 +518,33 @@ const Profile = () => {
     setIsEditModalOpen(false);
   };
 
+  const handleShareProfile = async () => {
+    if (!user?.username) {
+      toast.error('Username not available for sharing');
+      return;
+    }
+    
+    const shareUrl = `${window.location.origin}/p/${user.username}`;
+    
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success('Profile link copied to clipboard!');
+    } catch (error) {
+      // Fallback for older browsers
+      const textArea = document.createElement('textarea');
+      textArea.value = shareUrl;
+      document.body.appendChild(textArea);
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        toast.success('Profile link copied to clipboard!');
+      } catch (err) {
+        toast.error('Failed to copy profile link');
+      }
+      document.body.removeChild(textArea);
+    }
+  };
+
   return (
     <div className="profile-page-light">
       <Navbar />
@@ -526,51 +560,70 @@ const Profile = () => {
               {isCurrentUser ? 'Manage your user presence' : 'View user profile'}
             </p>
           </div>
-          {isCurrentUser && activeTab === 'profile' ? (
-            user.userType === 'company' ? (
-              <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                <Link to="/create-gig" className="post-gig-btn">
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                    <path d="M8 0a1 1 0 0 1 1 1v6h6a1 1 0 1 1 0 2H9v6a1 1 0 1 1-2 0V9H1a1 1 0 0 1 0-2h6V1a1 1 0 0 1 1-1z"/>
-                  </svg>
-                  Post a Job
-                </Link>
+          <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+            <button 
+              className="edit-profile-button" 
+              onClick={handleShareProfile}
+              style={{ 
+                backgroundColor: 'transparent',
+                color: 'var(--color-primary)',
+                border: '1px solid var(--color-primary)'
+              }}
+              title="Share Profile"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+                <polyline points="16 6 12 2 8 6"/>
+                <line x1="12" y1="2" x2="12" y2="15"/>
+              </svg>
+              Share
+            </button>
+            {isCurrentUser && activeTab === 'profile' ? (
+              user.userType === 'company' ? (
+                <>
+                  <Link to="/create-gig" className="post-gig-btn">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                      <path d="M8 0a1 1 0 0 1 1 1v6h6a1 1 0 1 1 0 2H9v6a1 1 0 1 1-2 0V9H1a1 1 0 0 1 0-2h6V1a1 1 0 0 1 1-1z"/>
+                    </svg>
+                    Post a Job
+                  </Link>
+                  <button className="edit-profile-button" onClick={handleEditProfile}>
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                      <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10z"/>
+                    </svg>
+                    Edit Profile
+                  </button>
+                </>
+              ) : (
                 <button className="edit-profile-button" onClick={handleEditProfile}>
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                     <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10z"/>
                   </svg>
                   Edit Profile
                 </button>
-              </div>
-            ) : (
-              <button className="edit-profile-button" onClick={handleEditProfile}>
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                  <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10z"/>
+              )
+            ) : !isCurrentUser ? (
+              <a 
+                href={`mailto:${user.email}`} 
+                className="edit-profile-button" 
+                style={{ 
+                  backgroundColor: 'var(--color-primary)', 
+                  color: 'white', 
+                  border: 'none',
+                  textDecoration: 'none',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px'
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                  <polyline points="22,6 12,13 2,6"/>
                 </svg>
-                Edit Profile
-              </button>
-            )
-          ) : !isCurrentUser ? (
-            <a 
-              href={`mailto:${user.email}`} 
-              className="edit-profile-button" 
-              style={{ 
-                backgroundColor: 'var(--color-primary)', 
-                color: 'white', 
-                border: 'none',
-                textDecoration: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px'
-              }}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-                <polyline points="22,6 12,13 2,6"/>
-              </svg>
-              Hire Me
-            </a>
-          ) : null}
+                Hire Me
+              </a>
+            ) : null}
+          </div>
         </div>
 
         {/* Tab Navigation - Only show tabs for current user */}

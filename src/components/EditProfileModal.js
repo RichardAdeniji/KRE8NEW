@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { buildApiUrl } from '../utils/api';
 import LocationDropdown from './LocationDropdown';
+import SkillsDropdown from './SkillsDropdown';
 import './EditProfileModal.css';
 
 const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
@@ -308,7 +309,7 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
       toast.dismiss(loadingToast);
 
       if (result.success) {
-        toast.success('✅ Profile updated successfully!');
+        toast.success('Profile updated successfully!');
         setTimeout(() => {
           onClose();
           if (!onUpdateProfile) {
@@ -598,29 +599,23 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
               <div className="form-section">
                 <h3 className="section-title">Skills</h3>
                 
-                <div className="form-group">
-                  <label htmlFor="primarySkill">Primary Skill</label>
-                  <input
-                    type="text"
-                    id="primarySkill"
-                    name="primarySkill"
-                    value={formData.primarySkill}
-                    onChange={handleChange}
-                    required
-                  />
-                </div>
+                <SkillsDropdown
+                  name="primarySkill"
+                  label="Primary Skill"
+                  value={formData.primarySkill}
+                  onChange={handleChange}
+                  placeholder="Select your primary skill"
+                  required
+                />
 
-                <div className="form-group">
-                  <label htmlFor="secondarySkill">Secondary Skill</label>
-                  <input
-                    type="text"
-                    id="secondarySkill"
-                    name="secondarySkill"
-                    value={formData.secondarySkill}
-                    onChange={handleChange}
-                    required
-                  />
-                </div>
+                <SkillsDropdown
+                  name="secondarySkill"
+                  label="Secondary Skill"
+                  value={formData.secondarySkill}
+                  onChange={handleChange}
+                  placeholder="Select your secondary skill"
+                  required
+                />
 
                 <div className="form-group">
                   <label htmlFor="additionalSkills">Additional Skills (comma-separated)</label>
