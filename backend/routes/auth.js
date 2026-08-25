@@ -51,7 +51,7 @@ router.get('/google/callback',
       
       if (!req.user) {
         console.error('No user in request after Google authentication');
-        return res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:3000'}/#/login?error=no-user`);
+        return res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:3000'}/login?error=no-user`);
       }
 
       // Generate JWT token for the authenticated user
@@ -65,13 +65,13 @@ router.get('/google/callback',
 
       // Redirect to frontend with token
       const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-      const redirectUrl = `${frontendUrl}/#/auth/callback?token=${token}&success=true`;
+      const redirectUrl = `${frontendUrl}/auth/callback?token=${token}&success=true`;
       console.log('Redirecting to:', redirectUrl);
-      
+
       res.redirect(redirectUrl);
     } catch (error) {
       console.error('Google OAuth callback error:', error);
-      res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:3000'}/#/login?error=auth-failed`);
+      res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:3000'}/login?error=auth-failed`);
     }
   }
 );
@@ -534,7 +534,7 @@ router.use((error, req, res, next) => {
   // If this is a Google OAuth error, redirect with error info
   if (req.path.includes('google')) {
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-    return res.redirect(`${frontendUrl}/#/login?error=google-auth-failed&details=${encodeURIComponent(error.message)}`);
+    return res.redirect(`${frontendUrl}/login?error=google-auth-failed&details=${encodeURIComponent(error.message)}`);
   }
   
   res.status(500).json({

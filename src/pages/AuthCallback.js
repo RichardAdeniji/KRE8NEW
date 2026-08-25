@@ -7,23 +7,20 @@ import { buildApiUrl } from '../utils/api';
 
 const AuthCallback = () => {
   const navigate = useNavigate();
-  const { setUser } = useUser();
+  const { setUser, setIsAuthenticated } = useUser();
   const { addNotification } = useNotifications();
 
   useEffect(() => {
     const handleAuthCallback = async () => {
-      // Get token and success flag from URL parameters (HashRouter format)
-      const hash = window.location.hash;
-      const urlParams = new URLSearchParams(hash.split('?')[1] || '');
+      // Get token and success flag from URL parameters (BrowserRouter format - use search, not hash)
+      const urlParams = new URLSearchParams(window.location.search);
       const token = urlParams.get('token');
       const success = urlParams.get('success');
       const error = urlParams.get('error');
 
-
       if (error || success !== 'true') {
-        
         let errorMessage = 'Authentication failed. Please try again.';
-        
+
         if (error === 'google-auth-failed') {
           errorMessage = 'Google authentication failed. Please try again.';
         } else if (error === 'no-user') {
@@ -31,9 +28,9 @@ const AuthCallback = () => {
         } else if (error === 'auth-failed') {
           errorMessage = 'Authentication failed. Please try again.';
         }
-        
+
         toast.error(errorMessage);
-        navigate('/login');
+        navigate('/auth');
         return;
       }
 
@@ -52,15 +49,17 @@ const AuthCallback = () => {
           if (response.ok) {
             const userData = await response.json();
             setUser(userData.user);
-            
+            setIsAuthenticated(true);
+
             // Check if this is a new user (profile not complete or no userType)
             const isNewUser = !userData.user.profileComplete || !userData.user.userType;
-            
+
             if (isNewUser) {
               // Check if they have a userType set
               if (userData.user.userType) {
                 // They have a type but incomplete profile - go to appropriate complete profile page
                 const completeProfilePath = `/complete-profile/${userData.user.userType}`;
+                toast.success(`Welcome to KRE8! Let's complete your ${userData.user.userType} profile to get started.`);
                 addNotification({
                   type: 'success',
                   message: `Welcome to KRE8! Let's complete your ${userData.user.userType} profile to get started.`,
@@ -69,6 +68,7 @@ const AuthCallback = () => {
                 navigate(completeProfilePath);
               } else {
                 // No userType set - go to choose account type
+                toast.success('Welcome to KRE8! Let\'s set up your account to get started.');
                 addNotification({
                   type: 'success',
                   message: `Welcome to KRE8! Let's set up your account to get started.`,
@@ -77,12 +77,13 @@ const AuthCallback = () => {
                 navigate('/choose-type');
               }
             } else {
+              toast.success('Welcome back! Ready to explore new opportunities?');
               addNotification({
                 type: 'success',
                 message: `Welcome back! Ready to explore new opportunities?`,
                 action: '/gigs'
               });
-              
+
               // Returning user - go to profile page
               navigate('/profile');
             }
@@ -90,23 +91,23 @@ const AuthCallback = () => {
             throw new Error('Failed to fetch user data');
           }
         } catch (error) {
+          console.error('Profile fetch error:', error);
           toast.error('Login successful, but failed to load user data');
-          navigate('/login');
+          localStorage.removeItem('kre8_token');
+          navigate('/auth');
         }
       } else {
-        // No token - redirect to login
+        // No token - redirect to auth
         toast.error('Authentication failed.');
-        navigate('/login');
+        navigate('/auth');
       }
 
-      // Clean up URL (remove hash parameters)
-      if (window.location.hash.includes('?')) {
-        window.history.replaceState({}, document.title, window.location.pathname + window.location.hash.split('?')[0]);
-      }
+      // Clean up URL (remove query parameters)
+      window.history.replaceState({}, document.title, '/auth/callback');
     };
 
     handleAuthCallback();
-  }, [navigate, setUser, addNotification]);
+  }, [navigate, setUser, setIsAuthenticated, addNotification]);
 
   return (
     <div className="auth-callback">
