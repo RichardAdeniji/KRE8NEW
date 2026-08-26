@@ -6,11 +6,11 @@ const CTA = () => {
   const navigate = useNavigate();
 
   const handleSignup = () => {
-    navigate('/auth');
+    navigate('/auth?mode=signup');
   };
 
   const handleLogin = () => {
-    navigate('/login');
+    navigate('/auth?mode=login');
   };
 
   return (
