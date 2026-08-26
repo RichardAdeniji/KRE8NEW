@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const passport = require('passport');
 const { PrismaClient } = require('@prisma/client');
+const { sendAccountCreatedEmailSafe } = require('../services/accountEmail');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -11,7 +12,7 @@ if (!JWT_SECRET) {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('JWT_SECRET environment variable is required in production');
   }
-  console.warn('⚠️  WARNING: JWT_SECRET not set, using default (NOT SECURE FOR PRODUCTION)');
+  console.warn('WARNING: JWT_SECRET not set, using default (NOT SECURE FOR PRODUCTION)');
 }
 
 const SECRET_KEY = JWT_SECRET || 'your-secret-key-change-this-in-production';
@@ -23,16 +24,7 @@ const frontendBaseUrl = () => {
   return String(raw).trim().replace(/^['"]|['"]$/g, '').replace(/\/+$/, '');
 };
 
-console.log('Environment variables check:', {
-  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ? 'SET' : 'MISSING',
-  GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET ? 'SET' : 'MISSING',
-  GOOGLE_CALLBACK_URL: process.env.GOOGLE_CALLBACK_URL,
-  FRONTEND_URL: frontendBaseUrl(),
-  JWT_SECRET: process.env.JWT_SECRET ? 'SET' : 'MISSING'
-});
-
 router.get('/google', (req, res, next) => {
-  console.log('Google OAuth initiation - Request URL:', req.originalUrl);
   passport.authenticate('google', { scope: ['profile', 'email'] })(req, res, next);
 });
 
@@ -41,7 +33,6 @@ router.get('/google/callback', (req, res, next) => {
     const frontendUrl = frontendBaseUrl();
 
     if (err || !user) {
-      console.error('Google OAuth callback failed:', err?.message || 'no user');
       const code = !user && !err ? 'no-user' : 'google-auth-failed';
       return res.redirect(`${frontendUrl}/auth?error=${code}`);
     }
@@ -53,9 +44,7 @@ router.get('/google/callback', (req, res, next) => {
         { expiresIn: '7d' }
       );
 
-      const redirectUrl = `${frontendUrl}/auth/callback?token=${encodeURIComponent(token)}&success=true`;
-      console.log('Google OAuth success, redirecting to frontend callback');
-      return res.redirect(redirectUrl);
+      return res.redirect(`${frontendUrl}/auth/callback?token=${encodeURIComponent(token)}&success=true`);
     } catch (error) {
       console.error('Google OAuth callback error:', error);
       return res.redirect(`${frontendUrl}/auth?error=auth-failed`);
@@ -199,6 +188,8 @@ router.post('/register', async (req, res) => {
       }
     });
 
+    sendAccountCreatedEmailSafe(user);
+
     const token = jwt.sign(
       { userId: user.id, email: user.email, role: user.role, userType: user.userType },
       SECRET_KEY,
@@ -214,7 +205,7 @@ router.post('/register', async (req, res) => {
       user: userWithoutPassword
     });
   } catch (error) {
-    console.error('❌ Registration Error Details:', {
+    console.error('Registration Error Details:', {
       message: error.message,
       code: error.code,
       meta: error.meta
