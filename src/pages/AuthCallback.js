@@ -92,7 +92,12 @@ const AuthCallback = () => {
           }
         } catch (error) {
           console.error('Profile fetch error:', error);
-          toast.error('Login successful, but failed to load user data');
+          console.error('Error details:', {
+            message: error.message,
+            status: error.response?.status,
+            statusText: error.response?.statusText
+          });
+          toast.error('Login successful, but failed to load user data. Please try again.');
           localStorage.removeItem('kre8_token');
           navigate('/auth');
         }

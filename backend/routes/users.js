@@ -78,7 +78,9 @@ router.get('/profile', authenticateToken, async (req, res) => {
   try {
     const { PrismaClient } = require('@prisma/client');
     const prisma = req.prisma || new PrismaClient();
-    
+
+    console.log('Fetching profile for user ID:', req.user.userId);
+
     const user = await prisma.user.findUnique({
       where: { id: req.user.userId },
       include: {
@@ -87,11 +89,14 @@ router.get('/profile', authenticateToken, async (req, res) => {
     });
 
     if (!user) {
-      return res.status(404).json({ 
-        success: false, 
-        message: 'User not found' 
+      console.error('User not found for ID:', req.user.userId);
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
       });
     }
+
+    console.log('User profile fetched successfully:', user.email, 'userType:', user.userType);
 
     // Remove password from response
     const { password, ...userWithoutPassword } = user;
@@ -102,9 +107,15 @@ router.get('/profile', authenticateToken, async (req, res) => {
     });
   } catch (error) {
     console.error('Get profile error:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Failed to get user profile' 
+    console.error('Error details:', {
+      message: error.message,
+      code: error.code,
+      meta: error.meta
+    });
+    res.status(500).json({
+      success: false,
+      message: 'Failed to get user profile',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
   }
 });
