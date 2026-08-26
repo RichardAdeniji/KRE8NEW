@@ -12,7 +12,8 @@ const AuthPage = () => {
   const [isLogin, setIsLogin] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const hasInitialized = useRef(false);
-  
+  const hasShownOauthError = useRef(false);
+
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -20,14 +21,12 @@ const AuthPage = () => {
     username: ''
   });
 
-  // Availability and validation states
   const [emailAvailable, setEmailAvailable] = useState(null);
   const [usernameAvailable, setUsernameAvailable] = useState(null);
   const [checkingEmail, setCheckingEmail] = useState(false);
   const [checkingUsername, setCheckingUsername] = useState(false);
   const [passwordError, setPasswordError] = useState('');
 
-  // Check for mode parameter to set login/signup state (only on mount)
   useEffect(() => {
     if (!hasInitialized.current) {
       const mode = searchParams.get('mode');
@@ -41,6 +40,23 @@ const AuthPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
+  useEffect(() => {
+    if (hasShownOauthError.current) return;
+    const error = searchParams.get('error');
+    if (!error) return;
+
+    hasShownOauthError.current = true;
+    let message = 'Authentication failed. Please try again.';
+    if (error === 'google-auth-failed') {
+      message = 'Google authentication failed. Please try again.';
+    } else if (error === 'no-user') {
+      message = 'Unable to create user account. Please contact support.';
+    } else if (error === 'auth-failed') {
+      message = 'Authentication failed. Please try again.';
+    }
+    toast.error(message);
+  }, [searchParams]);
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({
@@ -48,7 +64,6 @@ const AuthPage = () => {
       [name]: value
     }));
 
-    // Reset availability states when input changes
     if (name === 'email') {
       setEmailAvailable(null);
     }
@@ -60,7 +75,6 @@ const AuthPage = () => {
     }
   };
 
-  // Password validation function
   const validatePassword = (password) => {
     if (!password) {
       setPasswordError('');
@@ -69,27 +83,22 @@ const AuthPage = () => {
 
     const errors = [];
 
-    // Check length
     if (password.length < 8) {
       errors.push('at least 8 characters');
     }
 
-    // Check for capital letter
     if (!/[A-Z]/.test(password)) {
       errors.push('a capital letter');
     }
 
-    // Check for small letter
     if (!/[a-z]/.test(password)) {
       errors.push('a small letter');
     }
 
-    // Check for number
     if (!/[0-9]/.test(password)) {
       errors.push('a number');
     }
 
-    // Check for special character
     if (!/[^a-zA-Z0-9]/.test(password)) {
       errors.push('a special character');
     }
@@ -101,7 +110,6 @@ const AuthPage = () => {
     }
   };
 
-  // Email availability check
   const checkEmailAvailability = async (email) => {
     if (!email || !email.includes('@')) return;
 
@@ -117,13 +125,11 @@ const AuthPage = () => {
     }
   };
 
-  // Username availability check
   const checkUsernameAvailability = async (username) => {
     if (!username || username.length < 3) return;
 
     setCheckingUsername(true);
     try {
-      // Convert to lowercase for case-insensitive comparison
       const response = await fetch(buildApiUrl(`/auth/check-username?username=${encodeURIComponent(username.toLowerCase())}`));
       const data = await response.json();
       setUsernameAvailable(!data.exists);
@@ -134,7 +140,6 @@ const AuthPage = () => {
     }
   };
 
-  // Debounced checks
   useEffect(() => {
     const emailTimer = setTimeout(() => {
       if (formData.email && !isLogin) {
@@ -156,8 +161,7 @@ const AuthPage = () => {
   }, [formData.username, isLogin]);
 
   const handleGoogleAuth = () => {
-    const baseUrl = process.env.REACT_APP_API_URL || 'https://kre8-backend.onrender.com/api';
-    window.location.href = `${baseUrl}/auth/google`;
+    window.location.href = buildApiUrl('/auth/google');
   };
 
   const handleEmailAuth = async (e) => {
@@ -166,13 +170,11 @@ const AuthPage = () => {
 
     try {
       if (isLogin) {
-        // Login flow
         const result = await login(formData, 'user');
-        
+
         if (result.success) {
           toast.success('Welcome back!');
-          
-          // Check if profile is complete
+
           if (result.user.profileComplete) {
             navigate('/profile');
           } else {
@@ -182,22 +184,18 @@ const AuthPage = () => {
           toast.error(result.message || 'Login failed');
         }
       } else {
-        // Registration flow - validate first
-        // Check email availability
         if (emailAvailable === false) {
           toast.error('This email is already registered');
           setIsLoading(false);
           return;
         }
 
-        // Check username availability
         if (usernameAvailable === false) {
           toast.error('This username is already taken');
           setIsLoading(false);
           return;
         }
 
-        // Check password requirements
         if (passwordError) {
           toast.error(passwordError);
           setIsLoading(false);
@@ -206,15 +204,14 @@ const AuthPage = () => {
 
         const registrationData = {
           ...formData,
-          username: formData.username.toLowerCase(), // Store username in lowercase for consistency
+          username: formData.username.toLowerCase(),
           agreeToTerms: true
         };
 
         const result = await register(registrationData);
-        
+
         if (result.success) {
           toast.success('Account created successfully!');
-          // Redirect to account type selection
           navigate('/choose-type');
         } else {
           toast.error(result.message || 'Registration failed');
@@ -229,7 +226,6 @@ const AuthPage = () => {
 
   const toggleAuthMode = () => {
     setIsLogin(!isLogin);
-    // Clear form data when switching modes
     setFormData({
       email: '',
       password: '',
@@ -241,13 +237,10 @@ const AuthPage = () => {
   return (
     <div className="auth-page">
       <div className="auth-container">
-        {/* Left Panel - Burgundy */}
         <div className="auth-left-panel">
           <div className="auth-left-content">
-            {/* Headline */}
             <h1 className="auth-headline">Become Visible</h1>
 
-            {/* Benefit Points */}
             <div className="auth-benefits">
               <div className="benefit-item">
                 <svg className="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
@@ -271,30 +264,28 @@ const AuthPage = () => {
           </div>
         </div>
 
-        {/* Right Panel - White */}
         <div className="auth-right-panel">
           <div className="auth-right-content">
-            {/* Heading */}
-            <h2 className="auth-heading">Sign in to your account</h2>
+            <h2 className="auth-heading">
+              {isLogin ? 'Sign in to your account' : 'Create your account'}
+            </h2>
 
-            {/* Subtext */}
             <p className="auth-subtext">
               {isLogin ? (
                 <>
-                  Don't have an account? 
+                  Don't have an account?
                   <button className="auth-link" onClick={toggleAuthMode}>Join here</button>
                 </>
               ) : (
                 <>
-                  Already have an account? 
+                  Already have an account?
                   <button className="auth-link" onClick={toggleAuthMode}>Sign in</button>
                 </>
               )}
             </p>
 
-            {/* Auth Buttons */}
             <div className="auth-buttons">
-              <button 
+              <button
                 className="auth-btn google-btn"
                 onClick={handleGoogleAuth}
                 disabled={isLoading}
@@ -309,14 +300,12 @@ const AuthPage = () => {
               </button>
             </div>
 
-            {/* Divider */}
             <div className="auth-divider">
               <div className="divider-line"></div>
               <span className="divider-text">OR</span>
               <div className="divider-line"></div>
             </div>
 
-            {/* Email Form */}
             <form onSubmit={handleEmailAuth} className="auth-form">
               {!isLogin && (
                 <div className="form-group">
@@ -380,12 +369,10 @@ const AuthPage = () => {
               </button>
             </form>
 
-            {/* Terms Text */}
             <p className="auth-terms">
               By joining, you agree to the KRE8 <Link to="/terms" className="auth-link">Terms of Service</Link> and to occasionally receive emails from us. Please read our <Link to="/privacy" className="auth-link">Privacy Policy</Link> to learn how we use your personal data.
             </p>
 
-            {/* Back to Homepage */}
             <div className="auth-back">
               <Link to="/" className="back-link">← Back to homepage</Link>
             </div>

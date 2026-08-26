@@ -12,11 +12,12 @@ const AuthCallback = () => {
 
   useEffect(() => {
     const handleAuthCallback = async () => {
-      // Get token and success flag from URL parameters (BrowserRouter format - use search, not hash)
       const urlParams = new URLSearchParams(window.location.search);
       const token = urlParams.get('token');
       const success = urlParams.get('success');
       const error = urlParams.get('error');
+
+      window.history.replaceState({}, document.title, '/auth/callback');
 
       if (error || success !== 'true') {
         let errorMessage = 'Authentication failed. Please try again.';
@@ -35,11 +36,9 @@ const AuthCallback = () => {
       }
 
       if (token) {
-        // Store token in localStorage
         localStorage.setItem('kre8_token', token);
 
         try {
-          // Fetch user details using the token
           const response = await fetch(buildApiUrl('/users/profile'), {
             headers: {
               'Authorization': `Bearer ${token}`
@@ -51,13 +50,10 @@ const AuthCallback = () => {
             setUser(userData.user);
             setIsAuthenticated(true);
 
-            // Check if this is a new user (profile not complete or no userType)
             const isNewUser = !userData.user.profileComplete || !userData.user.userType;
 
             if (isNewUser) {
-              // Check if they have a userType set
               if (userData.user.userType) {
-                // They have a type but incomplete profile - go to appropriate complete profile page
                 const completeProfilePath = `/complete-profile/${userData.user.userType}`;
                 toast.success(`Welcome to KRE8! Let's complete your ${userData.user.userType} profile to get started.`);
                 addNotification({
@@ -67,7 +63,6 @@ const AuthCallback = () => {
                 });
                 navigate(completeProfilePath);
               } else {
-                // No userType set - go to choose account type
                 toast.success('Welcome to KRE8! Let\'s set up your account to get started.');
                 addNotification({
                   type: 'success',
@@ -83,8 +78,6 @@ const AuthCallback = () => {
                 message: `Welcome back! Ready to explore new opportunities?`,
                 action: '/gigs'
               });
-
-              // Returning user - go to profile page
               navigate('/profile');
             }
           } else {
@@ -92,23 +85,14 @@ const AuthCallback = () => {
           }
         } catch (error) {
           console.error('Profile fetch error:', error);
-          console.error('Error details:', {
-            message: error.message,
-            status: error.response?.status,
-            statusText: error.response?.statusText
-          });
           toast.error('Login successful, but failed to load user data. Please try again.');
           localStorage.removeItem('kre8_token');
           navigate('/auth');
         }
       } else {
-        // No token - redirect to auth
         toast.error('Authentication failed.');
         navigate('/auth');
       }
-
-      // Clean up URL (remove query parameters)
-      window.history.replaceState({}, document.title, '/auth/callback');
     };
 
     handleAuthCallback();
