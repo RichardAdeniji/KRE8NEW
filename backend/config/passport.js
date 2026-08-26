@@ -1,21 +1,33 @@
 const passport = require('passport');
 const { PrismaClient } = require('@prisma/client');
 const GoogleStrategy = require('passport-google-oauth20').Strategy;
-const jwt = require('jsonwebtoken');
 
 const prisma = new PrismaClient();
-const JWT_SECRET = process.env.JWT_SECRET;
 
-if (!JWT_SECRET) {
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('JWT_SECRET environment variable is required in production');
+async function generateUniqueUsername(email) {
+  const localPart = (email.split('@')[0] || 'user')
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, '')
+    .slice(0, 20) || 'user';
+
+  for (let attempt = 0; attempt < 25; attempt += 1) {
+    const suffix = attempt === 0 ? '' : String(Math.floor(1000 + Math.random() * 9000));
+    const candidate = `${localPart}${suffix}`;
+    const existing = await prisma.user.findFirst({
+      where: {
+        username: {
+          equals: candidate,
+          mode: 'insensitive'
+        }
+      },
+      select: { id: true }
+    });
+    if (!existing) return candidate;
   }
-  console.warn('⚠️  WARNING: JWT_SECRET not set, using default (NOT SECURE FOR PRODUCTION)');
+
+  return `${localPart}${Date.now().toString(36).slice(-6)}`;
 }
 
-const SECRET_KEY = JWT_SECRET || 'your-secret-key-change-this-in-production';
-
-// Google OAuth Strategy
 passport.use(new GoogleStrategy({
   clientID: process.env.GOOGLE_CLIENT_ID,
   clientSecret: process.env.GOOGLE_CLIENT_SECRET,
@@ -35,54 +47,51 @@ passport.use(new GoogleStrategy({
       return done(new Error('Email is required from Google account'), null);
     }
 
-    // Check if user already exists with Google ID
+    const email = profile.emails[0].value;
+
     let user = await prisma.user.findUnique({
       where: { googleId: profile.id }
     });
 
     if (user) {
       console.log('Existing Google user found:', user.email);
-      // User exists, return user
       return done(null, user);
-    } else {
-      // Check if user exists with same email
-      user = await prisma.user.findUnique({
-        where: { email: profile.emails[0].value }
-      });
-
-      if (user) {
-        console.log('Existing user with same email found, linking Google account:', user.email);
-        // Link Google account to existing user
-        user = await prisma.user.update({
-          where: { id: user.id },
-          data: { googleId: profile.id }
-        });
-        return done(null, user);
-      } else {
-        console.log('Creating new user from Google account:', profile.emails[0].value);
-        // Create new user without userType - they will choose later
-        const newUser = await prisma.user.create({
-          data: {
-            googleId: profile.id,
-            fullName: profile.displayName,
-            email: profile.emails[0].value,
-            username: profile.emails[0].value.split('@')[0] + Math.floor(Math.random() * 1000),
-            userType: null, // User will choose account type later
-            agreeToTerms: true, // Assume user agrees via Google OAuth
-            profileComplete: false
-          }
-        });
-        console.log('New user created successfully:', newUser.email);
-        return done(null, newUser);
-      }
     }
+
+    user = await prisma.user.findUnique({
+      where: { email }
+    });
+
+    if (user) {
+      console.log('Existing user with same email found, linking Google account:', user.email);
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: { googleId: profile.id }
+      });
+      return done(null, user);
+    }
+
+    console.log('Creating new user from Google account:', email);
+    const username = await generateUniqueUsername(email);
+    const newUser = await prisma.user.create({
+      data: {
+        googleId: profile.id,
+        fullName: profile.displayName || username,
+        email,
+        username,
+        userType: null,
+        agreeToTerms: true,
+        profileComplete: false
+      }
+    });
+    console.log('New user created successfully:', newUser.email);
+    return done(null, newUser);
   } catch (error) {
     console.error('Google OAuth strategy error:', error);
     return done(error, null);
   }
 }));
 
-// Serialize user for session
 passport.serializeUser((user, done) => {
   done(null, user.id);
 });
