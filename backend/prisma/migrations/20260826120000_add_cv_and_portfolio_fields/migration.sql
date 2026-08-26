@@ -1,4 +1,3 @@
 -- AlterTable
-ALTER TABLE "users" ADD COLUMN "cvUrl" TEXT;
-ALTER TABLE "users" ADD COLUMN "portfolioFileUrl" TEXT;
-ALTER TABLE "users" ADD COLUMN "portfolioLinks" JSONB;
+ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "cvUrl" TEXT;
+ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "portfolioFileUrl" TEXT;

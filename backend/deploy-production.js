@@ -46,6 +46,20 @@ try {
     console.log('ℹ️  Cleanup may not be necessary, continuing...');
   }
 
+  // Step 1.6: Resolve failed cv/portfolio migration
+  console.log('\n🔍 Resolving failed cv/portfolio migration...');
+  try {
+    console.log('📝 Marking failed migration as rolled-back: 20260826120000_add_cv_and_portfolio_fields');
+    execSync(`node ${prismaPath} migrate resolve --rolled-back "20260826120000_add_cv_and_portfolio_fields"`, {
+      stdio: 'inherit',
+      cwd: path.join(__dirname),
+      env: { ...process.env, DATABASE_URL: dbUrl }
+    });
+    console.log('✅ Failed migration marked as rolled-back successfully');
+  } catch (resolveError) {
+    console.log('ℹ️  Migration may not exist or is already resolved, continuing...');
+  }
+
   // Step 2: Deploy pending migrations
   console.log('\n🔄 Deploying pending migrations...');
   execSync(`node ${prismaPath} migrate deploy`, {
