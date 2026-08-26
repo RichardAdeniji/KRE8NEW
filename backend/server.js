@@ -16,6 +16,10 @@ const passport = require('./config/passport');
 const app = express();
 const prisma = new PrismaClient();
 
+// Render / Cloudflare sit behind a proxy. Without this, rate-limit keys
+// collapse onto the proxy IP and lock every user out of auth.
+app.set('trust proxy', 1);
+
 // 1. Helmet for security headers
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" },
@@ -28,7 +32,7 @@ app.use(helmet({
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   limit: 10,
-  message: 'Too many login attempts! Please try again after 15 minutes.',
+  message: { success: false, message: 'Too many login attempts! Please try again after 15 minutes.' },
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -376,7 +380,13 @@ app.use((req, res, next) => {
 });
 
 // Routes with rate limiters
-app.use('/api/auth', authLimiter, require('./routes/auth'));
+// Only brute-force endpoints get the tight auth limiter.
+// Google OAuth + email/username availability checks must stay open or the
+// auth page locks itself after a few keystrokes.
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/register', authLimiter);
+app.use('/api/auth/admin/login', authLimiter);
+app.use('/api/auth', require('./routes/auth'));
 app.use('/api/users', authenticatedLimiter, require('./routes/users'));
 app.use('/api/stats', authenticatedLimiter, require('./routes/stats'));
 app.use('/api/gigs', publicApiLimiter, authenticatedLimiter, require('./routes/gigs'));
