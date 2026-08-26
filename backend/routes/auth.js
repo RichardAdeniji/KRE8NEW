@@ -18,7 +18,8 @@ const SECRET_KEY = JWT_SECRET || 'your-secret-key-change-this-in-production';
 
 const PUBLIC_USER_TYPES = ['freelancer', 'company', 'professional', 'client'];
 
-// Add environment variable checking
+const frontendBaseUrl = () => process.env.FRONTEND_URL || 'http://localhost:3000';
+
 console.log('Environment variables check:', {
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ? 'SET' : 'MISSING',
   GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET ? 'SET' : 'MISSING',
@@ -27,81 +28,57 @@ console.log('Environment variables check:', {
   JWT_SECRET: process.env.JWT_SECRET ? 'SET' : 'MISSING'
 });
 
-// Google OAuth Routes
 router.get('/google', (req, res, next) => {
   console.log('Google OAuth initiation - Request URL:', req.originalUrl);
-  console.log('Google OAuth initiation - Headers:', req.headers);
   console.log('Google OAuth initiation - Environment:', {
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ? 'SET' : 'MISSING',
     GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET ? 'SET' : 'MISSING',
     GOOGLE_CALLBACK_URL: process.env.GOOGLE_CALLBACK_URL
   });
-  
+
   passport.authenticate('google', { scope: ['profile', 'email'] })(req, res, next);
 });
 
-router.get('/google/callback', 
-  passport.authenticate('google', { 
-    failureRedirect: '/login?error=google-auth-failed',
-    failureMessage: true 
-  }),
-  async (req, res) => {
-    try {
-      console.log('Google OAuth callback - User authenticated:', req.user);
-      
-      if (!req.user) {
-        console.error('No user in request after Google authentication');
-        return res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:3000'}/login?error=no-user`);
-      }
+router.get('/google/callback', (req, res, next) => {
+  passport.authenticate('google', { failureMessage: true }, (err, user) => {
+    const frontendUrl = frontendBaseUrl();
 
-      // Generate JWT token for the authenticated user
+    if (err || !user) {
+      console.error('Google OAuth callback failed:', err?.message || 'no user');
+      const code = !user && !err ? 'no-user' : 'google-auth-failed';
+      return res.redirect(`${frontendUrl}/auth?error=${code}`);
+    }
+
+    try {
       const token = jwt.sign(
-        { userId: req.user.id, email: req.user.email },
+        { userId: user.id, email: user.email, role: user.role, userType: user.userType },
         SECRET_KEY,
         { expiresIn: '7d' }
       );
 
-      console.log('Generated JWT token for user:', req.user.email);
-
-      // Redirect to frontend with token
-      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-      const redirectUrl = `${frontendUrl}/auth/callback?token=${token}&success=true`;
-      console.log('Redirecting to:', redirectUrl);
-
-      res.redirect(redirectUrl);
+      const redirectUrl = `${frontendUrl}/auth/callback?token=${encodeURIComponent(token)}&success=true`;
+      console.log('Google OAuth success, redirecting to frontend callback');
+      return res.redirect(redirectUrl);
     } catch (error) {
       console.error('Google OAuth callback error:', error);
-      res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:3000'}/login?error=auth-failed`);
+      return res.redirect(`${frontendUrl}/auth?error=auth-failed`);
     }
-  }
-);
-
-// Auth callback endpoint for frontend to handle token
-router.get('/callback', (req, res) => {
-  const { token, success } = req.query;
-  
-  if (success && token) {
-    // Store token in localStorage via HTML response
-    res.send(`
-      <html>
-        <head>
-          <title>Authentication Successful</title>
-          <script>
-            localStorage.setItem('kre8_token', '${token}');
-            window.location.href = '/profile';
-          </script>
-        </head>
-        <body>
-          <p>Authentication successful! Redirecting...</p>
-        </body>
-      </html>
-    `);
-  } else {
-    res.redirect('/login?error=auth-failed');
-  }
+  })(req, res, next);
 });
 
-// Check if email exists
+router.get('/callback', (req, res) => {
+  const { token, success, error } = req.query;
+  const frontendUrl = frontendBaseUrl();
+
+  if (success && token) {
+    return res.redirect(
+      `${frontendUrl}/auth/callback?token=${encodeURIComponent(token)}&success=true`
+    );
+  }
+
+  return res.redirect(`${frontendUrl}/auth?error=${encodeURIComponent(error || 'auth-failed')}`);
+});
+
 router.get('/check-email', async (req, res) => {
   try {
     const { email } = req.query;
@@ -113,10 +90,7 @@ router.get('/check-email', async (req, res) => {
 
     const existingUser = await prisma.user.findUnique({
       where: { email },
-      select: {
-        id: true
-        // Only check existence, exclude portfolioLinks
-      }
+      select: { id: true }
     });
 
     res.json({ exists: !!existingUser });
@@ -126,7 +100,6 @@ router.get('/check-email', async (req, res) => {
   }
 });
 
-// Check if username exists
 router.get('/check-username', async (req, res) => {
   try {
     const { username } = req.query;
@@ -136,7 +109,6 @@ router.get('/check-username', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Username is required' });
     }
 
-    // Case-insensitive username check
     const existingUser = await prisma.user.findFirst({
       where: {
         username: {
@@ -144,10 +116,7 @@ router.get('/check-username', async (req, res) => {
           mode: 'insensitive'
         }
       },
-      select: {
-        id: true
-        // Only check existence, exclude portfolioLinks
-      }
+      select: { id: true }
     });
 
     res.json({ exists: !!existingUser });
@@ -157,23 +126,19 @@ router.get('/check-username', async (req, res) => {
   }
 });
 
-// Register new user
 router.post('/register', async (req, res) => {
   try {
-    const { fullName, username, email, phoneNumber, password, userType, primarySkill, secondarySkill, agreeToTerms, companyDescription, companyWebsite, companyIndustry, companySize, companyLocation, companyFoundedYear } = req.body;
-    const { PrismaClient } = require('@prisma/client');
+    const { fullName, username, email, phoneNumber, password, userType, primarySkill, secondarySkill, agreeToTerms } = req.body;
     const prisma = req.prisma || new PrismaClient();
 
-    // Log request body for debugging
-    console.log('Registration attempt:', { 
-      email, 
-      username, 
-      userType, 
+    console.log('Registration attempt:', {
+      email,
+      username,
+      userType,
       hasPassword: !!password,
-      agreeToTerms 
+      agreeToTerms
     });
 
-    // Basic validation
     if (!email || !password || !username || !fullName) {
       return res.status(400).json({
         success: false,
@@ -181,23 +146,18 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    // Check if email already exists
     const existingEmail = await prisma.user.findUnique({
       where: { email },
-      select: {
-        id: true
-        // Only check existence, exclude portfolioLinks
-      }
+      select: { id: true }
     });
 
     if (existingEmail) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'An account with this email already exists' 
+      return res.status(400).json({
+        success: false,
+        message: 'An account with this email already exists'
       });
     }
 
-    // Check if username already exists (case-insensitive)
     const existingUsername = await prisma.user.findFirst({
       where: {
         username: {
@@ -205,20 +165,16 @@ router.post('/register', async (req, res) => {
           mode: 'insensitive'
         }
       },
-      select: {
-        id: true
-        // Only check existence, exclude portfolioLinks
-      }
+      select: { id: true }
     });
 
     if (existingUsername) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'This username is already taken' 
+      return res.status(400).json({
+        success: false,
+        message: 'This username is already taken'
       });
     }
 
-    // Allow registration without userType - user will choose later
     if (userType && !PUBLIC_USER_TYPES.includes(userType)) {
       return res.status(403).json({
         success: false,
@@ -226,24 +182,11 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
-
-    const finalUserType = userType || null; // Allow null if not provided
+    const finalUserType = userType || null;
     const finalRole = 'user';
     const finalStatus = 'active';
 
-    // Create new user
-    console.log('📝 Attempting user creation:', {
-      fullName,
-      username,
-      email,
-      userType: finalUserType,
-      role: finalRole,
-      status: finalStatus
-    });
-
-    // Check profile completion criteria for new users
     const isComplete = !!(
       fullName &&
       phoneNumber &&
@@ -270,14 +213,12 @@ router.post('/register', async (req, res) => {
     });
     console.log('✅ User created successfully:', user.id);
 
-    // Generate JWT token
     const token = jwt.sign(
       { userId: user.id, email: user.email, role: user.role, userType: user.userType },
       SECRET_KEY,
       { expiresIn: '7d' }
     );
 
-    // Remove password from response
     const { password: _, ...userWithoutPassword } = user;
 
     res.status(201).json({
@@ -293,31 +234,29 @@ router.post('/register', async (req, res) => {
       meta: error.meta,
       stack: error.stack
     });
-    
-    // Handle Prisma unique constraint violations
+
     if (error.code === 'P2002') {
       const field = error.meta?.target?.[0] || 'field';
       if (field.includes('email')) {
-        return res.status(400).json({ 
-          success: false, 
-          message: 'An account with this email already exists' 
+        return res.status(400).json({
+          success: false,
+          message: 'An account with this email already exists'
         });
       } else if (field.includes('username')) {
-        return res.status(400).json({ 
-          success: false, 
-          message: 'This username is already taken' 
+        return res.status(400).json({
+          success: false,
+          message: 'This username is already taken'
         });
       }
     }
 
-    // Handle Prisma enum/validation errors
     if (error.message.includes('Invalid value') || error.message.includes('enum')) {
       return res.status(400).json({
         success: false,
         message: 'Database enum mismatch. Please wait for synchronization to complete.'
       });
     }
-    
+
     res.status(400).json({
       success: false,
       message: process.env.NODE_ENV === 'production'
@@ -327,25 +266,22 @@ router.post('/register', async (req, res) => {
   }
 });
 
-// Login user
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
     const prisma = req.prisma || new PrismaClient();
 
-    // Find user by email
     const user = await prisma.user.findUnique({
       where: { email }
     });
 
     if (!user) {
-      return res.status(401).json({ 
-        success: false, 
-        message: 'Invalid email or password' 
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password'
       });
     }
 
-    // Block suspended/inactive accounts
     if (user.status && user.status !== 'active') {
       return res.status(403).json({
         success: false,
@@ -355,23 +291,29 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    // Check password
-    const isPasswordValid = await bcrypt.compare(password, user.password);
-    if (!isPasswordValid) {
-      return res.status(401).json({ 
-        success: false, 
-        message: 'Invalid email or password' 
+    if (!user.password) {
+      return res.status(401).json({
+        success: false,
+        message: user.googleId
+          ? 'This account uses Google sign-in. Please continue with Google.'
+          : 'Invalid email or password'
       });
     }
 
-    // Generate JWT token
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+    if (!isPasswordValid) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password'
+      });
+    }
+
     const token = jwt.sign(
       { userId: user.id, email: user.email, role: user.role, userType: user.userType },
       SECRET_KEY,
       { expiresIn: '7d' }
     );
 
-    // Remove password from response
     const { password: _, ...userWithoutPassword } = user;
 
     res.json({
@@ -382,23 +324,18 @@ router.post('/login', async (req, res) => {
     });
   } catch (error) {
     console.error('Login error:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Login failed' 
+    res.status(500).json({
+      success: false,
+      message: 'Login failed'
     });
   }
 });
 
-
-
-// Admin Login
 router.post('/admin/login', async (req, res) => {
   try {
     const { email, password } = req.body;
-    const { PrismaClient } = require('@prisma/client');
     const prisma = req.prisma || new PrismaClient();
 
-    // Validation
     if (!email || !password) {
       return res.status(400).json({
         success: false,
@@ -406,10 +343,8 @@ router.post('/admin/login', async (req, res) => {
       });
     }
 
-    // Log login attempt
     console.log('Admin login attempt for:', email);
 
-    // Find user
     const user = await prisma.user.findUnique({
       where: { email }
     });
@@ -422,7 +357,6 @@ router.post('/admin/login', async (req, res) => {
       });
     }
 
-    // Block suspended/inactive accounts
     if (user.status && user.status !== 'active') {
       return res.status(403).json({
         success: false,
@@ -432,7 +366,6 @@ router.post('/admin/login', async (req, res) => {
       });
     }
 
-    // Check if user is admin or super admin
     console.log('User found, checking userType:', user.userType);
     if (!['admin', 'super_admin'].includes(user.userType)) {
       console.log('Admin login failed: Access denied for type -', user.userType);
@@ -442,7 +375,13 @@ router.post('/admin/login', async (req, res) => {
       });
     }
 
-    // Check password
+    if (!user.password) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid credentials'
+      });
+    }
+
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
       console.log('Admin login failed: Invalid password for -', email);
@@ -452,11 +391,10 @@ router.post('/admin/login', async (req, res) => {
       });
     }
 
-    // Generate JWT token
     const token = jwt.sign(
-      { 
-        userId: user.id, 
-        email: user.email, 
+      {
+        userId: user.id,
+        email: user.email,
         userType: user.userType,
         role: user.role || (['admin', 'super_admin'].includes(user.userType) ? 'admin' : 'user')
       },
@@ -485,14 +423,10 @@ router.post('/admin/login', async (req, res) => {
   }
 });
 
-// Check if admin exists
 router.get('/check-admin', async (req, res) => {
   try {
-    const { PrismaClient } = require('@prisma/client');
     const prisma = req.prisma || new PrismaClient();
-    
-    // Check if there are any users with admin-related types
-    // Using raw query as a fallback if the enum mapping fails
+
     let adminExists = false;
     try {
       const adminCount = await prisma.user.count({
@@ -505,20 +439,18 @@ router.get('/check-admin', async (req, res) => {
       adminExists = adminCount > 0;
     } catch (prismaError) {
       console.error('Prisma admin count failed, trying raw query:', prismaError.message);
-      // Fallback to raw query if enum values are mismatched in Prisma client
       const rawResult = await prisma.$queryRawUnsafe(`
-        SELECT COUNT(*)::int as count FROM "users" 
+        SELECT COUNT(*)::int as count FROM "users"
         WHERE "userType"::text IN ('admin', 'super_admin')
       `);
       adminExists = rawResult[0].count > 0;
     }
-    
+
     res.json({
       exists: adminExists
     });
   } catch (error) {
     console.error('Error checking admin existence:', error.message);
-    // If everything fails, return true to hide admin signup for safety
     res.json({
       exists: true,
       error: process.env.NODE_ENV === 'development' ? error.message : undefined
@@ -526,17 +458,15 @@ router.get('/check-admin', async (req, res) => {
   }
 });
 
-// Error handling middleware for auth routes
 router.use((error, req, res, next) => {
   console.error('Auth route error:', error);
   console.error('Error stack:', error.stack);
-  
-  // If this is a Google OAuth error, redirect with error info
+
   if (req.path.includes('google')) {
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-    return res.redirect(`${frontendUrl}/login?error=google-auth-failed&details=${encodeURIComponent(error.message)}`);
+    const frontendUrl = frontendBaseUrl();
+    return res.redirect(`${frontendUrl}/auth?error=google-auth-failed`);
   }
-  
+
   res.status(500).json({
     success: false,
     message: 'Internal server error',
