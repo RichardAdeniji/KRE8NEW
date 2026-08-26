@@ -18,29 +18,26 @@ const SECRET_KEY = JWT_SECRET || 'your-secret-key-change-this-in-production';
 
 const PUBLIC_USER_TYPES = ['freelancer', 'company', 'professional', 'client'];
 
-const frontendBaseUrl = () => process.env.FRONTEND_URL || 'http://localhost:3000';
+const frontendBaseUrl = () => {
+  const raw = process.env.FRONTEND_URL || 'http://localhost:3000';
+  return String(raw).trim().replace(/^['"]|['"]$/g, '').replace(/\/+$/, '');
+};
 
 console.log('Environment variables check:', {
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ? 'SET' : 'MISSING',
   GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET ? 'SET' : 'MISSING',
   GOOGLE_CALLBACK_URL: process.env.GOOGLE_CALLBACK_URL,
-  FRONTEND_URL: process.env.FRONTEND_URL,
+  FRONTEND_URL: frontendBaseUrl(),
   JWT_SECRET: process.env.JWT_SECRET ? 'SET' : 'MISSING'
 });
 
 router.get('/google', (req, res, next) => {
   console.log('Google OAuth initiation - Request URL:', req.originalUrl);
-  console.log('Google OAuth initiation - Environment:', {
-    GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ? 'SET' : 'MISSING',
-    GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET ? 'SET' : 'MISSING',
-    GOOGLE_CALLBACK_URL: process.env.GOOGLE_CALLBACK_URL
-  });
-
   passport.authenticate('google', { scope: ['profile', 'email'] })(req, res, next);
 });
 
 router.get('/google/callback', (req, res, next) => {
-  passport.authenticate('google', { failureMessage: true }, (err, user) => {
+  passport.authenticate('google', { session: false, failureMessage: true }, (err, user) => {
     const frontendUrl = frontendBaseUrl();
 
     if (err || !user) {
@@ -131,14 +128,6 @@ router.post('/register', async (req, res) => {
     const { fullName, username, email, phoneNumber, password, userType, primarySkill, secondarySkill, agreeToTerms } = req.body;
     const prisma = req.prisma || new PrismaClient();
 
-    console.log('Registration attempt:', {
-      email,
-      username,
-      userType,
-      hasPassword: !!password,
-      agreeToTerms
-    });
-
     if (!email || !password || !username || !fullName) {
       return res.status(400).json({
         success: false,
@@ -184,8 +173,6 @@ router.post('/register', async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const finalUserType = userType || null;
-    const finalRole = 'user';
-    const finalStatus = 'active';
 
     const isComplete = !!(
       fullName &&
@@ -203,15 +190,14 @@ router.post('/register', async (req, res) => {
         phoneNumber: phoneNumber || null,
         password: hashedPassword,
         userType: finalUserType,
-        role: finalRole,
-        status: finalStatus,
+        role: 'user',
+        status: 'active',
         primarySkill: primarySkill || null,
         secondarySkill: secondarySkill || null,
         agreeToTerms: !!agreeToTerms,
         profileComplete: isComplete
       }
     });
-    console.log('✅ User created successfully:', user.id);
 
     const token = jwt.sign(
       { userId: user.id, email: user.email, role: user.role, userType: user.userType },
@@ -231,8 +217,7 @@ router.post('/register', async (req, res) => {
     console.error('❌ Registration Error Details:', {
       message: error.message,
       code: error.code,
-      meta: error.meta,
-      stack: error.stack
+      meta: error.meta
     });
 
     if (error.code === 'P2002') {
@@ -250,17 +235,10 @@ router.post('/register', async (req, res) => {
       }
     }
 
-    if (error.message.includes('Invalid value') || error.message.includes('enum')) {
-      return res.status(400).json({
-        success: false,
-        message: 'Database enum mismatch. Please wait for synchronization to complete.'
-      });
-    }
-
     res.status(400).json({
       success: false,
       message: process.env.NODE_ENV === 'production'
-        ? 'Registration failed: ' + (error.message.split('\n')[0] || 'Unknown error')
+        ? 'Registration failed'
         : error.message || 'Registration failed'
     });
   }
@@ -343,14 +321,11 @@ router.post('/admin/login', async (req, res) => {
       });
     }
 
-    console.log('Admin login attempt for:', email);
-
     const user = await prisma.user.findUnique({
       where: { email }
     });
 
     if (!user) {
-      console.log('Admin login failed: User not found -', email);
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials'
@@ -366,9 +341,7 @@ router.post('/admin/login', async (req, res) => {
       });
     }
 
-    console.log('User found, checking userType:', user.userType);
     if (!['admin', 'super_admin'].includes(user.userType)) {
-      console.log('Admin login failed: Access denied for type -', user.userType);
       return res.status(403).json({
         success: false,
         message: 'Access denied. Admin privileges required.'
@@ -384,7 +357,6 @@ router.post('/admin/login', async (req, res) => {
 
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
-      console.log('Admin login failed: Invalid password for -', email);
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials'
@@ -396,13 +368,12 @@ router.post('/admin/login', async (req, res) => {
         userId: user.id,
         email: user.email,
         userType: user.userType,
-        role: user.role || (['admin', 'super_admin'].includes(user.userType) ? 'admin' : 'user')
+        role: user.role || 'admin'
       },
       SECRET_KEY,
       { expiresIn: '7d' }
     );
 
-    console.log('Admin login successful for:', email);
     res.json({
       success: true,
       message: 'Login successful',
@@ -418,7 +389,7 @@ router.post('/admin/login', async (req, res) => {
     console.error('Admin login error:', error.message);
     res.status(500).json({
       success: false,
-      message: 'Internal server error: ' + (error.message || 'Unknown error')
+      message: 'Internal server error'
     });
   }
 });
@@ -438,7 +409,6 @@ router.get('/check-admin', async (req, res) => {
       });
       adminExists = adminCount > 0;
     } catch (prismaError) {
-      console.error('Prisma admin count failed, trying raw query:', prismaError.message);
       const rawResult = await prisma.$queryRawUnsafe(`
         SELECT COUNT(*)::int as count FROM "users"
         WHERE "userType"::text IN ('admin', 'super_admin')
@@ -446,21 +416,14 @@ router.get('/check-admin', async (req, res) => {
       adminExists = rawResult[0].count > 0;
     }
 
-    res.json({
-      exists: adminExists
-    });
+    res.json({ exists: adminExists });
   } catch (error) {
-    console.error('Error checking admin existence:', error.message);
-    res.json({
-      exists: true,
-      error: process.env.NODE_ENV === 'development' ? error.message : undefined
-    });
+    res.json({ exists: true });
   }
 });
 
 router.use((error, req, res, next) => {
   console.error('Auth route error:', error);
-  console.error('Error stack:', error.stack);
 
   if (req.path.includes('google')) {
     const frontendUrl = frontendBaseUrl();
@@ -469,8 +432,7 @@ router.use((error, req, res, next) => {
 
   res.status(500).json({
     success: false,
-    message: 'Internal server error',
-    error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    message: 'Internal server error'
   });
 });
 
