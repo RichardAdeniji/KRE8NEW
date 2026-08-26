@@ -33,9 +33,6 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
   const [hoveredVideo, setHoveredVideo] = useState(null);
   const [avatarPreview, setAvatarPreview] = useState(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
-  const [cvFile, setCvFile] = useState(null);
-  const [cvFileName, setCvFileName] = useState('');
-  const [isUploadingCv, setIsUploadingCv] = useState(false);
   const [portfolioFile, setPortfolioFile] = useState(null);
   const [portfolioFileName, setPortfolioFileName] = useState('');
   const [isUploadingPortfolio, setIsUploadingPortfolio] = useState(false);
@@ -69,9 +66,6 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
         setAvatarPreview(null);
       }
 
-      if (user.cvUrl) {
-        setCvFileName(user.cvUrl.split('/').pop());
-      }
       if (user.portfolioFileUrl) {
         setPortfolioFileName(user.portfolioFileUrl.split('/').pop());
       }
@@ -173,99 +167,6 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
       console.error('Avatar deletion error:', error);
       toast.dismiss(loadingToast);
       toast.error('Network error. Failed to remove avatar.');
-    }
-  };
-
-  const handleCvChange = async (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (file.size > 10 * 1024 * 1024) {
-        toast.error('File size must be less than 10MB');
-        return;
-      }
-
-      const allowedTypes = [
-        'application/pdf',
-        'application/msword',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'image/jpeg',
-        'image/jpg',
-        'image/png',
-        'image/gif',
-        'image/webp'
-      ];
-
-      if (!allowedTypes.includes(file.type)) {
-        toast.error('Only PDF, Word documents, and image files are allowed');
-        return;
-      }
-
-      setIsUploadingCv(true);
-      const loadingToast = toast.loading('Uploading CV...');
-
-      try {
-        const uploadData = new FormData();
-        uploadData.append('cv', file);
-
-        const token = localStorage.getItem('kre8_token');
-        const response = await fetch(buildApiUrl('/users/cv'), {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`
-          },
-          body: uploadData
-        });
-
-        const data = await response.json();
-        toast.dismiss(loadingToast);
-
-        if (data.success) {
-          toast.success('CV uploaded successfully!');
-          setCvFileName(file.name);
-          if (onUpdateProfile) {
-            await onUpdateProfile({ cvUrl: data.cvUrl });
-          }
-        } else {
-          toast.error(data.message || 'Failed to upload CV');
-        }
-      } catch (error) {
-        console.error('CV upload error:', error);
-        toast.dismiss(loadingToast);
-        toast.error('Network error. Failed to upload CV.');
-      } finally {
-        setIsUploadingCv(false);
-      }
-    }
-  };
-
-  const handleCvDelete = async () => {
-    const loadingToast = toast.loading('Removing CV...');
-
-    try {
-      const token = localStorage.getItem('kre8_token');
-      const response = await fetch(buildApiUrl('/users/cv'), {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      const data = await response.json();
-      toast.dismiss(loadingToast);
-
-      if (data.success) {
-        toast.success('CV removed successfully!');
-        setCvFileName('');
-        if (onUpdateProfile) {
-          await onUpdateProfile({ cvUrl: null });
-        }
-      } else {
-        toast.error(data.message || 'Failed to remove CV');
-      }
-    } catch (error) {
-      console.error('CV deletion error:', error);
-      toast.dismiss(loadingToast);
-      toast.error('Network error. Failed to remove CV.');
     }
   };
 
@@ -535,96 +436,6 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
               </div>
             </div>
 
-            {user?.userType !== 'company' && (
-              <div className="form-section">
-                <h3 className="section-title">Documents</h3>
-                
-                <div className="form-group">
-                  <label>CV/Resume</label>
-                  <div className="file-upload-section">
-                    <input 
-                      type="file" 
-                      id="cv-upload" 
-                      accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif,.webp" 
-                      onChange={handleCvChange} 
-                      disabled={isUploadingCv} 
-                      style={{ display: 'none' }} 
-                    />
-                    <div className="file-upload-actions">
-                      {cvFileName ? (
-                        <div className="file-info">
-                          <span className="file-name">{cvFileName}</span>
-                          {!isUploadingCv && (
-                            <button 
-                              type="button" 
-                              onClick={handleCvDelete} 
-                              className="btn-remove-file"
-                              style={{ marginLeft: '8px', padding: '0.25rem 0.5rem', background: 'transparent', color: '#ef4444', border: '1px solid #ef4444', borderRadius: '4px', fontSize: '0.75rem', cursor: 'pointer' }}
-                            >
-                              Remove
-                            </button>
-                          )}
-                        </div>
-                      ) : (
-                        <label 
-                          htmlFor="cv-upload" 
-                          className="btn-upload-file"
-                          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0.5rem 1rem', background: 'var(--color-primary, #00ff88)', color: 'var(--color-black, #000000)', border: 'none', borderRadius: 'var(--radius-base, 6px)', fontSize: '0.85rem', fontWeight: 600, cursor: isUploadingCv ? 'not-allowed' : 'pointer', opacity: isUploadingCv ? 0.6 : 1 }}
-                        >
-                          {isUploadingCv ? 'Uploading...' : 'Upload CV'}
-                        </label>
-                      )}
-                    </div>
-                    <small style={{ color: 'var(--text-muted, #6b7280)', fontSize: '0.75rem', marginTop: '0.5rem', display: 'block' }}>
-                      Accepted formats: PDF, Word documents, Images (JPG, PNG, GIF, WebP). Max size: 10MB
-                    </small>
-                  </div>
-                </div>
-
-                <div className="form-group">
-                  <label>Portfolio File</label>
-                  <div className="file-upload-section">
-                    <input 
-                      type="file" 
-                      id="portfolio-file-upload" 
-                      accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif,.webp" 
-                      onChange={handlePortfolioFileChange} 
-                      disabled={isUploadingPortfolio} 
-                      style={{ display: 'none' }} 
-                    />
-                    <div className="file-upload-actions">
-                      {portfolioFileName ? (
-                        <div className="file-info">
-                          <span className="file-name">{portfolioFileName}</span>
-                          {!isUploadingPortfolio && (
-                            <button 
-                              type="button" 
-                              onClick={handlePortfolioFileDelete} 
-                              className="btn-remove-file"
-                              style={{ marginLeft: '8px', padding: '0.25rem 0.5rem', background: 'transparent', color: '#ef4444', border: '1px solid #ef4444', borderRadius: '4px', fontSize: '0.75rem', cursor: 'pointer' }}
-                            >
-                              Remove
-                            </button>
-                          )}
-                        </div>
-                      ) : (
-                        <label 
-                          htmlFor="portfolio-file-upload" 
-                          className="btn-upload-file"
-                          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0.5rem 1rem', background: 'var(--color-primary, #00ff88)', color: 'var(--color-black, #000000)', border: 'none', borderRadius: 'var(--radius-base, 6px)', fontSize: '0.85rem', fontWeight: 600, cursor: isUploadingPortfolio ? 'not-allowed' : 'pointer', opacity: isUploadingPortfolio ? 0.6 : 1 }}
-                        >
-                          {isUploadingPortfolio ? 'Uploading...' : 'Upload Portfolio File'}
-                        </label>
-                      )}
-                    </div>
-                    <small style={{ color: 'var(--text-muted, #6b7280)', fontSize: '0.75rem', marginTop: '0.5rem', display: 'block' }}>
-                      Accepted formats: PDF, Word documents, Images (JPG, PNG, GIF, WebP). Max size: 10MB
-                    </small>
-                  </div>
-                </div>
-              </div>
-            )}
-
             <div className="form-section">
               <h3 className="section-title">Basic Information</h3>
               <div className="form-group">
@@ -728,6 +539,48 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
                 <div className="form-group">
                   <label htmlFor="portfolio">Main Portfolio</label>
                   <input type="url" id="portfolio" name="portfolio" value={formData.portfolio} onChange={handleChange} placeholder="https://yourportfolio.com" />
+                </div>
+                
+                <div className="form-group">
+                  <label>Portfolio File</label>
+                  <div className="file-upload-section">
+                    <input 
+                      type="file" 
+                      id="portfolio-file-upload" 
+                      accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif,.webp" 
+                      onChange={handlePortfolioFileChange} 
+                      disabled={isUploadingPortfolio} 
+                      style={{ display: 'none' }} 
+                    />
+                    <div className="file-upload-actions">
+                      {portfolioFileName ? (
+                        <div className="file-info">
+                          <span className="file-name">{portfolioFileName}</span>
+                          {!isUploadingPortfolio && (
+                            <button 
+                              type="button" 
+                              onClick={handlePortfolioFileDelete} 
+                              className="btn-remove-file"
+                              style={{ marginLeft: '8px', padding: '0.25rem 0.5rem', background: 'transparent', color: '#ef4444', border: '1px solid #ef4444', borderRadius: '4px', fontSize: '0.75rem', cursor: 'pointer' }}
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <label 
+                          htmlFor="portfolio-file-upload" 
+                          className="btn-upload-file"
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0.5rem 1rem', background: 'var(--color-primary, #00ff88)', color: 'var(--color-black, #000000)', border: 'none', borderRadius: 'var(--radius-base, 6px)', fontSize: '0.85rem', fontWeight: 600, cursor: isUploadingPortfolio ? 'not-allowed' : 'pointer', opacity: isUploadingPortfolio ? 0.6 : 1 }}
+                        >
+                          {isUploadingPortfolio ? 'Uploading...' : 'Upload Portfolio File'}
+                        </label>
+                      )}
+                    </div>
+                    <small style={{ color: 'var(--text-muted, #6b7280)', fontSize: '0.75rem', marginTop: '0.5rem', display: 'block' }}>
+                      Accepted formats: PDF, Word documents, Images (JPG, PNG, GIF, WebP). Max size: 10MB
+                    </small>
+                  </div>
                 </div>
                 <div className="portfolio-links-manager">
                   <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem'}}>
