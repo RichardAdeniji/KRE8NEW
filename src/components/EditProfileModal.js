@@ -537,7 +537,7 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
               <div className="form-section">
                 <h3 className="section-title">Portfolio Links</h3>
                 <div className="form-group">
-                  <label htmlFor="portfolio">Main Portfolio</label>
+                  <label htmlFor="portfolio">Portfolio</label>
                   <input type="url" id="portfolio" name="portfolio" value={formData.portfolio} onChange={handleChange} placeholder="https://yourportfolio.com" />
                 </div>
                 
