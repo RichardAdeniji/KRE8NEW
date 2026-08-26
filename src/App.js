@@ -8,8 +8,6 @@ import './App.css';
 import { UserProvider } from './context/UserContext';
 import { NotificationProvider } from './context/NotificationContext';
 import Landing from './pages/Landing';
-import SignUp from './pages/SignUp';
-import Login from './pages/Login';
 import Profile from './pages/Profile';
 import CreateGigPage from './pages/CreateGigPage';
 import GigsPage from './pages/GigsPage';
@@ -31,7 +29,6 @@ import CompleteProfile from './pages/CompleteProfile';
 import ChooseAccountType from './pages/ChooseAccountType';
 import { useEffect } from 'react';
 
-// Scroll to top on route change
 const ScrollToTop = () => {
   const { pathname } = useLocation();
 
@@ -42,31 +39,29 @@ const ScrollToTop = () => {
   return null;
 };
 
-// Component to conditionally render footer
 const ConditionalFooter = () => {
   const { pathname } = useLocation();
   const [isMobile, setIsMobile] = React.useState(window.innerWidth <= 768);
-  
-  // Update mobile state on window resize
+
   React.useEffect(() => {
     const handleResize = () => {
       setIsMobile(window.innerWidth <= 768);
     };
-    
+
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
-  
-  // Pages that should NOT show footer
+
   const noFooterPages = [
-    '/login', 
-    '/signup', 
-    '/auth', 
+    '/login',
+    '/signup',
+    '/register',
+    '/auth',
     '/complete-profile',
     '/choose-type',
-    '/auth/callback', 
-    '/admin/login', 
-    '/admin/signup', 
+    '/auth/callback',
+    '/admin/login',
+    '/admin/signup',
     '/admin/dashboard',
     '/terms',
     '/privacy',
@@ -74,12 +69,11 @@ const ConditionalFooter = () => {
     '/about',
     '/founders'
   ];
-  
-  // Don't show footer on mobile devices or specific pages
+
   if (isMobile || noFooterPages.some(page => pathname.startsWith(page))) {
     return null;
   }
-  
+
   return <Footer />;
 };
 
@@ -108,9 +102,10 @@ function App() {
               <ScrollToTop />
               <Routes>
                 <Route path="/" element={<Landing />} />
-                <Route path="/signup" element={<SignUp />} />
-                <Route path="/login" element={<Login />} />
                 <Route path="/auth" element={<AuthPage />} />
+                <Route path="/login" element={<Navigate to="/auth?mode=login" replace />} />
+                <Route path="/signup" element={<Navigate to="/auth?mode=signup" replace />} />
+                <Route path="/register" element={<Navigate to="/auth?mode=signup" replace />} />
                 <Route path="/choose-type" element={<ChooseAccountType />} />
                 <Route path="/complete-profile" element={<Navigate to="/choose-type" replace />} />
                 <Route path="/complete-profile/:type" element={<CompleteProfile />} />
@@ -127,12 +122,11 @@ function App() {
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/profile/:username" element={<Profile />} />
                 <Route path="/p/:username" element={<Profile />} />
-                              <Route path="/gigs" element={<GigsPage />} />
+                <Route path="/gigs" element={<GigsPage />} />
                 <Route path="/gig/:id" element={<GigDetails />} />
                 <Route path="/gig/:id/applications" element={<ApplicationManagement />} />
                 <Route path="/create-gig" element={<CreateGigPage />} />
-                              <Route path="/error" element={<ErrorPage />} />
-                {/* Add other routes here */}
+                <Route path="/error" element={<ErrorPage />} />
               </Routes>
             </div>
             <ConditionalFooter />
