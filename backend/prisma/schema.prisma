@@ -40,6 +40,10 @@ model User {
   // Profile picture
   profilePicture   String? // URL to profile picture image
 
+  // CV/Portfolio files
+  cvUrl            String? // URL to CV/resume file (PDF, Word, etc.)
+  portfolioFileUrl String? // URL to portfolio file (PDF, images, etc.)
+
   // Additional profile fields
   location         String?
   bio              String?

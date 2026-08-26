@@ -96,12 +96,20 @@ function extractKeyFromUrl(url) {
     if (url.includes('/profile-music/')) {
       return url.split('/profile-music/')[1];
     }
+    if (url.includes('/cv-files/')) {
+      return url.split('/cv-files/')[1];
+    }
+    if (url.includes('/portfolio-files/')) {
+      return url.split('/portfolio-files/')[1];
+    }
     
     // Handle old format with bucket name for backward compatibility
     const patterns = [
       new RegExp(`${BUCKET_NAME}/(.+)$`),
       new RegExp(`avatars/(.+)`),
-      new RegExp(`profile-music/(.+)`)
+      new RegExp(`profile-music/(.+)`),
+      new RegExp(`cv-files/(.+)`),
+      new RegExp(`portfolio-files/(.+)`)
     ];
     
     for (const pattern of patterns) {

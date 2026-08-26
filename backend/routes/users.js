@@ -24,6 +24,33 @@ const upload = multer({
   }
 });
 
+// Configure multer for document uploads (CV, portfolio files)
+const documentUpload = multer({
+  storage: storage,
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB limit for documents
+  },
+  fileFilter: (req, file, cb) => {
+    // Allow PDF, Word documents, and images
+    const allowedTypes = [
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'image/jpeg',
+      'image/jpg',
+      'image/png',
+      'image/gif',
+      'image/webp'
+    ];
+    
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only PDF, Word documents, and image files are allowed'), false);
+    }
+  }
+});
+
 // Get all users (for explore page)
 router.get('/all', async (req, res) => {
   try {
@@ -138,6 +165,8 @@ router.put('/profile', authenticateToken, async (req, res) => {
       portfolioLinks,
       availability,
       profilePicture,
+      cvUrl,
+      portfolioFileUrl,
       userType,
       // Company-specific fields
       companyDescription,
@@ -205,6 +234,12 @@ router.put('/profile', authenticateToken, async (req, res) => {
     }
     if (profilePicture !== undefined) {
       updateData.profilePicture = profilePicture;
+    }
+    if (cvUrl !== undefined) {
+      updateData.cvUrl = cvUrl;
+    }
+    if (portfolioFileUrl !== undefined) {
+      updateData.portfolioFileUrl = portfolioFileUrl;
     }
     if (userType !== undefined) {
       updateData.userType = userType;
@@ -374,6 +409,226 @@ router.post('/avatar', authenticateToken, upload.single('avatar'), async (req, r
     res.status(500).json({ 
       success: false, 
       message: 'Failed to upload avatar' 
+    });
+  }
+});
+
+// Upload CV file
+router.post('/cv', authenticateToken, documentUpload.single('cv'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'No file uploaded' 
+      });
+    }
+
+    const { PrismaClient } = require('@prisma/client');
+    const prisma = req.prisma || new PrismaClient();
+    
+    // Delete old CV from R2 if exists
+    const currentUser = await prisma.user.findUnique({
+      where: { id: req.user.userId },
+      select: { cvUrl: true }
+    });
+
+    if (currentUser && currentUser.cvUrl) {
+      try {
+        const oldKey = extractKeyFromUrl(currentUser.cvUrl);
+        if (oldKey) {
+          await deleteFromR2(oldKey);
+          console.log('Old CV deleted from R2:', oldKey);
+        }
+      } catch (error) {
+        console.log('Old CV file not found or could not be deleted:', error.message);
+      }
+    }
+
+    // Generate unique filename for R2
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const ext = path.extname(req.file.originalname);
+    const key = `cv-files/cv-${req.user.userId}-${uniqueSuffix}${ext}`;
+    
+    // Upload to R2
+    const cvUrl = await uploadToR2(req.file.buffer, key, req.file.mimetype);
+    
+    // Update user with new CV URL
+    const user = await prisma.user.update({
+      where: { id: req.user.userId },
+      data: { cvUrl: cvUrl }
+    });
+
+    // Remove password from response
+    const { password, ...userWithoutPassword } = user;
+
+    res.json({
+      success: true,
+      message: 'CV uploaded successfully',
+      user: userWithoutPassword,
+      cvUrl: cvUrl
+    });
+  } catch (error) {
+    console.error('CV upload error:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Failed to upload CV' 
+    });
+  }
+});
+
+// Delete CV file
+router.delete('/cv', authenticateToken, async (req, res) => {
+  try {
+    const { PrismaClient } = require('@prisma/client');
+    const prisma = req.prisma || new PrismaClient();
+
+    const currentUser = await prisma.user.findUnique({
+      where: { id: req.user.userId },
+      select: { cvUrl: true }
+    });
+
+    // Delete CV from R2 if exists
+    if (currentUser && currentUser.cvUrl) {
+      try {
+        const key = extractKeyFromUrl(currentUser.cvUrl);
+        if (key) {
+          await deleteFromR2(key);
+          console.log('CV deleted from R2:', key);
+        }
+      } catch (error) {
+        console.log('CV file not found or could not be deleted:', error.message);
+      }
+    }
+
+    // Remove CV URL from user profile
+    const user = await prisma.user.update({
+      where: { id: req.user.userId },
+      data: { cvUrl: null }
+    });
+
+    // Remove password from response
+    const { password, ...userWithoutPassword } = user;
+
+    res.json({
+      success: true,
+      message: 'CV deleted successfully',
+      user: userWithoutPassword
+    });
+  } catch (error) {
+    console.error('CV deletion error:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Failed to delete CV' 
+    });
+  }
+});
+
+// Upload portfolio file
+router.post('/portfolio-file', authenticateToken, documentUpload.single('portfolioFile'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'No file uploaded' 
+      });
+    }
+
+    const { PrismaClient } = require('@prisma/client');
+    const prisma = req.prisma || new PrismaClient();
+    
+    // Delete old portfolio file from R2 if exists
+    const currentUser = await prisma.user.findUnique({
+      where: { id: req.user.userId },
+      select: { portfolioFileUrl: true }
+    });
+
+    if (currentUser && currentUser.portfolioFileUrl) {
+      try {
+        const oldKey = extractKeyFromUrl(currentUser.portfolioFileUrl);
+        if (oldKey) {
+          await deleteFromR2(oldKey);
+          console.log('Old portfolio file deleted from R2:', oldKey);
+        }
+      } catch (error) {
+        console.log('Old portfolio file not found or could not be deleted:', error.message);
+      }
+    }
+
+    // Generate unique filename for R2
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const ext = path.extname(req.file.originalname);
+    const key = `portfolio-files/portfolio-${req.user.userId}-${uniqueSuffix}${ext}`;
+    
+    // Upload to R2
+    const portfolioFileUrl = await uploadToR2(req.file.buffer, key, req.file.mimetype);
+    
+    // Update user with new portfolio file URL
+    const user = await prisma.user.update({
+      where: { id: req.user.userId },
+      data: { portfolioFileUrl: portfolioFileUrl }
+    });
+
+    // Remove password from response
+    const { password, ...userWithoutPassword } = user;
+
+    res.json({
+      success: true,
+      message: 'Portfolio file uploaded successfully',
+      user: userWithoutPassword,
+      portfolioFileUrl: portfolioFileUrl
+    });
+  } catch (error) {
+    console.error('Portfolio file upload error:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Failed to upload portfolio file' 
+    });
+  }
+});
+
+// Delete portfolio file
+router.delete('/portfolio-file', authenticateToken, async (req, res) => {
+  try {
+    const { PrismaClient } = require('@prisma/client');
+    const prisma = req.prisma || new PrismaClient();
+
+    const currentUser = await prisma.user.findUnique({
+      where: { id: req.user.userId },
+      select: { portfolioFileUrl: true }
+    });
+
+    // Delete portfolio file from R2 if exists
+    if (currentUser && currentUser.portfolioFileUrl) {
+      try {
+        const key = extractKeyFromUrl(currentUser.portfolioFileUrl);
+        if (key) {
+          await deleteFromR2(key);
+          console.log('Portfolio file deleted from R2:', key);
+        }
+      } catch (error) {
+        console.log('Portfolio file not found or could not be deleted:', error.message);
+      }
+    }
+
+    // Remove portfolio file URL from user profile
+    const user = await prisma.user.update({
+      where: { id: req.user.userId },
+      data: { portfolioFileUrl: null }
+    });
+
+    // Remove password from response
+    const { password, ...userWithoutPassword } = user;
+
+    res.json({
+      success: true,
+      message: 'Portfolio file deleted successfully',
+      user: userWithoutPassword
+    });
+  } catch (error) {
+    console.error('Portfolio file deletion error:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Failed to delete portfolio file' 
     });
   }
 });
