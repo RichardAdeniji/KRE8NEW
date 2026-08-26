@@ -14,7 +14,7 @@ const Header = () => {
       toast.info(`${page} page coming soon!`);
     } else {
       toast.warning(`Please log in to access ${page}`);
-      setTimeout(() => navigate('/login'), 1500);
+      setTimeout(() => navigate('/auth?mode=login'), 1500);
     }
   };
 
@@ -24,19 +24,17 @@ const Header = () => {
         <Link to="/" className="logo">
           <div className="logo-icon">
             <svg width="32" height="32" viewBox="0 0 400 400" fill="none">
-              {/* Main lightning bolt in bright green */}
-              <path d="M240 40 L60 240 L180 240 L140 360 L320 160 L200 160 L240 40 Z" 
-                    fill="#00ff88" 
-                    stroke="#00ff88" 
-                    strokeWidth="8" 
+              <path d="M240 40 L60 240 L180 240 L140 360 L320 160 L200 160 L240 40 Z"
+                    fill="#00ff88"
+                    stroke="#00ff88"
+                    strokeWidth="8"
                     strokeLinejoin="miter"/>
-              {/* Orange accent */}
               <ellipse cx="280" cy="110" rx="20" ry="15" fill="#ff6b35" transform="rotate(-30 280 110)"/>
             </svg>
           </div>
           <span className="logo-text">KRE8</span>
         </Link>
-        
+
         <nav className="nav">
           <Link to="/" className="nav-link">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
@@ -71,8 +69,8 @@ const Header = () => {
             </>
           ) : (
             <>
-              <button className="login-btn" onClick={() => navigate('/login')}>Login</button>
-              <button className="signup-btn" onClick={() => navigate('/signup')}>Sign Up</button>
+              <button className="login-btn" onClick={() => navigate('/auth?mode=login')}>Login</button>
+              <button className="signup-btn" onClick={() => navigate('/auth?mode=signup')}>Sign Up</button>
             </>
           )}
         </div>
