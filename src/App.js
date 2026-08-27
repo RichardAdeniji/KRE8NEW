@@ -28,6 +28,7 @@ import AuthPage from './pages/AuthPage';
 import CompleteProfile from './pages/CompleteProfile';
 import ChooseAccountType from './pages/ChooseAccountType';
 import { useEffect } from 'react';
+import { wakeBackend } from './utils/wakeBackend';
 
 const ScrollToTop = () => {
   const { pathname } = useLocation();
@@ -78,6 +79,10 @@ const ConditionalFooter = () => {
 };
 
 function App() {
+  useEffect(() => {
+    wakeBackend();
+  }, []);
+
   return (
     <HelmetProvider>
       <Helmet
