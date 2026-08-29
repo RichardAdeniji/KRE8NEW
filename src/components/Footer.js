@@ -7,7 +7,17 @@ const Footer = () => {
   return (
     <footer className="footer">
       <div className="footer-content">
-        {/* Social Links - Left */}
+        {/* All Links on Horizontal Line */}
+        <div className="footer-section links-section">
+          <div className="footer-links">
+            <Link to="/about" className="footer-link">About Us</Link>
+            <Link to="/meet-the-team" className="footer-link">Meet the Team</Link>
+            <Link to="/contact" className="footer-link">Contact</Link>
+            <Link to="/terms" className="footer-link">Terms of Service</Link>
+          </div>
+        </div>
+
+        {/* Social Links - Centered */}
         <div className="footer-section social-section">
           <div className="social-links">
             <a href="mailto:use.kre8@gmail.com" aria-label="Email">
@@ -25,17 +35,7 @@ const Footer = () => {
           </div>
         </div>
 
-        {/* Footer Links - Center */}
-        <div className="footer-section links-section">
-          <div className="footer-links">
-            <Link to="/about" className="footer-link">About Us</Link>
-            <Link to="/founders" className="footer-link">Founders</Link>
-            <Link to="/contact" className="footer-link">Contact</Link>
-            <Link to="/terms" className="footer-link">Terms of Service</Link>
-          </div>
-        </div>
-
-        {/* Copyright - Right */}
+        {/* Copyright */}
         <div className="footer-section copyright-section">
           <div className="copyright">
             <span>©{new Date().getFullYear()} KRE8 by MONARCHLTD. All Rights Reserved.</span>

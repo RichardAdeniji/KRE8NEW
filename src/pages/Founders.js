@@ -8,8 +8,8 @@ const founders = [
   {
     id: 1,
     name: 'Richard Adeniji',
-    role: 'Founder, CEO & CTO',
-    bio: 'Richard leads KRE8’s vision, product development, and technology strategy. As both CEO and CTO, he drives the platform’s innovation end-to-end while ensuring KRE8 delivers cutting-edge solutions that connect talent with opportunity at scale.',
+    role: 'Founder & CTO',
+    bio: 'The technical mind behind KRE8. Richard drives the company\'s product vision, technology, and innovation, turning ambitious ideas into the systems and experiences that power KRE8.',
     image: null,
     social: {
       linkedin: '#',
@@ -19,8 +19,8 @@ const founders = [
   {
     id: 2,
     name: 'Tobore Ebiai',
-    role: 'Co-Founder & COO',
-    bio: 'Tobore oversees daily operations, strategic execution, and organizational processes that keep KRE8 running smoothly. His leadership in partnerships and scalability ensures the platform grows efficiently and sustainably.',
+    role: 'Co-Founder & CEO',
+    bio: 'Tobore leads KRE8\'s vision and growth, driving strategy, partnerships, and execution as the company builds the future of work and opportunities for talent.',
     image: null,
     social: {
       linkedin: '#',
@@ -29,9 +29,31 @@ const founders = [
   },
   {
     id: 3,
-    name: 'Chukwuemeka Okoroukwu Peter',
+    name: 'Okoroukwu Peter',
     role: 'Chief Marketing Officer',
-    bio: 'Emeka leads KRE8’s marketing, branding, PR, and community efforts. He’s the individual behind KRE8’s public identity, driving user acquisition, brand awareness, and positioning KRE8 as the premium career and opportunity platform.',
+    bio: 'Peter shapes how KRE8 is seen, heard, and remembered. He drives marketing, campaigns, brand growth, and community engagement, connecting KRE8 with the people it was built for.',
+    image: null,
+    social: {
+      linkedin: '#',
+      twitter: '#'
+    }
+  },
+  {
+    id: 4,
+    name: 'David Umoren',
+    role: 'COO',
+    bio: 'David keeps the machine moving. He oversees KRE8\'s operations, processes, and execution, making sure ideas become systems that work efficiently and scale effectively.',
+    image: null,
+    social: {
+      linkedin: '#',
+      twitter: '#'
+    }
+  },
+  {
+    id: 5,
+    name: 'Ese',
+    role: 'Public Relations',
+    bio: 'Ese manages KRE8\'s voice and public presence, building relationships, shaping communications, and helping tell the KRE8 story to the world.',
     image: null,
     social: {
       linkedin: '#',
@@ -40,17 +62,17 @@ const founders = [
   }
 ];
 
-const Founders = () => {
+const MeetTheTeam = () => {
   return (
     <div className="founders-page">
       <Helmet>
-        <title>Founders - Meet the team behind KRE8</title>
-        <meta name="description" content="Meet the founding team behind KRE8 - Richard Adeniji (CEO & CTO), Tobore Ebiai (COO), and Chukwuemeka Okoroukwu Peter (CMO)." />
-        <meta property="og:title" content="Founders - Meet the team behind KRE8" />
-        <meta property="og:description" content="Meet the founding team behind KRE8 - Richard Adeniji (CEO & CTO), Tobore Ebiai (COO), and Chukwuemeka Okoroukwu Peter (CMO)." />
+        <title>Meet the Team - KRE8</title>
+        <meta name="description" content="Meet the team behind KRE8 - Richard Adeniji (Founder & CTO), Tobore Ebiai (Co-Founder & CEO), Okoroukwu Peter (Chief Marketing Officer), David Umoren (COO), and Ese (Public Relations)." />
+        <meta property="og:title" content="Meet the Team - KRE8" />
+        <meta property="og:description" content="Meet the team behind KRE8 - Richard Adeniji (Founder & CTO), Tobore Ebiai (Co-Founder & CEO), Okoroukwu Peter (Chief Marketing Officer), David Umoren (COO), and Ese (Public Relations)." />
         <meta property="og:url" content="https://kre8.ng/founders" />
-        <meta name="twitter:title" content="Founders - Meet the team behind KRE8" />
-        <meta name="twitter:description" content="Meet the founding team behind KRE8 - Richard Adeniji (CEO & CTO), Tobore Ebiai (COO), and Chukwuemeka Okoroukwu Peter (CMO)." />
+        <meta name="twitter:title" content="Meet the Team - KRE8" />
+        <meta name="twitter:description" content="Meet the team behind KRE8 - Richard Adeniji (Founder & CTO), Tobore Ebiai (Co-Founder & CEO), Okoroukwu Peter (Chief Marketing Officer), David Umoren (COO), and Ese (Public Relations)." />
       </Helmet>
       <Navbar />
       <main className="founders-main">
@@ -60,14 +82,14 @@ const Founders = () => {
             <div className="founders-header-content">
               <div className="hero-badge">
                 <LuSparkles />
-                <span>The People Behind KRE8</span>
+                <span>Meet the Team</span>
               </div>
               <h1 className="hero-title">
                 Built from the ground up<br/>
                 <span className="highlight">by creators, for creators.</span>
               </h1>
               <p className="hero-description">
-                KRE8 was born from a shared belief, that talent deserves a world-class platform to grow, connect, and thrive. Meet the founding team that made it real.
+                KRE8 was born from a shared belief, that talent deserves a world-class platform to grow, connect, and thrive. Meet the team that made it real.
               </p>
             </div>
           </section>
@@ -124,4 +146,4 @@ const Founders = () => {
   );
 };
 
-export default Founders;
+export default MeetTheTeam;

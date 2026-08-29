@@ -26,6 +26,19 @@
   }
 }
 
+/* Center social links in footer */
+.footer-section.social-section {
+  order: 2;
+  display: flex;
+  justify-content: center;
+}
+
+@media (min-width: 768px) {
+  .footer-section.social-section {
+    order: 1;
+  }
+}
+
 /* Footer Sections */
 .footer-section {
   flex: 1;
@@ -74,7 +87,7 @@
 .footer-link {
   color: var(--color-white);
   text-decoration: none;
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   font-weight: 500;
   transition: color 0.2s ease;
 }

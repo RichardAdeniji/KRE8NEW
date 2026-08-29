@@ -22,7 +22,7 @@ import Contact from './pages/Contact';
 import About from './pages/About';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import HireTalent from './pages/HireTalent';
-import Founders from './pages/Founders';
+import MeetTheTeam from './pages/Founders';
 import Footer from './components/Footer';
 import AuthPage from './pages/AuthPage';
 import CompleteProfile from './pages/CompleteProfile';
@@ -110,7 +110,8 @@ function App() {
                 <Route path="/complete-profile" element={<Navigate to="/choose-type" replace />} />
                 <Route path="/complete-profile/:type" element={<CompleteProfile />} />
                 <Route path="/hire-talent" element={<HireTalent />} />
-                <Route path="/founders" element={<Founders />} />
+                <Route path="/founders" element={<MeetTheTeam />} />
+                <Route path="/meet-the-team" element={<MeetTheTeam />} />
                 <Route path="/admin/login" element={<AdminLogin />} />
                 <Route path="/admin/signup" element={<Navigate to="/admin/login" replace />} />
                 <Route path="/admin/dashboard" element={<AdminDashboard />} />
