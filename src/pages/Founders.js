@@ -51,7 +51,7 @@ const founders = [
   },
   {
     id: 5,
-    name: 'Ese',
+    name: 'Emerorota Eseoghene Gift',
     role: 'Public Relations',
     bio: 'Ese manages KRE8\'s voice and public presence, building relationships, shaping communications, and helping tell the KRE8 story to the world.',
     image: null,
