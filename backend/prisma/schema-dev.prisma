@@ -18,6 +18,8 @@ model User {
   email           String  @unique
   phoneNumber     String?
   password        String?
+  passwordResetToken   String?
+  passwordResetExpires DateTime?
   userType        String?
   primarySkill    String?
   secondarySkill  String?
