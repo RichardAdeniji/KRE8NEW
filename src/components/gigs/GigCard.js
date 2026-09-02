@@ -3,6 +3,7 @@ import { FaMapMarkerAlt } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../../context/UserContext';
+import { loginPath } from '../../utils/authRedirect';
 
 const GigCard = ({
   id,
@@ -25,7 +26,7 @@ const GigCard = ({
     e.stopPropagation();
     if (!user) {
       toast.info('Please log in to apply for jobs');
-      navigate('/login', { state: { from: `/gig/${id}?apply=1` } });
+      navigate(loginPath(`/gig/${id}?apply=1`));
       return;
     }
     onApply?.();
@@ -38,16 +39,14 @@ const GigCard = ({
     ? (description.length > 120 ? `${description.slice(0, 120)}…` : description)
     : '';
 
-  // Parse skills from string or array
-  const skillsList = Array.isArray(skills) ? skills : 
+  const skillsList = Array.isArray(skills) ? skills :
     (typeof skills === 'string' ? skills.split(',').map(s => s.trim()).filter(s => s) : []);
 
-  // Format price display
   const formatPrice = () => {
     if (priceRange) return priceRange;
     if (price && parseFloat(price) > 0) {
       const numPrice = parseFloat(price);
-      return numPrice >= 1000 ? numPrice.toLocaleString() : numPrice.toLocaleString();
+      return numPrice.toLocaleString();
     }
     return null;
   };
@@ -61,21 +60,17 @@ const GigCard = ({
       onKeyDown={(e) => (e.key === 'Enter' ? onClick?.() : null)}
     >
       <div className="gig-card-content">
-        {/* Title */}
         <h2 className="gig-card-title" title={title}>{displayTitle}</h2>
 
-        {/* Author */}
         <p className="gig-client-name">by {client}</p>
         {companyName && (
           <p className="gig-company-name">{companyName}</p>
         )}
 
-        {/* Description */}
         {displayDescription && (
           <p className="gig-description">{displayDescription}</p>
         )}
 
-        {/* Skills Tags */}
         <div className="gig-tags">
           {category && (
             <span className="gig-tag category-tag">{category}</span>
@@ -91,7 +86,6 @@ const GigCard = ({
           )}
         </div>
 
-        {/* Location */}
         <div className="gig-meta-row">
           {location && (
             <div className="gig-location">
@@ -101,7 +95,6 @@ const GigCard = ({
           )}
         </div>
 
-        {/* Action Buttons */}
         <div className="gig-actions">
           <button className="gig-apply-btn" onClick={handleApply}>
             Apply for Job
@@ -113,5 +106,3 @@ const GigCard = ({
 };
 
 export default GigCard;
-
-
