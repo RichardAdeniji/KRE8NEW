@@ -377,6 +377,11 @@ const AuthPage = () => {
                   <span className="password-error">{passwordError}</span>
                 )}
               </div>
+              {isLogin && (
+                <div className="form-group" style={{ alignItems: 'flex-end' }}>
+                  <Link to="/forgot-password" className="auth-link">Forgot password?</Link>
+                </div>
+              )}
               <button type="submit" className="auth-submit-btn" disabled={isLoading}>
                 {isLoading ? (isLogin ? 'Signing in...' : 'Creating account...') : (isLogin ? 'Sign in' : 'Create account')}
               </button>
