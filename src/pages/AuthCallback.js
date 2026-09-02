@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { useNotifications } from '../context/NotificationContext';
 import { buildApiUrl } from '../utils/api';
+import { resolvePostAuthPath } from '../utils/authRedirect';
 
 const AuthCallback = () => {
   const navigate = useNavigate();
@@ -51,34 +52,27 @@ const AuthCallback = () => {
             setIsAuthenticated(true);
 
             const isNewUser = !userData.user.profileComplete || !userData.user.userType;
+            const nextPath = resolvePostAuthPath({
+              profileComplete: !isNewUser,
+              userType: userData.user.userType
+            });
 
             if (isNewUser) {
-              if (userData.user.userType) {
-                const completeProfilePath = `/complete-profile/${userData.user.userType}`;
-                toast.success(`Welcome to KRE8! Let's complete your ${userData.user.userType} profile to get started.`);
-                addNotification({
-                  type: 'success',
-                  message: `Welcome to KRE8! Let's complete your ${userData.user.userType} profile to get started.`,
-                  action: completeProfilePath
-                });
-                navigate(completeProfilePath);
-              } else {
-                toast.success('Welcome to KRE8! Let\'s set up your account to get started.');
-                addNotification({
-                  type: 'success',
-                  message: `Welcome to KRE8! Let's set up your account to get started.`,
-                  action: '/choose-type'
-                });
-                navigate('/choose-type');
-              }
+              toast.success('Welcome to KRE8! Let\'s set up your account to get started.');
+              addNotification({
+                type: 'success',
+                message: 'Welcome to KRE8! Let\'s set up your account to get started.',
+                action: nextPath
+              });
+              navigate(nextPath.startsWith('/gig/') ? '/choose-type' : nextPath);
             } else {
               toast.success('Welcome back! Ready to explore new opportunities?');
               addNotification({
                 type: 'success',
-                message: `Welcome back! Ready to explore new opportunities?`,
-                action: '/gigs'
+                message: 'Welcome back! Ready to explore new opportunities?',
+                action: nextPath
               });
-              navigate('/profile');
+              navigate(nextPath);
             }
           } else {
             throw new Error('Failed to fetch user data');
