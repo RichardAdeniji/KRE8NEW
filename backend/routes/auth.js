@@ -2,9 +2,10 @@ const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const passport = require('passport');
 const { PrismaClient } = require('@prisma/client');
-const { sendAccountCreatedEmailSafe } = require('../services/accountEmail');
+const { sendAccountCreatedEmailSafe, sendPasswordResetEmailSafe } = require('../services/accountEmail');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -18,11 +19,37 @@ if (!JWT_SECRET) {
 const SECRET_KEY = JWT_SECRET || 'your-secret-key-change-this-in-production';
 
 const PUBLIC_USER_TYPES = ['freelancer', 'company', 'professional', 'client'];
+const GENERIC_FORGOT_MESSAGE = 'If an account exists for that email, we sent a reset link.';
+const RESET_TTL_MS = 30 * 60 * 1000;
+const forgotAttempts = new Map();
 
 const frontendBaseUrl = () => {
   const raw = process.env.FRONTEND_URL || 'http://localhost:3000';
-  return String(raw).trim().replace(/^['"]|['"]$/g, '').replace(/\/+$/, '');
+  return String(raw).trim().replace(/^[\'"]|[\'"]$/g, '').replace(/\/+$/, '');
 };
+
+function hashResetToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function checkForgotRateLimit(key) {
+  const now = Date.now();
+  const last = forgotAttempts.get(key) || 0;
+  if (now - last < 60 * 1000) return false;
+  forgotAttempts.set(key, now);
+  return true;
+}
+
+function isStrongPassword(password) {
+  return (
+    typeof password === 'string' &&
+    password.length >= 8 &&
+    /[A-Z]/.test(password) &&
+    /[a-z]/.test(password) &&
+    /[0-9]/.test(password) &&
+    /[^a-zA-Z0-9]/.test(password)
+  );
+}
 
 router.get('/google', (req, res, next) => {
   passport.authenticate('google', { scope: ['profile', 'email'] })(req, res, next);
@@ -296,6 +323,109 @@ router.post('/login', async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Login failed'
+    });
+  }
+});
+
+router.post('/forgot-password', async (req, res) => {
+  const generic = {
+    success: true,
+    message: GENERIC_FORGOT_MESSAGE
+  };
+
+  try {
+    const email = String(req.body?.email || '').trim();
+    const prisma = req.prisma || new PrismaClient();
+    const rateKey = `${req.ip || 'unknown'}:${email.toLowerCase()}`;
+
+    if (!checkForgotRateLimit(rateKey)) {
+      return res.json(generic);
+    }
+
+    if (!email) {
+      return res.json(generic);
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email }
+    });
+
+    if (!user || (user.status && user.status !== 'active') || !user.password) {
+      return res.json(generic);
+    }
+
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        passwordResetToken: hashResetToken(rawToken),
+        passwordResetExpires: new Date(Date.now() + RESET_TTL_MS)
+      }
+    });
+
+    const resetUrl = `${frontendBaseUrl()}/reset-password?token=${rawToken}`;
+    sendPasswordResetEmailSafe(user, resetUrl);
+
+    return res.json(generic);
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    return res.json(generic);
+  }
+});
+
+router.post('/reset-password', async (req, res) => {
+  try {
+    const { token, password } = req.body || {};
+    const prisma = req.prisma || new PrismaClient();
+
+    if (!token || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'This reset link is invalid or has expired.'
+      });
+    }
+
+    if (!isStrongPassword(password)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must contain at least 8 characters, a capital letter, a small letter, a number, and a special character'
+      });
+    }
+
+    const tokenHash = hashResetToken(String(token));
+    const user = await prisma.user.findFirst({
+      where: {
+        passwordResetToken: tokenHash,
+        passwordResetExpires: { gt: new Date() }
+      }
+    });
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: 'This reset link is invalid or has expired.'
+      });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        password: hashedPassword,
+        passwordResetToken: null,
+        passwordResetExpires: null
+      }
+    });
+
+    return res.json({
+      success: true,
+      message: 'Password updated. You can sign in now.'
+    });
+  } catch (error) {
+    console.error('Reset password error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Could not reset password'
     });
   }
 });
