@@ -25,6 +25,8 @@ import HireTalent from './pages/HireTalent';
 import MeetTheTeam from './pages/Founders';
 import Footer from './components/Footer';
 import AuthPage from './pages/AuthPage';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import CompleteProfile from './pages/CompleteProfile';
 import ChooseAccountType from './pages/ChooseAccountType';
 import { useEffect } from 'react';
@@ -58,6 +60,8 @@ const ConditionalFooter = () => {
     '/signup',
     '/register',
     '/auth',
+    '/forgot-password',
+    '/reset-password',
     '/complete-profile',
     '/choose-type',
     '/auth/callback',
@@ -111,6 +115,8 @@ function App() {
                 <Route path="/login" element={<Navigate to="/auth?mode=login" replace />} />
                 <Route path="/signup" element={<Navigate to="/auth?mode=signup" replace />} />
                 <Route path="/register" element={<Navigate to="/auth?mode=signup" replace />} />
+                <Route path="/forgot-password" element={<ForgotPassword />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/choose-type" element={<ChooseAccountType />} />
                 <Route path="/complete-profile" element={<Navigate to="/choose-type" replace />} />
                 <Route path="/complete-profile/:type" element={<CompleteProfile />} />
