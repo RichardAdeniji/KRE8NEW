@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import { Helmet, HelmetProvider } from 'react-helmet-async';
 import 'react-toastify/dist/ReactToastify.css';
@@ -31,6 +31,7 @@ import CompleteProfile from './pages/CompleteProfile';
 import ChooseAccountType from './pages/ChooseAccountType';
 import { useEffect } from 'react';
 import { wakeBackend } from './utils/wakeBackend';
+import { loginPath } from './utils/authRedirect';
 
 const ScrollToTop = () => {
   const { pathname } = useLocation();
@@ -40,6 +41,11 @@ const ScrollToTop = () => {
   }, [pathname]);
 
   return null;
+};
+
+const AuthModeRedirect = ({ mode }) => {
+  const [params] = useSearchParams();
+  return <Navigate to={loginPath(params.get('next'), mode)} replace />;
 };
 
 const ConditionalFooter = () => {
@@ -112,9 +118,9 @@ function App() {
               <Routes>
                 <Route path="/" element={<Landing />} />
                 <Route path="/auth" element={<AuthPage />} />
-                <Route path="/login" element={<Navigate to="/auth?mode=login" replace />} />
-                <Route path="/signup" element={<Navigate to="/auth?mode=signup" replace />} />
-                <Route path="/register" element={<Navigate to="/auth?mode=signup" replace />} />
+                <Route path="/login" element={<AuthModeRedirect mode="login" />} />
+                <Route path="/signup" element={<AuthModeRedirect mode="signup" />} />
+                <Route path="/register" element={<AuthModeRedirect mode="signup" />} />
                 <Route path="/forgot-password" element={<ForgotPassword />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/choose-type" element={<ChooseAccountType />} />
