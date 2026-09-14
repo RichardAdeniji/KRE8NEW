@@ -8,6 +8,7 @@ import Navbar from '../components/Navbar';
 import '../styles/GigsPage.css';
 import GigCard from '../components/gigs/GigCard';
 import Skeleton, { GigCardSkeleton } from '../components/Skeleton';
+import { loginPath } from '../utils/authRedirect';
 
 const GigsPage = () => {
   const { user, isAuthenticated, loading: authLoading } = useUser();
@@ -21,19 +22,18 @@ const GigsPage = () => {
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All Categories');
   const [selectedLocation, setSelectedLocation] = useState('All Locations');
-  const limit = 9; // 3x3 grid
+  const limit = 9;
 
   const categories = ['All Categories', 'Design', 'Development', 'Writing', 'Marketing', 'Video & Animation', 'Music & Audio', 'Business'];
-  const locations = ['All Locations']; // Will be populated dynamically
+  const locations = ['All Locations'];
 
-  // Track gig click/view
   const trackGigClick = async (gigId) => {
     try {
       const token = localStorage.getItem('kre8_token');
       const headers = {
         'Content-Type': 'application/json'
       };
-      
+
       if (token) {
         headers['Authorization'] = `Bearer ${token}`;
       }
@@ -43,54 +43,41 @@ const GigsPage = () => {
         headers
       });
     } catch (error) {
-      // Silently fail - don't interrupt user experience
       console.log('Click tracking failed:', error);
     }
   };
 
-  // Allow public access - no authentication redirect
-  // useEffect(() => {
-  //   if (!authLoading && !isAuthenticated) {
-  //     toast.info('Please log in to view gigs');
-  //     navigate('/login', { state: { from: '/gigs' } });
-  //   }
-  // }, [isAuthenticated, authLoading, navigate]);
-
-  // Debounce search query
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearchQuery(searchQuery);
-      setPage(1); // Reset to first page when search changes
-    }, 500); // Wait 500ms after user stops typing
+      setPage(1);
+    }, 500);
 
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
   useEffect(() => {
-    // Fetch gigs regardless of authentication status
     const fetchData = async () => {
       try {
         setLoading(true);
-        
-        // Build query params
+
         const params = new URLSearchParams({
           page: page.toString(),
           limit: limit.toString()
         });
-        
+
         if (debouncedSearchQuery) {
           params.append('search', debouncedSearchQuery);
         }
-        
+
         if (selectedCategory !== 'All Categories') {
           params.append('category', selectedCategory);
         }
-        
+
         if (selectedLocation !== 'All Locations') {
           params.append('location', selectedLocation);
         }
-        
-        // Fetch gigs
+
         const [gigsResponse, savedResponse] = await Promise.all([
           fetch(buildApiUrl(`/gigs?${params.toString()}`)),
           user ? fetch(buildApiUrl('/saved-gigs'), {
@@ -99,22 +86,21 @@ const GigsPage = () => {
             }
           }) : Promise.resolve({ json: () => ({ success: true, savedGigs: [] }) })
         ]);
-        
+
         const gigsData = await gigsResponse.json();
         const savedData = await savedResponse.json();
-        
+
         if (gigsData.success) {
           setGigs(gigsData.gigs);
           setTotalPages(gigsData.pagination?.totalPages || 1);
-          
-          // Extract unique locations from gigs and update state
-        const uniqueLocations = [...new Set(gigsData.gigs.map(gig => 
-          gig.location || gig.createdBy?.location
-        ).filter(Boolean))];
-        
-        if (uniqueLocations.length > 0) {
-          locations.splice(1, 0, ...uniqueLocations);
-        }
+
+          const uniqueLocations = [...new Set(gigsData.gigs.map(gig =>
+            gig.location || gig.createdBy?.location
+          ).filter(Boolean))];
+
+          if (uniqueLocations.length > 0) {
+            locations.splice(1, 0, ...uniqueLocations);
+          }
           if (savedData.success) {
             const savedGigIds = new Set(savedData.savedGigs.map(sg => sg.gigId));
             setSavedGigs(savedGigIds);
@@ -133,7 +119,6 @@ const GigsPage = () => {
     fetchData();
   }, [page, user, debouncedSearchQuery, selectedCategory, selectedLocation, isAuthenticated]);
 
-  // Show loading while checking authentication
   if (authLoading) {
     return (
       <div className="gigs-page">
@@ -146,8 +131,6 @@ const GigsPage = () => {
     );
   }
 
-  // Render page for all users (authenticated or not)
-
   const handlePrevPage = () => {
     if (page > 1) setPage(page - 1);
   };
@@ -159,10 +142,10 @@ const GigsPage = () => {
   const handleSaveGig = async (gigId) => {
     if (!user) {
       toast.info('Please log in to save gigs');
-      navigate('/login', { state: { from: '/gigs' } });
+      navigate(loginPath('/gigs'));
       return;
     }
-    
+
     try {
       const response = await fetch(buildApiUrl(`/saved-gigs/${gigId}`), {
         method: 'POST',
@@ -171,11 +154,10 @@ const GigsPage = () => {
           'Authorization': `Bearer ${localStorage.getItem('kre8_token')}`
         }
       });
-      
+
       const data = await response.json();
-      
+
       if (data.success) {
-        // Update the savedGigs set based on the response
         const newSavedGigs = new Set(savedGigs);
         if (data.saved) {
           newSavedGigs.add(gigId);
@@ -194,17 +176,16 @@ const GigsPage = () => {
     }
   };
 
-  const handleSearch = () => {
-    // Trigger search with current filters
-    setPage(1); // Reset to first page
-    // The useEffect will handle the actual search
-  };
-
-  const handleReset = () => {
-    setSearchQuery('');
-    setSelectedCategory('All Categories');
-    setSelectedLocation('All Locations');
-    setPage(1); // Reset to first page
+  const goToGigApply = (gigId) => {
+    trackGigClick(gigId);
+    if (authLoading) return;
+    const next = `/gig/${gigId}?apply=1`;
+    if (!isAuthenticated || !user) {
+      toast.info('Please log in to apply for jobs');
+      navigate(loginPath(next));
+      return;
+    }
+    navigate(next);
   };
 
   if (loading) {
@@ -240,11 +221,6 @@ const GigsPage = () => {
       <Helmet>
         <title>Find Jobs & Gigs - KRE8 Marketplace</title>
         <meta name="description" content="Browse and find job opportunities on KRE8. Find freelance gigs, remote jobs, and full-time positions across various categories like design, development, writing, and more." />
-        <meta property="og:title" content="Find Jobs & Gigs - KRE8 Marketplace" />
-        <meta property="og:description" content="Browse and find job opportunities on KRE8. Find freelance gigs, remote jobs, and full-time positions across various categories like design, development, writing, and more." />
-        <meta property="og:url" content="https://kre8.ng/gigs" />
-        <meta name="twitter:title" content="Find Jobs & Gigs - KRE8 Marketplace" />
-        <meta name="twitter:description" content="Browse and find job opportunities on KRE8. Find freelance gigs, remote jobs, and full-time positions across various categories like design, development, writing, and more." />
       </Helmet>
       <Navbar />
       <div className="gigs-page">
@@ -261,7 +237,7 @@ const GigsPage = () => {
             <h2>Find Your Perfect Job</h2>
             <p>Search through available opportunities and filter by category or location</p>
           </div>
-          
+
           <div className="search-filters-grid">
             <div className="search-field">
               <label>Search jobs</label>
@@ -279,7 +255,7 @@ const GigsPage = () => {
                 />
               </div>
             </div>
-            
+
             <div className="search-field">
               <label>Category</label>
               <select className="filter-select" value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
@@ -288,7 +264,7 @@ const GigsPage = () => {
                 ))}
               </select>
             </div>
-            
+
             <div className="search-field">
               <label>Location</label>
               <select className="filter-select" value={selectedLocation} onChange={(e) => setSelectedLocation(e.target.value)}>
@@ -315,30 +291,8 @@ const GigsPage = () => {
                 priceRange={gig.priceRange}
                 location={gig.location || gig.createdBy?.location || 'Remote'}
                 skills={gig.skills || ''}
-                onClick={() => {
-                  // Track gig click before navigation
-                  trackGigClick(gig.id);
-                  
-                  if (authLoading) return;
-                  if (!isAuthenticated || !user) {
-                    toast.info('Please log in to view job details');
-                    navigate('/login', { state: { from: `/gig/${gig.id}?apply=1` } });
-                    return;
-                  }
-                  navigate(`/gig/${gig.id}?apply=1`);
-                }}
-                onApply={() => {
-                  // Track gig click before navigation
-                  trackGigClick(gig.id);
-                  
-                  if (authLoading) return;
-                  if (!isAuthenticated || !user) {
-                    toast.info('Please log in to apply for jobs');
-                    navigate('/login', { state: { from: `/gig/${gig.id}?apply=1` } });
-                    return;
-                  }
-                  navigate(`/gig/${gig.id}?apply=1`);
-                }}
+                onClick={() => goToGigApply(gig.id)}
+                onApply={() => goToGigApply(gig.id)}
               />
             ))
           ) : (

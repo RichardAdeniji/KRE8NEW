@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { buildApiUrl } from '../utils/api';
 import { wakeBackend, waitForBackend } from '../utils/wakeBackend';
+import { rememberAuthNext, resolvePostAuthPath } from '../utils/authRedirect';
 import './AuthPage.css';
 
 const AuthPage = () => {
@@ -14,6 +15,7 @@ const AuthPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const hasInitialized = useRef(false);
   const hasShownOauthError = useRef(false);
+  const nextPath = searchParams.get('next');
 
   const [formData, setFormData] = useState({
     email: '',
@@ -42,6 +44,7 @@ const AuthPage = () => {
       }
       hasInitialized.current = true;
     }
+    rememberAuthNext(nextPath);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
@@ -168,6 +171,7 @@ const AuthPage = () => {
   const handleGoogleAuth = async () => {
     setIsLoading(true);
     toast.info('Logging you in.... this can take a few seconds');
+    rememberAuthNext(nextPath);
     const ready = await waitForBackend(60000);
     if (!ready) {
       toast.error('Server is still starting. Please try again in a moment.');
@@ -187,12 +191,11 @@ const AuthPage = () => {
 
         if (result.success) {
           toast.success('Welcome back!');
-
-          if (result.user.profileComplete) {
-            navigate('/profile');
-          } else {
-            navigate('/choose-type');
-          }
+          navigate(resolvePostAuthPath({
+            next: nextPath,
+            profileComplete: result.user.profileComplete,
+            userType: result.user.userType
+          }));
         } else {
           toast.error(result.message || 'Login failed');
         }
@@ -225,6 +228,7 @@ const AuthPage = () => {
 
         if (result.success) {
           toast.success('Account created successfully!');
+          rememberAuthNext(nextPath);
           navigate('/choose-type');
         } else {
           toast.error(result.message || 'Registration failed');
