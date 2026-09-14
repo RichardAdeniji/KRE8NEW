@@ -29,8 +29,8 @@ const Homepage = () => {
               </h1>
               
               <p className="homepage-description">
-                Nigeria's premier marketplace for creators and job seekers. 
-                Find freelance gigs, full-time jobs, and showcase your portfolio to top companies.
+                Nigeria's premium marketplace for creative jobs. 
+                Find freelance gigs, and showcase your portfolio to top companies.
               </p>
               
               <div className="homepage-cta-buttons">
@@ -46,11 +46,11 @@ const Homepage = () => {
               </div>
               
               <div className="homepage-stats">
-                <span className="homepage-stat">10k+ Users</span>
+                <span className="homepage-stat">100+ Users</span>
                 <span className="homepage-stat-separator" aria-hidden="true">·</span>
-                <span className="homepage-stat">5k+ Jobs</span>
+                <span className="homepage-stat">1k+ Jobs</span>
                 <span className="homepage-stat-separator" aria-hidden="true">·</span>
-                <span className="homepage-stat">50+ Companies</span>
+                <span className="homepage-stat">5+ Companies</span>
               </div>
             </div>
             
