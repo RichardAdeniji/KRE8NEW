@@ -1922,6 +1922,7 @@ const AdminDashboard = () => {
               <option value="company">Companies Only</option>
               <option value="professional">Professionals Only</option>
               <option value="client">Clients Only</option>
+              <option value="staff">Staff only (admin + super admin)</option>
             </select>
           </div>
 

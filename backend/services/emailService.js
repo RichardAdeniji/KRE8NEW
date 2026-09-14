@@ -45,7 +45,7 @@ function pillHeader() {
           </a>
         </td>
         <td align="right" style="padding:10px 18px;vertical-align:middle;font-size:13px;">
-          <a href="https://kre8.ng/jobs" style="color:${COLORS.muted};text-decoration:none;">Browse Jobs</a>
+          <a href="https://kre8.ng/gigs" style="color:${COLORS.muted};text-decoration:none;">Browse Jobs</a>
         </td>
       </tr>
     </table>
@@ -61,7 +61,7 @@ function footerBlock(unsubscribeEmail) {
     <p style="margin:0 0 8px;font-size:13px;color:${COLORS.muted};">
       <a href="https://kre8.ng/about" style="color:${COLORS.muted};text-decoration:none;">About</a>
       &nbsp;·&nbsp;
-      <a href="https://kre8.ng/jobs" style="color:${COLORS.muted};text-decoration:none;">Jobs</a>
+      <a href="https://kre8.ng/gigs" style="color:${COLORS.muted};text-decoration:none;">Jobs</a>
       &nbsp;·&nbsp;
       <a href="https://kre8.ng/settings" style="color:${COLORS.muted};text-decoration:none;">Preferences</a>
       &nbsp;·&nbsp;
