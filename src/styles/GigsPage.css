@@ -1,7 +1,7 @@
 /* Gigs Page Wrapper */
 .gigs-page-wrapper {
   min-height: 100vh;
-  background-color: var(--color-white-dark);
+  background-color: var(--color-paper);
 }
 
 /* Gigs Page Styles */

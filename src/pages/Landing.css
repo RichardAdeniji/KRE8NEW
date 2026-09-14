@@ -1,17 +1,3 @@
 .landing-desktop {
   width: 100%;
 }
-
-.landing-mobile {
-  display: none;
-}
-
-@media (max-width: 767px) {
-  .landing-desktop {
-    display: none;
-  }
-
-  .landing-mobile {
-    display: block;
-  }
-}

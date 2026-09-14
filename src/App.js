@@ -72,7 +72,8 @@ const ConditionalFooter = () => {
     '/privacy',
     '/contact',
     '/about',
-    '/founders'
+    '/founders',
+    '/hire-talent'
   ];
 
   if (isMobile || noFooterPages.some(page => pathname.startsWith(page))) {
