@@ -24,10 +24,10 @@ const COLORS = {
 function escapeHtml(value) {
   if (value == null) return '';
   return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/&/g, '&')
+    .replace(/</g, '<')
+    .replace(/>/g, '>')
+    .replace(/"/g, '"');
 }
 
 function looksLikeFullDocument(html) {
@@ -127,7 +127,6 @@ function wrapNewsletterHtml(htmlContent, recipientName, unsubscribeEmail, previe
       </div>`;
     return htmlContent.replace(/<\/body>/i, `${unsub}</body>`);
   }
-
   return createKRE8EmailTemplate(htmlContent, recipientName, {
     previewText: previewText || 'An update from KRE8.',
     unsubscribeEmail
@@ -139,9 +138,7 @@ function primaryButton(href, label) {
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0 8px;">
       <tr>
         <td style="border-radius:999px;background:${COLORS.green};">
-          <a href="${href}" style="display:inline-block;padding:14px 26px;color:${COLORS.white};text-decoration:none;font-weight:700;font-size:15px;">
-            ${label}
-          </a>
+          <a href="${href}" style="display:inline-block;padding:14px 26px;color:${COLORS.white};text-decoration:none;font-weight:700;font-size:15px;">${label}</a>
         </td>
       </tr>
     </table>
@@ -152,9 +149,7 @@ function infoCard(innerHtml) {
   return `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;background:${COLORS.cream};border-radius:16px;">
       <tr>
-        <td style="padding:16px 18px;font-size:14px;line-height:1.55;color:${COLORS.ink};">
-          ${innerHtml}
-        </td>
+        <td style="padding:16px 18px;font-size:14px;line-height:1.55;color:${COLORS.ink};">${innerHtml}</td>
       </tr>
     </table>
   `;
@@ -166,18 +161,23 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
     console.log(`User type filter: ${userTypeFilter}`);
 
     const whereClause = { emailSubscribed: true };
-    if (userTypeFilter && userTypeFilter !== 'all') {
+    if (userTypeFilter === 'staff') {
+      whereClause.OR = [
+        { userType: { in: ['admin', 'super_admin'] } },
+        { role: 'admin' }
+      ];
+    } else if (userTypeFilter && userTypeFilter !== 'all') {
       whereClause.userType = userTypeFilter;
     }
 
     const users = await prisma.user.findMany({
       where: whereClause,
-      select: { id: true, email: true, fullName: true, userType: true }
+      select: { id: true, email: true, fullName: true, userType: true, role: true }
     });
 
     const usersWithEmail = users.filter(user => user.email);
     const totalUsers = usersWithEmail.length;
-    console.log(`Found ${totalUsers} subscribed users with valid emails${userTypeFilter !== 'all' ? ` with userType: ${userTypeFilter}` : ''}`);
+    console.log(`Found ${totalUsers} subscribed users with valid emails${userTypeFilter !== 'all' ? ` with filter: ${userTypeFilter}` : ''}`);
 
     if (totalUsers === 0) {
       return { success: 0, failed: 0, total: 0, errors: [] };
@@ -189,36 +189,23 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
 
     for (let i = 0; i < usersWithEmail.length; i += BATCH_SIZE) {
       const batch = usersWithEmail.slice(i, i + BATCH_SIZE);
-      console.log(`Processing batch ${Math.floor(i / BATCH_SIZE) + 1} (${batch.length} users)`);
-
       const batchPromises = batch.map(async (user) => {
         try {
-          const finalHtmlContent = wrapNewsletterHtml(
-            htmlContent,
-            user.fullName,
-            user.email,
-            previewText
-          );
-
+          const finalHtmlContent = wrapNewsletterHtml(htmlContent, user.fullName, user.email, previewText);
           const result = await resend.emails.send({
             from: FROM_EMAIL,
             to: [user.email],
             subject: subject,
             html: finalHtmlContent
           });
-
-          if (result.error) {
-            throw new Error(result.error.message);
-          }
-
-          console.log(`Email sent to ${user.email} (${user.userType})`);
+          if (result.error) throw new Error(result.error.message);
+          console.log(`Email sent to ${user.email} (${user.userType || user.role})`);
           return { success: true, email: user.email };
         } catch (error) {
           console.error(`Failed to send to ${user.email}:`, error.message);
           return { success: false, email: user.email, error: error.message };
         }
       });
-
       const batchResults = await Promise.all(batchPromises);
       batchResults.forEach(result => {
         if (result.success) successCount++;
@@ -227,7 +214,6 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
           errors.push({ email: result.email, error: result.error });
         }
       });
-
       if (i + BATCH_SIZE < usersWithEmail.length) {
         await new Promise(resolve => setTimeout(resolve, BATCH_DELAY_MS));
       }
@@ -255,23 +241,16 @@ async function unsubscribeUser(email) {
     });
     return { success: true, message: 'Successfully unsubscribed from newsletter' };
   } catch (error) {
-    console.error('Error unsubscribing user:', error);
     throw new Error(`Failed to unsubscribe: ${error.message}`);
   }
 }
 
 async function sendSingleEmail(to, subject, htmlContent) {
   try {
-    const result = await resend.emails.send({
-      from: FROM_EMAIL,
-      to: [to],
-      subject: subject,
-      html: htmlContent
-    });
+    const result = await resend.emails.send({ from: FROM_EMAIL, to: [to], subject, html: htmlContent });
     if (result.error) throw new Error(result.error.message);
     return { success: true };
   } catch (error) {
-    console.error(`Failed to send email to ${to}:`, error.message);
     return { success: false, error: error.message };
   }
 }
@@ -286,7 +265,6 @@ async function canSendEmailToUser(userId) {
     if (!user.email || user.emailSubscribed === false) return { canSend: false };
     return { canSend: true, email: user.email, fullName: user.fullName };
   } catch (error) {
-    console.error('Error checking user email permissions:', error);
     return { canSend: false };
   }
 }
@@ -317,7 +295,6 @@ async function sendNewApplicationEmail(application) {
     });
     return await sendSingleEmail(gigCreator.email, `New application for ${application.gig.title}`, html);
   } catch (error) {
-    console.error('Error sending new application email:', error);
     return { success: false, error: error.message };
   }
 }
@@ -331,7 +308,7 @@ async function sendApplicationAcceptedEmail(application) {
       <p style="margin:0 0 8px;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:${COLORS.green};font-weight:700;">Application update</p>
       <p style="margin:0 0 16px;font-size:22px;line-height:1.25;letter-spacing:-0.03em;font-weight:800;color:${COLORS.ink};">Your application was accepted.</p>
       ${infoCard(`<strong>Gig:</strong> ${escapeHtml(application.gig.title)}<br><strong>Company:</strong> ${escapeHtml(companyName)}`)}
-      <p style="margin:0 0 8px;">They want to move forward. Check messages for next steps, timeline, and anything they still need from you.</p>
+      <p style="margin:0 0 8px;">They want to move forward. Check messages for next steps.</p>
       ${primaryButton(`https://kre8.ng/gig/${application.gigId}`, 'View gig')}
     `;
     const html = createKRE8EmailTemplate(content, applicant.fullName, {
@@ -340,7 +317,6 @@ async function sendApplicationAcceptedEmail(application) {
     });
     return await sendSingleEmail(applicant.email, `Your application for ${application.gig.title} was accepted`, html);
   } catch (error) {
-    console.error('Error sending application accepted email:', error);
     return { success: false, error: error.message };
   }
 }
@@ -353,7 +329,7 @@ async function sendApplicationRejectedEmail(application) {
       <p style="margin:0 0 8px;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:${COLORS.green};font-weight:700;">Application update</p>
       <p style="margin:0 0 16px;font-size:22px;line-height:1.25;letter-spacing:-0.03em;font-weight:800;color:${COLORS.ink};">An update on ${escapeHtml(application.gig.title)}.</p>
       ${infoCard(`<strong>Gig:</strong> ${escapeHtml(application.gig.title)}`)}
-      <p style="margin:0 0 8px;">They went with someone else for this one. Keep the profile tight and apply to the next fit.</p>
+      <p style="margin:0 0 8px;">They went with someone else for this one.</p>
       ${primaryButton('https://kre8.ng/gigs', 'Browse more gigs')}
     `;
     const html = createKRE8EmailTemplate(content, applicant.fullName, {
@@ -362,7 +338,6 @@ async function sendApplicationRejectedEmail(application) {
     });
     return await sendSingleEmail(applicant.email, `Update on your application for ${application.gig.title}`, html);
   } catch (error) {
-    console.error('Error sending application rejected email:', error);
     return { success: false, error: error.message };
   }
 }
@@ -375,7 +350,7 @@ async function sendContactIntentEmail(applicantId, companyName, contactMethod) {
       <p style="margin:0 0 8px;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:${COLORS.green};font-weight:700;">Incoming contact</p>
       <p style="margin:0 0 16px;font-size:22px;line-height:1.25;letter-spacing:-0.03em;font-weight:800;color:${COLORS.ink};">${escapeHtml(companyName)} is about to reach you.</p>
       ${infoCard(`<strong>Company:</strong> ${escapeHtml(companyName)}<br><strong>How:</strong> ${escapeHtml(contactMethod)}`)}
-      <p style="margin:0 0 8px;">Watch your ${escapeHtml(contactMethod)}. Reply quickly, keep work samples ready, and ask what the project actually needs.</p>
+      <p style="margin:0 0 8px;">Watch your ${escapeHtml(contactMethod)}.</p>
       ${primaryButton('https://kre8.ng/profile', 'View your profile')}
     `;
     const html = createKRE8EmailTemplate(content, applicant.fullName, {
@@ -384,7 +359,6 @@ async function sendContactIntentEmail(applicantId, companyName, contactMethod) {
     });
     return await sendSingleEmail(applicant.email, `${companyName} is about to reach you via ${contactMethod}`, html);
   } catch (error) {
-    console.error('Error sending contact intent email:', error);
     return { success: false, error: error.message };
   }
 }
