@@ -231,7 +231,8 @@
   border-radius: 8px;
   padding: 0.5rem 0;
   margin-top: 0.5rem;
-  z-index: 100;
+  z-index: 1000;
+  pointer-events: auto;
 }
 
 .navbar-dropdown-item {
@@ -247,6 +248,7 @@
   cursor: pointer;
   font-family: inherit;
   box-sizing: border-box;
+  pointer-events: auto;
 }
 
 .navbar-dropdown-item:hover {
