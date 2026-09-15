@@ -17,7 +17,7 @@ export default function MetricsPeriodFilter({ value = '30d', onChange }) {
         flexWrap: 'wrap',
         gap: 6,
         padding: 4,
-        background: '#EFEBE3',
+        background: 'rgba(14, 23, 18, 0.05)',
         borderRadius: 999
       }}
     >
@@ -42,8 +42,9 @@ export default function MetricsPeriodFilter({ value = '30d', onChange }) {
               fontSize: 13,
               fontWeight: 700,
               letterSpacing: '-0.02em',
-              background: active ? '#141414' : 'transparent',
-              color: active ? '#fff' : '#5C5C5C'
+              background: active ? '#1F8A4C' : 'transparent',
+              color: active ? '#ffffff' : '#5D6B61',
+              fontFamily: 'inherit'
             }}
           >
             {period.label}
