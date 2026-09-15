@@ -59,6 +59,46 @@ const Navbar = () => {
                   <span>{user?.fullName?.split(' ')[0] || 'Account'}</span>
                   <LuChevronDown className={`navbar-chevron ${accountOpen ? 'open' : ''}`} aria-hidden />
                 </button>
+                {accountOpen && (
+                  <div className="navbar-account-dropdown" role="menu">
+                    <button
+                      type="button"
+                      className="navbar-dropdown-item"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountOpen(false);
+                        navigate('/profile');
+                      }}
+                    >
+                      Profile
+                    </button>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        className="navbar-dropdown-item navbar-dropdown-item--admin"
+                        role="menuitem"
+                        onClick={() => {
+                          setAccountOpen(false);
+                          navigate('/admin/dashboard');
+                        }}
+                      >
+                        Admin dashboard
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="navbar-dropdown-item navbar-dropdown-item--muted"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountOpen(false);
+                        logout();
+                        navigate('/');
+                      }}
+                    >
+                      Log out
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="navbar-auth-buttons">
@@ -78,47 +118,6 @@ const Navbar = () => {
             </svg>
           </button>
         </div>
-
-        {accountOpen && (
-          <div className="navbar-account-dropdown" role="menu">
-            <button
-              type="button"
-              className="navbar-dropdown-item"
-              role="menuitem"
-              onClick={() => {
-                setAccountOpen(false);
-                navigate('/profile');
-              }}
-            >
-              Profile
-            </button>
-            {isAdmin && (
-              <button
-                type="button"
-                className="navbar-dropdown-item navbar-dropdown-item--admin"
-                role="menuitem"
-                onClick={() => {
-                  setAccountOpen(false);
-                  navigate('/admin/dashboard');
-                }}
-              >
-                Admin dashboard
-              </button>
-            )}
-            <button
-              type="button"
-              className="navbar-dropdown-item navbar-dropdown-item--muted"
-              role="menuitem"
-              onClick={() => {
-                setAccountOpen(false);
-                logout();
-                navigate('/');
-              }}
-            >
-              Log out
-            </button>
-          </div>
-        )}
 
         {isMenuOpen && (
           <div className="navbar-mobile-menu">

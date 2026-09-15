@@ -4,6 +4,8 @@ import './Features.css';
 const Features = () => {
   const features = [
     {
+      iconBg: 'bg-leaf',
+      iconRing: '',
       icon: (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
@@ -12,10 +14,12 @@ const Features = () => {
           <path d="M8 10a4 4 0 0 1 8 0v4"/>
         </svg>
       ),
-      title: "The marketplace",
-      description: "Browse and apply to curated jobs from top companies. Filter by category, budget, and skills."
+      title: 'The marketplace',
+      description: 'Browse and apply to curated jobs from top companies. Filter by category, budget, and skills.',
+      badge: null,
     },
     {
+      iconBg: 'bg-gold',
       icon: (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="12" cy="12" r="10"/>
@@ -24,10 +28,12 @@ const Features = () => {
           <path d="M12 22a15.3 15.3 0 0 0 4-10 15.3 15.3 0 0 0 4-10"/>
         </svg>
       ),
-      title: "World class job",
-      description: "Access premium opportunities from leading companies and high-quality projects worldwide."
+      title: 'World class jobs',
+      description: 'Access premium opportunities from leading companies and high-quality projects worldwide.',
+      badge: null,
     },
     {
+      iconBg: 'bg-ink',
       icon: (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
@@ -37,19 +43,23 @@ const Features = () => {
           <circle cx="12" cy="17" r="1"/>
         </svg>
       ),
-      title: "Freelancer opportunities",
-      description: "Discover diverse projects and career growth opportunities tailored to your skills and expertise."
+      title: 'Freelancer opportunities',
+      description: 'Discover diverse projects and career growth opportunities tailored to your skills and expertise.',
+      badge: 'Hot',
     },
     {
+      iconBg: 'bg-leaf-bright',
       icon: (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
         </svg>
       ),
-      title: "Portfolio showcase",
-      description: "Display your best work with a beautiful portfolio. Add images, links, and project details."
+      title: 'Portfolio showcase',
+      description: 'Display your best work with a beautiful portfolio. Add images, links, and project details.',
+      badge: null,
     },
     {
+      iconBg: 'bg-leaf-dark',
       icon: (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -59,10 +69,12 @@ const Features = () => {
           <polyline points="10 9 9 9 8 9"/>
         </svg>
       ),
-      title: "Quick applications",
-      description: "Apply to jobs in seconds with custom proposals and suggested rates. Track everything."
+      title: 'Quick applications',
+      description: 'Apply to jobs in seconds with custom proposals and suggested rates. Track everything.',
+      badge: null,
     },
     {
+      iconBg: 'bg-gold-dark',
       icon: (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="12" cy="12" r="3"/>
@@ -70,32 +82,48 @@ const Features = () => {
           <path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/>
         </svg>
       ),
-      title: "Collaborative projects",
-      description: "Work together seamlessly with intuitive tools designed for smooth project management and communication."
-    }
+      title: 'Collaborative projects',
+      description: 'Work together seamlessly with intuitive tools designed for smooth project management and communication.',
+      badge: 'New',
+    },
   ];
 
   return (
-    <section className="features">
+    <section className="features-section" aria-labelledby="features-heading">
       <div className="features-container">
-        <div className="features-header">
-          <h2 className="features-title">Everything you need to thrive</h2>
+        <header className="features-header">
+          <div className="features-kicker">
+            <span className="features-kicker-rule" aria-hidden />
+            <span className="features-kicker-text">Why KRE8</span>
+          </div>
+          <h2 id="features-heading" className="features-title">
+            Everything you need to thrive
+          </h2>
           <p className="features-subtitle">
-            A complete toolkit for users and companies to connect and collaborate.
+            A complete toolkit for creators, freelancers, and companies to connect, collaborate, and grow together.
           </p>
-        </div>
-        
-        <div className="features-grid">
+        </header>
+
+        <ul className="features-grid" role="list">
           {features.map((feature, index) => (
-            <div key={index} className="feature-card">
-              <div className="feature-icon">
+            <li
+              key={index}
+              className={`feature-card feature-card--${index + 1}`}
+              role="listitem"
+            >
+              {feature.badge && (
+                <span className={`feature-badge feature-badge--${feature.badge.toLowerCase()}`}>
+                  {feature.badge}
+                </span>
+              )}
+              <div className={`feature-icon feature-icon--${feature.iconBg.replace('bg-', '')}`}>
                 {feature.icon}
               </div>
               <h3 className="feature-title">{feature.title}</h3>
               <p className="feature-description">{feature.description}</p>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );
