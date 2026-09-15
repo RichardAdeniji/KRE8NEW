@@ -29,7 +29,11 @@ export default function MetricsPeriodFilter({ value = '30d', onChange }) {
             type="button"
             role="tab"
             aria-selected={active}
-            onClick={() => onChange && onChange(period.value)}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onChange && onChange(period.value);
+            }}
             style={{
               border: 0,
               cursor: 'pointer',

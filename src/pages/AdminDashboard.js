@@ -9,6 +9,7 @@ import EngagementOverTime from '../components/admin/EngagementOverTime';
 import GigCategories from '../components/admin/GigCategories';
 import GigEngagement from '../components/admin/GigEngagement';
 import ClickActivity from '../components/admin/ClickActivity';
+import MetricsPeriodFilter from '../components/admin/MetricsPeriodFilter';
 import { AdminDashboardSkeleton } from '../components/Skeleton';
 import {
   LuLayoutDashboard,
@@ -128,6 +129,7 @@ const AdminDashboard = () => {
   const [gigCategoriesData, setGigCategoriesData] = useState([]);
   const [gigEngagementData, setGigEngagementData] = useState([]);
   const [clickActivityData, setClickActivityData] = useState({ dailyData: [], hourlyData: [] });
+  const [metricsPeriod, setMetricsPeriod] = useState('30d');
 
   // Debounce search query
   useEffect(() => {
@@ -151,7 +153,7 @@ const AdminDashboard = () => {
       fetchNewsletterHistory();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated, user, navigate, activeTab, userTypeFilter, gigStatusFilter, gigsPage, debouncedSearchQuery]);
+  }, [isAuthenticated, user, navigate, activeTab, userTypeFilter, gigStatusFilter, gigsPage, debouncedSearchQuery, metricsPeriod]);
 
   useEffect(() => {
     setSearchQuery('');
@@ -167,7 +169,7 @@ const AdminDashboard = () => {
       const token = localStorage.getItem('kre8_token');
       
       // Always fetch stats for overview or general context
-      const statsRes = await fetch(buildApiUrl('/admin/stats'), {
+      const statsRes = await fetch(buildApiUrl(`/admin/stats?period=${metricsPeriod}`), {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const statsData = await statsRes.json();
@@ -176,16 +178,16 @@ const AdminDashboard = () => {
       // Fetch analytics data for overview tab
       if (activeTab === 'overview') {
         const [engagementRes, categoriesRes, engagementGigsRes, clickRes] = await Promise.all([
-          fetch(buildApiUrl('/admin/engagement-over-time'), {
+          fetch(buildApiUrl(`/admin/engagement-over-time?period=${metricsPeriod}`), {
             headers: { 'Authorization': `Bearer ${token}` }
           }),
-          fetch(buildApiUrl('/admin/gig-categories'), {
+          fetch(buildApiUrl(`/admin/gig-categories?period=${metricsPeriod}`), {
             headers: { 'Authorization': `Bearer ${token}` }
           }),
-          fetch(buildApiUrl('/admin/gig-engagement'), {
+          fetch(buildApiUrl(`/admin/gig-engagement?period=${metricsPeriod}`), {
             headers: { 'Authorization': `Bearer ${token}` }
           }),
-          fetch(buildApiUrl('/admin/click-activity'), {
+          fetch(buildApiUrl(`/admin/click-activity?period=${metricsPeriod}`), {
             headers: { 'Authorization': `Bearer ${token}` }
           })
         ]);
@@ -749,44 +751,49 @@ const AdminDashboard = () => {
             <h1>Overview</h1>
             <p>Platform health at a glance</p>
           </div>
-          <div style={{ position: 'relative' }}>
-            <button
-              onClick={() => setExportMenuOpen(exportMenuOpen === 'overview' ? null : 'overview')}
-              disabled={exportingDb}
-              style={{
-                backgroundColor: '#fff',
-                color: '#1f2937',
-                padding: '10px 16px',
-                borderRadius: '8px',
-                border: '1px solid #e5e7eb',
-                cursor: exportingDb ? 'not-allowed' : 'pointer',
-                opacity: exportingDb ? 0.7 : 1,
-                fontWeight: '600',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                fontSize: '0.9rem',
-                boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
-                transition: 'all 0.15s ease',
-              }}
-              onMouseEnter={(e) => { if (!exportingDb) e.currentTarget.style.backgroundColor = '#f9fafb'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#fff'; }}
-            >
-              {exportingDb ? (
-                <div style={{
-                  width: '15px',
-                  height: '15px',
-                  border: '2px solid rgba(0,0,0,0.15)',
-                  borderTopColor: '#1dbf73',
-                  borderRadius: '50%',
-                  animation: 'spin 0.8s linear infinite',
-                }} />
-              ) : (
-                <LuDatabase size={16} style={{ color: '#6366f1' }} />
-              )}
-              {exportingDb ? 'Exporting...' : 'Export Database'}
-              <LuChevronDown size={14} style={{ opacity: 0.6 }} />
-            </button>
+          <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+            <MetricsPeriodFilter 
+              value={metricsPeriod} 
+              onChange={setMetricsPeriod} 
+            />
+            <div style={{ position: 'relative' }}>
+              <button
+                onClick={() => setExportMenuOpen(exportMenuOpen === 'overview' ? null : 'overview')}
+                disabled={exportingDb}
+                style={{
+                  backgroundColor: '#fff',
+                  color: '#1f2937',
+                  padding: '10px 16px',
+                  borderRadius: '8px',
+                  border: '1px solid #e5e7eb',
+                  cursor: exportingDb ? 'not-allowed' : 'pointer',
+                  opacity: exportingDb ? 0.7 : 1,
+                  fontWeight: '600',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  fontSize: '0.9rem',
+                  boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                  transition: 'all 0.15s ease',
+                }}
+                onMouseEnter={(e) => { if (!exportingDb) e.currentTarget.style.backgroundColor = '#f9fafb'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#fff'; }}
+              >
+                {exportingDb ? (
+                  <div style={{
+                    width: '15px',
+                    height: '15px',
+                    border: '2px solid rgba(0,0,0,0.15)',
+                    borderTopColor: '#1dbf73',
+                    borderRadius: '50%',
+                    animation: 'spin 0.8s linear infinite',
+                  }} />
+                ) : (
+                  <LuDatabase size={16} style={{ color: '#6366f1' }} />
+                )}
+                {exportingDb ? 'Exporting...' : 'Export Database'}
+                <LuChevronDown size={14} style={{ opacity: 0.6 }} />
+              </button>
 
             {exportMenuOpen === 'overview' && (
               <>
@@ -874,6 +881,7 @@ const AdminDashboard = () => {
                 </div>
               </>
             )}
+            </div>
           </div>
         </div>
       </header>
@@ -954,7 +962,7 @@ const AdminDashboard = () => {
       </div>
 
       {/* Engagement Over Time Chart */}
-      <EngagementOverTime data={engagementData} />
+      <EngagementOverTime data={engagementData} period={metricsPeriod} />
 
       {/* Detail Sections */}
       <div className="details-grid">

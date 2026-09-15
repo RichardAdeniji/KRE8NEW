@@ -83,9 +83,27 @@ const requireAdmin = async (req, res, next) => {
 // Apply admin middleware to all routes
 router.use(authenticateToken, requireAdmin);
 
-// Dashboard Overview - Get platform stats
+// Dashboard Overview - Get platform stats with time period filter
 router.get('/stats', async (req, res) => {
   try {
+    const { period = '30d' } = req.query;
+
+    const periodMap = {
+      '7d': 7,
+      '30d': 30,
+      '90d': 90,
+      'all': null
+    };
+
+    const days = periodMap[period];
+    const dateFilter = days ? new Date(Date.now() - days * 24 * 60 * 60 * 1000) : null;
+
+    // Build date filter for queries
+    const baseUserFilter = dateFilter ? { createdAt: { gte: dateFilter } } : {};
+    const baseGigFilter = dateFilter ? { createdAt: { gte: dateFilter } } : {};
+    const baseApplicationFilter = dateFilter ? { createdAt: { gte: dateFilter } } : {};
+    const completedGigFilter = dateFilter ? { status: 'completed', updatedAt: { gte: dateFilter } } : { status: 'completed' };
+
     const [
       totalUsers,
       creators,
@@ -103,53 +121,53 @@ router.get('/stats', async (req, res) => {
       applicationsAccepted,
       applicationsRejected
     ] = await Promise.all([
-      prisma.user.count(),
-      prisma.user.count({ where: { userType: 'professional' } }),
-      prisma.user.count({ where: { userType: 'company' } }),
+      prisma.user.count({ where: baseUserFilter }),
+      prisma.user.count({ where: { userType: 'professional', ...baseUserFilter } }),
+      prisma.user.count({ where: { userType: 'company', ...baseUserFilter } }),
       prisma.user.count({
-        where: { userType: { in: ['freelancer', 'professional'] } }
+        where: { userType: { in: ['freelancer', 'professional'] }, ...baseUserFilter }
       }),
-      prisma.user.count({ where: { role: 'admin' } }),
-      prisma.gig.count(),
-      prisma.gig.count({ where: { status: 'active' } }),
-      prisma.gig.count({ where: { status: 'completed' } }),
-      prisma.user.count({ where: { status: 'pending' } }),
-      prisma.gig.count({ where: { status: 'flagged' } }),
-      prisma.report.count({ where: { createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } } }),
-      prisma.gigApplication.count(),
-      prisma.gigApplication.count({ where: { status: 'pending' } }),
-      prisma.gigApplication.count({ where: { status: 'accepted' } }),
-      prisma.gigApplication.count({ where: { status: 'rejected' } })
+      prisma.user.count({ where: { role: 'admin', ...baseUserFilter } }),
+      prisma.gig.count({ where: baseGigFilter }),
+      prisma.gig.count({ where: { status: 'active', ...baseGigFilter } }),
+      prisma.gig.count({ where: completedGigFilter }),
+      prisma.user.count({ where: { status: 'pending' } }), // Always show current pending verifications
+      prisma.gig.count({ where: { status: 'flagged' } }), // Always show current flagged content
+      prisma.report.count({ where: { createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } } }), // Always show recent reports
+      prisma.gigApplication.count({ where: baseApplicationFilter }),
+      prisma.gigApplication.count({ where: { status: 'pending', ...baseApplicationFilter } }),
+      prisma.gigApplication.count({ where: { status: 'accepted', ...baseApplicationFilter } }),
+      prisma.gigApplication.count({ where: { status: 'rejected', ...baseApplicationFilter } })
     ]);
 
-    // Calculate real growth rates based on actual data
+    // Calculate growth rates based on the selected period
     const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
     const oneMonthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    
+
     const [weeklyUsers, monthlyUsers] = await Promise.all([
       prisma.user.count({ where: { createdAt: { gte: oneWeekAgo } } }),
       prisma.user.count({ where: { createdAt: { gte: oneMonthAgo } } })
     ]);
-    
+
     const weeklyGrowth = weeklyUsers;
     const monthlyGrowth = monthlyUsers;
     const growthRate = totalUsers > 0 ? Math.round((weeklyUsers / totalUsers) * 100) : 0;
 
-    // Calculate real revenue data from completed gigs
+    // Calculate revenue data from completed gigs in the period
     const completedGigsWithPrice = await prisma.gig.findMany({
-      where: { status: 'completed' },
+      where: completedGigDateFilter,
       select: { price: true }
     });
-    
+
     const totalRevenue = completedGigsWithPrice.reduce((sum, gig) => {
       const price = parseFloat(gig.price) || 0;
       return sum + price;
     }, 0);
-    
+
     const commission = Math.floor(totalRevenue * 0.1); // 10% platform commission
     const withdrawals = Math.floor(totalRevenue * 0.8); // 80% to creators
 
-    // Get real recent activity
+    // Get recent activity (always show recent, not filtered by period)
     const [recentUsers, recentGigs, recentCompletedGigs] = await Promise.all([
       prisma.user.findMany({
         take: 3,
@@ -230,53 +248,58 @@ router.get('/stats', async (req, res) => {
   }
 });
 
-// Engagement Over Time - Get daily activity for last 30 days
+// Engagement Over Time - Get daily activity with time period filter
 router.get('/engagement-over-time', async (req, res) => {
   try {
-    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    
+    const { period = '30d' } = req.query;
+
+    const periodMap = {
+      '7d': 7,
+      '30d': 30,
+      '90d': 90,
+      'all': null
+    };
+
+    const days = periodMap[period];
+    const dateFilter = days ? new Date(Date.now() - days * 24 * 60 * 60 * 1000) : null;
+
     // Get daily user registrations
     const usersByDay = await prisma.$queryRaw`
-      SELECT 
-        DATE("createdAt") as date,
-        COUNT(*) as count
+      SELECT DATE("createdAt") as date, COUNT(*) as count
       FROM users
-      WHERE "createdAt" >= ${thirtyDaysAgo}
+      WHERE "createdAt" >= ${dateFilter || new Date('2020-01-01')}
       GROUP BY DATE("createdAt")
       ORDER BY date ASC
     `;
 
     // Get daily gig creations
     const gigsByDay = await prisma.$queryRaw`
-      SELECT 
-        DATE("createdAt") as date,
-        COUNT(*) as count
+      SELECT DATE("createdAt") as date, COUNT(*) as count
       FROM gigs
-      WHERE "createdAt" >= ${thirtyDaysAgo}
+      WHERE "createdAt" >= ${dateFilter || new Date('2020-01-01')}
       GROUP BY DATE("createdAt")
       ORDER BY date ASC
     `;
 
     // Get daily applications
     const applicationsByDay = await prisma.$queryRaw`
-      SELECT 
-        DATE("createdAt") as date,
-        COUNT(*) as count
+      SELECT DATE("createdAt") as date, COUNT(*) as count
       FROM gig_applications
-      WHERE "createdAt" >= ${thirtyDaysAgo}
+      WHERE "createdAt" >= ${dateFilter || new Date('2020-01-01')}
       GROUP BY DATE("createdAt")
       ORDER BY date ASC
     `;
 
-    // Combine data into daily format
+    // Determine date range for chart
+    const daysToShow = days || 30; // Default to 30 days for 'all'
     const engagementData = [];
     const today = new Date();
-    
-    for (let i = 29; i >= 0; i--) {
+
+    for (let i = daysToShow - 1; i >= 0; i--) {
       const date = new Date(today);
       date.setDate(date.getDate() - i);
       const dateStr = date.toISOString().split('T')[0];
-      
+
       const userData = usersByDay.find(u => u.date.toISOString().split('T')[0] === dateStr);
       const gigData = gigsByDay.find(g => g.date.toISOString().split('T')[0] === dateStr);
       const appData = applicationsByDay.find(a => a.date.toISOString().split('T')[0] === dateStr);
@@ -302,21 +325,52 @@ router.get('/engagement-over-time', async (req, res) => {
   }
 });
 
-// Gig Categories - Get gigs by category (top 10)
+// Gig Categories - Get gigs by category with time period filter
 router.get('/gig-categories', async (req, res) => {
   try {
-    const gigsByCategory = await prisma.gig.groupBy({
-      by: ['category'],
-      _count: {
-        id: true
-      },
-      orderBy: {
-        _count: {
-          id: 'desc'
-        }
-      },
-      take: 6
-    });
+    const { period = '30d' } = req.query;
+
+    const periodMap = {
+      '7d': 7,
+      '30d': 30,
+      '90d': 90,
+      'all': null
+    };
+
+    const days = periodMap[period];
+    const dateFilter = days ? new Date(Date.now() - days * 24 * 60 * 60 * 1000) : null;
+
+    // Get gigs by category with period filter
+    const gigsByCategory = dateFilter
+      ? await prisma.gig.groupBy({
+          by: ['category'],
+          _count: {
+            id: true
+          },
+          where: {
+            createdAt: {
+              gte: dateFilter
+            }
+          },
+          orderBy: {
+            _count: {
+              id: 'desc'
+            }
+          },
+          take: 6
+        })
+      : await prisma.gig.groupBy({
+          by: ['category'],
+          _count: {
+            id: true
+          },
+          orderBy: {
+            _count: {
+              id: 'desc'
+            }
+          },
+          take: 6
+        });
 
     const categoryData = gigsByCategory.slice(0, 6).map(item => ({
       category: item.category || 'Uncategorized',
@@ -336,34 +390,47 @@ router.get('/gig-categories', async (req, res) => {
   }
 });
 
-// Gig Engagement - Get top clicked gigs
+// Gig Engagement - Get top clicked gigs with time period filter
 router.get('/gig-engagement', async (req, res) => {
   try {
-    // Get gigs with their click counts
-    const gigsWithClicks = await prisma.gig.findMany({
-      select: {
-        id: true,
-        title: true,
-        companyName: true,
-        _count: {
-          select: {
-            clicks: true
-          }
-        }
-      },
-      orderBy: {
-        clicks: {
-          _count: 'desc'
-        }
-      },
-      take: 5
-    });
+    const { period = '30d' } = req.query;
+
+    const periodMap = {
+      '7d': 7,
+      '30d': 30,
+      '90d': 90,
+      'all': null
+    };
+
+    const days = periodMap[period];
+    const dateFilter = days ? new Date(Date.now() - days * 24 * 60 * 60 * 1000) : null;
+
+    // Get gig click counts with period filter using raw query
+    const gigClicksQuery = dateFilter
+      ? prisma.$queryRaw`
+        SELECT g.id, g.title, g."companyName", COUNT(c.id) as click_count
+        FROM gigs g
+        LEFT JOIN gig_clicks c ON g.id = c."gigId" AND c."createdAt" >= ${dateFilter}
+        GROUP BY g.id, g.title, g."companyName"
+        ORDER BY click_count DESC
+        LIMIT 5
+      `
+      : prisma.$queryRaw`
+        SELECT g.id, g.title, g."companyName", COUNT(c.id) as click_count
+        FROM gigs g
+        LEFT JOIN gig_clicks c ON g.id = c."gigId"
+        GROUP BY g.id, g.title, g."companyName"
+        ORDER BY click_count DESC
+        LIMIT 5
+      `;
+
+    const gigsWithClicks = await gigClicksQuery;
 
     const engagementData = gigsWithClicks.map(gig => ({
       id: gig.id,
       title: gig.title,
       companyName: gig.companyName || 'Unknown',
-      clickCount: gig._count.clicks
+      clickCount: parseInt(gig.click_count)
     }));
 
     res.json({
@@ -379,45 +446,50 @@ router.get('/gig-engagement', async (req, res) => {
   }
 });
 
-// Click Activity - Get daily and hourly click data
+// Click Activity - Get daily and hourly click data with time period filter
 router.get('/click-activity', async (req, res) => {
   try {
-    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    
-    // Get daily clicks for last 30 days
-    const clicksByDay = await prisma.$queryRaw`
-      SELECT 
-        DATE("createdAt") as date,
-        COUNT(*) as count
-      FROM gig_clicks
-      WHERE "createdAt" >= ${thirtyDaysAgo}
-      GROUP BY DATE("createdAt")
-      ORDER BY date ASC
-    `;
+    const { period = '30d' } = req.query;
+
+    const periodMap = {
+      '7d': 7,
+      '30d': 30,
+      '90d': 90,
+      'all': null
+    };
+
+    const days = periodMap[period];
+    const dateFilter = days ? new Date(Date.now() - days * 24 * 60 * 60 * 1000) : null;
+
+    // Get daily clicks with period filter
+    const clicksByDay = dateFilter
+      ? await prisma.$queryRaw`SELECT DATE("createdAt") as date, COUNT(*) as count FROM gig_clicks WHERE "createdAt" >= ${dateFilter} GROUP BY DATE("createdAt") ORDER BY date ASC`
+      : await prisma.$queryRaw`SELECT DATE("createdAt") as date, COUNT(*) as count FROM gig_clicks GROUP BY DATE("createdAt") ORDER BY date ASC`;
 
     // Generate daily data with actual counts
+    const daysToShow = days || 30;
     const dailyData = [];
     const today = new Date();
-    
-    for (let i = 29; i >= 0; i--) {
+
+    for (let i = daysToShow - 1; i >= 0; i--) {
       const date = new Date(today);
       date.setDate(date.getDate() - i);
       const dateStr = date.toISOString().split('T')[0];
-      
+
       const dayData = clicksByDay.find(d => d.date.toISOString().split('T')[0] === dateStr);
-      
+
       dailyData.push({
         date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
         clicks: dayData ? parseInt(dayData.count) : 0
       });
     }
 
-    // Get hourly clicks for today
+    // Get hourly clicks for today (always today, not affected by period filter)
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
-    
+
     const clicksByHour = await prisma.$queryRaw`
-      SELECT 
+      SELECT
         EXTRACT(HOUR FROM "createdAt") as hour,
         COUNT(*) as count
       FROM gig_clicks
@@ -430,7 +502,7 @@ router.get('/click-activity', async (req, res) => {
     const hourlyData = [];
     for (let i = 0; i < 24; i++) {
       const hourData = clicksByHour.find(h => parseInt(h.hour) === i);
-      
+
       hourlyData.push({
         hour: `${i.toString().padStart(2, '0')}:00`,
         clicks: hourData ? parseInt(hourData.count) : 0
