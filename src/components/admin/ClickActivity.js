@@ -13,7 +13,7 @@ const ClickActivity = ({ dailyData = [], hourlyData = [] }) => {
       <div className="chart-card">
         <div className="chart-header">
           <h3>Click Activity</h3>
-          <p>Daily clicks (last 30 days)</p>
+          <p>Daily clicks</p>
         </div>
         <ResponsiveContainer width="100%" height={230}>
           <LineChart data={dailyChartData}>
