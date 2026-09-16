@@ -11,6 +11,17 @@ datasource db {
   url      = "file:./dev.db"
 }
 
+enum UserType {
+  freelancer
+  company
+  admin
+  super_admin
+  professional
+  client
+
+  @@map("UserType")
+}
+
 model User {
   id              String  @id @default(uuid())
   fullName        String
@@ -20,7 +31,7 @@ model User {
   password        String?
   passwordResetToken   String?
   passwordResetExpires DateTime?
-  userType        String?
+  userType        UserType?
   primarySkill    String?
   secondarySkill  String?
   agreeToTerms    Boolean @default(false)
