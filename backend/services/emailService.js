@@ -1,7 +1,7 @@
 const { Resend } = require('resend');
 const { PrismaClient } = require('@prisma/client');
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 const prisma = new PrismaClient();
 
 const FROM_EMAIL = 'KRE8 <newsletter@mail.kre8.ng>';
@@ -157,6 +157,11 @@ function infoCard(innerHtml) {
 
 async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', previewText = '') {
   try {
+    if (!resend) {
+      console.warn('RESEND_API_KEY not set, skipping email send');
+      return { success: 0, failed: 0, total: 0, errors: ['Email service not configured'] };
+    }
+
     console.log('Starting newsletter send process...');
     console.log(`User type filter: ${userTypeFilter}`);
 
@@ -247,6 +252,11 @@ async function unsubscribeUser(email) {
 
 async function sendSingleEmail(to, subject, htmlContent) {
   try {
+    if (!resend) {
+      console.warn('RESEND_API_KEY not set, skipping email send');
+      return { success: false, error: 'Email service not configured' };
+    }
+
     const result = await resend.emails.send({ from: FROM_EMAIL, to: [to], subject, html: htmlContent });
     if (result.error) throw new Error(result.error.message);
     return { success: true };

@@ -29,6 +29,13 @@ model User {
   // Google OAuth fields
   googleId String? @unique
 
+  // Profile picture
+  profilePicture   String? // URL to profile picture image
+
+  // CV/Portfolio files
+  cvUrl            String? // URL to CV/resume file (PDF, Word, etc.)
+  portfolioFileUrl String? // URL to portfolio file (PDF, images, etc.)
+
   // Additional profile fields
   location         String?
   bio              String?
@@ -37,7 +44,7 @@ model User {
   instagram        String?
   twitter          String?
   portfolio        String?
-  portfolioLinks   Json? // Array of portfolio link objects
+  portfolioLinks   String? // JSON string of portfolio link objects
   availability     String? @default("available")
 
   // Admin fields
@@ -45,19 +52,29 @@ model User {
   status           String  @default("active") // active, inactive, suspended, pending
   suspensionReason String?
 
+  // Profile music (admin-only setting)
+  profileMusicUrl  String? // URL to audio file
+  profileMusicEnabled Boolean @default(false)
+
+  // Newsletter fields
+  emailSubscribed     Boolean  @default(true)
+  emailUnsubscribedAt DateTime?
+  lastNewsletterSent  DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   // Relations
   gigs             Gig[]
+  gigApplications  GigApplication[]
   savedGigs        SavedGig[]
-  applications     GigApplication[]
   notifications    Notification[]
-  conversations    ConversationParticipant[]
-  messages         Message[]
   reportsSubmitted Report[]                  @relation("ReportReporter") // Reports submitted by this user
   reportsAgainst   Report[]                  @relation("ReportReported") // Reports submitted against this user
+  conversations    ConversationParticipant[]
+  messages         Message[]
   company          Company?
+  sentNewsletters  Newsletter[]
 
   @@map("users")
 }
@@ -105,6 +122,7 @@ model Gig {
   applications  GigApplication[]
   conversations Conversation[]
   reports       Report[]
+  clicks        GigClick[]
 
   @@map("gigs")
 }
@@ -254,4 +272,35 @@ model Company {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("companies")
+}
+
+model GigClick {
+  id        String   @id @default(uuid())
+  gigId     String
+  userId    String?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  // Relations
+  gig Gig @relation(fields: [gigId], references: [id], onDelete: Cascade)
+
+  @@index([gigId])
+  @@index([createdAt])
+  @@map("gig_clicks")
+}
+
+model Newsletter {
+  id        String   @id @default(uuid())
+  subject   String
+  content   String   // HTML content
+  sentAt    DateTime @default(now())
+  sentBy    String?  // Admin user ID who sent it
+  totalSent Int      @default(0)
+
+  // Relations
+  sender User? @relation(fields: [sentBy], references: [id], onDelete: SetNull)
+
+  @@index([sentAt])
+  @@map("newsletters")
 }

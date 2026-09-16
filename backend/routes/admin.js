@@ -155,7 +155,7 @@ router.get('/stats', async (req, res) => {
 
     // Calculate revenue data from completed gigs in the period
     const completedGigsWithPrice = await prisma.gig.findMany({
-      where: completedGigDateFilter,
+      where: completedGigFilter,
       select: { price: true }
     });
 

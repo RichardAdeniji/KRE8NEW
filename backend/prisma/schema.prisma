@@ -1,5 +1,5 @@
-// Prisma Schema for KRE8 Platform
-// SQLite for local development, PostgreSQL for production
+// Prisma Schema for KRE8 Platform - Development (SQLite)
+// Use this for local development
 
 generator client {
   provider      = "prisma-client-js"
@@ -7,18 +7,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-  directUrl = env("DATABASE_URL")
-}
-
-enum UserType {
-  freelancer
-  company
-  admin
-  super_admin
-  professional
-  client
+  provider = "sqlite"
+  url      = "file:./dev.db"
 }
 
 model User {
@@ -30,7 +20,7 @@ model User {
   password        String?
   passwordResetToken   String?
   passwordResetExpires DateTime?
-  userType        UserType?
+  userType        String?
   primarySkill    String?
   secondarySkill  String?
   agreeToTerms    Boolean @default(false)
@@ -54,7 +44,7 @@ model User {
   instagram        String?
   twitter          String?
   portfolio        String?
-  portfolioLinks   Json? // Array of portfolio link objects
+  portfolioLinks   String? // JSON string of portfolio link objects
   availability     String? @default("available")
 
   // Admin fields
@@ -159,7 +149,6 @@ model GigApplication {
   message              String?
   proposedRate         Float?
   proposedDeliveryTime Int?
-  portfolioLink        String?
   status               String   @default("pending") // pending, accepted, rejected
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
@@ -237,24 +226,24 @@ model Message {
 }
 
 model Report {
-  id             String    @id @default(uuid())
-  type           String // user, gig, message, content
-  reason         String // spam, harassment, inappropriate_content, fraud, etc.
-  description    String
-  status         String    @default("pending") // pending, reviewed, resolved, dismissed
-  adminNotes     String?
-  reviewedAt     DateTime?
-  reviewedBy     String?
-  reporterId     String
-  reportedUserId String?
-  gigId          String?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  id          String    @id @default(uuid())
+  type        String // user, gig, message, content
+  reason      String // spam, harassment, inappropriate_content, fraud, etc.
+  description String
+  status      String    @default("pending") // pending, reviewed, resolved, dismissed
+  adminNotes  String?
+  reviewedAt  DateTime?
+  reviewedBy  String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   // Relations
-  reporter     User  @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
-  reportedUser User? @relation("ReportReported", fields: [reportedUserId], references: [id], onDelete: Cascade)
-  gig          Gig?  @relation(fields: [gigId], references: [id], onDelete: Cascade)
+  reporter       User    @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reporterId     String
+  reportedUser   User?   @relation("ReportReported", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  reportedUserId String?
+  gig            Gig?    @relation(fields: [gigId], references: [id], onDelete: Cascade)
+  gigId          String?
 
   @@map("reports")
 }

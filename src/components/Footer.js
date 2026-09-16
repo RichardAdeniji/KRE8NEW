@@ -14,12 +14,7 @@ const Footer = () => {
           <div className="footer-brand-col">
             <Link to="/" className="footer-brand" aria-label="KRE8 Home">
               <span className="footer-k-mark" aria-hidden>
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none">
-                  <path
-                    d="M7 5v4.5L13 5h3.5L11 10.5L16.5 19H13L8 14.5V19H4.5V5H7Z"
-                    fill="#F3F0E6"
-                  />
-                </svg>
+                <img src="/Logo.png" alt="KRE8 Logo" className="footer-logo-img" />
               </span>
               <span className="footer-brand-name">KRE8</span>
             </Link>
