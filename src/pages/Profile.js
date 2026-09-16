@@ -12,6 +12,24 @@ import { ProfileSkeleton } from '../components/Skeleton';
 import '../components/Portfolio.css';
 import './ProfileNew.css';
 
+function safeParseJSON(value, fallback = null) {
+  if (value === null || value === undefined) return fallback;
+  if (Array.isArray(value) || typeof value === 'object') return value;
+  if (typeof value !== 'string') return fallback;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return fallback;
+  }
+}
+
+function normalizeUserFields(u) {
+  if (!u) return u;
+  const normalized = { ...u };
+  normalized.portfolioLinks = safeParseJSON(normalized.portfolioLinks, []);
+  return normalized;
+}
+
 // Helper function to create a URL-friendly username
 const createFreelancername = (name) => {
   if (!name) return '';
@@ -498,7 +516,8 @@ const Profile = () => {
   }
 
   // Use the profile user data, fallback to currentUser if profileUser is not set yet
-  const user = profileUser || currentUser;
+  const rawUser = profileUser || currentUser;
+  const user = normalizeUserFields(rawUser);
   console.log('Final user data for rendering:', {
     userEmail: user?.email,
     userName: user?.fullName,

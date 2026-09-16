@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { API_URL, buildApiUrl } from '../utils/api';
+import { normalizeUserFields } from '../utils/helpers';
 import { toast } from 'react-toastify';
 
 const UserContext = createContext();
@@ -43,7 +44,7 @@ export const UserProvider = ({ children }) => {
         console.log('Profile data received:', data);
         console.log('Profile user data fields:', Object.keys(data.user || {}));
         console.log('Setting user and isAuthenticated to true');
-        setUser(data.user);
+        setUser(normalizeUserFields(data.user));
         setIsAuthenticated(true);
         console.log('User state set, isAuthenticated should now be true');
         
@@ -88,7 +89,7 @@ export const UserProvider = ({ children }) => {
 
       if (response.ok) {
         localStorage.setItem('kre8_token', data.token);
-        setUser(data.user);
+        setUser(normalizeUserFields(data.user));
         setIsAuthenticated(true);
         return { success: true, user: data.user };
       } else {
@@ -121,7 +122,7 @@ export const UserProvider = ({ children }) => {
         localStorage.setItem('kre8_token', data.token);
         console.log('Login successful, user data:', data.user);
         console.log('User data fields:', Object.keys(data.user || {}));
-        setUser(data.user);
+        setUser(normalizeUserFields(data.user));
         setIsAuthenticated(true);
         return { success: true, user: data.user };
       } else {
@@ -149,7 +150,7 @@ export const UserProvider = ({ children }) => {
 
       if (response.ok) {
         localStorage.setItem('kre8_token', data.token);
-        setUser(data.user);
+        setUser(normalizeUserFields(data.user));
         setIsAuthenticated(true);
         console.log('Admin login successful, user set:', data.user);
         return { success: true, user: data.user };
@@ -191,7 +192,7 @@ export const UserProvider = ({ children }) => {
       if (response.ok) {
         console.log('Profile update successful, updating user state');
         console.log('Updated user data:', data.user);
-        setUser(data.user);
+        setUser(normalizeUserFields(data.user));
         console.log('User state updated, isAuthenticated should remain true');
         return { success: true, user: data.user };
       } else {

@@ -5,6 +5,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const passport = require('passport');
 const { PrismaClient } = require('@prisma/client');
+const { sanitizeUser } = require('../utils/userSanitizer');
 const { sendAccountCreatedEmailSafe, sendPasswordResetEmailSafe } = require('../services/accountEmail');
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -229,7 +230,7 @@ router.post('/register', async (req, res) => {
       success: true,
       message: 'User registered successfully',
       token,
-      user: userWithoutPassword
+      user: sanitizeUser(userWithoutPassword)
     });
   } catch (error) {
     console.error('Registration Error Details:', {
@@ -316,7 +317,7 @@ router.post('/login', async (req, res) => {
       success: true,
       message: 'Login successful',
       token,
-      user: userWithoutPassword
+      user: sanitizeUser(userWithoutPassword)
     });
   } catch (error) {
     console.error('Login error:', error);

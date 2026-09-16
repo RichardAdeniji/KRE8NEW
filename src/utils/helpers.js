@@ -96,3 +96,21 @@ export const debounce = (func, wait) => {
     timeout = setTimeout(later, wait);
   };
 };
+
+export const safeParseJSON = (value, fallback = null) => {
+  if (value === null || value === undefined) return fallback;
+  if (Array.isArray(value) || typeof value === 'object') return value;
+  if (typeof value !== 'string') return fallback;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return fallback;
+  }
+};
+
+export const normalizeUserFields = (u) => {
+  if (!u) return u;
+  const normalized = { ...u };
+  normalized.portfolioLinks = safeParseJSON(normalized.portfolioLinks, []);
+  return normalized;
+};

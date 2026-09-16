@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { authenticateToken, isAdmin } = require('../middleware/auth');
+const { sanitizeUser } = require('../utils/userSanitizer');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs').promises;
@@ -130,7 +131,7 @@ router.get('/profile', authenticateToken, async (req, res) => {
 
     res.json({
       success: true,
-      user: userWithoutPassword
+      user: sanitizeUser(userWithoutPassword)
     });
   } catch (error) {
     console.error('Get profile error:', error);
@@ -338,7 +339,7 @@ router.put('/profile', authenticateToken, async (req, res) => {
     res.json({
       success: true,
       message: 'Profile updated successfully',
-      user: userWithoutPassword
+      user: sanitizeUser(userWithoutPassword)
     });
   } catch (error) {
     console.error('Update profile error:', error);
@@ -401,7 +402,7 @@ router.post('/avatar', authenticateToken, upload.single('avatar'), async (req, r
     res.json({
       success: true,
       message: 'Avatar uploaded successfully',
-      user: userWithoutPassword,
+      user: sanitizeUser(userWithoutPassword),
       avatarUrl: avatarUrl
     });
   } catch (error) {
@@ -464,7 +465,7 @@ router.post('/cv', authenticateToken, documentUpload.single('cv'), async (req, r
     res.json({
       success: true,
       message: 'CV uploaded successfully',
-      user: userWithoutPassword,
+      user: sanitizeUser(userWithoutPassword),
       cvUrl: cvUrl
     });
   } catch (error) {
@@ -512,7 +513,7 @@ router.delete('/cv', authenticateToken, async (req, res) => {
     res.json({
       success: true,
       message: 'CV deleted successfully',
-      user: userWithoutPassword
+      user: sanitizeUser(userWithoutPassword)
     });
   } catch (error) {
     console.error('CV deletion error:', error);
@@ -574,7 +575,7 @@ router.post('/portfolio-file', authenticateToken, documentUpload.single('portfol
     res.json({
       success: true,
       message: 'Portfolio file uploaded successfully',
-      user: userWithoutPassword,
+      user: sanitizeUser(userWithoutPassword),
       portfolioFileUrl: portfolioFileUrl
     });
   } catch (error) {
@@ -622,7 +623,7 @@ router.delete('/portfolio-file', authenticateToken, async (req, res) => {
     res.json({
       success: true,
       message: 'Portfolio file deleted successfully',
-      user: userWithoutPassword
+      user: sanitizeUser(userWithoutPassword)
     });
   } catch (error) {
     console.error('Portfolio file deletion error:', error);
@@ -729,7 +730,7 @@ router.delete('/avatar', authenticateToken, async (req, res) => {
     res.json({
       success: true,
       message: 'Avatar deleted successfully',
-      user: userWithoutPassword
+      user: sanitizeUser(userWithoutPassword)
     });
   } catch (error) {
     console.error('Avatar deletion error:', error);
@@ -855,7 +856,7 @@ router.get('/:username', async (req, res) => {
 
     res.json({
       success: true,
-      user: userWithoutPassword
+      user: sanitizeUser(userWithoutPassword)
     });
   } catch (error) {
     console.error('Get user by username error:', error);
