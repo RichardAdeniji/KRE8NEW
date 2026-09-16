@@ -4,8 +4,16 @@ require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 async function syncUserTypeEnum() {
   if (!process.env.DATABASE_URL) {
-    console.error('❌ Error: DATABASE_URL is not defined in .env file');
-    process.exit(1);
+    console.log('⚠️  DATABASE_URL is not defined. Skipping enum synchronization.');
+    console.log('💡 This script is optional and should be run manually if needed.');
+    return;
+  }
+
+  // Check if this is PostgreSQL
+  if (!process.env.DATABASE_URL.startsWith('postgresql')) {
+    console.log('⚠️  This script only works with PostgreSQL databases.');
+    console.log('💡 Current DATABASE_URL is not PostgreSQL. Skipping enum synchronization.');
+    return;
   }
 
   const prisma = new PrismaClient({
@@ -23,15 +31,15 @@ async function syncUserTypeEnum() {
 
     // 1. Get existing enum values
     const existingValuesResult = await prisma.$queryRawUnsafe(`
-      SELECT enumlabel FROM pg_enum 
+      SELECT enumlabel FROM pg_enum
       WHERE enumtypid = 'public."UserType"'::regtype;
     `);
-    
+
     const existingValues = existingValuesResult.map(r => r.enumlabel);
     console.log('📊 Existing enum values:', existingValues);
 
     const requiredValues = ['freelancer', 'company', 'admin', 'super_admin', 'professional', 'client'];
-    
+
     // 2. Add missing values
     for (const val of requiredValues) {
       if (!existingValues.includes(val)) {

@@ -150,8 +150,7 @@ app.use(passport.initialize());
 app.use(passport.session());
 
 // Test Database Connection
-const dbType = process.env.DATABASE_URL?.startsWith('postgresql') ? 'PostgreSQL' : 
-               process.env.DATABASE_URL?.startsWith('file:') ? 'SQLite' : 'Database';
+const dbType = process.env.DATABASE_URL?.startsWith('postgresql') ? 'PostgreSQL' : 'Database';
 
 // Initialize database connection
 async function initializeDatabase() {
@@ -189,16 +188,8 @@ async function initializeDatabase() {
 // Setup database with tables and sample data
 async function setupDatabase() {
   try {
-    console.log('🗄️  Creating database tables...');
-    
-    // First, ensure portfolioLinks column exists
-    try {
-      await prisma.$executeRaw`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "portfolioLinks" JSON;`;
-      console.log('✅ portfolioLinks column ensured');
-    } catch (alterError) {
-      console.log('⚠️ portfolioLinks column already exists or failed to add:', alterError.message);
-    }
-    
+    console.log('🗄️  Setting up database schema...');
+
     // Use Prisma's migrate command to sync schema with database
     const { execSync } = require('child_process');
     try {
@@ -206,167 +197,23 @@ async function setupDatabase() {
       console.log('✅ Database schema synchronized with migrations');
     } catch (migrateError) {
       console.log('⚠️ Migration failed, trying db push...');
-      
+
       try {
         execSync('npx prisma db push', { stdio: 'inherit' });
         console.log('✅ Database schema synchronized with push');
       } catch (pushError) {
-        console.log('⚠️ Push failed, trying manual table creation...');
-        
-        // Fallback to manual table creation
-        await prisma.$executeRaw`
-          CREATE TABLE IF NOT EXISTS "users" (
-            "id" TEXT NOT NULL PRIMARY KEY,
-            "fullName" TEXT NOT NULL,
-            "username" TEXT NOT NULL UNIQUE,
-            "email" TEXT NOT NULL UNIQUE,
-            "phoneNumber" TEXT,
-            "password" TEXT,
-            "userType" TEXT,
-            "primarySkill" TEXT,
-            "secondarySkill" TEXT,
-            "agreeToTerms" BOOLEAN NOT NULL DEFAULT false,
-            "profileComplete" BOOLEAN NOT NULL DEFAULT false,
-            "googleId" TEXT UNIQUE,
-            "location" TEXT,
-            "bio" TEXT,
-            "hourlyRate" TEXT,
-            "additionalSkills" TEXT,
-            "instagram" TEXT,
-            "twitter" TEXT,
-            "portfolio" TEXT,
-            "portfolioLinks" JSON,
-            "availability" TEXT DEFAULT 'available',
-            "role" TEXT NOT NULL DEFAULT 'user',
-            "status" TEXT NOT NULL DEFAULT 'active',
-            "suspensionReason" TEXT,
-            "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            "updatedAt" TIMESTAMP(3) NOT NULL
-          );
-        `;
-        
-        await prisma.$executeRaw`
-          CREATE TABLE IF NOT EXISTS "gigs" (
-            "id" TEXT NOT NULL PRIMARY KEY,
-            "title" TEXT NOT NULL,
-            "description" TEXT NOT NULL,
-            "category" TEXT NOT NULL,
-            "price" DOUBLE PRECISION NOT NULL,
-            "deliveryTime" INTEGER NOT NULL,
-            "requirements" TEXT,
-            "skills" TEXT,
-            "priceRange" TEXT,
-            "negotiable" BOOLEAN NOT NULL DEFAULT false,
-            "location" TEXT,
-            "workArrangement" TEXT,
-            "status" TEXT NOT NULL DEFAULT 'active',
-            "adminNotes" TEXT,
-            "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            "updatedAt" TIMESTAMP(3) NOT NULL,
-            "createdById" TEXT
-          );
-        `;
-        
-        await prisma.$executeRaw`
-          CREATE TABLE IF NOT EXISTS "saved_gigs" (
-            "id" TEXT NOT NULL PRIMARY KEY,
-            "userId" TEXT NOT NULL,
-            "gigId" TEXT NOT NULL,
-            "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            "updatedAt" TIMESTAMP(3) NOT NULL
-          );
-        `;
-        
-        await prisma.$executeRaw`
-          CREATE TABLE IF NOT EXISTS "gig_applications" (
-            "id" TEXT NOT NULL PRIMARY KEY,
-            "gigId" TEXT NOT NULL,
-            "applicantId" TEXT NOT NULL,
-            "message" TEXT,
-            "proposedRate" DOUBLE PRECISION,
-            "proposedDeliveryTime" INTEGER,
-            "status" TEXT NOT NULL DEFAULT 'pending',
-            "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            "updatedAt" TIMESTAMP(3) NOT NULL
-          );
-        `;
-        
-        await prisma.$executeRaw`
-          CREATE TABLE IF NOT EXISTS "notifications" (
-            "id" TEXT NOT NULL PRIMARY KEY,
-            "userId" TEXT NOT NULL,
-            "type" TEXT NOT NULL,
-            "title" TEXT NOT NULL,
-            "message" TEXT NOT NULL,
-            "read" BOOLEAN NOT NULL DEFAULT false,
-            "action" TEXT,
-            "metadata" TEXT,
-            "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            "updatedAt" TIMESTAMP(3) NOT NULL
-          );
-        `;
-        
-        await prisma.$executeRaw`
-          CREATE TABLE IF NOT EXISTS "conversations" (
-            "id" TEXT NOT NULL PRIMARY KEY,
-            "gigId" TEXT,
-            "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            "updatedAt" TIMESTAMP(3) NOT NULL
-          );
-        `;
-        
-        await prisma.$executeRaw`
-          CREATE TABLE IF NOT EXISTS "conversation_participants" (
-            "id" TEXT NOT NULL PRIMARY KEY,
-            "conversationId" TEXT NOT NULL,
-            "userId" TEXT NOT NULL,
-            "joinedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            "lastReadAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
-          );
-        `;
-        
-        await prisma.$executeRaw`
-          CREATE TABLE IF NOT EXISTS "messages" (
-            "id" TEXT NOT NULL PRIMARY KEY,
-            "conversationId" TEXT NOT NULL,
-            "senderId" TEXT NOT NULL,
-            "content" TEXT NOT NULL,
-            "messageType" TEXT NOT NULL DEFAULT 'text',
-            "read" BOOLEAN NOT NULL DEFAULT false,
-            "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            "updatedAt" TIMESTAMP(3) NOT NULL
-          );
-        `;
-        
-        await prisma.$executeRaw`
-          CREATE TABLE IF NOT EXISTS "reports" (
-            "id" TEXT NOT NULL PRIMARY KEY,
-            "type" TEXT NOT NULL,
-            "reason" TEXT NOT NULL,
-            "description" TEXT NOT NULL,
-            "status" TEXT NOT NULL DEFAULT 'pending',
-            "adminNotes" TEXT,
-            "reviewedAt" TIMESTAMP(3),
-            "reviewedBy" TEXT,
-            "reporterId" TEXT NOT NULL,
-            "reportedUserId" TEXT,
-            "gigId" TEXT,
-            "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            "updatedAt" TIMESTAMP(3) NOT NULL
-          );
-        `;
-        
-        console.log('✅ Database tables created');
+        console.error('❌ Failed to synchronize database schema:', pushError.message);
+        throw pushError;
       }
     }
-    
+
     // Don't auto-create admin or test users in production
     // Users should be created manually through proper setup process
     console.log('📝 Admin and test user creation skipped - must be created manually');
-    
+
     console.log('\n🎉 Database setup completed successfully!');
     console.log('🚀 Your application is ready to deploy!');
-    
+
   } catch (error) {
     console.error('❌ Database setup failed:', error);
     throw error;
@@ -404,11 +251,10 @@ initializeDatabase();
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
-  const dbType = process.env.DATABASE_URL?.startsWith('postgresql') ? 'PostgreSQL' : 
-                 process.env.DATABASE_URL?.startsWith('file:') ? 'SQLite' : 'Unknown';
-  
-  res.json({ 
-    status: 'OK', 
+  const dbType = process.env.DATABASE_URL?.startsWith('postgresql') ? 'PostgreSQL' : 'Unknown';
+
+  res.json({
+    status: 'OK',
     message: 'KRE8 API Server is running',
     database: dbType,
     environment: process.env.NODE_ENV || 'development',
@@ -431,9 +277,8 @@ const PORT = process.env.PORT || 5000;
 // Only start the server if this file is run directly (not when imported for tests)
 if (require.main === module) {
   app.listen(PORT, () => {
-    const dbType = process.env.DATABASE_URL?.startsWith('postgresql') ? 'PostgreSQL' : 
-                   process.env.DATABASE_URL?.startsWith('file:') ? 'SQLite' : 'Database';
-    
+    const dbType = process.env.DATABASE_URL?.startsWith('postgresql') ? 'PostgreSQL' : 'Database';
+
     console.log(`🚀 Server running on port ${PORT}`);
     console.log(`📡 API available at http://localhost:${PORT}/api`);
     console.log(`🗄️  Database: ${dbType} with Prisma ORM`);
