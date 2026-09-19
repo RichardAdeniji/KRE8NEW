@@ -281,7 +281,7 @@ const GigsPage = () => {
               disabled={page === 1 || loading}
               className="pagination-btn"
             >
-              <<<
+              {'<<<'}
             </button>
             <span className="page-info">
               Page {page} of {totalPages}
@@ -292,7 +292,7 @@ const GigsPage = () => {
               disabled={page >= totalPages || loading}
               className="pagination-btn"
             >
-              >>>
+              {'>>>'}
             </button>
           </div>
         )}
