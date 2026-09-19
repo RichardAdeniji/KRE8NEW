@@ -40,7 +40,7 @@ const Navbar = () => {
             </Link>
             <span className="navbar-separator">·</span>
             <Link to="/hire-talent" className="navbar-link">
-              Hire Talent
+              Browse Creatives
             </Link>
             <span className="navbar-separator">·</span>
             <Link to="/about" className="navbar-link">
