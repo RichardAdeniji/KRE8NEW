@@ -76,22 +76,25 @@
 
 .homepage-headline {
   font-family: 'Bricolage Grotesque', 'Figtree', sans-serif;
-  font-size: 3.5rem;
+  font-size: clamp(3.25rem, 6.2vw, 5.25rem);
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 0.95;
   color: var(--color-ink);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.04em;
   margin: 0;
+  max-width: 12ch;
 }
 
 .homepage-headline-highlight {
   color: var(--color-leaf);
-  font-size: 1.2em;
+  font-size: 1.18em;
+  display: inline-block;
 }
 
 @media (max-width: 768px) {
   .homepage-headline {
-    font-size: 2.5rem;
+    font-size: clamp(2.75rem, 12vw, 3.75rem);
+    max-width: none;
   }
 }
 
