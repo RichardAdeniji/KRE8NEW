@@ -45,23 +45,6 @@ const Homepage = () => {
     });
   };
 
-  const prevVideo = () => {
-    if (isAnimating) return;
-    setIsAnimating(true);
-
-    requestAnimationFrame(() => {
-      const currentSlide = document.querySelector('.homepage-video-slide.active');
-      if (currentSlide) {
-        currentSlide.classList.add('slide-out-right');
-      }
-
-      setTimeout(() => {
-        setCurrentVideo((prev) => (prev - 1 + videos.length) % videos.length);
-        setTimeout(() => setIsAnimating(false), 100);
-      }, 500);
-    });
-  };
-
   const handleVideoEnd = () => {
     nextVideo();
   };
@@ -149,28 +132,6 @@ const Homepage = () => {
                       </video>
                     </div>
                   ))}
-
-                  <button
-                    type="button"
-                    className="homepage-carousel-button homepage-carousel-button--prev"
-                    onClick={prevVideo}
-                    aria-label="Previous video"
-                  >
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M15 18l-6-6 6-6"/>
-                    </svg>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="homepage-carousel-button homepage-carousel-button--next"
-                    onClick={nextVideo}
-                    aria-label="Next video"
-                  >
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M9 18l6-6-6-6"/>
-                    </svg>
-                  </button>
 
                   <div className="homepage-carousel-indicators">
                     {videos.map((_, index) => (
