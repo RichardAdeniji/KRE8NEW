@@ -2,7 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { ToastContainer, toast } from 'react-toastify';
 import { Helmet, HelmetProvider } from 'react-helmet-async';
-import 'react-toastify/dist/react-toastify.css';
+import 'react-toastify/dist/ReactToastify.css';
 import './styles/design-system.css';
 import './App.css';
 import { UserProvider, useUser } from './context/UserContext';
