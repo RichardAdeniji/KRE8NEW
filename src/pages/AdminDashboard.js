@@ -164,7 +164,8 @@ const AdminDashboard = () => {
   }, [gigStatusFilter, debouncedSearchQuery]);
 
   const fetchDashboardData = async () => {
-    setLoading(true);
+    const isInitialLoad = !stats;
+    if (isInitialLoad) setLoading(true);
     try {
       const token = localStorage.getItem('kre8_token');
       
