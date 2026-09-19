@@ -7,7 +7,7 @@ import { useUser } from '../context/UserContext';
 import Navbar from '../components/Navbar';
 import '../styles/GigsPage.css';
 import GigCard from '../components/gigs/GigCard';
-import Skeleton, { GigCardSkeleton } from '../components/Skeleton';
+import { GigCardSkeleton } from '../components/Skeleton';
 import { loginPath } from '../utils/authRedirect';
 
 const GigsPage = () => {
@@ -16,6 +16,7 @@ const GigsPage = () => {
   const [gigs, setGigs] = useState([]);
   const [savedGigs, setSavedGigs] = useState(new Set());
   const [loading, setLoading] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState('');
@@ -59,7 +60,7 @@ const GigsPage = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        setLoading(true);
+        if (!hasLoadedOnce) setLoading(true);
 
         const params = new URLSearchParams({
           page: page.toString(),
@@ -113,23 +114,12 @@ const GigsPage = () => {
         toast.error('Failed to load data');
       } finally {
         setLoading(false);
+        setHasLoadedOnce(true);
       }
     };
 
     fetchData();
   }, [page, user, debouncedSearchQuery, selectedCategory, selectedLocation, isAuthenticated]);
-
-  if (authLoading) {
-    return (
-      <div className="gigs-page">
-        <Navbar />
-        <div className="loading-container">
-          <div className="spinner"></div>
-          <p>Loading...</p>
-        </div>
-      </div>
-    );
-  }
 
   const handlePrevPage = () => {
     if (page > 1) setPage(page - 1);
@@ -188,33 +178,7 @@ const GigsPage = () => {
     navigate(next);
   };
 
-  if (loading) {
-    return (
-      <div className="gigs-page-wrapper">
-        <Helmet>
-          <title>Find Jobs & Gigs - KRE8 Marketplace</title>
-        </Helmet>
-        <Navbar />
-        <div className="gigs-page">
-          <div className="gigs-header" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '1rem' }}>
-            <div>
-              <Skeleton type="title" height="40px" width="70%" />
-              <Skeleton type="text" height="16px" width="100%" style={{ marginTop: '0.5rem' }} />
-            </div>
-            <Skeleton type="button" height="44px" width="140px" />
-          </div>
-          <div className="search-filters-container" style={{ padding: '1.5rem' }}>
-            <Skeleton type="text" height="44px" width="100%" style={{ borderRadius: '12px' }} />
-          </div>
-          <div className="gigs-grid">
-            <GigCardSkeleton />
-            <GigCardSkeleton />
-            <GigCardSkeleton />
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const showInitialSkeleton = loading && !hasLoadedOnce;
 
   return (
     <div className="gigs-page-wrapper">
@@ -258,7 +222,7 @@ const GigsPage = () => {
 
             <div className="search-field">
               <label>Category</label>
-              <select className="filter-select" value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
+              <select className="filter-select" value={selectedCategory} onChange={(e) => { setSelectedCategory(e.target.value); setPage(1); }}>
                 {categories.map(cat => (
                   <option key={cat} value={cat}>{cat}</option>
                 ))}
@@ -267,7 +231,7 @@ const GigsPage = () => {
 
             <div className="search-field">
               <label>Location</label>
-              <select className="filter-select" value={selectedLocation} onChange={(e) => setSelectedLocation(e.target.value)}>
+              <select className="filter-select" value={selectedLocation} onChange={(e) => { setSelectedLocation(e.target.value); setPage(1); }}>
                 {locations.map(location => (
                   <option key={location} value={location}>{location}</option>
                 ))}
@@ -276,8 +240,14 @@ const GigsPage = () => {
           </div>
         </div>
 
-        <div className="gigs-grid">
-          {gigs.length > 0 ? (
+        <div className="gigs-grid" style={loading && hasLoadedOnce ? { opacity: 0.55, pointerEvents: 'none' } : undefined}>
+          {showInitialSkeleton ? (
+            <>
+              <GigCardSkeleton />
+              <GigCardSkeleton />
+              <GigCardSkeleton />
+            </>
+          ) : gigs.length > 0 ? (
             gigs.map((gig) => (
               <GigCard
                 key={gig.id}
@@ -306,21 +276,23 @@ const GigsPage = () => {
         {gigs.length > 0 && (
           <div className="pagination">
             <button
+              type="button"
               onClick={handlePrevPage}
-              disabled={page === 1}
+              disabled={page === 1 || loading}
               className="pagination-btn"
             >
-              &lt;&lt;&lt;
+              <<<
             </button>
             <span className="page-info">
               Page {page} of {totalPages}
             </span>
             <button
+              type="button"
               onClick={handleNextPage}
-              disabled={page >= totalPages}
+              disabled={page >= totalPages || loading}
               className="pagination-btn"
             >
-              &gt;&gt;&gt;
+              >>>
             </button>
           </div>
         )}
