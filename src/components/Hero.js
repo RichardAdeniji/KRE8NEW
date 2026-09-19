@@ -72,8 +72,8 @@ const Hero = () => {
                   <polyline points="12 5 19 12 12 19" />
                 </svg>
               </Link>
-              <Link to="/hire-talent" className="hero-btn hero-btn--ghost">
-                Hire Creatives
+              <Link to="/browse-creatives" className="hero-btn hero-btn--ghost">
+                Browse Creatives
               </Link>
             </div>
 

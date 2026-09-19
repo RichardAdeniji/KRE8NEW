@@ -92,8 +92,8 @@ const Homepage = () => {
                     <path d="M5 12h14M12 5l7 7-7 7"/>
                   </svg>
                 </Link>
-                <Link to="/hire-talent" className="homepage-btn homepage-btn-secondary">
-                  Hire Creatives
+                <Link to="/browse-creatives" className="homepage-btn homepage-btn-secondary">
+                  Browse Creatives
                 </Link>
               </div>
               

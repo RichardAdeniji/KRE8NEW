@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { buildApiUrl } from '../utils/api';
 import { formatRelativeTime } from '../utils/helpers';
-import './HireTalent.css';
+import './BrowseCreatives.css';
 import Skeleton, { CreatorCardSkeleton } from '../components/Skeleton';
 
 const skillOptions = [
@@ -60,7 +60,7 @@ const CreatorCard = ({ creator }) => {
   );
 };
 
-const HireTalent = () => {
+const BrowseCreatives = () => {
   const navigate = useNavigate();
   const [creators, setCreators] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -125,13 +125,13 @@ const HireTalent = () => {
   const uniqueLocations = ['All locations', ...new Set(creators.map(c => c.location).filter(Boolean))];
 
   return (
-    <div className="hire-talent-page">
+    <div className="browse-creatives-page">
       <Navbar />
       
-      <main className="hire-talent-container">
-        <div className="hire-talent-header">
-          <div className="hire-talent-header-content">
-            <h1>Hire <span className="highlight">Talent</span></h1>
+      <main className="browse-creatives-container">
+        <div className="browse-creatives-header">
+          <div className="browse-creatives-header-content">
+            <h1>Browse <span className="highlight">Creatives</span></h1>
             <p>Browse through for talent to add to your company</p>
           </div>
           <button className="post-gig-btn" onClick={() => navigate('/create-gig')}>
@@ -227,4 +227,4 @@ const HireTalent = () => {
   );
 };
 
-export default HireTalent;
+export default BrowseCreatives;

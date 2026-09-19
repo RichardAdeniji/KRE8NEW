@@ -21,7 +21,7 @@ import TermsOfService from './pages/TermsOfService';
 import Contact from './pages/Contact';
 import About from './pages/About';
 import PrivacyPolicy from './pages/PrivacyPolicy';
-import HireTalent from './pages/HireTalent';
+import BrowseCreatives from './pages/BrowseCreatives';
 import MeetTheTeam from './pages/Founders';
 import Footer from './components/Footer';
 import AuthPage from './pages/AuthPage';
@@ -79,7 +79,7 @@ const ConditionalFooter = () => {
     '/contact',
     '/about',
     '/founders',
-    '/hire-talent'
+    '/browse-creatives'
   ];
 
   if (isMobile || noFooterPages.some(page => pathname.startsWith(page))) {
@@ -101,7 +101,7 @@ function App() {
         titleTemplate="%s | KRE8"
       >
         <meta name="description" content="KRE8 - The ultimate creator marketplace for Nigerian and global talent. Connect with creators, find gigs, and monetize your skills." />
-        <meta name="keywords" content="creator marketplace, freelancer, Nigeria, gigs, hire talent, KRE8" />
+        <meta name="keywords" content="creator marketplace, freelancer, Nigeria, gigs, browse creatives, KRE8" />
         <meta property="og:type" content="website" />
         <meta property="og:title" content="KRE8 - Create. Collaborate. Cash Out." />
         <meta property="og:description" content="KRE8 - The ultimate creator marketplace for Nigerian and global talent. Connect with creators, find gigs, and monetize your skills." />
@@ -127,7 +127,7 @@ function App() {
                 <Route path="/choose-type" element={<ChooseAccountType />} />
                 <Route path="/complete-profile" element={<Navigate to="/choose-type" replace />} />
                 <Route path="/complete-profile/:type" element={<CompleteProfile />} />
-                <Route path="/hire-talent" element={<HireTalent />} />
+                <Route path="/browse-creatives" element={<BrowseCreatives />} />
                 <Route path="/founders" element={<MeetTheTeam />} />
                 <Route path="/meet-the-team" element={<MeetTheTeam />} />
                 <Route path="/admin/login" element={<AdminLogin />} />

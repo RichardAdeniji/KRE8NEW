@@ -39,7 +39,7 @@ const Navbar = () => {
               Browse Jobs
             </Link>
             <span className="navbar-separator">·</span>
-            <Link to="/hire-talent" className="navbar-link">
+            <Link to="/browse-creatives" className="navbar-link">
               Browse Creatives
             </Link>
             <span className="navbar-separator">·</span>
@@ -124,8 +124,8 @@ const Navbar = () => {
             <Link to="/gigs" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
               Browse Jobs
             </Link>
-            <Link to="/hire-talent" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
-              Hire Talent
+            <Link to="/browse-creatives" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+              Browse Creatives
             </Link>
             {isAuthenticated ? (
               <>
