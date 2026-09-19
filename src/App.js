@@ -1,11 +1,11 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom';
-import { ToastContainer } from 'react-toastify';
+import { ToastContainer, toast } from 'react-toastify';
 import { Helmet, HelmetProvider } from 'react-helmet-async';
-import 'react-toastify/dist/ReactToastify.css';
+import 'react-toastify/dist/react-toastify.css';
 import './styles/design-system.css';
 import './App.css';
-import { UserProvider } from './context/UserContext';
+import { UserProvider, useUser } from './context/UserContext';
 import { NotificationProvider } from './context/NotificationContext';
 import Landing from './pages/Landing';
 import Profile from './pages/Profile';
@@ -89,6 +89,33 @@ const ConditionalFooter = () => {
   return <Footer />;
 };
 
+const SuperAdminToasts = () => {
+  const { user } = useUser();
+  const isSuperAdmin = user?.userType === 'super_admin';
+
+  useEffect(() => {
+    if (isSuperAdmin) return undefined;
+    toast.dismiss();
+  }, [isSuperAdmin]);
+
+  if (!isSuperAdmin) return null;
+
+  return (
+    <ToastContainer
+      position="top-right"
+      autoClose={2000}
+      hideProgressBar={false}
+      newestOnTop={false}
+      closeOnClick
+      rtl={false}
+      pauseOnFocusLoss
+      draggable
+      pauseOnHover
+      theme="dark"
+    />
+  );
+};
+
 function App() {
   useEffect(() => {
     wakeBackend();
@@ -149,18 +176,7 @@ function App() {
               </Routes>
             </div>
             <ConditionalFooter />
-            <ToastContainer
-              position="top-right"
-              autoClose={2000}
-              hideProgressBar={false}
-              newestOnTop={false}
-              closeOnClick
-              rtl={false}
-              pauseOnFocusLoss
-              draggable
-              pauseOnHover
-              theme="dark"
-            />
+            <SuperAdminToasts />
           </Router>
         </NotificationProvider>
       </UserProvider>
