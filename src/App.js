@@ -24,6 +24,7 @@ import PrivacyPolicy from './pages/PrivacyPolicy';
 import BrowseCreatives from './pages/BrowseCreatives';
 import MeetTheTeam from './pages/Founders';
 import Footer from './components/Footer';
+import RequireProfile from './components/RequireProfile';
 import AuthPage from './pages/AuthPage';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
@@ -144,6 +145,7 @@ function App() {
           <Router>
             <div className="App">
               <ScrollToTop />
+              <RequireProfile>
               <Routes>
                 <Route path="/" element={<Landing />} />
                 <Route path="/auth" element={<AuthPage />} />
@@ -176,6 +178,7 @@ function App() {
                 <Route path="/error" element={<ErrorPage />} />
                 <Route path="*" element={<ErrorPage />} />
               </Routes>
+              </RequireProfile>
             </div>
             <ConditionalFooter />
             <SuperAdminToasts />
