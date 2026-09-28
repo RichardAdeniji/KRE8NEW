@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
+import { Helmet } from 'react-helmet-async';
+import { toast } from 'react-toastify';
 import Navbar from '../components/Navbar';
-import { LuMail, LuMapPin, LuGlobe, LuSend, LuPhone } from 'react-icons/lu';
+import { LuMail, LuMapPin, LuSend, LuPhone } from 'react-icons/lu';
+import { buildApiUrl } from '../utils/api';
 import './Contact.css';
 
 const Contact = () => {
@@ -21,20 +24,29 @@ const Contact = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (!formData.name || !formData.email || !formData.message) {
-      alert('Please fill in all fields');
+      toast.error('Please fill in all fields');
       return;
     }
-    
+
     setIsSubmitting(true);
-    
+
     try {
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      alert('Thank you for your message! We will get back to you soon.');
+      const res = await fetch(buildApiUrl('/contact'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        toast.error(json.message || 'Could not send message. Try again.');
+        return;
+      }
+      toast.success(json.message || 'Message sent. We will get back to you soon.');
       setFormData({ name: '', email: '', message: '' });
     } catch (error) {
-      alert('Something went wrong. Please try again.');
+      toast.error('Something went wrong. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -42,11 +54,14 @@ const Contact = () => {
 
   return (
     <div className="contact-page-wrapper">
+      <Helmet>
+        <title>Contact KRE8</title>
+        <meta name="description" content="Get in touch with the KRE8 team in Abuja. Questions, feedback, or partnerships — send a message." />
+      </Helmet>
       <Navbar />
       <main className="contact-main">
         <div className="contact-container">
           <div className="contact-grid">
-            {/* Left Column: Info */}
             <div className="contact-info-col">
               <h1 className="contact-title">Get in Touch</h1>
               <p className="contact-subtitle">
@@ -86,7 +101,6 @@ const Contact = () => {
               </div>
             </div>
 
-            {/* Right Column: Form */}
             <div className="contact-form-col">
               <div className="contact-card">
                 <form onSubmit={handleSubmit} className="contact-form-styled">
@@ -129,8 +143,8 @@ const Contact = () => {
                     ></textarea>
                   </div>
 
-                  <button 
-                    type="submit" 
+                  <button
+                    type="submit"
                     className="contact-submit-btn"
                     disabled={isSubmitting}
                   >
