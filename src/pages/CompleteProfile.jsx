@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { buildApiUrl } from '../utils/api';
+import { consumeAuthNext } from '../utils/authRedirect';
 import './CompleteProfile.css';
 
 const CompleteProfile = () => {
@@ -10,9 +11,8 @@ const CompleteProfile = () => {
   const { type } = useParams();
   const { user, refreshProfile } = useUser();
   const [isLoading, setIsLoading] = useState(false);
-  
+
   const [formData, setFormData] = useState({
-    // Freelancer fields
     phoneNumber: '',
     primarySkill: '',
     secondarySkill: '',
@@ -21,7 +21,6 @@ const CompleteProfile = () => {
     portfolioLinks: '',
     instagram: '',
     twitter: '',
-    // Company fields
     companyName: '',
     industry: '',
     companySize: '',
@@ -80,49 +79,43 @@ const CompleteProfile = () => {
   ];
 
   useEffect(() => {
-    // Redirect if not authenticated
     if (!user) {
       navigate('/auth');
       return;
     }
 
-    // If no type specified, redirect to choose type
     if (!type || (type !== 'freelancer' && type !== 'company')) {
       navigate('/choose-type');
       return;
     }
 
-    // If profile is already complete, redirect to dashboard
     if (user.profileComplete) {
       navigate('/profile');
       return;
     }
 
-    // Pre-fill existing data based on account type
-    if (user) {
-      if (type === 'freelancer') {
-        setFormData(prev => ({
-          ...prev,
-          phoneNumber: user.phoneNumber || '',
-          primarySkill: user.primarySkill || '',
-          secondarySkill: user.secondarySkill || '',
-          location: user.location || '',
-          bio: user.bio || '',
-          portfolioLinks: user.portfolioLinks?.join(', ') || '',
-          instagram: user.instagram || '',
-          twitter: user.twitter || ''
-        }));
-      } else if (type === 'company') {
-        setFormData(prev => ({
-          ...prev,
-          companyName: user.company?.companyName || user.fullName || '',
-          industry: user.company?.industry || '',
-          companySize: user.company?.companySize || '',
-          website: user.company?.website || '',
-          companyDescription: user.company?.description || user.bio || '',
-          location: user.company?.location || user.location || ''
-        }));
-      }
+    if (type === 'freelancer') {
+      setFormData(prev => ({
+        ...prev,
+        phoneNumber: user.phoneNumber || '',
+        primarySkill: user.primarySkill || '',
+        secondarySkill: user.secondarySkill || '',
+        location: user.location || '',
+        bio: user.bio || '',
+        portfolioLinks: user.portfolioLinks?.join(', ') || '',
+        instagram: user.instagram || '',
+        twitter: user.twitter || ''
+      }));
+    } else if (type === 'company') {
+      setFormData(prev => ({
+        ...prev,
+        companyName: user.company?.companyName || user.fullName || '',
+        industry: user.company?.industry || '',
+        companySize: user.company?.companySize || '',
+        website: user.company?.website || '',
+        companyDescription: user.company?.description || user.bio || '',
+        location: user.company?.location || user.location || ''
+      }));
     }
   }, [user, navigate, type]);
 
@@ -140,13 +133,12 @@ const CompleteProfile = () => {
 
     try {
       const token = localStorage.getItem('kre8_token');
-      
+
       let updateData = {
         profileComplete: true
       };
 
       if (type === 'freelancer') {
-        // Convert portfolio links string to array
         const portfolioArray = formData.portfolioLinks
           .split(',')
           .map(link => link.trim())
@@ -191,7 +183,7 @@ const CompleteProfile = () => {
       if (response.ok) {
         toast.success('Profile completed successfully!');
         await refreshProfile();
-        navigate('/profile');
+        navigate(consumeAuthNext() || '/profile');
       } else {
         toast.error(data.message || 'Failed to update profile');
       }
@@ -202,11 +194,6 @@ const CompleteProfile = () => {
     }
   };
 
-  const handleSkip = () => {
-    toast.info('You can complete your profile later');
-    navigate('/profile');
-  };
-
   return (
     <div className="complete-profile-page">
       <div className="complete-profile-container">
@@ -215,7 +202,7 @@ const CompleteProfile = () => {
             {type === 'freelancer' ? 'Complete Your Freelancer Profile' : 'Complete Your Company Profile'}
           </h1>
           <p className="complete-profile-subtext">
-            {type === 'freelancer' 
+            {type === 'freelancer'
               ? 'Finish setting up your freelancer profile to start finding opportunities.'
               : 'Finish setting up your company profile to start hiring talent.'}
           </p>
@@ -433,14 +420,6 @@ const CompleteProfile = () => {
           )}
 
           <div className="form-actions">
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={handleSkip}
-              disabled={isLoading}
-            >
-              Skip for now
-            </button>
             <button
               type="submit"
               className="btn-primary"
