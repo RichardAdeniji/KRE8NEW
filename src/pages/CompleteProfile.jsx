@@ -29,53 +29,15 @@ const CompleteProfile = () => {
   });
 
   const skillOptions = [
-    'Video Editing',
-    'Motion Graphics',
-    'Animation',
-    'YouTube Thumbnail Design',
-    'Video Ads Creation',
-    'Branding',
-    'Social Media Design',
-    'Flyer / Poster / Billboard Design',
-    'UI/UX Design',
-    'Web Design',
-    'Mobile App Design',
-    'Photography',
-    'Photo Editing',
-    'Copywriting',
-    'Content Writing',
-    'Script Writing',
-    'Social Media Content Strategy',
-    'Caption Writing',
-    'Creative Writing / Storytelling',
-    'Social Media Management',
-    'Content Creator',
-    'Digital Marketing',
-    'Music Production',
-    'Voice Over'
+    'Video Editing', 'Motion Graphics', 'Animation', 'YouTube Thumbnail Design', 'Video Ads Creation', 'Branding', 'Social Media Design', 'Flyer / Poster / Billboard Design', 'UI/UX Design', 'Web Design', 'Mobile App Design', 'Photography', 'Photo Editing', 'Copywriting', 'Content Writing', 'Script Writing', 'Social Media Content Strategy', 'Caption Writing', 'Creative Writing / Storytelling', 'Social Media Management', 'Content Creator', 'Digital Marketing', 'Music Production', 'Voice Over'
   ];
 
   const industryOptions = [
-    'Technology',
-    'Marketing & Advertising',
-    'Media & Entertainment',
-    'E-commerce',
-    'Finance',
-    'Healthcare',
-    'Education',
-    'Consulting',
-    'Real Estate',
-    'Manufacturing',
-    'Nonprofit',
-    'Other'
+    'Technology', 'Marketing & Advertising', 'Media & Entertainment', 'E-commerce', 'Finance', 'Healthcare', 'Education', 'Consulting', 'Real Estate', 'Manufacturing', 'Nonprofit', 'Other'
   ];
 
   const companySizeOptions = [
-    '1-10 employees',
-    '11-50 employees',
-    '51-200 employees',
-    '201-500 employees',
-    '500+ employees'
+    '1-10 employees', '11-50 employees', '51-200 employees', '201-500 employees', '500+ employees'
   ];
 
   useEffect(() => {
@@ -89,7 +51,8 @@ const CompleteProfile = () => {
       return;
     }
 
-    if (user.profileComplete) {
+    const hasBio = String(user.bio || user.companyDescription || user.company?.description || '').trim();
+    if (user.profileComplete && hasBio) {
       navigate('/profile');
       return;
     }
@@ -121,29 +84,24 @@ const CompleteProfile = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const desc = type === 'company' ? formData.companyDescription : formData.bio;
+    if (!String(desc || '').trim() || String(desc).trim().length < 20) {
+      toast.error('Please add a short description (at least 20 characters).');
+      return;
+    }
     setIsLoading(true);
 
     try {
       const token = localStorage.getItem('kre8_token');
-
-      let updateData = {
-        profileComplete: true
-      };
+      let updateData = { profileComplete: true };
 
       if (type === 'freelancer') {
-        const portfolioArray = formData.portfolioLinks
-          .split(',')
-          .map(link => link.trim())
-          .filter(link => link.length > 0);
-
+        const portfolioArray = formData.portfolioLinks.split(',').map(link => link.trim()).filter(link => link.length > 0);
         updateData = {
           ...updateData,
           phoneNumber: formData.phoneNumber,
@@ -179,7 +137,6 @@ const CompleteProfile = () => {
       });
 
       const data = await response.json();
-
       if (response.ok) {
         toast.success('Profile completed successfully!');
         await refreshProfile();
@@ -214,117 +171,45 @@ const CompleteProfile = () => {
               <div className="form-row">
                 <div className="form-group">
                   <label htmlFor="phoneNumber">Phone Number</label>
-                  <input
-                    type="tel"
-                    id="phoneNumber"
-                    name="phoneNumber"
-                    value={formData.phoneNumber}
-                    onChange={handleChange}
-                    placeholder="+234 800 000 0000"
-                    className="profile-input"
-                  />
+                  <input type="tel" id="phoneNumber" name="phoneNumber" value={formData.phoneNumber} onChange={handleChange} placeholder="+234 800 000 0000" className="profile-input" />
                 </div>
-
                 <div className="form-group">
                   <label htmlFor="location">Location</label>
-                  <input
-                    type="text"
-                    id="location"
-                    name="location"
-                    value={formData.location}
-                    onChange={handleChange}
-                    placeholder="Lagos, Nigeria"
-                    className="profile-input"
-                  />
+                  <input type="text" id="location" name="location" value={formData.location} onChange={handleChange} placeholder="Lagos, Nigeria" className="profile-input" />
                 </div>
               </div>
-
               <div className="form-row">
                 <div className="form-group">
                   <label htmlFor="primarySkill">Primary Skill *</label>
-                  <select
-                    id="primarySkill"
-                    name="primarySkill"
-                    value={formData.primarySkill}
-                    onChange={handleChange}
-                    required
-                    className="profile-input profile-select"
-                  >
+                  <select id="primarySkill" name="primarySkill" value={formData.primarySkill} onChange={handleChange} required className="profile-input profile-select">
                     <option value="">Select your primary skill</option>
-                    {skillOptions.map(skill => (
-                      <option key={skill} value={skill}>{skill}</option>
-                    ))}
+                    {skillOptions.map(skill => (<option key={skill} value={skill}>{skill}</option>))}
                   </select>
                 </div>
-
                 <div className="form-group">
                   <label htmlFor="secondarySkill">Secondary Skill</label>
-                  <select
-                    id="secondarySkill"
-                    name="secondarySkill"
-                    value={formData.secondarySkill}
-                    onChange={handleChange}
-                    className="profile-input profile-select"
-                  >
+                  <select id="secondarySkill" name="secondarySkill" value={formData.secondarySkill} onChange={handleChange} className="profile-input profile-select">
                     <option value="">Select your secondary skill</option>
-                    {skillOptions.map(skill => (
-                      <option key={skill} value={skill}>{skill}</option>
-                    ))}
+                    {skillOptions.map(skill => (<option key={skill} value={skill}>{skill}</option>))}
                   </select>
                 </div>
               </div>
-
               <div className="form-group">
-                <label htmlFor="bio">Bio</label>
-                <textarea
-                  id="bio"
-                  name="bio"
-                  value={formData.bio}
-                  onChange={handleChange}
-                  placeholder="Tell us about yourself and your experience..."
-                  rows="4"
-                  className="profile-input profile-textarea"
-                />
+                <label htmlFor="bio">Bio *</label>
+                <textarea id="bio" name="bio" value={formData.bio} onChange={handleChange} placeholder="Tell us about yourself and your experience..." rows="4" required minLength={20} className="profile-input profile-textarea" />
               </div>
-
               <div className="form-group">
                 <label htmlFor="portfolioLinks">Portfolio Links (comma separated)</label>
-                <input
-                  type="text"
-                  id="portfolioLinks"
-                  name="portfolioLinks"
-                  value={formData.portfolioLinks}
-                  onChange={handleChange}
-                  placeholder="https://portfolio.com, https://behance.net/yourwork"
-                  className="profile-input"
-                />
+                <input type="text" id="portfolioLinks" name="portfolioLinks" value={formData.portfolioLinks} onChange={handleChange} placeholder="https://portfolio.com, https://behance.net/yourwork" className="profile-input" />
               </div>
-
               <div className="form-row">
                 <div className="form-group">
                   <label htmlFor="instagram">Instagram</label>
-                  <input
-                    type="text"
-                    id="instagram"
-                    name="instagram"
-                    value={formData.instagram}
-                    onChange={handleChange}
-                    placeholder="@username"
-                    className="profile-input"
-                  />
+                  <input type="text" id="instagram" name="instagram" value={formData.instagram} onChange={handleChange} placeholder="@username" className="profile-input" />
                 </div>
-
                 <div className="form-group">
                   <label htmlFor="twitter">X (Twitter)</label>
-                  <input
-                    type="text"
-                    id="twitter"
-                    name="twitter"
-                    value={formData.twitter}
-                    onChange={handleChange}
-                    placeholder="@username"
-                    className="profile-input"
-                  />
+                  <input type="text" id="twitter" name="twitter" value={formData.twitter} onChange={handleChange} placeholder="@username" className="profile-input" />
                 </div>
               </div>
             </>
@@ -332,99 +217,40 @@ const CompleteProfile = () => {
             <>
               <div className="form-group">
                 <label htmlFor="companyName">Company Name *</label>
-                <input
-                  type="text"
-                  id="companyName"
-                  name="companyName"
-                  value={formData.companyName}
-                  onChange={handleChange}
-                  placeholder="Your Company Name"
-                  required
-                  className="profile-input"
-                />
+                <input type="text" id="companyName" name="companyName" value={formData.companyName} onChange={handleChange} placeholder="Your Company Name" required className="profile-input" />
               </div>
-
               <div className="form-row">
                 <div className="form-group">
                   <label htmlFor="industry">Industry</label>
-                  <select
-                    id="industry"
-                    name="industry"
-                    value={formData.industry}
-                    onChange={handleChange}
-                    className="profile-input profile-select"
-                  >
+                  <select id="industry" name="industry" value={formData.industry} onChange={handleChange} className="profile-input profile-select">
                     <option value="">Select your industry</option>
-                    {industryOptions.map(industry => (
-                      <option key={industry} value={industry}>{industry}</option>
-                    ))}
+                    {industryOptions.map(industry => (<option key={industry} value={industry}>{industry}</option>))}
                   </select>
                 </div>
-
                 <div className="form-group">
                   <label htmlFor="companySize">Company Size</label>
-                  <select
-                    id="companySize"
-                    name="companySize"
-                    value={formData.companySize}
-                    onChange={handleChange}
-                    className="profile-input profile-select"
-                  >
+                  <select id="companySize" name="companySize" value={formData.companySize} onChange={handleChange} className="profile-input profile-select">
                     <option value="">Select company size</option>
-                    {companySizeOptions.map(size => (
-                      <option key={size} value={size}>{size}</option>
-                    ))}
+                    {companySizeOptions.map(size => (<option key={size} value={size}>{size}</option>))}
                   </select>
                 </div>
               </div>
-
               <div className="form-group">
                 <label htmlFor="website">Website</label>
-                <input
-                  type="url"
-                  id="website"
-                  name="website"
-                  value={formData.website}
-                  onChange={handleChange}
-                  placeholder="https://yourcompany.com"
-                  className="profile-input"
-                />
+                <input type="url" id="website" name="website" value={formData.website} onChange={handleChange} placeholder="https://yourcompany.com" className="profile-input" />
               </div>
-
               <div className="form-group">
                 <label htmlFor="location">Location</label>
-                <input
-                  type="text"
-                  id="location"
-                  name="location"
-                  value={formData.location}
-                  onChange={handleChange}
-                  placeholder="Lagos, Nigeria"
-                  className="profile-input"
-                />
+                <input type="text" id="location" name="location" value={formData.location} onChange={handleChange} placeholder="Lagos, Nigeria" className="profile-input" />
               </div>
-
               <div className="form-group">
-                <label htmlFor="companyDescription">About the Company</label>
-                <textarea
-                  id="companyDescription"
-                  name="companyDescription"
-                  value={formData.companyDescription}
-                  onChange={handleChange}
-                  placeholder="Tell us about your company and what you're looking for..."
-                  rows="4"
-                  className="profile-input profile-textarea"
-                />
+                <label htmlFor="companyDescription">About the Company *</label>
+                <textarea id="companyDescription" name="companyDescription" value={formData.companyDescription} onChange={handleChange} placeholder="Tell us about your company and what you're looking for..." rows="4" required minLength={20} className="profile-input profile-textarea" />
               </div>
             </>
           )}
-
           <div className="form-actions">
-            <button
-              type="submit"
-              className="btn-primary"
-              disabled={isLoading}
-            >
+            <button type="submit" className="btn-primary" disabled={isLoading}>
               {isLoading ? 'Saving...' : 'Finish'}
             </button>
           </div>
