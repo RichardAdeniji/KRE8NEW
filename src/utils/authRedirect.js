@@ -38,10 +38,48 @@ export function consumeAuthNext() {
   return safeNextPath(stored);
 }
 
+export function isOnboardingExempt(user) {
+  if (!user) return true;
+  if (user.profileComplete) return true;
+  if (user.role === 'admin' || user.role === 'moderator') return true;
+  if (user.userType === 'admin' || user.userType === 'super_admin') return true;
+  return false;
+}
+
+export function onboardingPath(user) {
+  if (user?.userType === 'freelancer' || user?.userType === 'company') {
+    return `/complete-profile/${user.userType}`;
+  }
+  return '/choose-type';
+}
+
+export function isOnboardingRoute(pathname) {
+  if (!pathname) return false;
+  return (
+    pathname === '/choose-type' ||
+    pathname.startsWith('/complete-profile') ||
+    pathname.startsWith('/auth') ||
+    pathname === '/login' ||
+    pathname === '/signup' ||
+    pathname === '/register' ||
+    pathname === '/forgot-password' ||
+    pathname.startsWith('/reset-password') ||
+    pathname === '/terms' ||
+    pathname === '/privacy'
+  );
+}
+
 export function resolvePostAuthPath({ next, profileComplete, userType } = {}) {
-  const safe = safeNextPath(next) || consumeAuthNext();
-  if (safe) return safe;
-  if (profileComplete) return '/profile';
-  if (userType) return `/complete-profile/${userType}`;
+  const safe = safeNextPath(next);
+  if (safe && typeof sessionStorage !== 'undefined') {
+    sessionStorage.setItem(NEXT_STORAGE_KEY, safe);
+  }
+
+  if (profileComplete) {
+    return safe || consumeAuthNext() || '/profile';
+  }
+  if (userType === 'freelancer' || userType === 'company') {
+    return `/complete-profile/${userType}`;
+  }
   return '/choose-type';
 }
