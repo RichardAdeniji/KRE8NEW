@@ -73,6 +73,14 @@ const importLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+const contactLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  message: { success: false, message: 'Too many messages. Please try again in a few minutes.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 // Middleware
 // CORS: Restricted to allowed origins
 const allowedOrigins = ['https://kre8.ng', 'http://localhost:1124'];
@@ -245,6 +253,9 @@ app.use('/api/import', importLimiter, authenticateToken, isAdmin, require('./rou
 
 // Newsletter routes (public unsubscribe, protected admin send)
 app.use(require('./routes/newsletter'));
+
+// Public contact form
+app.use('/api', contactLimiter, require('./routes/contact'));
 
 // Initialize database
 initializeDatabase();
