@@ -7,33 +7,26 @@ import './CompleteProfile.css';
 
 const ChooseAccountType = () => {
   const navigate = useNavigate();
-  const { user } = useUser();
+  const { user, refreshProfile } = useUser();
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    // Redirect if not authenticated
     if (!user) {
       navigate('/auth');
       return;
     }
 
-    // If profile is already complete, redirect to profile
     if (user.profileComplete) {
       navigate('/profile');
       return;
     }
 
-    // If user already has a userType set, redirect to appropriate complete profile page
     if (user.userType) {
       if (user.userType === 'freelancer') {
         navigate('/complete-profile/freelancer');
       } else if (user.userType === 'company') {
         navigate('/complete-profile/company');
-      } else {
-        // For other user types, go to profile
-        navigate('/profile');
       }
-      return;
     }
   }, [user, navigate]);
 
@@ -56,8 +49,7 @@ const ChooseAccountType = () => {
 
       if (response.ok) {
         toast.success(`Account type set to ${userType === 'freelancer' ? 'Creative' : 'Client'}`);
-        
-        // Redirect to the appropriate complete profile page
+        await refreshProfile();
         if (userType === 'freelancer') {
           navigate('/complete-profile/freelancer');
         } else if (userType === 'company') {
@@ -84,7 +76,7 @@ const ChooseAccountType = () => {
         </div>
 
         <div className="account-type-cards">
-          <div 
+          <div
             className={`account-type-card ${isLoading ? 'disabled' : ''}`}
             onClick={() => !isLoading && handleTypeSelection('freelancer')}
           >
@@ -105,7 +97,7 @@ const ChooseAccountType = () => {
             </div>
           </div>
 
-          <div 
+          <div
             className={`account-type-card ${isLoading ? 'disabled' : ''}`}
             onClick={() => !isLoading && handleTypeSelection('company')}
           >
