@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { toast } from 'react-toastify';
 import Navbar from '../components/Navbar';
 import { LuMail, LuMapPin, LuSend, LuPhone } from 'react-icons/lu';
 import { buildApiUrl } from '../utils/api';
@@ -12,25 +11,27 @@ const Contact = () => {
     email: '',
     message: ''
   });
-
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [status, setStatus] = useState({ type: '', text: '' });
 
   const handleChange = (e) => {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value
     });
+    if (status.text) setStatus({ type: '', text: '' });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!formData.name || !formData.email || !formData.message) {
-      toast.error('Please fill in all fields');
+      setStatus({ type: 'error', text: 'Please fill in all fields' });
       return;
     }
 
     setIsSubmitting(true);
+    setStatus({ type: '', text: '' });
 
     try {
       const res = await fetch(buildApiUrl('/contact'), {
@@ -40,13 +41,13 @@ const Contact = () => {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.success) {
-        toast.error(json.message || 'Could not send message. Try again.');
+        setStatus({ type: 'error', text: json.message || 'Could not send message. Try again.' });
         return;
       }
-      toast.success(json.message || 'Message sent. We will get back to you soon.');
+      setStatus({ type: 'success', text: json.message || 'Message sent. We will get back to you soon.' });
       setFormData({ name: '', email: '', message: '' });
     } catch (error) {
-      toast.error('Something went wrong. Please try again.');
+      setStatus({ type: 'error', text: 'Something went wrong. Please try again.' });
     } finally {
       setIsSubmitting(false);
     }
@@ -142,6 +143,12 @@ const Contact = () => {
                       disabled={isSubmitting}
                     ></textarea>
                   </div>
+
+                  {status.text ? (
+                    <p className={status.type === 'success' ? 'contact-status success' : 'contact-status error'}>
+                      {status.text}
+                    </p>
+                  ) : null}
 
                   <button
                     type="submit"
