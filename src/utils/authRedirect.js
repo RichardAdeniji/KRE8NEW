@@ -38,12 +38,21 @@ export function consumeAuthNext() {
   return safeNextPath(stored);
 }
 
+export function hasPublicDescription(user) {
+  if (!user) return false;
+  const bio = String(user.bio || '').trim();
+  const company = String(user.company?.description || user.companyDescription || '').trim();
+  if (user.userType === 'company') return !!(company || bio);
+  return bio.length > 0;
+}
+
 export function isOnboardingExempt(user) {
   if (!user) return true;
-  if (user.profileComplete) return true;
   if (user.role === 'admin' || user.role === 'moderator') return true;
   if (user.userType === 'admin' || user.userType === 'super_admin') return true;
-  return false;
+  if (!user.profileComplete) return false;
+  if (!hasPublicDescription(user)) return false;
+  return true;
 }
 
 export function onboardingPath(user) {
