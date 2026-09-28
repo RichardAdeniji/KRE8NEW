@@ -26,7 +26,7 @@ export const formatDate = (date, options = {}) => {
 
 export const formatRelativeTime = (date) => {
   if (!date) return 'recently';
-  
+
   const now = new Date();
   const pastDate = new Date(date);
   const diffInSeconds = Math.floor((now - pastDate) / 1000);
@@ -114,3 +114,26 @@ export const normalizeUserFields = (u) => {
   normalized.portfolioLinks = safeParseJSON(normalized.portfolioLinks, []);
   return normalized;
 };
+
+export function hasPublicDescription(user) {
+  if (!user) return false;
+  const bio = String(user.bio || '').trim();
+  const company = String(user.company?.description || user.companyDescription || '').trim();
+  if (user.userType === 'company') return !!(company || bio);
+  return bio.length > 0;
+}
+
+export function fallbackBio(user) {
+  if (!user) return 'This KRE8 member has not added a bio yet.';
+  if (user.userType === 'company') {
+    const written = String(user.companyDescription || user.company?.description || user.bio || '').trim();
+    if (written) return written;
+    const name = user.company?.companyName || user.fullName || 'This company';
+    return `${name} is hiring and collaborating on KRE8. Description coming soon.`;
+  }
+  const written = String(user.bio || '').trim();
+  if (written) return written;
+  const name = user.fullName || 'This creator';
+  const skill = user.primarySkill ? ` a ${user.primarySkill}` : ' a creative';
+  return `${name} is${skill} on KRE8. Bio coming soon.`;
+}
