@@ -1,8 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useUser } from '../context/UserContext';
 import './HomepageCTA.css';
 
 const HomepageCTA = () => {
+  const { isAuthenticated } = useUser();
+
+  if (isAuthenticated) return null;
+
   return (
     <section className="homepage-cta">
       <div className="homepage-container">
