@@ -79,7 +79,8 @@ const ConditionalFooter = () => {
     '/contact',
     '/about',
     '/founders',
-    '/browse-creatives'
+    '/browse-creatives',
+    '/error'
   ];
 
   if (isMobile || noFooterPages.some(page => pathname.startsWith(page))) {
@@ -173,6 +174,7 @@ function App() {
                 <Route path="/gig/:id/applications" element={<ApplicationManagement />} />
                 <Route path="/create-gig" element={<CreateGigPage />} />
                 <Route path="/error" element={<ErrorPage />} />
+                <Route path="*" element={<ErrorPage />} />
               </Routes>
             </div>
             <ConditionalFooter />

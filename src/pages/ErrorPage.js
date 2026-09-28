@@ -1,85 +1,105 @@
 import React from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import Navbar from '../components/Navbar';
 import './ErrorPage.css';
+
+const DEFAULTS = {
+  404: {
+    kicker: 'Page not found',
+    title: 'This page',
+    highlight: 'isn\u2019t here.',
+    body: 'The link is broken, outdated, or never existed. Jobs and creatives are still on KRE8 — pick a path below.',
+  },
+  500: {
+    kicker: 'Server error',
+    title: 'Something',
+    highlight: 'broke.',
+    body: 'We hit a problem on our side. Try again in a moment, or go back to the homepage.',
+  },
+  403: {
+    kicker: 'Access denied',
+    title: 'You can\u2019t',
+    highlight: 'open this.',
+    body: 'This page is restricted. Sign in with the right account, or head back to public pages.',
+  },
+};
 
 const ErrorPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const error = location.state?.error || 'Page not found';
+  const stateError = location.state?.error;
+  const stateCode = location.state?.code;
+  const queryCode = new URLSearchParams(location.search).get('code');
+  const isCatchAll = location.pathname !== '/error';
 
-  const handleGoHome = () => {
-    navigate('/');
-  };
+  const code = Number(stateCode || queryCode || (isCatchAll ? 404 : 404)) || 404;
+  const preset = DEFAULTS[code] || DEFAULTS[404];
+
+  const customMessage =
+    typeof stateError === 'string' && stateError.trim() && stateError !== 'Page not found'
+      ? stateError
+      : null;
 
   const handleGoBack = () => {
-    navigate(-1);
+    if (window.history.length > 1) navigate(-1);
+    else navigate('/');
   };
 
   return (
-    <div>
+    <div className="error-page">
+      <Helmet>
+        <title>{code === 404 ? 'Page not found' : `Error ${code}`}</title>
+        <meta name="robots" content="noindex" />
+      </Helmet>
       <Navbar />
-      <section className="hero error-hero">
-        <div className="hero-container">
-          <div className="hero-content">
-            <div className="badge error-badge">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                <path d="M8 1l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5l2-5z"/>
-              </svg>
-              Oops! Something went wrong
-            </div>
 
-            <h1 className="hero-title error-title">
-              <span className="title-line">Error</span>
-              <span className="title-line">Occurred</span>
-            </h1>
+      <main className="error-main">
+        <div className="error-container">
+          <div className="error-grid">
+            <div className="error-copy">
+              <div className="error-kicker">
+                <div className="error-kicker-rule" aria-hidden="true" />
+                <span className="error-kicker-text">{preset.kicker}</span>
+              </div>
 
-            <p className="hero-description error-description">
-              {typeof error === 'string' ? error : 'An unexpected error occurred while processing your request.'}
-            </p>
+              <h1 className="error-headline">
+                {preset.title}
+                <br />
+                <span className="error-headline-highlight">{preset.highlight}</span>
+              </h1>
 
-            <div className="hero-actions error-actions">
-              <button className="explore-btn" onClick={handleGoHome}>
-                Go Home
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                  <path d="M8 1l7 6v8H1V7l7-6z"/>
-                </svg>
-              </button>
-              <button className="post-gig-btn-hero" onClick={handleGoBack}>
-                Go Back
-              </button>
-            </div>
+              <p className="error-description">{customMessage || preset.body}</p>
 
-            <div className="hero-quote error-quote">
-              "Every error is a chance to <span className="quote-highlight">KRE8</span> something better."
-            </div>
-          </div>
-
-          <div className="hero-images error-images">
-            <div className="image-card large error-card">
-              <div className="image-placeholder error-placeholder">
-                <div className="placeholder-content error-content">
-                  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+              <div className="error-actions">
+                <Link to="/" className="error-btn error-btn-primary">
+                  Go home
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <path d="M5 12h14M12 5l7 7-7 7" />
                   </svg>
-                </div>
-              </div>
-              <div className="stats-badge error-stats">
-                <div className="stats-number">404</div>
-                <div className="stats-label">Error Code</div>
+                </Link>
+                <button type="button" className="error-btn error-btn-secondary" onClick={handleGoBack}>
+                  Go back
+                </button>
               </div>
             </div>
 
-            <div className="image-card small error-card-small">
-              <div className="error-animation">
-                <div className="error-circle"></div>
-                <div className="error-circle"></div>
-                <div className="error-circle"></div>
+            <aside className="error-aside" aria-hidden="true">
+              <div className="error-code-card">
+                <span className="error-code">{code}</span>
+                <span className="error-code-label">Status</span>
               </div>
-            </div>
+
+              <nav className="error-chips" aria-label="Helpful links">
+                <Link to="/gigs" className="error-chip">Browse Jobs</Link>
+                <Link to="/browse-creatives" className="error-chip">Browse Creatives</Link>
+                <Link to="/about" className="error-chip">About</Link>
+                <Link to="/contact" className="error-chip">Contact</Link>
+              </nav>
+            </aside>
           </div>
         </div>
-      </section>
+      </main>
     </div>
   );
 };
