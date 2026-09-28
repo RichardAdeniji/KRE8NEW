@@ -1,7 +1,8 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import Navbar from '../components/Navbar';
-import { LuTarget, LuUsers, LuRocket, LuZap, LuShield, LuStar, LuMail, LuMapPin, LuGlobe, LuPhone } from 'react-icons/lu';
+import HomepageCTA from '../components/HomepageCTA';
+import { LuTarget, LuUsers, LuRocket, LuZap, LuStar, LuMail, LuMapPin, LuPhone } from 'react-icons/lu';
 import './Contact.css';
 
 const About = () => {
@@ -20,20 +21,17 @@ const About = () => {
       <main className="contact-main">
         <div className="contact-container">
           <div className="contact-grid">
-            {/* Left Column: Hero Content */}
             <div className="contact-info-col">
               <h1 className="contact-title">About KRE8</h1>
-              
+
               <div className="contact-subtitle">
                 <p>We’re building a dynamic career ecosystem where skilled individuals, freelancers, and job seekers can showcase their talents, discover real opportunities, and connect with companies that actually need them.</p>
-                
+
                 <p>This isn't just another job board.</p>
-                
-                <p>It’s a space where people turn their skills into income, grow their careers, and find work that moves them forward.</p>         
-        
+
+                <p>It’s a space where people turn their skills into income, grow their careers, and find work that moves them forward.</p>
               </div>
 
-              {/* Core Values */}
               <div className="contact-info-list">
                 <div className="info-item">
                   <div className="info-icon-box">
@@ -67,12 +65,11 @@ const About = () => {
               </div>
             </div>
 
-            {/* Right Column: Features */}
             <div className="contact-form-col">
               <div className="contact-card">
                 <div className="contact-form-styled">
                   <h3 className="features-title">Why Choose KRE8?</h3>
-                  
+
                   <div className="features-list">
                     <div className="feature-item">
                       <div className="feature-icon">
@@ -125,28 +122,9 @@ const About = () => {
                 </div>
               </div>
             </div>
-
-            {/* CTA Card - Moved to bottom */}
-            <div className="cta-card">
-              <div className="cta-content">
-                <h4>Ready to KRE8 your path?</h4>
-                <p>Join a community of thousands already building their career on kre8</p>
-                <div className="cta-buttons">
-                  <button className="cta-button cta-button-primary" onClick={() => window.location.href = '/auth'}>
-                    Sign Up
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="5" y1="12" x2="19" y2="12"></line>
-                      <polyline points="12 5 19 12 12 19"></polyline>
-                    </svg>
-                  </button>
-                  <button className="cta-button cta-button-secondary" onClick={() => window.location.href = '/login'}>
-                    Login
-                  </button>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
+        <HomepageCTA />
       </main>
     </div>
   );
