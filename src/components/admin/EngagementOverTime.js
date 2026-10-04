@@ -5,7 +5,7 @@ const periodLabels = {
   '7d': 'last 7 days',
   '30d': 'last 30 days',
   '90d': 'last 90 days',
-  'all': 'last 90 days'
+  'all': 'all time (last 30 days on chart)'
 };
 
 const EngagementOverTime = ({ data = [], period = '30d' }) => {
