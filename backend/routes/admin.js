@@ -300,15 +300,25 @@ router.get('/engagement-over-time', async (req, res) => {
       date.setDate(date.getDate() - i);
       const dateStr = date.toISOString().split('T')[0];
 
-      const userData = usersByDay.find(u => u.date.toISOString().split('T')[0] === dateStr);
-      const gigData = gigsByDay.find(g => g.date.toISOString().split('T')[0] === dateStr);
-      const appData = applicationsByDay.find(a => a.date.toISOString().split('T')[0] === dateStr);
+            const key = date.toISOString().split('T')[0];
+      const norm = (d) => {
+        if (!d) return null;
+        if (typeof d === 'string') return d.slice(0, 10);
+        if (d instanceof Date) return d.toISOString().slice(0, 10);
+        if (typeof d?.toISOString === 'function') return d.toISOString().slice(0, 10);
+        return String(d).slice(0, 10);
+      };
+      const num = (v) => (typeof v === 'bigint' ? Number(v) : Number(v) || 0);
+      const userData = usersByDay.find(u => norm(u.date) === key);
+      const gigData = gigsByDay.find(g => norm(g.date) === key);
+      const appData = applicationsByDay.find(a => norm(a.date) === key);
 
       engagementData.push({
         date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-        newUsers: userData?.count || 0,
-        newGigs: gigData?.count || 0,
-        newApplications: appData?.count || 0
+        newUsers: num(userData?.count),
+        newGigs: num(gigData?.count),
+        newApplications: num(appData?.count),
+        clicks: 0
       });
     }
 
