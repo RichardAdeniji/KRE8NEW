@@ -85,6 +85,9 @@ const AdminDashboard = () => {
   const [gigStatusFilter, setGigStatusFilter] = useState('all');
   const [gigsPage, setGigsPage] = useState(1);
   const [gigsPagination, setGigsPagination] = useState({ totalPages: 1, totalCount: 0 });
+  const [usersPage, setUsersPage] = useState(1);
+  const [usersPagination, setUsersPagination] = useState({ totalPages: 1, totalCount: 0 });
+  const [statusFilter, setStatusFilter] = useState('all');
   const [importingJobs, setImportingJobs] = useState(false);
   const [exportingDb, setExportingDb] = useState(false);
   const [exportFormat, setExportFormat] = useState('both');
@@ -142,7 +145,7 @@ const AdminDashboard = () => {
       fetchNewsletterHistory();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated, user, navigate, activeTab, userTypeFilter, gigStatusFilter, gigsPage, debouncedSearchQuery, metricsPeriod]);
+  }, [isAuthenticated, user, navigate, activeTab, userTypeFilter, gigStatusFilter, gigsPage, debouncedSearchQuery, metricsPeriod, statusFilter, usersPage]);
 
   useEffect(() => {
     setSearchQuery('');
@@ -151,6 +154,10 @@ const AdminDashboard = () => {
   useEffect(() => {
     setGigsPage(1);
   }, [gigStatusFilter, debouncedSearchQuery]);
+
+  useEffect(() => {
+    setUsersPage(1);
+  }, [userTypeFilter, statusFilter, debouncedSearchQuery]);
 
   const fetchDashboardData = async () => {
     const isInitialLoad = !stats;
@@ -193,14 +200,26 @@ const AdminDashboard = () => {
 
       if (activeTab === 'users') {
         const usersParams = new URLSearchParams();
+        usersParams.set('page', usersPage.toString());
+        usersParams.set('limit', '50');
         if (userTypeFilter !== 'all') usersParams.set('role', userTypeFilter);
+        if (statusFilter !== 'all') usersParams.set('status', statusFilter);
         if (debouncedSearchQuery) usersParams.set('search', debouncedSearchQuery);
-        const usersQs = usersParams.toString() ? `?${usersParams.toString()}` : '';
-        const res = await fetch(buildApiUrl(`/admin/users${usersQs}`), {
+        const res = await fetch(buildApiUrl(`/admin/users?${usersParams}`), {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         const json = await res.json();
-        if (json.success) setData(json.users);
+        if (res.ok && json.success) {
+          setData(json.users || []);
+          setUsersPagination({
+            totalPages: json.totalPages || 1,
+            totalCount: json.totalCount ?? 0
+          });
+        } else {
+          toast.error(json.message || 'Failed to load users');
+          setData([]);
+          setUsersPagination({ totalPages: 1, totalCount: 0 });
+        }
       } else if (activeTab === 'gigs') {
         const gigsParams = new URLSearchParams();
         if (!debouncedSearchQuery) {
@@ -311,7 +330,7 @@ const AdminDashboard = () => {
     if (!confirmed) return;
     try {
       const token = localStorage.getItem('kre8_token');
-      const res = await fetch(buildApiUrl(`/users/account/${targetUserId}`), {
+      const res = await fetch(buildApiUrl(`/admin/users/${targetUserId}`), {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -657,6 +676,16 @@ const AdminDashboard = () => {
                 {ACCOUNT_TYPES.map((t) => (<option key={t} value={t}>{formatRoleLabel(t)}</option>))}
               </select>
             </div>
+            <div className="filter-options">
+              <label className="admin-filter-label" htmlFor="user-status-filter">Status</label>
+              <select id="user-status-filter" className="table-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                <option value="all">All</option>
+                <option value="active">Active</option>
+                <option value="suspended">Suspended</option>
+                <option value="pending">Pending</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
           </div>
           <div className="desktop-only">
             <table className="admin-table admin-table-users">
@@ -730,6 +759,18 @@ const AdminDashboard = () => {
               ))}
             </div>
           </div>
+          {filteredData.length === 0 && !loading && (
+            <div style={{ padding: '48px 16px', textAlign: 'center', color: '#6b7280' }}>
+              <p style={{ fontSize: '1rem', margin: 0 }}>No users found matching the current filters.</p>
+            </div>
+          )}
+          {usersPagination.totalPages > 1 && (
+            <div className="admin-table-pagination">
+              <button type="button" className="admin-pagination-btn" disabled={usersPage <= 1 || loading} onClick={() => setUsersPage((p) => Math.max(1, p - 1))}>Previous</button>
+              <span className="admin-pagination-info">Page {usersPage} of {usersPagination.totalPages} ({usersPagination.totalCount} users)</span>
+              <button type="button" className="admin-pagination-btn" disabled={usersPage >= usersPagination.totalPages || loading} onClick={() => setUsersPage((p) => p + 1)}>Next</button>
+            </div>
+          )}
         </div>
       </>
     );
