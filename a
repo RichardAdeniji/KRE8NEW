@@ -1,0 +1,6 @@
+cd /path/to/KRE8NEW
+git fetch origin
+git checkout 4684c3e5e9253c66595d3ab981f696393eaf216e -- backend/routes/admin.js
+git add backend/routes/admin.js
+git commit -m "Restore admin.js from last good commit"
+git push origin master

@@ -54,6 +54,9 @@ model User {
   additionalSkills String?
   instagram        String?
   twitter          String?
+  facebook         String?
+  linkedin         String?
+  tiktok           String?
   portfolio        String?
   portfolioLinks   String? // JSON string of portfolio link objects
   availability     String? @default("available")

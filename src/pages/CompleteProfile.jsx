@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { buildApiUrl } from '../utils/api';
 import { consumeAuthNext } from '../utils/authRedirect';
+import { normalizeSocialHandle } from '../utils/helpers';
 import './CompleteProfile.css';
 
 const CompleteProfile = () => {
@@ -21,6 +22,9 @@ const CompleteProfile = () => {
     portfolioLinks: '',
     instagram: '',
     twitter: '',
+    facebook: '',
+    linkedin: '',
+    tiktok: '',
     companyName: '',
     industry: '',
     companySize: '',
@@ -80,7 +84,10 @@ const CompleteProfile = () => {
           return '';
         })(),
         instagram: user.instagram || '',
-        twitter: user.twitter || ''
+        twitter: user.twitter || '',
+        facebook: user.facebook || '',
+        linkedin: user.linkedin || '',
+        tiktok: user.tiktok || ''
       }));
     } else if (type === 'company') {
       setFormData(prev => ({
@@ -123,8 +130,11 @@ const CompleteProfile = () => {
           location: formData.location,
           bio: formData.bio,
           portfolioLinks: JSON.stringify(portfolioArray),
-          instagram: formData.instagram,
-          twitter: formData.twitter
+          instagram: normalizeSocialHandle(formData.instagram),
+          twitter: normalizeSocialHandle(formData.twitter),
+          facebook: formData.facebook,
+          linkedin: formData.linkedin,
+          tiktok: normalizeSocialHandle(formData.tiktok)
         };
       } else if (type === 'company') {
         updateData = {
@@ -224,6 +234,20 @@ const CompleteProfile = () => {
                   <label htmlFor="twitter">X (Twitter)</label>
                   <input type="text" id="twitter" name="twitter" value={formData.twitter} onChange={handleChange} placeholder="@username" className="profile-input" />
                 </div>
+              </div>
+              <div className="form-row">
+                <div className="form-group">
+                  <label htmlFor="tiktok">TikTok</label>
+                  <input type="text" id="tiktok" name="tiktok" value={formData.tiktok} onChange={handleChange} placeholder="@username" className="profile-input" />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="facebook">Facebook</label>
+                  <input type="url" id="facebook" name="facebook" value={formData.facebook} onChange={handleChange} placeholder="facebook.com/username or URL" className="profile-input" />
+                </div>
+              </div>
+              <div className="form-group">
+                <label htmlFor="linkedin">LinkedIn</label>
+                <input type="url" id="linkedin" name="linkedin" value={formData.linkedin} onChange={handleChange} placeholder="linkedin.com/in/username or URL" className="profile-input" />
               </div>
             </>
           ) : (

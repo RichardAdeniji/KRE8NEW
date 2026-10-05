@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { buildApiUrl } from '../utils/api';
+import { normalizeSocialHandle } from '../utils/helpers';
 import LocationDropdown from './LocationDropdown';
 import SkillsDropdown from './SkillsDropdown';
 import AdditionalSkillsInputs, { parseAdditionalSkills, joinAdditionalSkills } from './AdditionalSkillsInputs';
@@ -20,6 +21,9 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
     additionalSkills: ['', '', ''],
     instagram: '',
     twitter: '',
+    facebook: '',
+    linkedin: '',
+    tiktok: '',
     portfolio: '',
     portfolioLinks: [],
     companyDescription: '',
@@ -51,6 +55,9 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
         additionalSkills: parseAdditionalSkills(user.additionalSkills),
         instagram: user.instagram || '',
         twitter: user.twitter || '',
+        facebook: user.facebook || '',
+        linkedin: user.linkedin || '',
+        tiktok: user.tiktok || '',
         portfolio: user.portfolio || '',
         portfolioLinks: user.portfolioLinks || [],
         companyDescription: companyDescription,
@@ -330,6 +337,9 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
     const loadingToast = toast.loading('Updating profile...');
 
     try {
+      const normalizedInstagram = normalizeSocialHandle(formData.instagram);
+      const normalizedTwitter = normalizeSocialHandle(formData.twitter);
+      const normalizedTikTok = normalizeSocialHandle(formData.tiktok);
       let dataToSend;
       if (user?.userType === 'company') {
         dataToSend = {
@@ -341,7 +351,12 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
           companyWebsite: formData.companyWebsite,
           companyIndustry: formData.companyIndustry,
           companySize: formData.companySize,
-          companyLocation: formData.companyLocation
+          companyLocation: formData.companyLocation,
+          instagram: normalizedInstagram,
+          twitter: normalizedTwitter,
+          facebook: formData.facebook,
+          linkedin: formData.linkedin,
+          tiktok: normalizedTikTok
         };
       } else {
         dataToSend = {
@@ -352,8 +367,11 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
           primarySkill: formData.primarySkill,
           secondarySkill: formData.secondarySkill,
           additionalSkills: joinAdditionalSkills(formData.additionalSkills),
-          instagram: formData.instagram,
-          twitter: formData.twitter,
+          instagram: normalizedInstagram,
+          twitter: normalizedTwitter,
+          facebook: formData.facebook,
+          linkedin: formData.linkedin,
+          tiktok: normalizedTikTok,
           portfolio: formData.portfolio,
           portfolioLinks: formData.portfolioLinks
         };
@@ -525,11 +543,26 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
                 </div>
               </div>
               <div className="form-group">
-                <label htmlFor="twitter">Twitter Username</label>
+                <label htmlFor="twitter">X (Twitter) Username</label>
                 <div className="input-with-prefix">
                   <span className="input-prefix">@</span>
                   <input type="text" id="twitter" name="twitter" value={formData.twitter} onChange={handleChange} placeholder="username" />
                 </div>
+              </div>
+              <div className="form-group">
+                <label htmlFor="tiktok">TikTok Username</label>
+                <div className="input-with-prefix">
+                  <span className="input-prefix">@</span>
+                  <input type="text" id="tiktok" name="tiktok" value={formData.tiktok} onChange={handleChange} placeholder="username" />
+                </div>
+              </div>
+              <div className="form-group">
+                <label htmlFor="facebook">Facebook Profile Link</label>
+                <input type="url" id="facebook" name="facebook" value={formData.facebook} onChange={handleChange} placeholder="facebook.com/username or full URL" />
+              </div>
+              <div className="form-group">
+                <label htmlFor="linkedin">LinkedIn Profile Link</label>
+                <input type="url" id="linkedin" name="linkedin" value={formData.linkedin} onChange={handleChange} placeholder="linkedin.com/in/username or full URL" />
               </div>
             </div>
 

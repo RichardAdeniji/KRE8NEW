@@ -74,6 +74,9 @@ router.get('/all', async (req, res) => {
         additionalSkills: true,
         instagram: true,
         twitter: true,
+        facebook: true,
+        linkedin: true,
+        tiktok: true,
         portfolio: true,
         profilePicture: true,
         // portfolioLinks: true, // Temporarily commented out during database setup
@@ -162,6 +165,9 @@ router.put('/profile', authenticateToken, async (req, res) => {
       additionalSkills,
       instagram,
       twitter,
+      facebook,
+      linkedin,
+      tiktok,
       portfolio,
       portfolioLinks,
       availability,
@@ -219,10 +225,29 @@ router.put('/profile', authenticateToken, async (req, res) => {
       updateData.additionalSkills = additionalSkills;
     }
     if (instagram !== undefined) {
-      updateData.instagram = instagram;
+      let value = instagram;
+      if (typeof value === 'string') value = value.replace(/^@+/, '').trim();
+      updateData.instagram = value || null;
     }
     if (twitter !== undefined) {
-      updateData.twitter = twitter;
+      let value = twitter;
+      if (typeof value === 'string') value = value.replace(/^@+/, '').trim();
+      updateData.twitter = value || null;
+    }
+    if (facebook !== undefined) {
+      let value = facebook;
+      if (typeof value === 'string') value = value.trim();
+      updateData.facebook = value || null;
+    }
+    if (linkedin !== undefined) {
+      let value = linkedin;
+      if (typeof value === 'string') value = value.trim();
+      updateData.linkedin = value || null;
+    }
+    if (tiktok !== undefined) {
+      let value = tiktok;
+      if (typeof value === 'string') value = value.replace(/^@+/, '').trim();
+      updateData.tiktok = value || null;
     }
     if (portfolio !== undefined) {
       updateData.portfolio = portfolio;

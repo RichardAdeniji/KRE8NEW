@@ -137,3 +137,98 @@ export function fallbackBio(user) {
   const skill = user.primarySkill ? ` a ${user.primarySkill}` : ' a creative';
   return `${name} is${skill} on KRE8. Bio coming soon.`;
 }
+
+const HANDLE_PLATFORMS = ['instagram', 'twitter', 'tiktok'];
+
+function stripProtocol(url) {
+  return String(url || '').replace(/^https?:\/\//i, '').replace(/^www\./i, '');
+}
+
+export function normalizeSocialHandle(raw) {
+  if (raw === null || raw === undefined) return '';
+  const value = String(raw).trim();
+  if (!value) return '';
+  if (/^https?:\/\//i.test(value)) {
+    const path = stripProtocol(value);
+    const parts = path.split('/').filter(Boolean);
+    if (parts.length >= 2) {
+      const maybe = parts[1].replace(/^@+/, '').replace(/[?#].*$/, '').trim();
+      return maybe;
+    }
+    return '';
+  }
+  return value.replace(/^@+/, '').trim();
+}
+
+export function normalizeSocialUrl(raw) {
+  if (raw === null || raw === undefined) return '';
+  const value = String(raw).trim();
+  if (!value) return '';
+  if (/^https?:\/\//i.test(value)) return value;
+  return `https://${value}`;
+}
+
+export function buildSocialLink(platform, value) {
+  if (!value) return '';
+  const key = String(platform || '').toLowerCase();
+  const clean = String(value).trim();
+  if (!clean) return '';
+  if (/^https?:\/\//i.test(clean)) return clean;
+  if (HANDLE_PLATFORMS.includes(key)) {
+    const handle = clean.replace(/^@+/, '');
+    if (key === 'instagram') return `https://instagram.com/${handle}`;
+    if (key === 'twitter') return `https://x.com/${handle}`;
+    if (key === 'tiktok') return `https://tiktok.com/@${handle}`;
+  }
+  if (key === 'facebook') {
+    const handle = clean.replace(/^@+/, '');
+    if (/facebook\.com/i.test(handle)) return `https://${stripProtocol(handle)}`;
+    return `https://facebook.com/${handle}`;
+  }
+  if (key === 'linkedin') {
+    if (/linkedin\.com/i.test(clean)) return `https://${stripProtocol(clean)}`;
+    const handle = clean.replace(/^@+/, '').replace(/^in\//, '');
+    return `https://linkedin.com/in/${handle}`;
+  }
+  return normalizeSocialUrl(clean);
+}
+
+export function socialDisplayLabel(platform, value) {
+  if (!value) return '';
+  const key = String(platform || '').toLowerCase();
+  const clean = String(value).trim();
+  if (!clean) return '';
+  if (/^https?:\/\//i.test(clean)) {
+    if (HANDLE_PLATFORMS.includes(key)) {
+      const path = stripProtocol(clean);
+      const parts = path.split('/').filter(Boolean);
+      if (parts.length >= 2) return `@${parts[1].replace(/[?#].*$/, '')}`;
+    }
+    return clean.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+  }
+  if (HANDLE_PLATFORMS.includes(key)) {
+    return `@${clean.replace(/^@+/, '')}`;
+  }
+  if (key === 'facebook') {
+    const stripped = clean.replace(/^@+/, '').replace(/facebook\.com\//i, '').replace(/^www\./i, '');
+    if (/facebook\.com/i.test(stripped)) return clean.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+    return stripped || clean;
+  }
+  if (key === 'linkedin') {
+    if (/linkedin\.com/i.test(clean)) return clean.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+    const stripped = clean.replace(/^@+/, '').replace(/^in\//, '');
+    return stripped || clean;
+  }
+  return clean;
+}
+
+export function hasAnySocial(user) {
+  if (!user) return false;
+  return Boolean(
+    user.instagram ||
+    user.twitter ||
+    user.facebook ||
+    user.linkedin ||
+    user.tiktok
+  );
+}
