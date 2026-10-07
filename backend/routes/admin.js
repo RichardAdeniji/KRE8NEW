@@ -416,32 +416,37 @@ router.get('/gig-engagement', async (req, res) => {
     const dateFilter = days ? new Date(Date.now() - days * 24 * 60 * 60 * 1000) : null;
 
     // Get gig click counts with period filter using raw query
-    const gigClicksQuery = dateFilter
-      ? prisma.$queryRaw`
-        SELECT g.id, g.title, g."companyName", COUNT(c.id) as click_count
+    const num = (v) => (typeof v === 'bigint' ? Number(v) : Number(v) || 0);
+
+    // Only gigs that actually have clicks in the period
+    const gigsWithClicks = dateFilter
+      ? await prisma.$queryRaw`
+        SELECT g.id, g.title, g."companyName", COUNT(c.id)::int as click_count
         FROM gigs g
-        LEFT JOIN gig_clicks c ON g.id = c."gigId" AND c."createdAt" >= ${dateFilter}
+        INNER JOIN gig_clicks c ON g.id = c."gigId" AND c."createdAt" >= ${dateFilter}
         GROUP BY g.id, g.title, g."companyName"
+        HAVING COUNT(c.id) > 0
         ORDER BY click_count DESC
         LIMIT 5
       `
-      : prisma.$queryRaw`
-        SELECT g.id, g.title, g."companyName", COUNT(c.id) as click_count
+      : await prisma.$queryRaw`
+        SELECT g.id, g.title, g."companyName", COUNT(c.id)::int as click_count
         FROM gigs g
-        LEFT JOIN gig_clicks c ON g.id = c."gigId"
+        INNER JOIN gig_clicks c ON g.id = c."gigId"
         GROUP BY g.id, g.title, g."companyName"
+        HAVING COUNT(c.id) > 0
         ORDER BY click_count DESC
         LIMIT 5
       `;
 
-    const gigsWithClicks = await gigClicksQuery;
-
-    const engagementData = gigsWithClicks.map(gig => ({
-      id: gig.id,
-      title: gig.title,
-      companyName: gig.companyName || 'Unknown',
-      clickCount: parseInt(gig.click_count)
-    }));
+    const engagementData = (gigsWithClicks || [])
+      .map((gig) => ({
+        id: gig.id,
+        title: gig.title || 'Untitled gig',
+        companyName: gig.companyName || 'Unknown',
+        clickCount: num(gig.click_count)
+      }))
+      .filter((g) => g.clickCount > 0);
 
     res.json({
       success: true,
