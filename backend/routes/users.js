@@ -253,7 +253,13 @@ router.put('/profile', authenticateToken, async (req, res) => {
       updateData.portfolio = portfolio;
     }
     if (portfolioLinks !== undefined) {
-      updateData.portfolioLinks = portfolioLinks;
+      // JSON.stringify arrays/objects since Prisma field is String not Json
+      if (Array.isArray(portfolioLinks) || typeof portfolioLinks === 'object') {
+        updateData.portfolioLinks = JSON.stringify(portfolioLinks);
+      } else {
+        // Keep strings as-is; null stays null
+        updateData.portfolioLinks = portfolioLinks;
+      }
     }
     if (availability !== undefined) {
       updateData.availability = availability;
