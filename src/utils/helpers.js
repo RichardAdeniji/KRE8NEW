@@ -111,7 +111,39 @@ export const safeParseJSON = (value, fallback = null) => {
 export const normalizeUserFields = (u) => {
   if (!u) return u;
   const normalized = { ...u };
-  normalized.portfolioLinks = safeParseJSON(normalized.portfolioLinks, []);
+
+  // Normalize portfolioLinks to a clean array of objects
+  let portfolioLinks = safeParseJSON(normalized.portfolioLinks, []);
+
+  portfolioLinks = portfolioLinks
+    .map((link) => {
+      // If entry is a string, treat it as { url: thatString, title: '', type: 'website' }
+      if (typeof link === 'string') {
+        return { url: link.trim(), title: '', type: 'website' };
+      }
+
+      // If entry is an object, map url from url || href || link
+      if (typeof link === 'object' && link !== null) {
+        const url = (link.url || link.href || link.link || '').trim();
+        const title = (link.title || '').trim();
+        const type = (link.type || 'website').trim();
+
+        if (!url) return null; // Drop entries with no usable url
+
+        // Ensure url has a protocol
+        let normalizedUrl = url;
+        if (!/^https?:\/\//i.test(url)) {
+          normalizedUrl = `https://${url}`;
+        }
+
+        return { url: normalizedUrl, title, type };
+      }
+
+      return null;
+    })
+    .filter((link) => link !== null && link.url); // Drop null entries and entries with no url
+
+  normalized.portfolioLinks = portfolioLinks;
   return normalized;
 };
 
