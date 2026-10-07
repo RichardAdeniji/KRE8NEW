@@ -2,50 +2,60 @@ import React from 'react';
 import { LuEye, LuTrendingUp } from 'react-icons/lu';
 
 const GigEngagement = ({ topClickedGigs = [] }) => {
-  const gigs = topClickedGigs;
+  const gigs = (Array.isArray(topClickedGigs) ? topClickedGigs : [])
+    .filter((g) => g && (Number(g.clickCount) || 0) > 0)
+    .slice(0, 5);
 
   if (gigs.length === 0) {
     return (
       <div className="chart-card">
         <div className="chart-header">
           <h3>Gig Engagement</h3>
-          <p>Track which gigs get clicked and when</p>
+          <p>Top gigs by click count for the selected period</p>
         </div>
         <div className="empty-state">
           <div className="empty-icon">
             <LuTrendingUp />
           </div>
-          <h4>Top Clicked Gigs</h4>
-          <p>Most viewed gigs by click count</p>
-          <p className="empty-message">No clicks recorded yet</p>
+          <h4>No clicks yet</h4>
+          <p>When users open gigs, the most viewed ones will appear here.</p>
         </div>
       </div>
     );
   }
 
+  const maxClicks = Math.max(...gigs.map((g) => Number(g.clickCount) || 0), 1);
+
   return (
     <div className="chart-card">
       <div className="chart-header">
         <h3>Gig Engagement</h3>
-        <p>Track which gigs get clicked and when</p>
+        <p>Top gigs by click count for the selected period</p>
       </div>
       <div className="gig-engagement-content">
-        <h4>Top Clicked Gigs</h4>
-        <p>Most viewed gigs by click count</p>
         <div className="top-gigs-list">
-          {gigs.map((gig, index) => (
-            <div key={gig.id} className="top-gig-item">
-              <div className="gig-rank">{index + 1}</div>
-              <div className="gig-info">
-                <div className="gig-title">{gig.title}</div>
-                <div className="gig-company">{gig.companyName}</div>
+          {gigs.map((gig, index) => {
+            const clicks = Number(gig.clickCount) || 0;
+            const pct = Math.round((clicks / maxClicks) * 100);
+            return (
+              <div key={gig.id || index} className="top-gig-item">
+                <div className="gig-rank">{index + 1}</div>
+                <div className="gig-info">
+                  <div className="gig-title" title={gig.title}>
+                    {gig.title || 'Untitled gig'}
+                  </div>
+                  <div className="gig-company">{gig.companyName || 'Unknown'}</div>
+                  <div className="gig-click-bar" aria-hidden="true">
+                    <div className="gig-click-bar-fill" style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+                <div className="gig-clicks" title={`${clicks} clicks`}>
+                  <LuEye />
+                  <span>{clicks.toLocaleString()}</span>
+                </div>
               </div>
-              <div className="gig-clicks">
-                <LuEye />
-                <span>{gig.clickCount}</span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>
