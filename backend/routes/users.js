@@ -1,1 +1,373 @@
-SEE_LOCAL_FILE
+const express = require('express');
+const router = express.Router();
+const { authenticateToken, isAdmin } = require('../middleware/auth');
+const { sanitizeUser } = require('../utils/userSanitizer');
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs').promises;
+const { uploadToR2, deleteFromR2, extractKeyFromUrl } = require('../services/storage');
+
+// Configure multer for file uploads with memory storage (for R2 upload)
+const storage = multer.memoryStorage();
+
+const upload = multer({
+  storage: storage,
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    // Allow only image files
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'), false);
+    }
+  }
+});
+
+// Configure multer for document uploads (CV, portfolio files)
+const documentUpload = multer({
+  storage: storage,
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB limit for documents
+  },
+  fileFilter: (req, file, cb) => {
+    // Allow PDF, Word documents, and images
+    const allowedTypes = [
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'image/jpeg',
+      'image/jpg',
+      'image/png',
+      'image/gif',
+      'image/webp'
+    ];
+    
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only PDF, Word documents, and image files are allowed'), false);
+    }
+  }
+});
+
+// Get all users (for explore page)
+router.get('/all', async (req, res) => {
+  try {
+    const { PrismaClient } = require('@prisma/client');
+    const prisma = req.prisma || new PrismaClient();
+    
+    const users = await prisma.user.findMany({
+      select: {
+        id: true,
+        fullName: true,
+        username: true,
+        email: false,
+        phoneNumber: false,
+        userType: true,
+        primarySkill: true,
+        secondarySkill: true,
+        location: true,
+        bio: true,
+        hourlyRate: true,
+        additionalSkills: true,
+        instagram: true,
+        twitter: true,
+        facebook: true,
+        linkedin: true,
+        tiktok: true,
+        portfolio: true,
+        profilePicture: true,
+        availability: true,
+        profileMusicUrl: true,
+        profileMusicEnabled: true,
+        createdAt: true
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    });
+
+    res.json({
+      success: true,
+      users: users
+    });
+  } catch (error) {
+    console.error('Get all users error:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Failed to get users',
+      users: []
+    });
+  }
+});
+
+// Get current user profile
+router.get('/profile', authenticateToken, async (req, res) => {
+  try {
+    const { PrismaClient } = require('@prisma/client');
+    const prisma = req.prisma || new PrismaClient();
+
+    console.log('Fetching profile for user ID:', req.user.userId);
+
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.userId },
+      include: {
+        company: true
+      }
+    });
+
+    if (!user) {
+      console.error('User not found for ID:', req.user.userId);
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    console.log('User profile fetched successfully:', user.email, 'userType:', user.userType);
+
+    const { password, ...userWithoutPassword } = user;
+
+    res.json({
+      success: true,
+      user: sanitizeUser(userWithoutPassword)
+    });
+  } catch (error) {
+    console.error('Get profile error:', error);
+    console.error('Error details:', {
+      message: error.message,
+      code: error.code,
+      meta: error.meta
+    });
+    res.status(500).json({
+      success: false,
+      message: 'Failed to get user profile',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+});
+
+// Update user profile
+router.put('/profile', authenticateToken, async (req, res) => {
+  try {
+    const { 
+      fullName, 
+      phoneNumber, 
+      primarySkill, 
+      secondarySkill,
+      location,
+      bio,
+      hourlyRate,
+      additionalSkills,
+      instagram,
+      twitter,
+      facebook,
+      linkedin,
+      tiktok,
+      portfolio,
+      portfolioLinks,
+      availability,
+      profilePicture,
+      cvUrl,
+      portfolioFileUrl,
+      userType,
+      companyDescription,
+      companyWebsite,
+      companyIndustry,
+      companySize,
+      companyLocation
+    } = req.body;
+    const { PrismaClient } = require('@prisma/client');
+    const prisma = req.prisma || new PrismaClient();
+
+    const currentUser = await prisma.user.findUnique({
+      where: { id: req.user.userId }
+    });
+
+    if (!currentUser) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    const updateData = {};
+    if (fullName !== undefined && fullName !== null && fullName.trim() !== '') {
+      updateData.fullName = fullName;
+    }
+    if (phoneNumber !== undefined && phoneNumber !== null && phoneNumber.trim() !== '') {
+      updateData.phoneNumber = phoneNumber;
+    }
+    if (primarySkill !== undefined && primarySkill !== null && primarySkill.trim() !== '') {
+      updateData.primarySkill = primarySkill;
+    }
+    if (secondarySkill !== undefined && secondarySkill !== null && secondarySkill.trim() !== '') {
+      updateData.secondarySkill = secondarySkill;
+    }
+    if (location !== undefined) {
+      updateData.location = location;
+    }
+    if (bio !== undefined) {
+      updateData.bio = bio;
+    }
+    if (hourlyRate !== undefined) {
+      updateData.hourlyRate = hourlyRate;
+    }
+    if (additionalSkills !== undefined) {
+      updateData.additionalSkills = additionalSkills;
+    }
+    if (instagram !== undefined) {
+      let value = instagram;
+      if (typeof value === 'string') value = value.replace(/^@+/, '').trim();
+      updateData.instagram = value || null;
+    }
+    if (twitter !== undefined) {
+      let value = twitter;
+      if (typeof value === 'string') value = value.replace(/^@+/, '').trim();
+      updateData.twitter = value || null;
+    }
+    if (facebook !== undefined) {
+      let value = facebook;
+      if (typeof value === 'string') value = value.trim();
+      updateData.facebook = value || null;
+    }
+    if (linkedin !== undefined) {
+      let value = linkedin;
+      if (typeof value === 'string') value = value.trim();
+      updateData.linkedin = value || null;
+    }
+    if (tiktok !== undefined) {
+      let value = tiktok;
+      if (typeof value === 'string') value = value.replace(/^@+/, '').trim();
+      updateData.tiktok = value || null;
+    }
+    if (portfolio !== undefined) {
+      updateData.portfolio = portfolio;
+    }
+    if (portfolioLinks !== undefined) {
+      // DB column is String (JSON text), not Json — Prisma rejects raw arrays/objects
+      if (portfolioLinks === null) {
+        updateData.portfolioLinks = null;
+      } else if (typeof portfolioLinks === 'string') {
+        updateData.portfolioLinks = portfolioLinks;
+      } else {
+        try {
+          updateData.portfolioLinks = JSON.stringify(portfolioLinks);
+        } catch (e) {
+          console.error('Failed to stringify portfolioLinks:', e);
+          updateData.portfolioLinks = '[]';
+        }
+      }
+    }
+    if (availability !== undefined) {
+      updateData.availability = availability;
+    }
+    if (profilePicture !== undefined) {
+      updateData.profilePicture = profilePicture;
+    }
+    if (cvUrl !== undefined) {
+      updateData.cvUrl = cvUrl;
+    }
+    if (portfolioFileUrl !== undefined) {
+      updateData.portfolioFileUrl = portfolioFileUrl;
+    }
+    if (userType !== undefined) {
+      updateData.userType = userType;
+    }
+
+    const mergedUser = { ...currentUser, ...updateData };
+
+    let isComplete = false;
+    
+    if (mergedUser.userType === 'freelancer') {
+      isComplete = !!(
+        mergedUser.fullName &&
+        mergedUser.primarySkill
+      );
+    } else if (mergedUser.userType === 'company') {
+      isComplete = !!(
+        mergedUser.fullName &&
+        mergedUser.companyName || mergedUser.fullName
+      );
+    } else {
+      isComplete = !!(
+        mergedUser.fullName &&
+        mergedUser.userType
+      );
+    }
+
+    if (req.body.profileComplete !== undefined) {
+      updateData.profileComplete = req.body.profileComplete;
+    }
+
+    const user = await prisma.user.update({
+      where: { id: req.user.userId },
+      data: updateData
+    });
+
+    if (userType === 'company' || currentUser.userType === 'company') {
+      try {
+        const companyUpdateData = {};
+        if (companyDescription !== undefined) companyUpdateData.description = companyDescription;
+        if (companyWebsite !== undefined) {
+          const normalizedWebsite = companyWebsite.startsWith('http') 
+            ? companyWebsite 
+            : `https://${companyWebsite}`;
+          companyUpdateData.website = normalizedWebsite;
+        }
+        if (companyIndustry !== undefined) companyUpdateData.industry = companyIndustry;
+        if (companySize !== undefined) companyUpdateData.companySize = companySize;
+        if (companyLocation !== undefined) companyUpdateData.location = companyLocation;
+        if (fullName) companyUpdateData.companyName = fullName;
+
+        const normalizedWebsite = companyWebsite 
+          ? (companyWebsite.startsWith('http') ? companyWebsite : `https://${companyWebsite}`)
+          : null;
+
+        if (Object.keys(companyUpdateData).length > 0 || userType === 'company') {
+          await prisma.company.upsert({
+            where: { userId: req.user.userId },
+            update: companyUpdateData,
+            create: {
+              userId: req.user.userId,
+              companyName: fullName || currentUser.fullName || 'Company',
+              description: companyDescription || bio || null,
+              website: normalizedWebsite,
+              industry: companyIndustry || null,
+              companySize: companySize || null,
+              location: companyLocation || location || null
+            }
+          });
+        }
+      } catch (companyError) {
+        console.error('Company update error (non-fatal):', companyError);
+      }
+    }
+
+    const updatedUser = await prisma.user.findUnique({
+      where: { id: req.user.userId },
+      include: {
+        company: true
+      }
+    });
+
+    const { password, ...userWithoutPassword } = updatedUser;
+
+    res.json({
+      success: true,
+      message: 'Profile updated successfully',
+      user: sanitizeUser(userWithoutPassword)
+    });
+  } catch (error) {
+    console.error('Update profile error:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Failed to update profile',
+      error: error.message
+    });
+  }
+});
+
+module.exports = router;
