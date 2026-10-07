@@ -916,3 +916,116 @@
   display: flex;
   gap: 0.35rem;
 }
+
+/* Gig Engagement Card Styles */
+.gig-engagement-content {
+  padding: 0.5rem 0;
+}
+
+.top-gigs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.top-gig-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem;
+  background-color: rgba(14, 23, 18, 0.02);
+  border-radius: var(--radius-lg);
+  transition: background-color var(--transition-fast);
+}
+
+.top-gig-item:hover {
+  background-color: rgba(14, 23, 18, 0.04);
+}
+
+.gig-rank {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: rgba(31, 138, 76, 0.1);
+  color: var(--color-leaf);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.gig-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.gig-title {
+  font-weight: 600;
+  color: var(--color-ink);
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gig-company {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+  font-weight: 500;
+}
+
+.gig-click-bar {
+  height: 4px;
+  background-color: var(--color-line);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 0.25rem;
+}
+
+.gig-click-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-leaf) 0%, var(--color-leaf-bright) 100%);
+  border-radius: 2px;
+  transition: width 0.35s ease;
+}
+
+.gig-clicks {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+  color: var(--color-ink);
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+.gig-clicks svg {
+  font-size: 1rem;
+  color: var(--color-muted);
+}
+
+.empty-icon {
+  font-size: 2.5rem;
+  color: var(--color-muted);
+  margin-bottom: 1rem;
+}
+
+.empty-state h4 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-ink);
+  margin: 0 0 0.5rem 0;
+  font-family: 'Bricolage Grotesque', 'Figtree', sans-serif;
+}
+
+.empty-state p {
+  font-size: 0.85rem;
+  color: var(--color-muted);
+  margin: 0;
+  line-height: 1.5;
+}
