@@ -7,7 +7,7 @@ import { useUser } from '../context/UserContext';
 import Navbar from '../components/Navbar';
 import '../styles/GigsPage.css';
 import GigCard from '../components/gigs/GigCard';
-import { GigCardSkeleton } from '../components/Skeleton';
+import { GigsGridSkeleton } from '../components/Skeleton';
 import { loginPath } from '../utils/authRedirect';
 
 const GigsPage = () => {
@@ -240,38 +240,36 @@ const GigsPage = () => {
           </div>
         </div>
 
-        <div className="gigs-grid" style={loading && hasLoadedOnce ? { opacity: 0.55, pointerEvents: 'none' } : undefined}>
-          {showInitialSkeleton ? (
-            <>
-              <GigCardSkeleton />
-              <GigCardSkeleton />
-              <GigCardSkeleton />
-            </>
-          ) : gigs.length > 0 ? (
-            gigs.map((gig) => (
-              <GigCard
-                key={gig.id}
-                id={gig.id}
-                title={gig.title}
-                client={gig.isGuest ? gig.guestName : (gig.createdBy?.fullName || 'Anonymous')}
-                companyName={gig.companyName}
-                description={gig.description}
-                category={gig.category}
-                price={gig.price}
-                priceRange={gig.priceRange}
-                location={gig.location || gig.createdBy?.location || 'Remote'}
-                skills={gig.skills || ''}
-                onClick={() => goToGigApply(gig.id)}
-                onApply={() => goToGigApply(gig.id)}
-              />
-            ))
-          ) : (
-            <div className="no-gigs">
-              <p>No gigs found. Be the first to create one!</p>
-              <button className="create-gig-btn" onClick={() => navigate('/create-gig')}>Create a Gig</button>
-            </div>
-          )}
-        </div>
+        {showInitialSkeleton ? (
+          <GigsGridSkeleton count={6} />
+        ) : (
+          <div className="gigs-grid" style={loading && hasLoadedOnce ? { opacity: 0.55, pointerEvents: 'none' } : undefined}>
+            {gigs.length > 0 ? (
+              gigs.map((gig) => (
+                <GigCard
+                  key={gig.id}
+                  id={gig.id}
+                  title={gig.title}
+                  client={gig.isGuest ? gig.guestName : (gig.createdBy?.fullName || 'Anonymous')}
+                  companyName={gig.companyName}
+                  description={gig.description}
+                  category={gig.category}
+                  price={gig.price}
+                  priceRange={gig.priceRange}
+                  location={gig.location || gig.createdBy?.location || 'Remote'}
+                  skills={gig.skills || ''}
+                  onClick={() => goToGigApply(gig.id)}
+                  onApply={() => goToGigApply(gig.id)}
+                />
+              ))
+            ) : (
+              <div className="no-gigs">
+                <p>No gigs found. Be the first to create one!</p>
+                <button className="create-gig-btn" onClick={() => navigate('/create-gig')}>Create a Gig</button>
+              </div>
+            )}
+          </div>
+        )}
 
         {gigs.length > 0 && (
           <div className="pagination">
