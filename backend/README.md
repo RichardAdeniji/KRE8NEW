@@ -1,12 +1,12 @@
 # KRE8 Backend API
 
-Backend server for the KRE8 platform with MongoDB database.
+Backend server for the KRE8 platform with PostgreSQL (Prisma).
 
 ## 🚀 Quick Start
 
 ### Prerequisites
 - Node.js (v14 or higher)
-- MongoDB (local or MongoDB Atlas account)
+- PostgreSQL database
 
 ### Installation
 
@@ -16,26 +16,13 @@ Backend server for the KRE8 platform with MongoDB database.
    npm install
    ```
 
-2. **Set up MongoDB:**
-   
-   **Option A: Local MongoDB**
-   - Install MongoDB from https://www.mongodb.com/try/download/community
-   - Start MongoDB service
-   
-   **Option B: MongoDB Atlas (Cloud - Recommended)**
-   - Go to https://www.mongodb.com/cloud/atlas
-   - Create a free account
-   - Create a new cluster
-   - Get your connection string
-   - Update `.env` file with your connection string
-
-3. **Configure environment:**
+2. **Configure environment:**
    ```bash
    cp .env.example .env
    ```
-   Edit `.env` and update the values
+   Edit `.env` and update the values (especially `DATABASE_URL` and JWT secrets).
 
-4. **Start the server:**
+3. **Start the server:**
    ```bash
    npm run dev
    ```
@@ -56,7 +43,7 @@ Content-Type: application/json
   "email": "john@example.com",
   "phoneNumber": "+1234567890",
   "password": "password123",
-  "userType": "entrepreneur",
+  "userType": "freelancer",
   "primarySkill": "Web Development",
   "secondarySkill": "UI/UX Design",
   "agreeToTerms": true
@@ -76,11 +63,17 @@ Content-Type: application/json
 
 ### User Profile
 
-**Get Profile** (Requires Authentication)
+**Get own profile** (Requires Authentication)
 ```
 GET /api/users/profile
 Authorization: Bearer <token>
 ```
+
+**Get public profile by username** (No auth required)
+```
+GET /api/users/:username
+```
+Returns a sanitized public profile (no email, phone, or password). Also accepts a user UUID if the username is not found. Suspended/inactive accounts return 404.
 
 **Update Profile** (Requires Authentication)
 ```
@@ -96,40 +89,28 @@ Content-Type: application/json
 }
 ```
 
+**List users** (for explore / browse creatives)
+```
+GET /api/users/all
+```
+
 ### Health Check
 ```
 GET /api/health
-```
-
-## 🗄️ Database Schema
-
-### User Model
-```javascript
-{
-  fullName: String (required),
-  email: String (required, unique),
-  phoneNumber: String (required),
-  password: String (required, hashed),
-  userType: String (entrepreneur/professional),
-  primarySkill: String (required),
-  secondarySkill: String (required),
-  agreeToTerms: Boolean (required),
-  createdAt: Date,
-  updatedAt: Date
-}
 ```
 
 ## 🔒 Security Features
 
 - Password hashing with bcrypt
 - JWT authentication
-- CORS enabled
-- Input validation
+- CORS restricted to allowed origins
+- Rate limiting
+- Public profile endpoint strips sensitive fields
 - Error handling
 
 ## 📝 Notes
 
 - Passwords are automatically hashed before saving
 - JWT tokens expire after 7 days
-- Password field is excluded from API responses
+- Password, email, and phone are excluded from public profile responses
 - All timestamps are in ISO format
