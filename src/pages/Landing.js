@@ -6,7 +6,6 @@ import HomepageHowItWorks from '../components/HomepageHowItWorks';
 import HomepageFeatures from '../components/HomepageFeatures';
 import Testimonials from '../components/Testimonials';
 import FinalCTA from '../components/FinalCTA';
-import HomepageFooter from '../components/HomepageFooter';
 import './Landing.css';
 
 const Landing = () => {
@@ -20,7 +19,6 @@ const Landing = () => {
         <HomepageFeatures />
         <Testimonials />
         <FinalCTA />
-        <HomepageFooter />
       </div>
     </div>
   );
