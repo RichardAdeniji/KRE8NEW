@@ -364,4 +364,99 @@ router.put('/profile', authenticateToken, async (req, res) => {
   }
 });
 
+// Get public profile by username (or id as fallback)
+// Used by Profile page for viewing other users — no auth required
+router.get('/:username', async (req, res) => {
+  try {
+    const { PrismaClient } = require('@prisma/client');
+    const prisma = req.prisma || new PrismaClient();
+    const identifier = decodeURIComponent(req.params.username || '').trim();
+
+    if (!identifier) {
+      return res.status(400).json({
+        success: false,
+        message: 'Username is required'
+      });
+    }
+
+    // Public-safe fields only (no email, phone, password, tokens, etc.)
+    const publicSelect = {
+      id: true,
+      fullName: true,
+      username: true,
+      userType: true,
+      primarySkill: true,
+      secondarySkill: true,
+      location: true,
+      bio: true,
+      hourlyRate: true,
+      additionalSkills: true,
+      instagram: true,
+      twitter: true,
+      facebook: true,
+      linkedin: true,
+      tiktok: true,
+      portfolio: true,
+      portfolioLinks: true,
+      profilePicture: true,
+      availability: true,
+      profileMusicUrl: true,
+      profileMusicEnabled: true,
+      cvUrl: true,
+      portfolioFileUrl: true,
+      profileComplete: true,
+      role: true,
+      status: true,
+      createdAt: true,
+      company: true
+    };
+
+    // Prefer username lookup
+    let user = await prisma.user.findUnique({
+      where: { username: identifier },
+      select: publicSelect
+    });
+
+    // Fallback: look up by id (BrowseCreatives links can use id when username is missing)
+    if (!user) {
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if (uuidRegex.test(identifier)) {
+        user = await prisma.user.findUnique({
+          where: { id: identifier },
+          select: publicSelect
+        });
+      }
+    }
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    // Hide suspended / inactive accounts from public view
+    if (user.status && user.status !== 'active') {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    // Do not expose internal status field
+    const { status, ...publicUser } = user;
+
+    res.json({
+      success: true,
+      user: sanitizeUser(publicUser)
+    });
+  } catch (error) {
+    console.error('Get user by username error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to get user profile'
+    });
+  }
+});
+
 module.exports = router;
