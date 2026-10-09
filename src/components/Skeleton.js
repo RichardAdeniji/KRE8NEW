@@ -1,248 +1,334 @@
 import React from 'react';
 import './Skeleton.css';
 
-const Skeleton = ({ type = 'text', width = '100%', height = '20px', className = '' }) => {
-  let classes = `skeleton ${className}`;
-  if (type === 'avatar') classes += ' skeleton-avatar';
-  if (type === 'title') classes += ' skeleton-title';
-  if (type === 'text') classes += ' skeleton-text';
-  if (type === 'card') classes += ' skeleton-card';
-  if (type === 'button') classes += ' skeleton-button';
+/** Base shimmer block. Accepts style so margins/radius work. */
+const Skeleton = ({
+  type = 'text',
+  width = '100%',
+  height = '16px',
+  className = '',
+  style = {},
+  rounded
+}) => {
+  const classes = [
+    'skeleton',
+    type === 'avatar' && 'skeleton-avatar',
+    type === 'title' && 'skeleton-title',
+    type === 'text' && 'skeleton-text',
+    type === 'card' && 'skeleton-card',
+    type === 'button' && 'skeleton-button',
+    type === 'chip' && 'skeleton-chip',
+    className
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <div 
-      className={classes} 
-      style={{ width: width, height: height }}
+    <div
+      className={classes}
+      style={{
+        width,
+        height,
+        ...(rounded != null ? { borderRadius: rounded } : {}),
+        ...style
+      }}
+      aria-hidden="true"
     />
   );
 };
 
-export const GigCardSkeleton = () => {
-  return (
-    <div className="gig-card gig-card-skeleton">
-      <div className="gig-card-content">
-        {/* Title */}
-        <Skeleton type="title" height="28px" width="85%" style={{ marginBottom: '0.5rem' }} />
-        {/* Author */}
-        <Skeleton type="text" height="14px" width="40%" style={{ marginBottom: '0.25rem' }} />
-        <Skeleton type="text" height="14px" width="50%" style={{ marginBottom: '0.5rem' }} />
-        {/* Description */}
-        <Skeleton type="text" height="14px" width="100%" style={{ marginBottom: '0.25rem' }} />
-        <Skeleton type="text" height="14px" width="95%" style={{ marginBottom: '0.25rem' }} />
-        <Skeleton type="text" height="14px" width="75%" style={{ marginBottom: '1rem' }} />
-        {/* Tags */}
-        <div className="gig-tags" style={{ marginBottom: '1rem' }}>
-          <Skeleton type="text" height="24px" width="65px" style={{ borderRadius: 'var(--radius-md)' }} />
-          <Skeleton type="text" height="24px" width="55px" style={{ borderRadius: 'var(--radius-md)' }} />
-          <Skeleton type="text" height="24px" width="70px" style={{ borderRadius: 'var(--radius-md)' }} />
-        </div>
-        {/* Price Row */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
-          <Skeleton type="text" height="18px" width="16px" />
-          <Skeleton type="text" height="18px" width="70px" />
-        </div>
-        {/* Location */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
-          <Skeleton type="text" height="16px" width="16px" />
-          <Skeleton type="text" height="14px" width="45%" />
-        </div>
-        {/* Apply Button */}
-        <Skeleton type="button" height="44px" width="100%" />
+/** Matches `.gig-card` structure in GigsPage.css */
+export const GigCardSkeleton = () => (
+  <div className="gig-card gig-card-skeleton" aria-busy="true" aria-label="Loading job">
+    <div className="gig-card-content">
+      <Skeleton type="title" height="26px" width="88%" style={{ marginBottom: '0.5rem' }} />
+      <Skeleton type="text" height="14px" width="42%" style={{ marginBottom: '0.35rem' }} />
+      <Skeleton type="text" height="14px" width="55%" style={{ marginBottom: '0.85rem' }} />
+
+      <Skeleton type="text" height="13px" width="100%" style={{ marginBottom: '0.3rem' }} />
+      <Skeleton type="text" height="13px" width="96%" style={{ marginBottom: '0.3rem' }} />
+      <Skeleton type="text" height="13px" width="72%" style={{ marginBottom: '1rem' }} />
+
+      <div className="gig-tags" style={{ marginBottom: '1rem' }}>
+        <Skeleton type="chip" height="28px" width="72px" />
+        <Skeleton type="chip" height="28px" width="64px" />
+        <Skeleton type="chip" height="28px" width="80px" />
+        <Skeleton type="chip" height="28px" width="58px" />
+      </div>
+
+      <div className="gig-meta-row" style={{ marginBottom: '1rem' }}>
+        <Skeleton type="text" height="14px" width="16px" rounded="4px" />
+        <Skeleton type="text" height="14px" width="40%" />
+      </div>
+
+      <Skeleton type="button" height="44px" width="100%" />
+    </div>
+  </div>
+);
+
+/** Full gigs browse grid while first load runs */
+export const GigsGridSkeleton = ({ count = 6 }) => (
+  <div className="gigs-grid skeleton-gigs-grid" aria-busy="true" aria-label="Loading jobs">
+    {Array.from({ length: count }).map((_, i) => (
+      <GigCardSkeleton key={i} />
+    ))}
+  </div>
+);
+
+/** Matches `.creator-card` in BrowseCreatives.css */
+export const CreatorCardSkeleton = () => (
+  <div className="creator-card creator-card-skeleton" aria-busy="true" aria-label="Loading creator">
+    <div className="creator-card-header">
+      <Skeleton type="avatar" height="64px" width="64px" className="creator-avatar" />
+      <div className="creator-info" style={{ flex: 1, minWidth: 0 }}>
+        <Skeleton type="title" height="22px" width="70%" style={{ marginBottom: '0.35rem' }} />
+        <Skeleton type="text" height="13px" width="95%" style={{ marginBottom: '0.25rem' }} />
+        <Skeleton type="text" height="13px" width="60%" />
       </div>
     </div>
-  );
-};
 
-export const ProfileSkeleton = () => {
-  return (
-    <div className="profile-page-light">
-      <div style={{ padding: '2rem' }}>
-        <Skeleton type="title" height="40px" width="40%" />
-        <Skeleton type="text" height="16px" width="50%" style={{ marginTop: '0.5rem' }} />
-        <div className="profile-stats-skeleton" style={{ marginTop: '2rem', display: 'flex', gap: '1rem' }}>
-          <Skeleton type="card" height="100px" width="100%" />
-          <Skeleton type="card" height="100px" width="100%" />
-        </div>
-      </div>
+    <div className="creator-skills">
+      <Skeleton type="chip" height="28px" width="68px" />
+      <Skeleton type="chip" height="28px" width="76px" />
+      <Skeleton type="chip" height="28px" width="58px" />
+      <Skeleton type="chip" height="28px" width="64px" />
     </div>
-  );
-};
 
-export const GigDetailsSkeleton = () => {
-  return (
-    <div className="gig-details-container gig-details-skeleton" style={{ minHeight: '100vh', backgroundColor: 'var(--background-main)' }}>
-      <div className="gig-details-page" style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem' }}>
-        {/* Header */}
-        <div className="gig-header" style={{ marginBottom: '2rem' }}>
-          <Skeleton type="title" height="40px" width="65%" />
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '1rem' }}>
-            <Skeleton type="avatar" height="48px" width="48px" />
-            <div>
-              <Skeleton type="text" height="18px" width="180px" />
-              <Skeleton type="text" height="14px" width="100px" style={{ marginTop: '0.25rem' }} />
+    <div className="creator-location">
+      <Skeleton type="text" height="14px" width="14px" rounded="4px" />
+      <Skeleton type="text" height="14px" width="45%" />
+    </div>
+
+    <Skeleton type="button" height="44px" width="100%" rounded="10px" className="view-profile-btn" />
+  </div>
+);
+
+export const CreatorsGridSkeleton = ({ count = 6 }) => (
+  <div className="creators-grid skeleton-creators-grid" aria-busy="true" aria-label="Loading creatives">
+    {Array.from({ length: count }).map((_, i) => (
+      <CreatorCardSkeleton key={i} />
+    ))}
+  </div>
+);
+
+/**
+ * Profile page skeleton — mirrors ProfileNew.css:
+ * title bar + 320px sidebar (avatar card, stats, connect) + main content cards
+ */
+export const ProfileSkeleton = () => (
+  <div className="profile-page-light profile-skeleton-page" aria-busy="true" aria-label="Loading profile">
+    <div className="profile-main-wrapper">
+      <div className="profile-title-bar profile-skeleton-title-bar">
+        <div style={{ flex: 1 }}>
+          <Skeleton type="title" height="40px" width="280px" style={{ maxWidth: '70%' }} />
+          <Skeleton type="text" height="16px" width="220px" style={{ marginTop: '0.5rem', maxWidth: '55%' }} />
+        </div>
+        <Skeleton type="button" height="44px" width="150px" rounded="8px" />
+      </div>
+
+      <div className="profile-two-column profile-skeleton-columns">
+        <aside className="profile-sidebar">
+          <div className="profile-user-card">
+            <Skeleton
+              type="avatar"
+              height="100px"
+              width="100px"
+              style={{ margin: '0 auto 1rem' }}
+            />
+            <Skeleton type="title" height="24px" width="70%" style={{ margin: '0 auto 0.35rem' }} />
+            <Skeleton type="text" height="14px" width="45%" style={{ margin: '0 auto 0.75rem' }} />
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
+              <Skeleton type="chip" height="24px" width="80px" />
+              <Skeleton type="chip" height="24px" width="70px" />
+            </div>
+            <Skeleton type="text" height="14px" width="50%" style={{ margin: '0 auto 0.75rem' }} />
+            <Skeleton type="chip" height="28px" width="110px" style={{ margin: '0 auto' }} />
+          </div>
+
+          <div className="profile-stats-card">
+            <Skeleton type="title" height="20px" width="40%" style={{ marginBottom: '1.25rem' }} />
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="stat-row" style={{ borderBottom: i < 4 ? '1px solid var(--color-gray-100, #f3f4f6)' : 'none' }}>
+                <Skeleton type="text" height="14px" width="45%" />
+                <Skeleton type="text" height="16px" width="28%" />
+              </div>
+            ))}
+          </div>
+
+          <div className="profile-connect-card">
+            <Skeleton type="title" height="20px" width="45%" style={{ marginBottom: '1rem' }} />
+            {[1, 2, 3].map((i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.65rem 0' }}>
+                <Skeleton type="avatar" height="20px" width="20px" />
+                <Skeleton type="text" height="14px" width="55%" />
+              </div>
+            ))}
+          </div>
+        </aside>
+
+        <div className="profile-main-content">
+          <div className="content-card">
+            <Skeleton type="title" height="22px" width="30%" style={{ marginBottom: '1.25rem' }} />
+            <Skeleton type="text" height="15px" width="100%" style={{ marginBottom: '0.45rem' }} />
+            <Skeleton type="text" height="15px" width="98%" style={{ marginBottom: '0.45rem' }} />
+            <Skeleton type="text" height="15px" width="92%" style={{ marginBottom: '0.45rem' }} />
+            <Skeleton type="text" height="15px" width="75%" />
+          </div>
+
+          <div className="content-card">
+            <Skeleton type="title" height="22px" width="25%" style={{ marginBottom: '1rem' }} />
+            <div className="skills-tags" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
+              <Skeleton type="chip" height="32px" width="88px" />
+              <Skeleton type="chip" height="32px" width="72px" />
+              <Skeleton type="chip" height="32px" width="96px" />
+              <Skeleton type="chip" height="32px" width="64px" />
+              <Skeleton type="chip" height="32px" width="80px" />
+            </div>
+          </div>
+
+          <div className="content-card">
+            <Skeleton type="title" height="22px" width="35%" style={{ marginBottom: '1.25rem' }} />
+            <div className="profile-skeleton-portfolio-grid">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} type="card" height="120px" width="100%" rounded="12px" />
+              ))}
             </div>
           </div>
         </div>
-        
-        {/* Content Grid */}
-        <div className="gig-content" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '2rem' }}>
-          {/* Main Content */}
-          <div className="gig-main">
-            <Skeleton type="card" height="300px" width="100%" style={{ marginBottom: '1.5rem', borderRadius: 'var(--radius-xl)' }} />
-            
-            <div style={{ marginBottom: '1.5rem' }}>
-              <Skeleton type="title" height="28px" width="40%" style={{ marginBottom: '1rem' }} />
-              <Skeleton type="text" height="16px" width="100%" style={{ marginBottom: '0.5rem' }} />
-              <Skeleton type="text" height="16px" width="100%" style={{ marginBottom: '0.5rem' }} />
-              <Skeleton type="text" height="16px" width="95%" style={{ marginBottom: '0.5rem' }} />
-              <Skeleton type="text" height="16px" width="90%" style={{ marginBottom: '0.5rem' }} />
-              <Skeleton type="text" height="16px" width="80%" style={{ marginBottom: '1.5rem' }} />
-            </div>
-            
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '1.5rem' }}>
-              <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                <Skeleton type="text" height="16px" width="80px" />
-                <Skeleton type="text" height="16px" width="150px" />
-              </div>
-              <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                <Skeleton type="text" height="16px" width="100px" />
-                <Skeleton type="text" height="16px" width="120px" />
-              </div>
-              <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                <Skeleton type="text" height="16px" width="95px" />
-                <Skeleton type="text" height="16px" width="140px" />
-              </div>
-            </div>
-          </div>
-          
-          {/* Sidebar */}
-          <div className="gig-sidebar">
-            <div className="pricing-card" style={{ backgroundColor: 'var(--color-white)', borderRadius: 'var(--radius-xl)', padding: '1.5rem', border: '1px solid var(--color-gray-200)', boxShadow: 'var(--shadow-sm)' }}>
-              <Skeleton type="text" height="20px" width="100px" style={{ marginBottom: '0.75rem' }} />
-              <Skeleton type="title" height="36px" width="40%" style={{ marginBottom: '0.5rem' }} />
-              <Skeleton type="text" height="16px" width="140px" style={{ marginBottom: '1.5rem' }} />
-              <Skeleton type="button" height="48px" width="100%" style={{ borderRadius: 'var(--radius-lg)' }} />
-            </div>
+      </div>
+    </div>
+  </div>
+);
+
+/** Gig details — main column + sticky-ish pricing sidebar */
+export const GigDetailsSkeleton = () => (
+  <div className="gig-details-container gig-details-skeleton" aria-busy="true" aria-label="Loading job details">
+    <div className="gig-details-page">
+      <div className="gig-header" style={{ marginBottom: '1.75rem' }}>
+        <Skeleton type="title" height="36px" width="70%" style={{ maxWidth: '520px', marginBottom: '1rem' }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+          <Skeleton type="avatar" height="48px" width="48px" />
+          <div style={{ flex: 1 }}>
+            <Skeleton type="text" height="16px" width="160px" style={{ marginBottom: '0.3rem' }} />
+            <Skeleton type="text" height="13px" width="100px" />
           </div>
         </div>
       </div>
-    </div>
-  );
-};
 
-export const CreatorCardSkeleton = () => {
-  return (
-    <div className="creator-card creator-card-skeleton">
-      <div className="creator-card-header">
-        <Skeleton type="avatar" height="64px" width="64px" className="creator-avatar" />
-        <div className="creator-info">
-          <Skeleton type="title" height="24px" width="75%" style={{ marginBottom: '0.25rem' }} />
-          <Skeleton type="text" height="14px" width="90%" />
-          <Skeleton type="text" height="14px" width="70%" style={{ marginTop: '0.25rem' }} />
+      <div className="gig-content gig-details-skeleton-grid">
+        <div className="gig-main">
+          <div className="content-card" style={{ marginBottom: '1.25rem' }}>
+            <Skeleton type="title" height="22px" width="35%" style={{ marginBottom: '1rem' }} />
+            <Skeleton type="text" height="15px" width="100%" style={{ marginBottom: '0.4rem' }} />
+            <Skeleton type="text" height="15px" width="100%" style={{ marginBottom: '0.4rem' }} />
+            <Skeleton type="text" height="15px" width="97%" style={{ marginBottom: '0.4rem' }} />
+            <Skeleton type="text" height="15px" width="94%" style={{ marginBottom: '0.4rem' }} />
+            <Skeleton type="text" height="15px" width="80%" style={{ marginBottom: '1.25rem' }} />
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <Skeleton type="chip" height="28px" width="70px" />
+              <Skeleton type="chip" height="28px" width="84px" />
+              <Skeleton type="chip" height="28px" width="62px" />
+            </div>
+          </div>
+
+          <div className="content-card">
+            <Skeleton type="title" height="20px" width="40%" style={{ marginBottom: '1rem' }} />
+            {[1, 2, 3].map((i) => (
+              <div key={i} style={{ display: 'flex', gap: '0.75rem', marginBottom: '0.75rem', alignItems: 'center' }}>
+                <Skeleton type="text" height="14px" width="90px" />
+                <Skeleton type="text" height="14px" width="55%" />
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <div className="creator-skills">
-        <Skeleton type="text" height="24px" width="70px" style={{ borderRadius: '10px' }} />
-        <Skeleton type="text" height="24px" width="60px" style={{ borderRadius: '10px' }} />
-        <Skeleton type="text" height="24px" width="80px" style={{ borderRadius: '10px' }} />
-        <Skeleton type="text" height="24px" width="55px" style={{ borderRadius: '10px' }} />
+        <aside className="gig-sidebar">
+          <div className="pricing-card gig-details-skeleton-sidebar-card">
+            <Skeleton type="text" height="14px" width="70px" style={{ marginBottom: '0.65rem' }} />
+            <Skeleton type="title" height="32px" width="55%" style={{ marginBottom: '0.5rem' }} />
+            <Skeleton type="text" height="14px" width="80%" style={{ marginBottom: '1.25rem' }} />
+            <Skeleton type="button" height="48px" width="100%" rounded="10px" style={{ marginBottom: '0.75rem' }} />
+            <Skeleton type="button" height="44px" width="100%" rounded="10px" />
+          </div>
+        </aside>
       </div>
-
-      <div className="creator-location">
-        <Skeleton type="text" height="14px" width="14px" />
-        <Skeleton type="text" height="14px" width="45%" />
-      </div>
-
-      <Skeleton type="button" height="44px" width="100%" className="view-profile-btn" style={{ borderRadius: '10px' }} />
     </div>
-  );
-};
+  </div>
+);
 
-export const AdminStatsSkeleton = () => {
-  return (
-    <div className="stats-grid">
-      {[...Array(4)].map((_, i) => (
-        <div key={i} className="stat-card stat-card-skeleton">
-          <div className="stat-icon-wrapper skeleton skeleton-card" style={{ width: '40px', height: '40px', marginBottom: '0.5rem' }} />
-          <Skeleton type="title" height="28px" width="60%" style={{ marginBottom: '0.25rem' }} />
-          <Skeleton type="text" height="14px" width="40%" />
-        </div>
-      ))}
-    </div>
-  );
-};
-
-export const AdminTableSkeleton = ({ rows = 5 }) => {
-  return (
-    <div className="data-table-container data-table-skeleton">
-      <div className="table-controls skeleton">
-        <div className="search-bar skeleton skeleton-card" style={{ height: '40px', width: '300px', borderRadius: '8px' }} />
-        <div className="filter-options">
-          <Skeleton type="text" height="14px" width="80px" />
-          <Skeleton type="card" height="40px" width="150px" style={{ borderRadius: '8px' }} />
-        </div>
+export const AdminStatsSkeleton = () => (
+  <div className="stats-grid">
+    {[...Array(4)].map((_, i) => (
+      <div key={i} className="stat-card stat-card-skeleton">
+        <Skeleton type="card" height="40px" width="40px" rounded="8px" style={{ marginBottom: '0.5rem' }} />
+        <Skeleton type="title" height="28px" width="60%" style={{ marginBottom: '0.25rem' }} />
+        <Skeleton type="text" height="14px" width="40%" />
       </div>
-      <div className="admin-table-scroll">
-        <table className="admin-table">
-          <thead>
-            <tr>
-              {[...Array(6)].map((_, i) => (
-                <th key={i}>
-                  <Skeleton type="text" height="14px" width="60%" />
-                </th>
+    ))}
+  </div>
+);
+
+export const AdminTableSkeleton = ({ rows = 5 }) => (
+  <div className="data-table-container data-table-skeleton">
+    <div className="table-controls skeleton-table-controls">
+      <Skeleton type="card" height="40px" width="300px" rounded="8px" />
+      <Skeleton type="card" height="40px" width="150px" rounded="8px" />
+    </div>
+    <div className="admin-table-scroll">
+      <table className="admin-table">
+        <thead>
+          <tr>
+            {[...Array(6)].map((_, i) => (
+              <th key={i}>
+                <Skeleton type="text" height="14px" width="60%" />
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {[...Array(rows)].map((_, rowIndex) => (
+            <tr key={rowIndex}>
+              {[...Array(6)].map((_, colIndex) => (
+                <td key={colIndex}>
+                  <Skeleton type="text" height="16px" width="70%" />
+                </td>
               ))}
             </tr>
-          </thead>
-          <tbody>
-            {[...Array(rows)].map((_, rowIndex) => (
-              <tr key={rowIndex}>
-                {[...Array(6)].map((_, colIndex) => (
-                  <td key={colIndex}>
-                    <Skeleton type="text" height="16px" width="70%" />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+);
+
+export const AdminDashboardSkeleton = () => (
+  <div className="admin-dashboard-layout">
+    <nav className="admin-top-nav admin-nav-skeleton">
+      <div className="admin-nav-brand">
+        <Skeleton type="card" height="40px" width="40px" rounded="8px" />
+        <div className="admin-nav-brand-text">
+          <Skeleton type="title" height="24px" width="80px" />
+          <Skeleton type="text" height="16px" width="50px" style={{ marginTop: '0.25rem' }} />
+        </div>
       </div>
-    </div>
-  );
-};
+      <div className="admin-nav-actions">
+        <Skeleton type="card" height="44px" width="44px" rounded="8px" />
+      </div>
+    </nav>
 
-export const AdminDashboardSkeleton = () => {
-  return (
-    <div className="admin-dashboard-layout">
-      {/* Top Navigation Bar */}
-      <nav className="admin-top-nav admin-nav-skeleton">
-        <div className="admin-nav-brand">
-          <div className="admin-brand-mark skeleton skeleton-card" style={{ width: '40px', height: '40px', borderRadius: '8px' }} />
-          <div className="admin-nav-brand-text">
-            <Skeleton type="title" height="24px" width="80px" />
-            <Skeleton type="text" height="16px" width="50px" style={{ marginTop: '0.25rem' }} />
-          </div>
-        </div>
-        <div className="admin-nav-actions">
-          <div className="skeleton skeleton-card" style={{ width: '44px', height: '44px', borderRadius: '8px' }} />
-        </div>
-      </nav>
+    <main className="admin-main-content">
+      <div className="admin-header">
+        <Skeleton type="title" height="36px" width="50%" />
+        <Skeleton type="text" height="18px" width="60%" style={{ marginTop: '0.5rem' }} />
+      </div>
 
-      {/* Main Content */}
-      <main className="admin-main-content">
-        <div className="admin-header">
-          <Skeleton type="title" height="36px" width="50%" />
-          <Skeleton type="text" height="18px" width="60%" style={{ marginTop: '0.5rem' }} />
-        </div>
-
-        <AdminStatsSkeleton />
-        <div style={{ marginTop: '2.5rem' }}>
-          <Skeleton type="title" height="28px" width="40%" style={{ marginBottom: '1.5rem' }} />
-          <AdminTableSkeleton rows={6} />
-        </div>
-      </main>
-    </div>
-  );
-};
+      <AdminStatsSkeleton />
+      <div style={{ marginTop: '2.5rem' }}>
+        <Skeleton type="title" height="28px" width="40%" style={{ marginBottom: '1.5rem' }} />
+        <AdminTableSkeleton rows={6} />
+      </div>
+    </main>
+  </div>
+);
 
 export default Skeleton;
