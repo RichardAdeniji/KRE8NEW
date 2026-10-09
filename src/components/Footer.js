@@ -10,21 +10,36 @@ const Footer = () => {
     <footer className="footer-section" role="contentinfo">
       <div className="footer-container">
         <div className="footer-grid">
-          {/* Left: Brand mark + tagline */}
+          {/* Brand */}
           <div className="footer-brand-col">
             <Link to="/" className="footer-brand" aria-label="KRE8 Home">
-              <span className="footer-k-mark" aria-hidden>
-                <img src="/Logo.png" alt="KRE8 Logo" className="footer-logo-img" />
+              <span className="footer-k-mark" aria-hidden="true">
+                <img src="/Logo.png" alt="" className="footer-logo-img" />
               </span>
               <span className="footer-brand-name">KRE8</span>
             </Link>
-            <p className="footer-tagline">
-              Create. Collaborate. Cash Out.
-            </p>
+            <p className="footer-tagline">Create. Collaborate. Cash Out.</p>
           </div>
 
-          {/* Links */}
-          <nav className="footer-links-col" aria-label="Site navigation">
+          {/* Explore */}
+          <nav className="footer-nav-col" aria-label="Explore">
+            <h3 className="footer-col-title">Explore</h3>
+            <ul className="footer-links-list">
+              <li>
+                <Link to="/gigs" className="footer-link">Find Work</Link>
+              </li>
+              <li>
+                <Link to="/browse-creatives" className="footer-link">Browse Creatives</Link>
+              </li>
+              <li>
+                <Link to="/auth" className="footer-link">Sign Up</Link>
+              </li>
+            </ul>
+          </nav>
+
+          {/* Company */}
+          <nav className="footer-nav-col" aria-label="Company">
+            <h3 className="footer-col-title">Company</h3>
             <ul className="footer-links-list">
               <li>
                 <Link to="/about" className="footer-link">About Us</Link>
@@ -35,14 +50,25 @@ const Footer = () => {
               <li>
                 <Link to="/contact" className="footer-link">Contact</Link>
               </li>
+            </ul>
+          </nav>
+
+          {/* Legal */}
+          <nav className="footer-nav-col" aria-label="Legal">
+            <h3 className="footer-col-title">Legal</h3>
+            <ul className="footer-links-list">
               <li>
-                <Link to="/terms" className="footer-link">Terms</Link>
+                <Link to="/terms" className="footer-link">Terms of Service</Link>
+              </li>
+              <li>
+                <Link to="/privacy" className="footer-link">Privacy Policy</Link>
               </li>
             </ul>
           </nav>
 
-          {/* Socials + contact */}
+          {/* Socials */}
           <div className="footer-social-col">
+            <h3 className="footer-col-title">Connect</h3>
             <ul className="footer-social-list" aria-label="Contact and social links">
               <li>
                 <a
@@ -50,7 +76,7 @@ const Footer = () => {
                   className="footer-social-link"
                   aria-label="Email us"
                 >
-                  <FaEnvelope aria-hidden />
+                  <FaEnvelope aria-hidden="true" />
                   <span className="sr-only">Email</span>
                 </a>
               </li>
@@ -62,7 +88,7 @@ const Footer = () => {
                   className="footer-social-link"
                   aria-label="Visit our Instagram"
                 >
-                  <FaInstagram aria-hidden />
+                  <FaInstagram aria-hidden="true" />
                   <span className="sr-only">Instagram</span>
                 </a>
               </li>
@@ -74,7 +100,7 @@ const Footer = () => {
                   className="footer-social-link"
                   aria-label="Visit us on X"
                 >
-                  <FaXTwitter aria-hidden />
+                  <FaXTwitter aria-hidden="true" />
                   <span className="sr-only">X</span>
                 </a>
               </li>
@@ -86,7 +112,7 @@ const Footer = () => {
                   className="footer-social-link"
                   aria-label="Chat on WhatsApp"
                 >
-                  <FaWhatsapp aria-hidden />
+                  <FaWhatsapp aria-hidden="true" />
                   <span className="sr-only">WhatsApp</span>
                 </a>
               </li>
@@ -94,12 +120,11 @@ const Footer = () => {
           </div>
         </div>
 
-        {/* Bottom copyright bar */}
         <div className="footer-bottom">
-          <div className="footer-divider" aria-hidden />
+          <div className="footer-divider" aria-hidden="true" />
           <div className="footer-legal">
             <p className="footer-copyright">
-              ©{year} KRE8 by MONARCHLTD. All Rights Reserved.
+              © {year} KRE8 by MONARCHLTD. All Rights Reserved.
             </p>
             <p className="footer-trademark">
               KRE8® is a registered trademark of MONARCHLTD Limited.
