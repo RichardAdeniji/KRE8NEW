@@ -1,6 +1,7 @@
 .homepage-features {
   padding: 5rem 0;
   background: var(--color-paper);
+  border-top: 1px solid var(--color-line);
 }
 
 .homepage-features-header {

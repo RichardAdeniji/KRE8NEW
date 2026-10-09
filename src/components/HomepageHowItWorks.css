@@ -4,31 +4,10 @@
   border-top: 1px solid var(--color-line);
 }
 
+/* How It Works Header */
 .how-it-works-header {
   text-align: center;
-  margin-bottom: 2.5rem;
-}
-
-.how-it-works-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
-}
-
-.how-it-works-kicker-rule {
-  width: 32px;
-  height: 2px;
-  background: var(--color-leaf);
-  border-radius: 1px;
-}
-
-.how-it-works-kicker-text {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--color-leaf);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  margin-bottom: 3rem;
 }
 
 .how-it-works-title {
@@ -37,7 +16,7 @@
   font-weight: 800;
   color: var(--color-ink);
   letter-spacing: -0.02em;
-  margin: 0 0 0.75rem 0;
+  margin: 0 0 1rem 0;
 }
 
 @media (max-width: 768px) {
@@ -50,54 +29,15 @@
   font-size: 1.1rem;
   line-height: 1.6;
   color: var(--color-muted);
-  max-width: 520px;
-  margin: 0 auto 1.75rem;
+  max-width: 600px;
+  margin: 0 auto;
 }
 
-/* Audience tabs */
-.how-it-works-tabs {
-  display: inline-flex;
-  padding: 0.25rem;
-  background: rgba(14, 23, 18, 0.04);
-  border-radius: 999px;
-  gap: 0.25rem;
-  border: 1px solid var(--color-line);
-}
-
-.how-it-works-tab {
-  appearance: none;
-  border: none;
-  background: transparent;
-  padding: 0.6rem 1.25rem;
-  border-radius: 999px;
-  font-size: 0.95rem;
-  font-weight: 600;
-  font-family: inherit;
-  color: var(--color-muted);
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.how-it-works-tab:hover {
-  color: var(--color-ink);
-}
-
-.how-it-works-tab.active {
-  background: white;
-  color: var(--color-ink);
-  box-shadow: 0 1px 4px rgba(14, 23, 18, 0.08);
-}
-
-.how-it-works-tab:focus-visible {
-  outline: 2px solid var(--color-leaf);
-  outline-offset: 2px;
-}
-
-/* Step cards */
+/* Step Cards Grid */
 .how-it-works-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 1.25rem;
+  gap: 1.5rem;
 }
 
 @media (max-width: 1024px) {
@@ -112,16 +52,25 @@
   }
 }
 
+/* Card Design */
 .how-it-works-card {
   background: white;
   border: 1px solid var(--color-line);
-  border-radius: 16px;
-  padding: 1.75rem 1.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
+  border-radius: 20px;
+  padding: 2rem;
   position: relative;
   overflow: hidden;
+  opacity: 0;
+  transform: translateY(30px);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.how-it-works-card.visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition: all 0.6s ease;
 }
 
 .how-it-works-card::before {
@@ -129,24 +78,66 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 100%;
-  height: 3px;
-  background: var(--color-leaf);
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(circle at center, rgba(31, 138, 76, 0.1) 0%, transparent 70%);
   opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.how-it-works-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 32px rgba(14, 23, 18, 0.1);
+  border-color: var(--color-leaf);
+}
+
+.how-it-works-card:hover::before {
+  opacity: 1;
 }
 
 .how-it-works-number {
   font-family: 'Bricolage Grotesque', 'Figtree', sans-serif;
-  font-size: 1.5rem;
+  font-size: 4rem;
   font-weight: 800;
-  color: var(--color-leaf);
-  letter-spacing: -0.02em;
+  color: rgba(31, 138, 76, 0.1);
+  position: absolute;
+  top: 1rem;
+  left: 1.5rem;
   line-height: 1;
+  transition: color 0.3s ease;
+}
+
+.how-it-works-card:hover .how-it-works-number {
+  color: rgba(31, 138, 76, 0.3);
+}
+
+.how-it-works-icon-tile {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(31, 138, 76, 0.1);
+  color: var(--color-leaf);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  transition: all 0.3s ease;
+}
+
+.how-it-works-card:hover .how-it-works-icon-tile {
+  background: var(--color-leaf);
+  color: white;
+}
+
+.how-it-works-icon-tile svg {
+  width: 24px;
+  height: 24px;
 }
 
 .how-it-works-card-title {
   font-family: 'Bricolage Grotesque', 'Figtree', sans-serif;
-  font-size: 1.15rem;
+  font-size: 1.25rem;
   font-weight: 700;
   color: var(--color-ink);
   margin: 0;
@@ -161,33 +152,39 @@
   margin: 0;
 }
 
+/* CTA Button */
 .how-it-works-cta {
   display: flex;
   justify-content: center;
-  margin-top: 2.5rem;
+  margin-top: 3rem;
 }
 
-.how-it-works-cta .homepage-btn {
+.cta-arrow-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.7rem 1.5rem;
+  padding: 0.8rem 2rem;
   border-radius: 999px;
   font-weight: 600;
   font-size: 1rem;
   text-decoration: none;
+  background: var(--color-leaf);
+  color: white;
+  border: none;
   transition: all 0.2s ease;
   font-family: inherit;
 }
 
-.how-it-works-cta .homepage-btn-primary {
-  background: var(--color-leaf);
-  color: white;
-  border: none;
-}
-
-.how-it-works-cta .homepage-btn-primary:hover {
+.cta-arrow-btn:hover {
   background: var(--color-leaf-bright);
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(31, 138, 76, 0.3);
+}
+
+.cta-arrow-btn svg {
+  transition: transform 0.2s ease;
+}
+
+.cta-arrow-btn:hover svg {
+  transform: translateX(4px);
 }

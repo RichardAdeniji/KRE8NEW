@@ -1,10 +1,12 @@
 import React from 'react';
 import Navbar from '../components/Navbar';
 import Homepage from '../components/Homepage';
+import SkillsMarquee from '../components/SkillsMarquee';
 import HomepageHowItWorks from '../components/HomepageHowItWorks';
 import HomepageFeatures from '../components/HomepageFeatures';
-import HomepageTestimonials from '../components/HomepageTestimonials';
-import HomepageCTA from '../components/HomepageCTA';
+import Testimonials from '../components/Testimonials';
+import FinalCTA from '../components/FinalCTA';
+import HomepageFooter from '../components/HomepageFooter';
 import './Landing.css';
 
 const Landing = () => {
@@ -13,10 +15,12 @@ const Landing = () => {
       <Navbar />
       <div className="landing-desktop">
         <Homepage />
+        <SkillsMarquee />
         <HomepageHowItWorks />
         <HomepageFeatures />
-        <HomepageTestimonials />
-        <HomepageCTA />
+        <Testimonials />
+        <FinalCTA />
+        <HomepageFooter />
       </div>
     </div>
   );
