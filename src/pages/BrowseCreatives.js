@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { buildApiUrl } from '../utils/api';
 import './BrowseCreatives.css';
-import { CreatorCardSkeleton } from '../components/Skeleton';
+import { CreatorsGridSkeleton } from '../components/Skeleton';
 
 const skillOptions = [
   'React', 'UI/UX', 'Figma', 'Node.js', 'Python',
@@ -187,11 +187,7 @@ const BrowseCreatives = () => {
         </section>
 
         {loading ? (
-          <div className="creators-grid">
-            <CreatorCardSkeleton />
-            <CreatorCardSkeleton />
-            <CreatorCardSkeleton />
-          </div>
+          <CreatorsGridSkeleton count={6} />
         ) : (
           <>
             <div className="creators-grid">
