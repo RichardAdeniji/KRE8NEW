@@ -184,7 +184,7 @@ const GigsPage = () => {
     <div className="gigs-page-wrapper">
       <Helmet>
         <title>Find Jobs & Gigs - KRE8 Marketplace</title>
-        <meta name="description" content="Browse and find job opportunities on KRE8. Find freelance gigs, remote jobs, and full-time positions across various categories like design, development, writing, and more." />
+        <meta name="description" content="Browse and find job opportunities on KRE8. Find creative gigs, remote jobs, and full-time positions across various categories like design, development, writing, and more." />
       </Helmet>
       <Navbar />
       <div className="gigs-page">

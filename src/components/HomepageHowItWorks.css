@@ -117,7 +117,6 @@
   border: 1px solid var(--color-line);
   border-radius: 16px;
   padding: 1.75rem 1.5rem;
-  transition: all 0.3s ease;
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
@@ -134,17 +133,6 @@
   height: 3px;
   background: var(--color-leaf);
   opacity: 0;
-  transition: opacity 0.3s ease;
-}
-
-.how-it-works-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(14, 23, 18, 0.08);
-  border-color: var(--color-leaf);
-}
-
-.how-it-works-card:hover::before {
-  opacity: 1;
 }
 
 .how-it-works-number {

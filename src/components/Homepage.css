@@ -2,6 +2,39 @@
   background-color: var(--color-paper);
   min-height: 100vh;
   padding-top: 1rem;
+  position: relative;
+}
+
+/* Curved scroll arrow */
+.homepage-scroll-arrow {
+  position: fixed;
+  top: 25%;
+  right: 3%;
+  width: 80px;
+  height: 60vh;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.6;
+  animation: scrollPulse 3s ease-in-out infinite;
+}
+
+@keyframes scrollPulse {
+  0%, 100% {
+    opacity: 0.5;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 0.7;
+    transform: translateY(15px);
+  }
+}
+
+@media (max-width: 768px) {
+  .homepage-scroll-arrow {
+    right: 2%;
+    width: 50px;
+    opacity: 0.5;
+  }
 }
 
 .homepage-container {
@@ -213,13 +246,6 @@
   font-size: 0.9rem;
   font-weight: 500;
   text-decoration: none;
-  transition: all 0.2s ease;
-}
-
-.homepage-category-chip:hover {
-  background: var(--color-leaf);
-  color: white;
-  transform: translateY(-1px);
 }
 
 /* Right Column - Video Card */

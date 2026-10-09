@@ -65,6 +65,13 @@ const Homepage = () => {
 
   return (
     <div className="homepage">
+      {/* Scroll Arrow */}
+      <svg className="homepage-scroll-arrow" viewBox="0 0 80 400" fill="none">
+        <path d="M40 0 Q20 100 40 200 Q60 300 40 380" stroke="rgba(31, 138, 76, 0.4)" strokeWidth="3" strokeDasharray="8 6" strokeLinecap="round"/>
+        <circle cx="40" cy="385" r="8" fill="rgba(31, 138, 76, 0.4)"/>
+        <path d="M35 378 L40 390 L45 378" stroke="rgba(31, 138, 76, 0.4)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+      </svg>
+
       <section className="homepage-hero" aria-label="Hero section">
         <div className="homepage-container">
           <div className="homepage-hero-grid">
@@ -82,7 +89,7 @@ const Homepage = () => {
               
               <p className="homepage-description">
                 Nigeria's premium marketplace for creative jobs. 
-                Find freelance gigs, and showcase your portfolio to top companies.
+                Find creative gigs, and showcase your portfolio to top companies.
               </p>
               
               <div className="homepage-cta-buttons">

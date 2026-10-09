@@ -54,13 +54,6 @@
   border: 1px solid var(--color-line);
   border-radius: 16px;
   padding: 2rem;
-  transition: all 0.3s ease;
-}
-
-.homepage-feature-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(14, 23, 18, 0.08);
-  border-color: var(--color-leaf);
 }
 
 .homepage-feature-icon {

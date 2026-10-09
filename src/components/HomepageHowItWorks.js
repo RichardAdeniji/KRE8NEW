@@ -58,7 +58,6 @@ const HomepageHowItWorks = () => {
         <div className="how-it-works-header">
           <div className="how-it-works-kicker">
             <div className="how-it-works-kicker-rule" aria-hidden="true"></div>
-            <span className="how-it-works-kicker-text">Simple by design</span>
           </div>
           <h2 id="how-it-works-heading" className="how-it-works-title">
             How it works
