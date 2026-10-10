@@ -692,7 +692,7 @@ const Profile = () => {
             {/* Left Sidebar */}
             <div className="profile-sidebar">
             {/* Profile Card */}
-            <div className="profile-user-card mobile-order-2">
+            <div className="profile-user-card mobile-order-1">
               <div className="profile-avatar-circle">
                 <Avatar user={user} size="xlarge" className="profile-avatar-component" />
               </div>
@@ -756,248 +756,6 @@ const Profile = () => {
               )}
             </div>
 
-            {/* Contact Info Card */}
-            {(isAuthenticated && (hasValue(user.email) || hasValue(user.emailAddress) || hasValue(user.phoneNumber) || hasValue(user.phone) || hasValue(user.location))) || (!isAuthenticated && (hasValue(user.email) || hasValue(user.emailAddress) || hasValue(user.phoneNumber) || hasValue(user.phone))) || isCurrentUser ? (
-              <div className="profile-stats-card mobile-order-6">
-                <h3 className="sidebar-card-title">Contact Info</h3>
-
-                {/* Show email only to authenticated users */}
-                {isAuthenticated && hasValue(user.email || user.emailAddress) ? (
-                  <div className="stat-row">
-                    <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
-                      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                        <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1H2zm13 2.383l-4.758 2.855L15 11.114v-5.73zm-.034 6.878L9.271 8.82 8 9.583 6.728 8.82l-5.694 3.44A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.739zM1 11.114l4.758-2.876L1 5.383v5.73z"/>
-                      </svg>
-                      <a href={`mailto:${user.email || user.emailAddress}`}>{user.userType === 'company' ? 'Company Email' : user.email || user.emailAddress}</a>
-                    </span>
-                  </div>
-                ) : !isAuthenticated && hasValue(user.email || user.emailAddress) ? (
-                  <div className="stat-row">
-                    <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
-                      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                        <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1H2zm13 2.383l-4.758 2.855L15 11.114v-5.73zm-.034 6.878L9.271 8.82 8 9.583 6.728 8.82l-5.694 3.44A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.739zM1 11.114l4.758-2.876L1 5.383v5.73z"/>
-                      </svg>
-                      <button
-                        onClick={() => navigate('/login')}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          color: 'var(--color-primary)',
-                          cursor: 'pointer',
-                          fontSize: '0.85rem',
-                          textDecoration: 'underline',
-                          padding: 0
-                        }}
-                      >
-                        Log in to view email
-                      </button>
-                    </span>
-                  </div>
-                ) : null}
-
-                {/* Show phone number only to authenticated users */}
-                {isAuthenticated && hasValue(user.phoneNumber || user.phone) ? (
-                  <div className="stat-row">
-                    <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
-                      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                        <path d="M3.654 1.328a.678.678 0 0 0-1.015-.063L1.605 2.3c-.483.484-.661 1.169-.45 1.77a17.568 17.568 0 0 0 4.168 6.608 17.569 17.569 0 0 0 6.608 4.168c.601.211 1.286.033 1.77-.45l1.034-1.034a.678.678 0 0 0-.063-1.015l-2.307-1.794a.678.678 0 0 0-.58-.122l-2.19.547a1.745 1.745 0 0 1-1.657-.459L5.482 8.062a1.745 1.745 0 0 1-.46-1.657l.548-2.19a.678.678 0 0 0-.122-.58L3.654 1.328z"/>
-                      </svg>
-                      {user.phoneNumber || user.phone}
-                    </span>
-                  </div>
-                ) : !isAuthenticated && hasValue(user.phoneNumber || user.phone) ? (
-                  <div className="stat-row">
-                    <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
-                      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                        <path d="M3.654 1.328a.678.678 0 0 0-1.015-.063L1.605 2.3c-.483.484-.661 1.169-.45 1.77a17.568 17.568 0 0 0 4.168 6.608 17.569 17.569 0 0 0 6.608 4.168c.601.211 1.286.033 1.77-.45l1.034-1.034a.678.678 0 0 0-.063-1.015l-2.307-1.794a.678.678 0 0 0-.58-.122l-2.19.547a1.745 1.745 0 0 1-1.657-.459L5.482 8.062a1.745 1.745 0 0 1-.46-1.657l.548-2.19a.678.678 0 0 0-.122-.58L3.654 1.328z"/>
-                      </svg>
-                      <button
-                        onClick={() => navigate('/login')}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          color: 'var(--color-primary)',
-                          cursor: 'pointer',
-                          fontSize: '0.85rem',
-                          textDecoration: 'underline',
-                          padding: 0
-                        }}
-                      >
-                        Log in to view phone
-                      </button>
-                    </span>
-                  </div>
-                ) : null}
-
-                {/* Show message if no contact info - only for current user */}
-                {!hasValue(user.email || user.emailAddress) && !hasValue(user.phoneNumber || user.phone) && isCurrentUser && (
-                  <div className="stat-row" style={{color: 'var(--text-muted)', fontStyle: 'italic'}}>
-                    <span className="stat-row-value" style={{fontSize: '0.85rem'}}>
-                      Log in to view contact information
-                    </span>
-                  </div>
-                )}
-                {/* Only show location for non-company users (companies have it in company details) */}
-                {user.userType !== 'company' && hasValue(user.location) && (
-                  <div className="stat-row">
-                    <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
-                      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                        <path d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/>
-                      </svg>
-                      {user.location}
-                    </span>
-                  </div>
-                )}
-              </div>
-            ) : null}
-
-            {/* Connect Card */}
-            {hasAnySocial(user) || isCurrentUser ? (
-              <div className="profile-connect-card mobile-order-8">
-                <h3 className="sidebar-card-title">Connect</h3>
-
-                {user.instagram ? (
-                  <a href={buildSocialLink('instagram', user.instagram)} target="_blank" rel="noopener noreferrer" className="connect-link">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" fill="url(#instagram-gradient)"/>
-                      <circle cx="12" cy="12" r="4" stroke="white" strokeWidth="2" fill="none"/>
-                      <circle cx="18.5" cy="5.5" r="1.5" fill="white"/>
-                      <defs>
-                        <linearGradient id="instagram-gradient" x1="0%" y1="100%" x2="100%" y2="0%">
-                          <stop offset="0%" style={{stopColor: '#FD5949', stopOpacity: 1}} />
-                          <stop offset="100%" style={{stopColor: '#F58529', stopOpacity: 1}} />
-                        </linearGradient>
-                      </defs>
-                    </svg>
-                    {socialDisplayLabel('instagram', user.instagram)}
-                  </a>
-                ) : isCurrentUser ? (
-                  <div className="connect-link" style={{opacity: 0.5, cursor: 'default'}}>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" fill="url(#instagram-gradient)"/>
-                      <circle cx="12" cy="12" r="4" stroke="white" strokeWidth="2" fill="none"/>
-                      <circle cx="18.5" cy="5.5" r="1.5" fill="white"/>
-                      <defs>
-                        <linearGradient id="instagram-gradient" x1="0%" y1="100%" x2="100%" y2="0%">
-                          <stop offset="0%" style={{stopColor: '#FD5949', stopOpacity: 1}} />
-                          <stop offset="100%" style={{stopColor: '#F58529', stopOpacity: 1}} />
-                        </linearGradient>
-                      </defs>
-                    </svg>
-                    <span style={{color: 'var(--text-muted)'}}>Add Instagram</span>
-                  </div>
-                ) : null}
-
-                {user.twitter ? (
-                  <a href={buildSocialLink('twitter', user.twitter)} target="_blank" rel="noopener noreferrer" className="connect-link">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#000">
-                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-                    </svg>
-                    {socialDisplayLabel('twitter', user.twitter)}
-                  </a>
-                ) : isCurrentUser ? (
-                  <div className="connect-link" style={{opacity: 0.5, cursor: 'default'}}>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#000">
-                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-                    </svg>
-                    <span style={{color: 'var(--text-muted)'}}>Add X (Twitter)</span>
-                  </div>
-                ) : null}
-
-                {user.tiktok ? (
-                  <a href={buildSocialLink('tiktok', user.tiktok)} target="_blank" rel="noopener noreferrer" className="connect-link">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#000" aria-hidden="true">
-                      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5.8 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.84-.1z"/>
-                    </svg>
-                    {socialDisplayLabel('tiktok', user.tiktok)}
-                  </a>
-                ) : isCurrentUser ? (
-                  <div className="connect-link" style={{opacity: 0.5, cursor: 'default'}}>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#000" aria-hidden="true">
-                      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5.8 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.84-.1z"/>
-                    </svg>
-                    <span style={{color: 'var(--text-muted)'}}>Add TikTok</span>
-                  </div>
-                ) : null}
-
-                {user.facebook ? (
-                  <a href={buildSocialLink('facebook', user.facebook)} target="_blank" rel="noopener noreferrer" className="connect-link">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#1877F2">
-                      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-                    </svg>
-                    {socialDisplayLabel('facebook', user.facebook)}
-                  </a>
-                ) : isCurrentUser ? (
-                  <div className="connect-link" style={{opacity: 0.5, cursor: 'default'}}>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#1877F2">
-                      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-                    </svg>
-                    <span style={{color: 'var(--text-muted)'}}>Add Facebook</span>
-                  </div>
-                ) : null}
-
-                {user.linkedin ? (
-                  <a href={buildSocialLink('linkedin', user.linkedin)} target="_blank" rel="noopener noreferrer" className="connect-link">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#0A66C2">
-                      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
-                    </svg>
-                    {socialDisplayLabel('linkedin', user.linkedin)}
-                  </a>
-                ) : isCurrentUser ? (
-                  <div className="connect-link" style={{opacity: 0.5, cursor: 'default'}}>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#0A66C2">
-                      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
-                    </svg>
-                    <span style={{color: 'var(--text-muted)'}}>Add LinkedIn</span>
-                  </div>
-                ) : null}
-
-                {!hasAnySocial(user) && isCurrentUser && (
-                  <p style={{color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '1rem', textAlign: 'center'}}>
-                    Click "Edit Profile" to add social links
-                  </p>
-                )}
-              </div>
-            ) : null}
-
-            {/* Logout Button - Only show for current user */}
-            {isCurrentUser && (
-              <div className="profile-logout-card mobile-order-9">
-                <button 
-                  onClick={handleLogout}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem 1.5rem',
-                    backgroundColor: 'transparent',
-                    border: '1px solid var(--color-secondary)',
-                    color: 'var(--color-secondary)',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    fontSize: '0.9rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.5rem',
-                    transition: 'all 0.2s ease'
-                  }}
-                  onMouseOver={(e) => {
-                    e.target.style.backgroundColor = 'var(--color-secondary)';
-                    e.target.style.color = 'white';
-                  }}
-                  onMouseOut={(e) => {
-                    e.target.style.backgroundColor = 'transparent';
-                    e.target.style.color = 'var(--color-secondary)';
-                  }}
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                    <polyline points="16 17 21 12 16 7"/>
-                    <line x1="21" y1="12" x2="9" y2="12"/>
-                  </svg>
-                  Logout
-                </button>
-              </div>
-            )}
           </div>
 
           {/* Right Content */}
@@ -1217,6 +975,252 @@ const Profile = () => {
               </div>
             )}
             
+          </div>
+
+          {/* Bottom Section - Contact Info, Connect, Logout */}
+          <div className="profile-bottom-section">
+            {/* Contact Info Card */}
+            {(isAuthenticated && (hasValue(user.email) || hasValue(user.emailAddress) || hasValue(user.phoneNumber) || hasValue(user.phone) || hasValue(user.location))) || (!isAuthenticated && (hasValue(user.email) || hasValue(user.emailAddress) || hasValue(user.phoneNumber) || hasValue(user.phone))) || isCurrentUser ? (
+              <div className="profile-stats-card">
+                <h3 className="sidebar-card-title">Contact Info</h3>
+
+                {/* Show email only to authenticated users */}
+                {isAuthenticated && hasValue(user.email || user.emailAddress) ? (
+                  <div className="stat-row">
+                    <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                        <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1H2zm13 2.383l-4.758 2.855L15 11.114v-5.73zm-.034 6.878L9.271 8.82 8 9.583 6.728 8.82l-5.694 3.44A 1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.739zM1 11.114l4.758-2.876L1 5.383v5.73z"/>
+                      </svg>
+                      <a href={`mailto:${user.email || user.emailAddress}`}>{user.userType === 'company' ? 'Company Email' : user.email || user.emailAddress}</a>
+                    </span>
+                  </div>
+                ) : !isAuthenticated && hasValue(user.email || user.emailAddress) ? (
+                  <div className="stat-row">
+                    <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                        <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1H2zm13 2.383l-4.758 2.855L15 11.114v-5.73zm-.034 6.878L9.271 8.82 8 9.583 6.728 8.82l-5.694 3.44A 1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.739zM1 11.114l4.758-2.876L1 5.383v5.73z"/>
+                      </svg>
+                      <button
+                        onClick={() => navigate('/login')}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: 'var(--color-primary)',
+                          cursor: 'pointer',
+                          fontSize: '0.85rem',
+                          textDecoration: 'underline',
+                          padding: 0
+                        }}
+                      >
+                        Log in to view email
+                      </button>
+                    </span>
+                  </div>
+                ) : null}
+
+                {/* Show phone number only to authenticated users */}
+                {isAuthenticated && hasValue(user.phoneNumber || user.phone) ? (
+                  <div className="stat-row">
+                    <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                        <path d="M3.654 1.328a.678.678 0 0 0-1.015-.063L1.605 2.3c-.483.484-.661 1.169-.45 1.77a17.568 17.568 0 0 0 4.168 6.608 17.569 17.569 0 0 0 6.608 4.168c.601.211 1.286.033 1.77-.45l1.034-1.034a.678.678 0 0 0-.063-1.015l-2.307-1.794a.678.678 0 0 0-.58-.122l-2.19.547a1.745 1.745 0 0 1-1.657-.459L5.482 8.062a1.745 1.745 0 0 1-.46-1.657l.548-2.19a.678.678 0 0 0-.122-.58L3.654 1.328z"/>
+                      </svg>
+                      {user.phoneNumber || user.phone}
+                    </span>
+                  </div>
+                ) : !isAuthenticated && hasValue(user.phoneNumber || user.phone) ? (
+                  <div className="stat-row">
+                    <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                        <path d="M3.654 1.328a.678.678 0 0 0-1.015-.063L1.605 2.3c-.483.484-.661 1.169-.45 1.77a17.568 17.568 0 0 0 4.168 6.608 17.569 17.569 0 0 0 6.608 4.168c.601.211 1.286.033 1.77-.45l1.034-1.034a.678.678 0 0 0-.063-1.015l-2.307-1.794a.678.678 0 0 0-.58-.122l-2.19.547a1.745 1.745 0 0 1-1.657-.459L5.482 8.062a1.745 1.745 0 0 1-.46-1.657l.548-2.19a.678.678 0 0 0-.122-.58L3.654 1.328z"/>
+                      </svg>
+                      <button
+                        onClick={() => navigate('/login')}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: 'var(--color-primary)',
+                          cursor: 'pointer',
+                          fontSize: '0.85rem',
+                          textDecoration: 'underline',
+                          padding: 0
+                        }}
+                      >
+                        Log in to view phone
+                      </button>
+                    </span>
+                  </div>
+                ) : null}
+
+                {/* Show message if no contact info - only for current user */}
+                {!hasValue(user.email || user.emailAddress) && !hasValue(user.phoneNumber || user.phone) && isCurrentUser && (
+                  <div className="stat-row" style={{color: 'var(--text-muted)', fontStyle: 'italic'}}>
+                    <span className="stat-row-value" style={{fontSize: '0.85rem'}}>
+                      Log in to view contact information
+                    </span>
+                  </div>
+                )}
+                {/* Only show location for non-company users (companies have it in company details) */}
+                {user.userType !== 'company' && hasValue(user.location) && (
+                  <div className="stat-row">
+                    <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                        <path d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/>
+                      </svg>
+                      {user.location}
+                    </span>
+                  </div>
+                )}
+              </div>
+            ) : null}
+
+            {/* Connect Card */}
+            {hasAnySocial(user) || isCurrentUser ? (
+              <div className="profile-connect-card">
+                <h3 className="sidebar-card-title">Connect</h3>
+
+                {user.instagram ? (
+                  <a href={buildSocialLink('instagram', user.instagram)} target="_blank" rel="noopener noreferrer" className="connect-link">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" fill="url(#instagram-gradient)"/>
+                      <circle cx="12" cy="12" r="4" stroke="white" strokeWidth="2" fill="none"/>
+                      <circle cx="18.5" cy="5.5" r="1.5" fill="white"/>
+                      <defs>
+                        <linearGradient id="instagram-gradient" x1="0%" y1="100%" x2="100%" y2="0%">
+                          <stop offset="0%" style={{stopColor: '#FD5949', stopOpacity: 1}} />
+                          <stop offset="100%" style={{stopColor: '#F58529', stopOpacity: 1}} />
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                    {socialDisplayLabel('instagram', user.instagram)}
+                  </a>
+                ) : isCurrentUser ? (
+                  <div className="connect-link" style={{opacity: 0.5, cursor: 'default'}}>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" fill="url(#instagram-gradient)"/>
+                      <circle cx="12" cy="12" r="4" stroke="white" strokeWidth="2" fill="none"/>
+                      <circle cx="18.5" cy="5.5" r="1.5" fill="white"/>
+                      <defs>
+                        <linearGradient id="instagram-gradient" x1="0%" y1="100%" x2="100%" y2="0%">
+                          <stop offset="0%" style={{stopColor: '#FD5949', stopOpacity: 1}} />
+                          <stop offset="100%" style={{stopColor: '#F58529', stopOpacity: 1}} />
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                    <span style={{color: 'var(--text-muted)'}}>Add Instagram</span>
+                  </div>
+                ) : null}
+
+                {user.twitter ? (
+                  <a href={buildSocialLink('twitter', user.twitter)} target="_blank" rel="noopener noreferrer" className="connect-link">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#000">
+                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                    </svg>
+                    {socialDisplayLabel('twitter', user.twitter)}
+                  </a>
+                ) : isCurrentUser ? (
+                  <div className="connect-link" style={{opacity: 0.5, cursor: 'default'}}>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#000">
+                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                    </svg>
+                    <span style={{color: 'var(--text-muted)'}}>Add X (Twitter)</span>
+                  </div>
+                ) : null}
+
+                {user.tiktok ? (
+                  <a href={buildSocialLink('tiktok', user.tiktok)} target="_blank" rel="noopener noreferrer" className="connect-link">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#000" aria-hidden="true">
+                      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5.8 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.84-.1z"/>
+                    </svg>
+                    {socialDisplayLabel('tiktok', user.tiktok)}
+                  </a>
+                ) : isCurrentUser ? (
+                  <div className="connect-link" style={{opacity: 0.5, cursor: 'default'}}>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#000" aria-hidden="true">
+                      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5.8 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.84-.1z"/>
+                    </svg>
+                    <span style={{color: 'var(--text-muted)'}}>Add TikTok</span>
+                  </div>
+                ) : null}
+
+                {user.facebook ? (
+                  <a href={buildSocialLink('facebook', user.facebook)} target="_blank" rel="noopener noreferrer" className="connect-link">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#1877F2">
+                      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                    </svg>
+                    {socialDisplayLabel('facebook', user.facebook)}
+                  </a>
+                ) : isCurrentUser ? (
+                  <div className="connect-link" style={{opacity: 0.5, cursor: 'default'}}>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#1877F2">
+                      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                    </svg>
+                    <span style={{color: 'var(--text-muted)'}}>Add Facebook</span>
+                  </div>
+                ) : null}
+
+                {user.linkedin ? (
+                  <a href={buildSocialLink('linkedin', user.linkedin)} target="_blank" rel="noopener noreferrer" className="connect-link">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#0A66C2">
+                      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+                    </svg>
+                    {socialDisplayLabel('linkedin', user.linkedin)}
+                  </a>
+                ) : isCurrentUser ? (
+                  <div className="connect-link" style={{opacity: 0.5, cursor: 'default'}}>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#0A66C2">
+                      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+                    </svg>
+                    <span style={{color: 'var(--text-muted)'}}>Add LinkedIn</span>
+                  </div>
+                ) : null}
+
+                {!hasAnySocial(user) && isCurrentUser && (
+                  <p style={{color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '1rem', textAlign: 'center'}}>
+                    Click "Edit Profile" to add social links
+                  </p>
+                )}
+              </div>
+            ) : null}
+
+            {/* Logout Button - Only show for current user */}
+            {isCurrentUser && (
+              <div className="profile-logout-card">
+                <button 
+                  onClick={handleLogout}
+                  style={{
+                    width: '100%',
+                    padding: '0.75rem 1.5rem',
+                    backgroundColor: 'transparent',
+                    border: '1px solid var(--color-secondary)',
+                    color: 'var(--color-secondary)',
+                    borderRadius: '8px',
+                    cursor: 'pointer',
+                    fontSize: '0.9rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.5rem',
+                    transition: 'all 0.2s ease'
+                  }}
+                  onMouseOver={(e) => {
+                    e.target.style.backgroundColor = 'var(--color-secondary)';
+                    e.target.style.color = 'white';
+                  }}
+                  onMouseOut={(e) => {
+                    e.target.style.backgroundColor = 'transparent';
+                    e.target.style.color = 'var(--color-secondary)';
+                  }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" y1="12" x2="9" y2="12"/>
+                  </svg>
+                  Logout
+                </button>
+              </div>
+            )}
           </div>
         </div>
         ) : null}

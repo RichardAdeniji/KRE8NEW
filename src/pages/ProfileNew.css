@@ -140,6 +140,15 @@
   min-width: 0;
 }
 
+/* Bottom section for Contact Info, Connect, Logout */
+.profile-bottom-section {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+  width: 100%;
+}
+
 .profile-user-card {
   text-align: center;
   position: relative;
@@ -677,6 +686,10 @@
   .company-stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .profile-bottom-section {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Responsive – mobile */
@@ -694,6 +707,9 @@
   }
 
   /* Preserve visual order without display:contents breaking gaps */
+  .mobile-order-1 {
+    order: 1;
+  }
   .mobile-order-2 {
     order: 2;
   }
@@ -720,6 +736,12 @@
   }
   .mobile-order-10 {
     order: 10;
+  }
+  .mobile-order-11 {
+    order: 11;
+  }
+  .mobile-order-12 {
+    order: 12;
   }
 
   .profile-main-wrapper {
