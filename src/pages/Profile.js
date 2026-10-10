@@ -757,21 +757,21 @@ const Profile = () => {
             </div>
 
             {/* Contact Info Card */}
-            {(isAuthenticated && (hasValue(user.email) || hasValue(user.emailAddress) || hasValue(user.phoneNumber) || hasValue(user.phone) || hasValue(user.location))) || (!isAuthenticated && (hasValue(user.email) || hasValue(user.emailAddress) || hasValue(user.phoneNumber) || hasValue(user.phone))) || isCurrentUser ? (
+            {(isAuthenticated && (hasValue(user.email) || hasValue(user.phoneNumber) || hasValue(user.location))) || (!isAuthenticated && (hasValue(user.email) || hasValue(user.phoneNumber))) || isCurrentUser ? (
               <div className="profile-stats-card mobile-order-6">
                 <h3 className="sidebar-card-title">Contact Info</h3>
 
                 {/* Show email only to authenticated users */}
-                {isAuthenticated && hasValue(user.email || user.emailAddress) ? (
+                {isAuthenticated && hasValue(user.email) ? (
                   <div className="stat-row">
                     <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
                       <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                         <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1H2zm13 2.383l-4.758 2.855L15 11.114v-5.73zm-.034 6.878L9.271 8.82 8 9.583 6.728 8.82l-5.694 3.44A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.739zM1 11.114l4.758-2.876L1 5.383v5.73z"/>
                       </svg>
-                      <a href={`mailto:${user.email || user.emailAddress}`}>{user.userType === 'company' ? 'Company Email' : user.email || user.emailAddress}</a>
+                      <a href={`mailto:${user.email}`}>{user.userType === 'company' ? 'Company Email' : user.email}</a>
                     </span>
                   </div>
-                ) : !isAuthenticated && hasValue(user.email || user.emailAddress) ? (
+                ) : !isAuthenticated && hasValue(user.email) ? (
                   <div className="stat-row">
                     <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
                       <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
@@ -796,16 +796,16 @@ const Profile = () => {
                 ) : null}
 
                 {/* Show phone number only to authenticated users */}
-                {isAuthenticated && hasValue(user.phoneNumber || user.phone) ? (
+                {isAuthenticated && hasValue(user.phoneNumber) ? (
                   <div className="stat-row">
                     <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
                       <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                         <path d="M3.654 1.328a.678.678 0 0 0-1.015-.063L1.605 2.3c-.483.484-.661 1.169-.45 1.77a17.568 17.568 0 0 0 4.168 6.608 17.569 17.569 0 0 0 6.608 4.168c.601.211 1.286.033 1.77-.45l1.034-1.034a.678.678 0 0 0-.063-1.015l-2.307-1.794a.678.678 0 0 0-.58-.122l-2.19.547a1.745 1.745 0 0 1-1.657-.459L5.482 8.062a1.745 1.745 0 0 1-.46-1.657l.548-2.19a.678.678 0 0 0-.122-.58L3.654 1.328z"/>
                       </svg>
-                      {user.phoneNumber || user.phone}
+                      {user.phoneNumber}
                     </span>
                   </div>
-                ) : !isAuthenticated && hasValue(user.phoneNumber || user.phone) ? (
+                ) : !isAuthenticated && hasValue(user.phoneNumber) ? (
                   <div className="stat-row">
                     <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
                       <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
@@ -829,11 +829,26 @@ const Profile = () => {
                   </div>
                 ) : null}
 
+                {/* Show company website if available */}
+                {hasValue(user.companyWebsite) && (
+                  <div className="stat-row">
+                    <span className="stat-row-value" style={{fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-start'}}>
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                        <path d="M0 2a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V2zm2-1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H2z"/>
+                        <path d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0zM7.1 4.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 4.995z"/>
+                      </svg>
+                      <a href={user.companyWebsite.startsWith('http') ? user.companyWebsite : `https://${user.companyWebsite}`} target="_blank" rel="noopener noreferrer">
+                        {user.companyWebsite}
+                      </a>
+                    </span>
+                  </div>
+                )}
+
                 {/* Show message if no contact info - only for current user */}
-                {!hasValue(user.email || user.emailAddress) && !hasValue(user.phoneNumber || user.phone) && isCurrentUser && (
+                {!hasValue(user.email) && !hasValue(user.phoneNumber) && !hasValue(user.companyWebsite) && isCurrentUser && (
                   <div className="stat-row" style={{color: 'var(--text-muted)', fontStyle: 'italic'}}>
                     <span className="stat-row-value" style={{fontSize: '0.85rem'}}>
-                      Log in to view contact information
+                      No contact information added
                     </span>
                   </div>
                 )}

@@ -112,6 +112,11 @@ export const normalizeUserFields = (u) => {
   if (!u) return u;
   const normalized = { ...u };
 
+  // Normalize contact fields to standard names
+  normalized.email = normalized.email || normalized.emailAddress || '';
+  normalized.phoneNumber = normalized.phoneNumber || normalized.phone || '';
+  normalized.companyWebsite = normalized.companyWebsite || '';
+
   // Normalize portfolioLinks to a clean array of objects
   let portfolioLinks = safeParseJSON(normalized.portfolioLinks, []);
 
