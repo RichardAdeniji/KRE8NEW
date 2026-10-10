@@ -682,18 +682,21 @@
 /* Responsive – mobile */
 @media (max-width: 820px) {
   .profile-two-column {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-
-  .profile-sidebar,
-  .profile-main-content {
     display: flex;
     flex-direction: column;
     gap: 14px;
   }
 
-  /* Preserve visual order without display:contents breaking gaps */
+  /* Flatten columns so mobile-order applies across the whole profile stack.
+     Gap is kept on the parent flex container. */
+  .profile-sidebar,
+  .profile-main-content {
+    display: contents;
+  }
+
+  .mobile-order-1 {
+    order: 1;
+  }
   .mobile-order-2 {
     order: 2;
   }
