@@ -129,6 +129,7 @@
 .profile-user-card,
 .profile-stats-card,
 .profile-connect-card,
+.profile-logout-card,
 .content-card {
   background: #fff;
   border: 1px solid #E7E3DB;
@@ -391,7 +392,7 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 12px;
+  padding: 14px;
   background: #F4F1EC;
   border-radius: 10px;
   border: 1px solid #E7E3DB;
@@ -403,15 +404,17 @@
 .company-detail-item:hover {
   transform: none;
   box-shadow: none;
-  border-color: #E7E3DB;
+  border-color: #24844F;
+  background: #EBE7E0;
 }
 
 .company-detail-item svg {
   color: #24844F;
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   filter: none;
+  margin-top: 2px;
 }
 
 .company-detail-item > div {
@@ -425,6 +428,8 @@
   font-weight: 600;
   text-transform: none;
   letter-spacing: 0;
+  display: block;
+  margin-bottom: 4px;
 }
 
 .company-detail-value {
@@ -433,11 +438,17 @@
   font-weight: 600;
   overflow-wrap: anywhere;
   word-break: break-word;
+  line-height: 1.4;
 }
 
 .company-detail-value a {
   color: #24844F;
   text-decoration: none;
+  transition: text-decoration 0.15s;
+}
+
+.company-detail-value a:hover {
+  text-decoration: underline;
 }
 
 /* Stats grid */
@@ -703,6 +714,12 @@
   }
   .mobile-order-8 {
     order: 8;
+  }
+  .mobile-order-9 {
+    order: 9;
+  }
+  .mobile-order-10 {
+    order: 10;
   }
 
   .profile-main-wrapper {

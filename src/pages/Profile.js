@@ -758,7 +758,7 @@ const Profile = () => {
 
             {/* Contact Info Card */}
             {(isAuthenticated && (hasValue(user.email) || hasValue(user.emailAddress) || hasValue(user.phoneNumber) || hasValue(user.phone) || hasValue(user.location))) || (!isAuthenticated && (hasValue(user.email) || hasValue(user.emailAddress) || hasValue(user.phoneNumber) || hasValue(user.phone))) || isCurrentUser ? (
-              <div className="profile-stats-card mobile-order-3">
+              <div className="profile-stats-card mobile-order-6">
                 <h3 className="sidebar-card-title">Contact Info</h3>
 
                 {/* Show email only to authenticated users */}
@@ -853,7 +853,7 @@ const Profile = () => {
 
             {/* Connect Card */}
             {hasAnySocial(user) || isCurrentUser ? (
-              <div className="profile-connect-card mobile-order-7">
+              <div className="profile-connect-card mobile-order-8">
                 <h3 className="sidebar-card-title">Connect</h3>
 
                 {user.instagram ? (
@@ -962,7 +962,7 @@ const Profile = () => {
 
             {/* Logout Button - Only show for current user */}
             {isCurrentUser && (
-              <div className="profile-logout-card mobile-order-8">
+              <div className="profile-logout-card mobile-order-9">
                 <button 
                   onClick={handleLogout}
                   style={{
@@ -1004,7 +1004,7 @@ const Profile = () => {
           <div className="profile-main-content">
             {/* About Me */}
             {hasValue(user.userType === 'company' ? (user.companyDescription || user.bio) : user.bio) || isCurrentUser ? (
-              <div className="content-card mobile-order-4">
+              <div className="content-card mobile-order-2">
                 <p className="about-me-text">
                   {user.userType === 'company'
                     ? (user.companyDescription || user.bio || (isCurrentUser ? `Tell us about your company and what makes you unique.` : ''))
@@ -1026,7 +1026,7 @@ const Profile = () => {
 
             {/* Company Details Section - Only for companies */}
             {user.userType === 'company' && (hasValue(user.company?.website) || hasValue(user.company?.industry) || hasValue(user.company?.companySize) || hasValue(user.company?.location) || isCurrentUser) && (
-              <div className="content-card mobile-order-5">
+              <div className="content-card mobile-order-4">
                 <h3 className="content-card-title">Company Details</h3>
                 <div className="company-details-grid">
                   {hasValue(user.company?.website) && (
@@ -1098,7 +1098,7 @@ const Profile = () => {
 
             {/* Posted Jobs for Companies / Specialties & Skills for others */}
             {user.userType === 'company' ? (
-              <div className="content-card mobile-order-5">
+              <div className="content-card mobile-order-3">
                 <div className="jobs-header-with-search">
                   <h3 className="content-card-title">Posted Jobs</h3>
                   <div className="jobs-search-bar">
@@ -1120,7 +1120,7 @@ const Profile = () => {
                 />
               </div>
             ) : (
-              <div className="content-card mobile-order-5">
+              <div className="content-card mobile-order-3">
                 <h3 className="content-card-title">Specialties & Skills</h3>
                 
                 <div className="skills-section">
@@ -1157,7 +1157,7 @@ const Profile = () => {
 
             {/* Enhanced Portfolio - Only for non-company accounts */}
             {user.userType !== 'company' && ((hasValue(user.portfolioLinks) && user.portfolioLinks.length > 0) || hasValue(user.portfolio) || isCurrentUser) && (
-              <div className="content-card mobile-order-6">
+              <div className="content-card mobile-order-5">
                 <h3 className="content-card-title">Portfolio/CV</h3>
 
                 {/* Portfolio Items Grid */}
