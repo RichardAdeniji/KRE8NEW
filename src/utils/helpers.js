@@ -115,7 +115,8 @@ export const normalizeUserFields = (u) => {
   // Normalize contact fields to standard names
   normalized.email = normalized.email || normalized.emailAddress || '';
   normalized.phoneNumber = normalized.phoneNumber || normalized.phone || '';
-  normalized.companyWebsite = normalized.companyWebsite || '';
+  // Get company website from either direct field or company relation
+  normalized.companyWebsite = normalized.companyWebsite || normalized.company?.website || '';
 
   console.log('normalizeUserFields:', {
     originalEmail: u.email,
@@ -125,6 +126,7 @@ export const normalizeUserFields = (u) => {
     originalPhoneAlt: u.phone,
     normalizedPhone: normalized.phoneNumber,
     originalWebsite: u.companyWebsite,
+    companyWebsite: u.company?.website,
     normalizedWebsite: normalized.companyWebsite
   });
 

@@ -536,7 +536,17 @@ const Profile = () => {
   }
 
   // Use the profile user data, fallback to currentUser if profileUser is not set yet
-  const rawUser = profileUser || currentUser;
+  // When viewing own profile, merge contact fields from currentUser since public API excludes them
+  let rawUser = profileUser || currentUser;
+  if (isCurrentUser && profileUser && currentUser) {
+    // Merge contact fields from currentUser (full data) with profileUser (fetched data)
+    rawUser = {
+      ...profileUser,
+      email: currentUser.email || profileUser.email,
+      phoneNumber: currentUser.phoneNumber || profileUser.phoneNumber,
+      companyWebsite: currentUser.companyWebsite || profileUser.companyWebsite
+    };
+  }
   const user = normalizeUserFields(rawUser);
   console.log('Final user data for rendering:', {
     userEmail: user?.email,
@@ -544,6 +554,7 @@ const Profile = () => {
     userCompanyWebsite: user?.companyWebsite,
     userName: user?.fullName,
     dataSource: profileUser ? 'profileUser' : 'currentUser',
+    isCurrentUser,
     rawUserEmail: rawUser?.email,
     rawUserEmailAddress: rawUser?.emailAddress,
     rawUserPhone: rawUser?.phoneNumber,
