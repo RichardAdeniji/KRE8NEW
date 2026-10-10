@@ -21,13 +21,14 @@
   padding: 28px 20px 56px;
 }
 
-/* Title bar – title + action buttons on one horizontal line */
+/* Title bar – "Your Profile" left, action buttons far right on the same row */
 .profile-title-bar {
   display: flex;
+  flex-direction: row;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px 16px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   margin-bottom: 22px;
   width: 100%;
 }
@@ -39,10 +40,14 @@
 
 .profile-title-bar-actions {
   display: flex;
+  flex-direction: row;
   flex-wrap: nowrap;
   gap: 10px;
   align-items: center;
   flex-shrink: 0;
+  margin-left: auto;
+  /* Align with the title text row (not the subtitle) */
+  margin-top: 2px;
 }
 
 .profile-page-title {
@@ -743,15 +748,16 @@
     padding: 20px 14px 48px;
   }
 
-  /* Keep title + Share / Edit on the same horizontal line */
+  /* Keep title + Share / Edit on the same row; buttons stay far right */
   .profile-title-bar {
     flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
+    flex-wrap: nowrap;
+    align-items: flex-start;
   }
 
   .profile-title-bar-actions {
     flex-shrink: 0;
+    margin-left: auto;
   }
 
   .edit-profile-button,
@@ -807,15 +813,17 @@
     font-size: 18px;
   }
 
-  /* Still keep buttons on the same line as the title when possible */
+  /* Buttons stay beside title, far right */
   .profile-title-bar {
     flex-direction: row;
-    align-items: center;
+    flex-wrap: nowrap;
+    align-items: flex-start;
   }
 
   .profile-title-bar-actions {
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    margin-left: auto;
   }
 
   .edit-profile-button,
