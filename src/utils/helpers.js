@@ -117,6 +117,17 @@ export const normalizeUserFields = (u) => {
   normalized.phoneNumber = normalized.phoneNumber || normalized.phone || '';
   normalized.companyWebsite = normalized.companyWebsite || '';
 
+  console.log('normalizeUserFields:', {
+    originalEmail: u.email,
+    originalEmailAddress: u.emailAddress,
+    normalizedEmail: normalized.email,
+    originalPhone: u.phoneNumber,
+    originalPhoneAlt: u.phone,
+    normalizedPhone: normalized.phoneNumber,
+    originalWebsite: u.companyWebsite,
+    normalizedWebsite: normalized.companyWebsite
+  });
+
   // Normalize portfolioLinks to a clean array of objects
   let portfolioLinks = safeParseJSON(normalized.portfolioLinks, []);
 

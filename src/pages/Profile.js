@@ -540,8 +540,15 @@ const Profile = () => {
   const user = normalizeUserFields(rawUser);
   console.log('Final user data for rendering:', {
     userEmail: user?.email,
+    userPhoneNumber: user?.phoneNumber,
+    userCompanyWebsite: user?.companyWebsite,
     userName: user?.fullName,
-    dataSource: profileUser ? 'profileUser' : 'currentUser'
+    dataSource: profileUser ? 'profileUser' : 'currentUser',
+    rawUserEmail: rawUser?.email,
+    rawUserEmailAddress: rawUser?.emailAddress,
+    rawUserPhone: rawUser?.phoneNumber,
+    rawUserPhoneAlt: rawUser?.phone,
+    rawUserWebsite: rawUser?.companyWebsite
   });
 
   const handleLogout = () => {
