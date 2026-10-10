@@ -617,15 +617,11 @@ const Profile = () => {
               {isCurrentUser ? 'Manage your user presence' : 'View user profile'}
             </p>
           </div>
-          <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          <div className="profile-title-bar-actions">
             <button 
-              className="edit-profile-button" 
+              className="share-profile-button" 
               onClick={handleShareProfile}
-              style={{ 
-                backgroundColor: 'transparent',
-                color: 'var(--color-primary)',
-                border: '1px solid var(--color-primary)'
-              }}
+              type="button"
               title="Share Profile"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
