@@ -46,10 +46,6 @@ const Navbar = () => {
             <Link to="/blog" className="navbar-link">
               Blog
             </Link>
-            <span className="navbar-separator">·</span>
-            <Link to="/about" className="navbar-link">
-              About
-            </Link>
 
             {isAuthenticated ? (
               <div className="navbar-actions-auth" ref={accountRef}>
