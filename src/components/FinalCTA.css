@@ -1,110 +1,19 @@
+/* Homepage Final CTA – matches blog-cta styling */
+
 .cta-section {
-  padding: 5rem 0;
+  padding: 70px 0 80px;
   background: var(--color-paper, #F4F1EC);
   position: relative;
-  overflow: hidden;
 }
 
-.cta-content {
+.cta-section .homepage-container {
   max-width: 1180px;
   margin: 0 auto;
   padding: 0 20px;
-  position: relative;
-  z-index: 1;
 }
 
-/* Blog-style CTA panel */
-.cta-content > * {
-  /* wrapper handled by structure */
-}
-
-.cta-section .cta-panel,
-.cta-content {
-  /* Use a full-width green panel like blog-cta */
-}
-
-.cta-decoration {
-  display: none; /* simplify to match blog */
-}
-
-.cta-ring {
-  display: none;
-}
-
-.cta-title {
-  font-family: 'Bricolage Grotesque', Georgia, sans-serif;
-  font-size: clamp(28px, 4.6vw, 48px);
-  font-weight: 800;
-  color: var(--color-ink, #1C1C1C);
-  margin: 0 0 1rem 0;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  max-width: 16ch;
-}
-
-.cta-subtitle {
-  font-size: 1.1rem;
-  color: var(--color-muted, #6B6A66);
-  margin: 0 0 2rem 0;
-  max-width: 42ch;
-  line-height: 1.55;
-}
-
-.cta-buttons {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.cta-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 22px;
-  border-radius: 999px;
-  font: 700 15px inherit;
-  text-decoration: none;
-  transition: transform 0.15s, box-shadow 0.15s;
-  font-family: inherit;
-  cursor: pointer;
-  border: 2px solid var(--color-ink, #1C1C1C);
-}
-
-.cta-btn-primary {
-  background: var(--color-ink, #1C1C1C);
-  color: var(--color-paper, #F4F1EC);
-}
-
-.cta-btn-primary:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 4px 4px 0 var(--color-leaf, #24844F);
-}
-
-.cta-btn-primary:active {
-  transform: none;
-  box-shadow: none;
-}
-
-.cta-btn-secondary {
-  background: transparent;
-  color: var(--color-ink, #1C1C1C);
-}
-
-.cta-btn-secondary:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 4px 4px 0 var(--color-ink, #1C1C1C);
-  background: #fff;
-}
-
-.cta-btn-secondary:active {
-  transform: none;
-  box-shadow: none;
-}
-
-/* Optional: if FinalCTA has a green panel wrapper, style it like blog-cta */
-.cta-section .final-cta-panel,
+/* Green panel – same as .blog-cta */
 .cta-panel {
-  margin: 0;
   border-radius: 36px;
   background: var(--color-leaf, #24844F);
   color: #fff;
@@ -117,38 +26,109 @@
   border: 2px solid var(--color-ink, #1C1C1C);
 }
 
-.cta-panel .cta-title {
-  color: #fff;
+.cta-panel-text {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cta-title {
+  font-family: 'Bricolage Grotesque', Georgia, sans-serif;
+  font-size: clamp(28px, 4.6vw, 48px);
+  font-weight: 800;
   max-width: 16ch;
+  margin: 0;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: #fff;
 }
 
-.cta-panel .cta-subtitle {
+.cta-subtitle {
+  font-size: 1.05rem;
+  line-height: 1.5;
   color: rgba(255, 255, 255, 0.9);
+  margin: 0;
+  max-width: 36ch;
 }
 
-.cta-panel .cta-btn-primary {
+.cta-buttons {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Buttons – match .blog-btn inside .blog-cta */
+.cta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 15px inherit;
+  padding: 14px 22px;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+  font-family: inherit;
+}
+
+.cta-btn-primary {
   background: #fff;
   color: #1C1C1C;
   border-color: #fff;
 }
 
-.cta-panel .cta-btn-primary:hover {
+.cta-btn-primary:hover {
+  transform: translate(-2px, -2px);
   box-shadow: 4px 4px 0 #1C1C1C;
 }
 
-.cta-panel .cta-btn-secondary {
+.cta-btn-primary:active {
+  transform: none;
+  box-shadow: none;
+}
+
+.cta-btn-secondary {
   background: transparent;
   color: #fff;
   border-color: #fff;
 }
 
-.cta-panel .cta-btn-secondary:hover {
+.cta-btn-secondary:hover {
   background: rgba(255, 255, 255, 0.12);
+  transform: translate(-2px, -2px);
   box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.25);
 }
 
-@media (max-width: 768px) {
+.cta-btn-secondary:active {
+  transform: none;
+  box-shadow: none;
+}
+
+@media (max-width: 640px) {
+  .cta-panel {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 28px 24px;
+  }
+
   .cta-title {
-    font-size: 2rem;
+    max-width: none;
+  }
+
+  .cta-buttons {
+    width: 100%;
+  }
+
+  .cta-btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta-btn {
+    transition: none;
   }
 }
