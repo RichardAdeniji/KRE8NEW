@@ -1,5 +1,6 @@
 const express = require('express');
 const { PrismaClient } = require('@prisma/client');
+const { randomUUID } = require('crypto');
 const { authenticateToken, isAdmin } = require('../middleware/auth');
 
 const router = express.Router();
@@ -15,23 +16,30 @@ const CATEGORIES = [
 ];
 
 function slugify(text) {
-  return String(text || '')
-    .toLowerCase()
-    .trim()
-    .replace(/[^\w\s-]/g, '')
-    .replace(/[\s_-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 80) || `post-${Date.now()}`;
+  return (
+    String(text || '')
+      .toLowerCase()
+      .trim()
+      .replace(/[^\w\s-]/g, '')
+      .replace(/[\s_-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 80) || `post-${Date.now()}`
+  );
 }
 
 function estimateReadTime(body) {
-  const words = String(body || '').trim().split(/\s+/).filter(Boolean).length;
+  const words = String(body || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
   const mins = Math.max(1, Math.ceil(words / 200));
   return `${mins} min read`;
 }
 
 function serialize(post) {
   if (!post) return null;
+  const publishedAt = post.publishedAt || post.published_at;
+  const createdAt = post.createdAt || post.created_at;
   return {
     id: post.id,
     title: post.title,
@@ -39,27 +47,23 @@ function serialize(post) {
     body: post.body || '',
     category: post.category,
     author: post.author,
-    date: post.publishedAt
-      ? new Date(post.publishedAt).toLocaleDateString('en-GB', {
+    date: (publishedAt || createdAt)
+      ? new Date(publishedAt || createdAt).toLocaleDateString('en-GB', {
           day: 'numeric',
           month: 'short',
           year: 'numeric',
         })
-      : new Date(post.createdAt).toLocaleDateString('en-GB', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-        }),
-    readTime: post.readTime || estimateReadTime(post.body),
+      : '',
+    readTime: post.readTime || post.read_time || estimateReadTime(post.body),
     cover: post.cover || null,
     url: post.slug ? `/blog/${post.slug}` : undefined,
     slug: post.slug,
     featured: !!post.featured,
     status: post.status,
-    createdAt: post.createdAt,
-    updatedAt: post.updatedAt,
-    publishedAt: post.publishedAt,
-    authorId: post.authorId,
+    createdAt: createdAt,
+    updatedAt: post.updatedAt || post.updated_at,
+    publishedAt: publishedAt,
+    authorId: post.authorId || post.author_id,
   };
 }
 
@@ -81,10 +85,7 @@ function optionalAuth(req, res, next) {
 
 function isStaffPayload(user) {
   if (!user) return false;
-  return (
-    user.role === 'admin' ||
-    ['admin', 'super_admin'].includes(user.userType)
-  );
+  return user.role === 'admin' || ['admin', 'super_admin'].includes(user.userType);
 }
 
 // GET /api/blog/posts
@@ -94,24 +95,33 @@ router.get('/posts', optionalAuth, async (req, res) => {
     const statusQ = (req.query.status || '').toLowerCase();
     const all = req.query.all === '1' || req.query.all === 'true';
 
-    const where = {};
+    let rows;
     if (staff && all) {
-      // no status filter
+      rows = await prisma.$queryRaw`
+        SELECT * FROM blog_posts
+        ORDER BY featured DESC, "publishedAt" DESC NULLS LAST, "createdAt" DESC
+      `;
     } else if (staff && (statusQ === 'draft' || statusQ === 'published')) {
-      where.status = statusQ;
+      rows = await prisma.$queryRaw`
+        SELECT * FROM blog_posts
+        WHERE status = ${statusQ}
+        ORDER BY featured DESC, "publishedAt" DESC NULLS LAST, "createdAt" DESC
+      `;
     } else {
-      where.status = 'published';
+      rows = await prisma.$queryRaw`
+        SELECT * FROM blog_posts
+        WHERE status = 'published'
+        ORDER BY featured DESC, "publishedAt" DESC NULLS LAST, "createdAt" DESC
+      `;
     }
 
-    const posts = await prisma.blogPost.findMany({
-      where,
-      orderBy: [{ featured: 'desc' }, { publishedAt: 'desc' }, { createdAt: 'desc' }],
-    });
-
-    res.json({ success: true, posts: posts.map(serialize) });
+    res.json({ success: true, posts: (rows || []).map(serialize) });
   } catch (error) {
     console.error('List blog posts error:', error);
-    res.status(500).json({ success: false, message: 'Failed to load posts' });
+    res.status(500).json({
+      success: false,
+      message: 'Failed to load posts. Ensure blog_posts migration has been applied.',
+    });
   }
 });
 
@@ -120,11 +130,10 @@ router.get('/posts/:idOrSlug', optionalAuth, async (req, res) => {
   try {
     const key = req.params.idOrSlug;
     const staff = isStaffPayload(req.user);
-    const post = await prisma.blogPost.findFirst({
-      where: {
-        OR: [{ id: key }, { slug: key }],
-      },
-    });
+    const rows = await prisma.$queryRaw`
+      SELECT * FROM blog_posts WHERE id = ${key} OR slug = ${key} LIMIT 1
+    `;
+    const post = rows && rows[0];
     if (!post) {
       return res.status(404).json({ success: false, message: 'Post not found' });
     }
@@ -138,7 +147,7 @@ router.get('/posts/:idOrSlug', optionalAuth, async (req, res) => {
   }
 });
 
-// POST /api/blog/posts  (staff)
+// POST /api/blog/posts
 router.post('/posts', requireStaff, async (req, res) => {
   try {
     const {
@@ -168,8 +177,8 @@ router.post('/posts', requireStaff, async (req, res) => {
 
     const cat = CATEGORIES.includes(category) ? category : 'Community';
     let slug = slugify(customSlug || title);
-    const existing = await prisma.blogPost.findUnique({ where: { slug } });
-    if (existing) slug = `${slug}-${Date.now().toString(36)}`;
+    const clash = await prisma.$queryRaw`SELECT id FROM blog_posts WHERE slug = ${slug} LIMIT 1`;
+    if (clash && clash.length) slug = `${slug}-${Date.now().toString(36)}`;
 
     const authorName =
       String(author || '').trim() ||
@@ -177,36 +186,38 @@ router.post('/posts', requireStaff, async (req, res) => {
       req.user.email ||
       'KRE8 Staff';
 
-    const post = await prisma.blogPost.create({
-      data: {
-        title: String(title).trim(),
-        excerpt: String(excerpt || '').trim(),
-        body: String(body || ''),
-        category: cat,
-        cover: cover ? String(cover).trim() : null,
-        featured: !!featured,
-        status: finalStatus,
-        slug,
-        author: authorName,
-        authorId: req.user.id || req.user.userId || null,
-        readTime: readTime || estimateReadTime(body),
-        publishedAt: finalStatus === 'published' ? new Date() : null,
-      },
-    });
+    const id = randomUUID();
+    const now = new Date();
+    const publishedAt = finalStatus === 'published' ? now : null;
+    const rt = readTime || estimateReadTime(body);
+    const coverVal = cover ? String(cover).trim() : null;
+    const authorId = req.user.id || req.user.userId || null;
 
-    res.status(201).json({ success: true, post: serialize(post) });
+    await prisma.$executeRaw`
+      INSERT INTO blog_posts (
+        id, title, excerpt, body, category, author, "authorId", slug, cover,
+        featured, status, "readTime", "publishedAt", "createdAt", "updatedAt"
+      ) VALUES (
+        ${id}, ${String(title).trim()}, ${String(excerpt || '').trim()}, ${String(body || '')},
+        ${cat}, ${authorName}, ${authorId}, ${slug}, ${coverVal},
+        ${!!featured}, ${finalStatus}, ${rt}, ${publishedAt}, ${now}, ${now}
+      )
+    `;
+
+    const rows = await prisma.$queryRaw`SELECT * FROM blog_posts WHERE id = ${id} LIMIT 1`;
+    res.status(201).json({ success: true, post: serialize(rows[0]) });
   } catch (error) {
     console.error('Create blog post error:', error);
     res.status(500).json({ success: false, message: 'Failed to create post' });
   }
 });
 
-// PUT /api/blog/posts/:id  (staff)
+// PUT /api/blog/posts/:id
 router.put('/posts/:id', requireStaff, async (req, res) => {
   try {
-    const existing = await prisma.blogPost.findUnique({
-      where: { id: req.params.id },
-    });
+    const id = req.params.id;
+    const existingRows = await prisma.$queryRaw`SELECT * FROM blog_posts WHERE id = ${id} LIMIT 1`;
+    const existing = existingRows && existingRows[0];
     if (!existing) {
       return res.status(404).json({ success: false, message: 'Post not found' });
     }
@@ -224,28 +235,30 @@ router.put('/posts/:id', requireStaff, async (req, res) => {
       slug: customSlug,
     } = req.body || {};
 
-    const data = {};
-    if (title !== undefined) data.title = String(title).trim();
-    if (excerpt !== undefined) data.excerpt = String(excerpt).trim();
-    if (body !== undefined) data.body = String(body);
-    if (category !== undefined) {
-      data.category = CATEGORIES.includes(category) ? category : existing.category;
-    }
-    if (cover !== undefined) data.cover = cover ? String(cover).trim() : null;
-    if (featured !== undefined) data.featured = !!featured;
-    if (author !== undefined) data.author = String(author).trim() || existing.author;
-    if (readTime !== undefined) data.readTime = String(readTime);
-    else if (body !== undefined) data.readTime = estimateReadTime(body);
+    const nextTitle = title !== undefined ? String(title).trim() : existing.title;
+    const nextExcerpt =
+      excerpt !== undefined ? String(excerpt).trim() : existing.excerpt || '';
+    const nextBody = body !== undefined ? String(body) : existing.body || '';
+    const nextCategory =
+      category !== undefined && CATEGORIES.includes(category)
+        ? category
+        : existing.category;
+    const nextCover =
+      cover !== undefined ? (cover ? String(cover).trim() : null) : existing.cover;
+    const nextFeatured = featured !== undefined ? !!featured : !!existing.featured;
+    const nextAuthor =
+      author !== undefined
+        ? String(author).trim() || existing.author
+        : existing.author;
+    const nextStatus =
+      status === 'published' || status === 'draft' ? status : existing.status;
+    const nextReadTime =
+      readTime !== undefined
+        ? String(readTime)
+        : body !== undefined
+          ? estimateReadTime(body)
+          : existing.readTime || existing.read_time;
 
-    if (status === 'published' || status === 'draft') {
-      data.status = status;
-      if (status === 'published' && !existing.publishedAt) {
-        data.publishedAt = new Date();
-      }
-    }
-
-    const nextStatus = data.status || existing.status;
-    const nextExcerpt = data.excerpt !== undefined ? data.excerpt : existing.excerpt;
     if (nextStatus === 'published' && !String(nextExcerpt || '').trim()) {
       return res.status(400).json({
         success: false,
@@ -253,39 +266,60 @@ router.put('/posts/:id', requireStaff, async (req, res) => {
       });
     }
 
+    let nextSlug = existing.slug;
     if (customSlug) {
-      const newSlug = slugify(customSlug);
-      if (newSlug !== existing.slug) {
-        const clash = await prisma.blogPost.findUnique({ where: { slug: newSlug } });
-        if (clash && clash.id !== existing.id) {
+      const candidate = slugify(customSlug);
+      if (candidate !== existing.slug) {
+        const clash = await prisma.$queryRaw`
+          SELECT id FROM blog_posts WHERE slug = ${candidate} AND id <> ${id} LIMIT 1
+        `;
+        if (clash && clash.length) {
           return res.status(400).json({ success: false, message: 'Slug already in use' });
         }
-        data.slug = newSlug;
+        nextSlug = candidate;
       }
     }
 
-    const post = await prisma.blogPost.update({
-      where: { id: existing.id },
-      data,
-    });
+    let nextPublishedAt = existing.publishedAt || existing.published_at || null;
+    if (nextStatus === 'published' && !nextPublishedAt) {
+      nextPublishedAt = new Date();
+    }
 
-    res.json({ success: true, post: serialize(post) });
+    const now = new Date();
+    await prisma.$executeRaw`
+      UPDATE blog_posts SET
+        title = ${nextTitle},
+        excerpt = ${nextExcerpt},
+        body = ${nextBody},
+        category = ${nextCategory},
+        cover = ${nextCover},
+        featured = ${nextFeatured},
+        status = ${nextStatus},
+        author = ${nextAuthor},
+        slug = ${nextSlug},
+        "readTime" = ${nextReadTime},
+        "publishedAt" = ${nextPublishedAt},
+        "updatedAt" = ${now}
+      WHERE id = ${id}
+    `;
+
+    const rows = await prisma.$queryRaw`SELECT * FROM blog_posts WHERE id = ${id} LIMIT 1`;
+    res.json({ success: true, post: serialize(rows[0]) });
   } catch (error) {
     console.error('Update blog post error:', error);
     res.status(500).json({ success: false, message: 'Failed to update post' });
   }
 });
 
-// DELETE /api/blog/posts/:id  (staff)
+// DELETE /api/blog/posts/:id
 router.delete('/posts/:id', requireStaff, async (req, res) => {
   try {
-    const existing = await prisma.blogPost.findUnique({
-      where: { id: req.params.id },
-    });
-    if (!existing) {
+    const id = req.params.id;
+    const existingRows = await prisma.$queryRaw`SELECT id FROM blog_posts WHERE id = ${id} LIMIT 1`;
+    if (!existingRows || !existingRows.length) {
       return res.status(404).json({ success: false, message: 'Post not found' });
     }
-    await prisma.blogPost.delete({ where: { id: existing.id } });
+    await prisma.$executeRaw`DELETE FROM blog_posts WHERE id = ${id}`;
     res.json({ success: true, message: 'Post deleted' });
   } catch (error) {
     console.error('Delete blog post error:', error);
