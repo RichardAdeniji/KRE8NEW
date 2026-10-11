@@ -408,6 +408,75 @@ a.blog-post:hover {
   box-shadow: 4px 4px 0 #1C1C1C;
 }
 
+/* Coming soon (non-staff) */
+.blog-coming-soon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 120px);
+  padding: 40px 20px 80px;
+}
+
+.blog-coming-soon-card {
+  width: 100%;
+  max-width: 520px;
+  text-align: center;
+  background: #fff;
+  border: 2px solid var(--color-ink, #1C1C1C);
+  border-radius: 28px;
+  padding: clamp(32px, 5vw, 48px) 28px;
+  box-shadow: 6px 6px 0 rgba(36, 132, 79, 0.2);
+}
+
+.blog-coming-soon-card--loading {
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.blog-coming-soon-kicker {
+  display: inline-block;
+  font: 700 12px inherit;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-leaf, #24844F);
+  background: rgba(36, 132, 79, 0.1);
+  padding: 6px 12px;
+  border-radius: 999px;
+  margin-bottom: 16px;
+}
+
+.blog-coming-soon-title {
+  font-family: 'Bricolage Grotesque', Georgia, sans-serif;
+  font-size: clamp(36px, 8vw, 56px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  margin: 0 0 14px;
+  color: var(--color-ink, #1C1C1C);
+}
+
+.blog-coming-soon-title em {
+  font-style: normal;
+  color: var(--color-leaf, #24844F);
+}
+
+.blog-coming-soon-desc {
+  color: var(--color-muted, #6B6A66);
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 0 0 28px;
+  max-width: 36ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.blog-coming-soon-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .blog-page *,
   .blog-page *::before,
