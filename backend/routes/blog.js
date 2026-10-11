@@ -1,7 +1,10 @@
 const express = require('express');
 const { PrismaClient } = require('@prisma/client');
 const { randomUUID } = require('crypto');
+const multer = require('multer');
+const path = require('path');
 const { authenticateToken, isAdmin } = require('../middleware/auth');
+const { uploadToR2 } = require('../services/storage');
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -14,6 +17,18 @@ const CATEGORIES = [
   'Community',
   'Tools',
 ];
+
+const coverUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype && file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'), false);
+    }
+  },
+});
 
 function slugify(text) {
   return (
@@ -87,6 +102,49 @@ function isStaffPayload(user) {
   if (!user) return false;
   return user.role === 'admin' || ['admin', 'super_admin'].includes(user.userType);
 }
+
+// POST /api/blog/upload-cover — staff only, local image → R2
+router.post(
+  '/upload-cover',
+  requireStaff,
+  (req, res, next) => {
+    coverUpload.single('cover')(req, res, (err) => {
+      if (err) {
+        const msg =
+          err.code === 'LIMIT_FILE_SIZE'
+            ? 'Image must be under 5MB'
+            : err.message || 'Upload failed';
+        return res.status(400).json({ success: false, message: msg });
+      }
+      next();
+    });
+  },
+  async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ success: false, message: 'No image file provided' });
+      }
+
+      const ext =
+        path.extname(req.file.originalname || '').toLowerCase() ||
+        (req.file.mimetype === 'image/png'
+          ? '.png'
+          : req.file.mimetype === 'image/webp'
+            ? '.webp'
+            : req.file.mimetype === 'image/gif'
+              ? '.gif'
+              : '.jpg');
+
+      const key = `blog-covers/${Date.now()}-${randomUUID().slice(0, 8)}${ext}`;
+      const publicUrl = await uploadToR2(req.file.buffer, key, req.file.mimetype);
+
+      res.json({ success: true, url: publicUrl });
+    } catch (error) {
+      console.error('Blog cover upload error:', error);
+      res.status(500).json({ success: false, message: 'Failed to upload cover image' });
+    }
+  }
+);
 
 // GET /api/blog/posts
 router.get('/posts', optionalAuth, async (req, res) => {
