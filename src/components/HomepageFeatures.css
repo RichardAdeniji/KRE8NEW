@@ -1,7 +1,7 @@
 .homepage-features {
   padding: 5rem 0;
-  background: var(--color-paper);
-  border-top: 1px solid var(--color-line);
+  background: var(--color-paper, #F4F1EC);
+  border-top: 2px solid var(--color-line, #E2DDD3);
 }
 
 .homepage-features-header {
@@ -10,10 +10,10 @@
 }
 
 .homepage-features-title {
-  font-family: 'Bricolage Grotesque', 'Figtree', sans-serif;
+  font-family: 'Bricolage Grotesque', Georgia, sans-serif;
   font-size: 2.5rem;
   font-weight: 800;
-  color: var(--color-ink);
+  color: var(--color-ink, #1C1C1C);
   letter-spacing: -0.02em;
   margin: 0 0 1rem 0;
 }
@@ -27,7 +27,7 @@
 .homepage-features-subtitle {
   font-size: 1.1rem;
   line-height: 1.6;
-  color: var(--color-muted);
+  color: var(--color-muted, #6B6A66);
   max-width: 600px;
   margin: 0 auto;
 }
@@ -35,7 +35,7 @@
 .homepage-features-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 2rem;
+  gap: 18px;
 }
 
 @media (max-width: 1024px) {
@@ -50,11 +50,27 @@
   }
 }
 
+/* Feature cards – blog post style */
 .homepage-feature-card {
-  background: white;
-  border: 1px solid var(--color-line);
-  border-radius: 16px;
+  background: #fff;
+  border: 2px solid var(--color-line, #E2DDD3);
+  border-radius: 24px;
   padding: 2rem;
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  animation: homepage-pop 0.35s ease-out both;
+}
+
+.homepage-feature-card:hover {
+  transform: translateY(-6px) rotate(-0.5deg);
+  border-color: var(--color-ink, #1C1C1C);
+  box-shadow: 6px 6px 0 rgba(36, 132, 79, 0.12);
+}
+
+@keyframes homepage-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
 }
 
 .homepage-feature-icon {
@@ -62,13 +78,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  color: var(--color-leaf, #24844F);
 }
 
 .homepage-feature-title {
-  font-family: 'Bricolage Grotesque', 'Figtree', sans-serif;
+  font-family: 'Bricolage Grotesque', Georgia, sans-serif;
   font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--color-ink);
+  font-weight: 800;
+  color: var(--color-ink, #1C1C1C);
   margin: 0 0 0.75rem 0;
   letter-spacing: -0.01em;
 }
@@ -76,6 +93,12 @@
 .homepage-feature-description {
   font-size: 1rem;
   line-height: 1.6;
-  color: var(--color-muted);
+  color: var(--color-muted, #6B6A66);
   margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .homepage-feature-card {
+    animation: none;
+  }
 }
