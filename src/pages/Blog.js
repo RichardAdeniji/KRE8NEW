@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
@@ -55,9 +55,16 @@ const authHeaders = () => {
   };
 };
 
+const authHeadersMultipart = () => {
+  const token = localStorage.getItem('kre8_token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
 const PostEditorModal = ({ open, initial, onClose, onSaved, user }) => {
   const [form, setForm] = useState(initial || emptyForm(user));
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     if (open) setForm(initial || emptyForm(user));
@@ -71,6 +78,47 @@ const PostEditorModal = ({ open, initial, onClose, onSaved, user }) => {
     setForm((f) => ({ ...f, [key]: val }));
   };
 
+  const handleCoverFile = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please choose an image file');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image must be under 5MB');
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const body = new FormData();
+      body.append('cover', file);
+      const res = await fetch(buildApiUrl('/blog/upload-cover'), {
+        method: 'POST',
+        headers: authHeadersMultipart(),
+        body,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success || !data.url) {
+        toast.error(data.message || 'Could not upload image');
+        return;
+      }
+      setForm((f) => ({ ...f, cover: data.url }));
+      toast.success('Cover image uploaded');
+    } catch {
+      toast.error('Network error while uploading');
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const clearCover = () => {
+    setForm((f) => ({ ...f, cover: '' }));
+  };
+
   const submit = async (statusOverride) => {
     const status = statusOverride || form.status;
     if (!form.title.trim()) {
@@ -79,6 +127,10 @@ const PostEditorModal = ({ open, initial, onClose, onSaved, user }) => {
     }
     if (status === 'published' && !form.excerpt.trim()) {
       toast.error('Excerpt is required to publish');
+      return;
+    }
+    if (uploading) {
+      toast.error('Wait for the cover upload to finish');
       return;
     }
     setSaving(true);
@@ -117,6 +169,8 @@ const PostEditorModal = ({ open, initial, onClose, onSaved, user }) => {
     }
   };
 
+  const busy = saving || uploading;
+
   return (
     <div className="blog-modal-overlay" role="dialog" aria-modal="true">
       <div className="blog-modal">
@@ -153,23 +207,76 @@ const PostEditorModal = ({ open, initial, onClose, onSaved, user }) => {
               <input value={form.author} onChange={set('author')} placeholder="Author name" />
             </label>
           </div>
-          <label className="blog-field">
-            <span>Cover image URL (optional)</span>
-            <input value={form.cover} onChange={set('cover')} placeholder="https://…" />
-          </label>
+
+          <div className="blog-field">
+            <span>Cover image (optional)</span>
+            <div className="blog-cover-upload">
+              {form.cover ? (
+                <div className="blog-cover-preview">
+                  <img src={form.cover} alt="Cover preview" />
+                  <div className="blog-cover-preview-actions">
+                    <button
+                      type="button"
+                      className="blog-btn blog-btn--sm blog-btn--alt"
+                      onClick={() => fileInputRef.current && fileInputRef.current.click()}
+                      disabled={busy}
+                    >
+                      Replace
+                    </button>
+                    <button
+                      type="button"
+                      className="blog-btn blog-btn--sm blog-btn--danger"
+                      onClick={clearCover}
+                      disabled={busy}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="blog-cover-dropzone"
+                  onClick={() => fileInputRef.current && fileInputRef.current.click()}
+                  disabled={busy}
+                >
+                  {uploading ? 'Uploading…' : 'Upload from device'}
+                  <span className="blog-cover-dropzone-hint">JPG, PNG, WebP or GIF · max 5MB</span>
+                </button>
+              )}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="blog-cover-file-input"
+                onChange={handleCoverFile}
+                disabled={busy}
+              />
+              <label className="blog-field blog-cover-url-field">
+                <span>Or paste image URL</span>
+                <input
+                  value={form.cover}
+                  onChange={set('cover')}
+                  placeholder="https://…"
+                  disabled={uploading}
+                />
+              </label>
+            </div>
+          </div>
+
           <label className="blog-check">
             <input type="checkbox" checked={!!form.featured} onChange={set('featured')} />
             Featured on blog home
           </label>
         </div>
         <div className="blog-modal-footer">
-          <button type="button" className="blog-btn blog-btn--alt" onClick={onClose} disabled={saving}>
+          <button type="button" className="blog-btn blog-btn--alt" onClick={onClose} disabled={busy}>
             Cancel
           </button>
-          <button type="button" className="blog-btn blog-btn--alt" onClick={() => submit('draft')} disabled={saving}>
+          <button type="button" className="blog-btn blog-btn--alt" onClick={() => submit('draft')} disabled={busy}>
             {saving ? 'Saving…' : 'Save draft'}
           </button>
-          <button type="button" className="blog-btn" onClick={() => submit('published')} disabled={saving}>
+          <button type="button" className="blog-btn" onClick={() => submit('published')} disabled={busy}>
             {saving ? 'Saving…' : 'Publish'}
           </button>
         </div>
@@ -200,7 +307,6 @@ const BlogContent = ({ user, staff }) => {
           path = `/blog/posts?status=${statusFilter}`;
         }
       } else {
-        // Public: only published posts
         path = '/blog/posts?status=published';
       }
       const res = await fetch(buildApiUrl(path), { headers: authHeaders() });
@@ -228,7 +334,6 @@ const BlogContent = ({ user, staff }) => {
   const filtered = useMemo(() => {
     const q = term.trim().toLowerCase();
     return posts.filter((p) => {
-      // Public view: only show published
       if (!staff && p.status && p.status !== 'published') return false;
       const matchTopic = topic === 'All' || p.category === topic;
       const matchTerm =
