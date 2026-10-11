@@ -24,6 +24,7 @@ import PrivacyPolicy from './pages/PrivacyPolicy';
 import BrowseCreatives from './pages/BrowseCreatives';
 import MeetTheTeam from './pages/Founders';
 import Blog from './pages/Blog';
+import BlogPost from './pages/BlogPost';
 import Footer from './components/Footer';
 import RequireProfile from './components/RequireProfile';
 import AuthPage from './pages/AuthPage';
@@ -136,6 +137,7 @@ function App() {
                 <Route path="/founders" element={<MeetTheTeam />} />
                 <Route path="/meet-the-team" element={<MeetTheTeam />} />
                 <Route path="/blog" element={<Blog />} />
+                <Route path="/blog/:slug" element={<BlogPost />} />
                 <Route path="/admin/login" element={<AdminLogin />} />
                 <Route path="/admin/signup" element={<Navigate to="/admin/login" replace />} />
                 <Route path="/admin/dashboard" element={<AdminDashboard />} />
