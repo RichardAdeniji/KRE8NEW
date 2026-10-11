@@ -43,6 +43,10 @@ const Navbar = () => {
               Browse Creatives
             </Link>
             <span className="navbar-separator">·</span>
+            <Link to="/blog" className="navbar-link">
+              Blog
+            </Link>
+            <span className="navbar-separator">·</span>
             <Link to="/about" className="navbar-link">
               About
             </Link>
@@ -126,6 +130,9 @@ const Navbar = () => {
             </Link>
             <Link to="/browse-creatives" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
               Browse Creatives
+            </Link>
+            <Link to="/blog" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+              Blog
             </Link>
             {isAuthenticated ? (
               <>
