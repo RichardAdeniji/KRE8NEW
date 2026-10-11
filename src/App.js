@@ -23,6 +23,7 @@ import About from './pages/About';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import BrowseCreatives from './pages/BrowseCreatives';
 import MeetTheTeam from './pages/Founders';
+import Blog from './pages/Blog';
 import Footer from './components/Footer';
 import RequireProfile from './components/RequireProfile';
 import AuthPage from './pages/AuthPage';
@@ -81,6 +82,7 @@ const ConditionalFooter = () => {
     '/about',
     '/founders',
     '/browse-creatives',
+    '/blog',
     '/error'
   ];
 
@@ -160,6 +162,7 @@ function App() {
                 <Route path="/browse-creatives" element={<BrowseCreatives />} />
                 <Route path="/founders" element={<MeetTheTeam />} />
                 <Route path="/meet-the-team" element={<MeetTheTeam />} />
+                <Route path="/blog" element={<Blog />} />
                 <Route path="/admin/login" element={<AdminLogin />} />
                 <Route path="/admin/signup" element={<Navigate to="/admin/login" replace />} />
                 <Route path="/admin/dashboard" element={<AdminDashboard />} />
