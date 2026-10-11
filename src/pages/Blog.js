@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import Navbar from '../components/Navbar';
+import { useUser } from '../context/UserContext';
 import './Blog.css';
 
 /** Set this to your blog API URL when ready.
@@ -19,12 +20,48 @@ const TOPICS = {
   Tools: '#24844F',
 };
 
+const STAFF_TYPES = ['admin', 'super_admin', 'moderator', 'platform_admin'];
+
+const isStaffUser = (user) => {
+  if (!user) return false;
+  const type = (user.userType || '').toLowerCase();
+  const role = (user.role || '').toLowerCase();
+  return (
+    STAFF_TYPES.includes(type) ||
+    STAFF_TYPES.includes(role) ||
+    role === 'admin'
+  );
+};
+
 const topicColor = (topic) => TOPICS[topic] || '#EBE7E0';
 
 const metaLine = (p) =>
   [p.author, p.date, p.readTime].filter(Boolean).join(' · ');
 
-const Blog = () => {
+const BlogComingSoon = () => (
+  <div className="blog-coming-soon">
+    <div className="blog-coming-soon-card">
+      <span className="blog-coming-soon-kicker">Blog</span>
+      <h1 className="blog-coming-soon-title">
+        Coming <em>soon</em>
+      </h1>
+      <p className="blog-coming-soon-desc">
+        We're putting together stories, tips and guides for Nigerian creatives
+        and the people who hire them. Check back shortly.
+      </p>
+      <div className="blog-coming-soon-actions">
+        <Link to="/gigs" className="blog-btn">
+          Browse jobs
+        </Link>
+        <Link to="/" className="blog-btn blog-btn--alt">
+          Back home
+        </Link>
+      </div>
+    </div>
+  </div>
+);
+
+const BlogContent = () => {
   const [topic, setTopic] = useState('All');
   const [term, setTerm] = useState('');
   const [shown, setShown] = useState(6);
@@ -86,23 +123,7 @@ const Blog = () => {
     topic === 'All' ? Object.keys(TOPICS) : [topic, topic, topic, topic, topic];
 
   return (
-    <div className="blog-page">
-      <Helmet>
-        <title>Blog – KRE8</title>
-        <meta
-          name="description"
-          content="Stories, tips and guides for Nigerian creatives and the people who hire them."
-        />
-        <meta property="og:title" content="Blog – KRE8" />
-        <meta
-          property="og:description"
-          content="Stories, tips and guides for Nigerian creatives and the people who hire them."
-        />
-        <meta property="og:url" content="https://kre8.ng/blog" />
-      </Helmet>
-
-      <Navbar />
-
+    <>
       <header className="blog-hero">
         <div className="blog-wrap">
           <div className="blog-hero-row">
@@ -161,7 +182,6 @@ const Blog = () => {
           </p>
         )}
 
-        {/* Placeholder layout when no API is configured */}
         {!loading && !failed && !posts && (
           <>
             <div
@@ -216,7 +236,6 @@ const Blog = () => {
           </>
         )}
 
-        {/* Live posts */}
         {!loading && !failed && filtered && (
           <>
             {filtered.length === 0 ? (
@@ -310,6 +329,45 @@ const Blog = () => {
           </Link>
         </div>
       </main>
+    </>
+  );
+};
+
+const Blog = () => {
+  const { user, loading: authLoading } = useUser();
+  const staff = isStaffUser(user);
+
+  return (
+    <div className="blog-page">
+      <Helmet>
+        <title>{staff ? 'Blog – KRE8' : 'Blog coming soon – KRE8'}</title>
+        <meta
+          name="description"
+          content="Stories, tips and guides for Nigerian creatives and the people who hire them."
+        />
+        <meta property="og:title" content="Blog – KRE8" />
+        <meta
+          property="og:description"
+          content="Stories, tips and guides for Nigerian creatives and the people who hire them."
+        />
+        <meta property="og:url" content="https://kre8.ng/blog" />
+      </Helmet>
+
+      <Navbar />
+
+      {authLoading ? (
+        <div className="blog-coming-soon">
+          <div className="blog-coming-soon-card blog-coming-soon-card--loading">
+            <div className="blog-skeleton" style={{ height: 24, width: 120, margin: '0 auto 16px' }} />
+            <div className="blog-skeleton" style={{ height: 48, width: '60%', margin: '0 auto 12px' }} />
+            <div className="blog-skeleton" style={{ height: 16, width: '80%', margin: '0 auto' }} />
+          </div>
+        </div>
+      ) : staff ? (
+        <BlogContent />
+      ) : (
+        <BlogComingSoon />
+      )}
     </div>
   );
 };
