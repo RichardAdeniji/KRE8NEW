@@ -20,14 +20,6 @@ const Homepage = () => {
     }
   ];
 
-  const categories = [
-    { name: 'Design', slug: 'design' },
-    { name: 'Development', slug: 'development' },
-    { name: 'Marketing', slug: 'marketing' },
-    { name: 'Video Editing', slug: 'video-editing' },
-    { name: 'Photography', slug: 'photography' }
-  ];
-
   const nextVideo = () => {
     if (isAnimating) return;
     setIsAnimating(true);
@@ -153,18 +145,6 @@ const Homepage = () => {
                   </div>
                 </div>
               </div>
-
-              <nav className="homepage-categories" aria-label="Browse by category">
-                {categories.map((category) => (
-                  <Link
-                    key={category.slug}
-                    to={`/gigs?category=${category.slug}`}
-                    className="homepage-category-chip"
-                  >
-                    {category.name}
-                  </Link>
-                ))}
-              </nav>
             </div>
           </div>
         </div>
