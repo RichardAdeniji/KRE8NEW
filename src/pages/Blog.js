@@ -55,29 +55,6 @@ const authHeaders = () => {
   };
 };
 
-const BlogComingSoon = () => (
-  <div className="blog-coming-soon">
-    <div className="blog-coming-soon-card">
-      <span className="blog-coming-soon-kicker">Blog</span>
-      <h1 className="blog-coming-soon-title">
-        Coming <em>soon</em>
-      </h1>
-      <p className="blog-coming-soon-desc">
-        We&apos;re putting together stories, tips and guides for Nigerian creatives
-        and the people who hire them. Check back shortly.
-      </p>
-      <div className="blog-coming-soon-actions">
-        <Link to="/gigs" className="blog-btn">
-          Browse jobs
-        </Link>
-        <Link to="/" className="blog-btn blog-btn--alt">
-          Back home
-        </Link>
-      </div>
-    </div>
-  </div>
-);
-
 const PostEditorModal = ({ open, initial, onClose, onSaved, user }) => {
   const [form, setForm] = useState(initial || emptyForm(user));
   const [saving, setSaving] = useState(false);
@@ -201,12 +178,12 @@ const PostEditorModal = ({ open, initial, onClose, onSaved, user }) => {
   );
 };
 
-const BlogContent = ({ user }) => {
+const BlogContent = ({ user, staff }) => {
   const [topic, setTopic] = useState('All');
   const [term, setTerm] = useState('');
   const [shown, setShown] = useState(6);
   const [posts, setPosts] = useState([]);
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState(staff ? 'all' : 'published');
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -216,9 +193,15 @@ const BlogContent = ({ user }) => {
     setLoading(true);
     setFailed(false);
     try {
-      let path = '/blog/posts?all=1';
-      if (statusFilter === 'draft' || statusFilter === 'published') {
-        path = `/blog/posts?status=${statusFilter}`;
+      let path;
+      if (staff) {
+        path = '/blog/posts?all=1';
+        if (statusFilter === 'draft' || statusFilter === 'published') {
+          path = `/blog/posts?status=${statusFilter}`;
+        }
+      } else {
+        // Public: only published posts
+        path = '/blog/posts?status=published';
       }
       const res = await fetch(buildApiUrl(path), { headers: authHeaders() });
       const data = await res.json().catch(() => ({}));
@@ -234,7 +217,7 @@ const BlogContent = ({ user }) => {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter]);
+  }, [statusFilter, staff]);
 
   useEffect(() => {
     loadPosts();
@@ -245,13 +228,15 @@ const BlogContent = ({ user }) => {
   const filtered = useMemo(() => {
     const q = term.trim().toLowerCase();
     return posts.filter((p) => {
+      // Public view: only show published
+      if (!staff && p.status && p.status !== 'published') return false;
       const matchTopic = topic === 'All' || p.category === topic;
       const matchTerm =
         !q ||
         `${p.title || ''} ${p.excerpt || ''}`.toLowerCase().includes(q);
       return matchTopic && matchTerm;
     });
-  }, [posts, topic, term]);
+  }, [posts, topic, term, staff]);
 
   const handleDelete = async (post) => {
     if (!window.confirm(`Delete “${post.title}”? This cannot be undone.`)) return;
@@ -293,8 +278,8 @@ const BlogContent = ({ user }) => {
   };
 
   const featured =
-    filtered.find((p) => p.featured && p.status === 'published') ||
-    filtered.find((p) => p.status === 'published') ||
+    filtered.find((p) => p.featured && (!p.status || p.status === 'published')) ||
+    filtered.find((p) => !p.status || p.status === 'published') ||
     filtered[0];
   const rest = featured ? filtered.filter((p) => p !== featured) : filtered;
 
@@ -302,27 +287,29 @@ const BlogContent = ({ user }) => {
     <>
       <header className="blog-hero">
         <div className="blog-wrap">
-          <div className="blog-staff-toolbar">
-            <div className="blog-staff-toolbar-left">
-              <span className="blog-staff-label">Staff CMS</span>
-              <div className="blog-status-filters" role="group" aria-label="Filter by status">
-                {['all', 'published', 'draft'].map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    className="blog-filter-chip blog-filter-chip--sm"
-                    aria-pressed={statusFilter === s}
-                    onClick={() => setStatusFilter(s)}
-                  >
-                    {s === 'all' ? 'All' : s.charAt(0).toUpperCase() + s.slice(1)}
-                  </button>
-                ))}
+          {staff && (
+            <div className="blog-staff-toolbar">
+              <div className="blog-staff-toolbar-left">
+                <span className="blog-staff-label">Staff CMS</span>
+                <div className="blog-status-filters" role="group" aria-label="Filter by status">
+                  {['all', 'published', 'draft'].map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      className="blog-filter-chip blog-filter-chip--sm"
+                      aria-pressed={statusFilter === s}
+                      onClick={() => setStatusFilter(s)}
+                    >
+                      {s === 'all' ? 'All' : s.charAt(0).toUpperCase() + s.slice(1)}
+                    </button>
+                  ))}
+                </div>
               </div>
+              <button type="button" className="blog-btn" onClick={openNew}>
+                + New post
+              </button>
             </div>
-            <button type="button" className="blog-btn" onClick={openNew}>
-              + New post
-            </button>
-          </div>
+          )}
 
           <div className="blog-hero-row">
             <div>
@@ -378,16 +365,22 @@ const BlogContent = ({ user }) => {
 
         {!loading && failed && (
           <p className="blog-empty">
-            We couldn&apos;t load articles. Ensure the blog API is up and the migration has been applied.
+            We couldn't load articles right now. Please try again later.
           </p>
         )}
 
         {!loading && !failed && filtered.length === 0 && (
           <div className="blog-empty-state">
-            <p className="blog-empty">No posts yet. Write the first one.</p>
-            <button type="button" className="blog-btn" onClick={openNew}>
-              Write a post
-            </button>
+            <p className="blog-empty">
+              {staff
+                ? 'No posts yet. Write the first one.'
+                : 'No articles published yet. Check back soon.'}
+            </p>
+            {staff && (
+              <button type="button" className="blog-btn" onClick={openNew}>
+                Write a post
+              </button>
+            )}
           </div>
         )}
 
@@ -395,10 +388,7 @@ const BlogContent = ({ user }) => {
           <>
             {featured && (
               <div className="blog-feat-wrap">
-                <div
-                  className="blog-feat"
-                  style={{ cursor: 'default' }}
-                >
+                <div className="blog-feat" style={{ cursor: 'default' }}>
                   <div
                     className="blog-feat-cover"
                     style={{ '--c': topicColor(featured.category) }}
@@ -411,24 +401,26 @@ const BlogContent = ({ user }) => {
                   </div>
                   <div className="blog-feat-body">
                     <span className="blog-lab">{featured.category}</span>
-                    {featured.status === 'draft' && (
+                    {staff && featured.status === 'draft' && (
                       <span className="blog-draft-badge">Draft</span>
                     )}
                     <h2>{featured.title}</h2>
                     <p className="blog-exc">{featured.excerpt}</p>
                     <div className="blog-meta">{metaLine(featured)}</div>
-                    <div className="blog-card-actions">
-                      <button type="button" className="blog-btn blog-btn--sm" onClick={() => openEdit(featured)}>
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="blog-btn blog-btn--sm blog-btn--danger"
-                        onClick={() => handleDelete(featured)}
-                      >
-                        Delete
-                      </button>
-                    </div>
+                    {staff && (
+                      <div className="blog-card-actions">
+                        <button type="button" className="blog-btn blog-btn--sm" onClick={() => openEdit(featured)}>
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="blog-btn blog-btn--sm blog-btn--danger"
+                          onClick={() => handleDelete(featured)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -449,24 +441,26 @@ const BlogContent = ({ user }) => {
                   </div>
                   <div className="blog-post-body">
                     <span className="blog-meta">{p.category}</span>
-                    {p.status === 'draft' && (
+                    {staff && p.status === 'draft' && (
                       <span className="blog-draft-badge">Draft</span>
                     )}
                     <h3>{p.title}</h3>
                     <p className="blog-exc">{p.excerpt}</p>
                     <div className="blog-meta">{metaLine(p)}</div>
-                    <div className="blog-card-actions">
-                      <button type="button" className="blog-btn blog-btn--sm" onClick={() => openEdit(p)}>
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="blog-btn blog-btn--sm blog-btn--danger"
-                        onClick={() => handleDelete(p)}
-                      >
-                        Delete
-                      </button>
-                    </div>
+                    {staff && (
+                      <div className="blog-card-actions">
+                        <button type="button" className="blog-btn blog-btn--sm" onClick={() => openEdit(p)}>
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="blog-btn blog-btn--sm blog-btn--danger"
+                          onClick={() => handleDelete(p)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}
@@ -487,20 +481,33 @@ const BlogContent = ({ user }) => {
         )}
 
         <div className="blog-cta">
-          <h2>Got a story worth telling?</h2>
-          <button type="button" className="blog-btn" onClick={openNew}>
-            Write a post
-          </button>
+          {staff ? (
+            <>
+              <h2>Got a story worth telling?</h2>
+              <button type="button" className="blog-btn" onClick={openNew}>
+                Write a post
+              </button>
+            </>
+          ) : (
+            <>
+              <h2>Ready to start job hunting?</h2>
+              <Link to="/gigs" className="blog-btn">
+                Browse jobs
+              </Link>
+            </>
+          )}
         </div>
       </main>
 
-      <PostEditorModal
-        open={editorOpen}
-        initial={editing}
-        user={user}
-        onClose={() => setEditorOpen(false)}
-        onSaved={() => loadPosts()}
-      />
+      {staff && (
+        <PostEditorModal
+          open={editorOpen}
+          initial={editing}
+          user={user}
+          onClose={() => setEditorOpen(false)}
+          onSaved={() => loadPosts()}
+        />
+      )}
     </>
   );
 };
@@ -512,7 +519,7 @@ const Blog = () => {
   return (
     <div className="blog-page">
       <Helmet>
-        <title>{staff ? 'Blog – KRE8' : 'Blog coming soon – KRE8'}</title>
+        <title>Blog – KRE8</title>
         <meta
           name="description"
           content="Stories, tips and guides for Nigerian creatives and the people who hire them."
@@ -531,10 +538,8 @@ const Blog = () => {
             <div className="blog-skeleton" style={{ height: 16, width: '80%', margin: '0 auto' }} />
           </div>
         </div>
-      ) : staff ? (
-        <BlogContent user={user} />
       ) : (
-        <BlogComingSoon />
+        <BlogContent user={user} staff={staff} />
       )}
     </div>
   );
