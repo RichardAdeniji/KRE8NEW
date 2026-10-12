@@ -1,21 +1,24 @@
+/* Login – neo-brutalist (matches blog) */
+
 .login-page {
   min-height: 100vh;
-  background-color: var(--color-white);
+  background-color: var(--color-paper, #F4F1EC);
   display: flex;
   align-items: flex-start;
   justify-content: center;
   padding: 3rem 1.25rem;
+  font-family: 'Figtree', system-ui, sans-serif;
+  color: var(--color-ink, #1C1C1C);
 }
-
 
 .login-card {
   width: 100%;
   max-width: 420px;
-  background-color: var(--color-white);
-  border: 1px solid var(--color-gray-200);
-  border-radius: 14px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.08);
-  padding: 1.5rem;
+  background: #fff;
+  border: 2px solid var(--color-ink, #1C1C1C);
+  border-radius: 24px;
+  box-shadow: 6px 6px 0 rgba(36, 132, 79, 0.15);
+  padding: 1.75rem;
 }
 
 .login-header {
@@ -24,26 +27,29 @@
 
 .login-heading {
   margin: 0;
-  font-size: 1.6rem;
-  line-height: 1.2;
+  font-family: 'Bricolage Grotesque', Georgia, sans-serif;
+  font-size: clamp(1.5rem, 4vw, 1.75rem);
+  line-height: 1.15;
   font-weight: 800;
-  color: var(--color-black);
+  letter-spacing: -0.02em;
+  color: var(--color-ink, #1C1C1C);
 }
 
 .login-subheading {
-  margin: 0.4rem 0 0;
+  margin: 0.5rem 0 0;
   font-size: 0.95rem;
-  color: var(--color-gray-600);
+  color: var(--color-muted, #6B6A66);
 }
 
 .login-subheading a {
-  color: var(--color-primary);
+  color: var(--color-leaf, #24844F);
   text-decoration: none;
   font-weight: 700;
 }
 
 .login-subheading a:hover {
   text-decoration: underline;
+  color: var(--color-ink, #1C1C1C);
 }
 
 .login-form {
@@ -59,7 +65,7 @@
 }
 
 .login-card .form-group label {
-  color: var(--color-black);
+  color: var(--color-ink, #1C1C1C);
   font-size: 0.9rem;
   font-weight: 700;
 }
@@ -67,25 +73,25 @@
 .login-card .form-group input[type="email"],
 .login-card .form-group input[type="password"] {
   width: 100%;
-  background-color: var(--color-white);
-  border: 1px solid var(--color-gray-200);
-  color: var(--color-black);
+  background: #fff;
+  border: 2px solid var(--color-line, #E2DDD3);
+  color: var(--color-ink, #1C1C1C);
   padding: 0.8rem 0.9rem;
-  border-radius: 10px;
+  border-radius: 12px;
   font-size: 0.95rem;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .login-card .form-group input[type="email"]:focus,
 .login-card .form-group input[type="password"]:focus {
   outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(0, 179, 107, 0.12);
+  border-color: var(--color-leaf, #24844F);
+  box-shadow: 0 0 0 3px rgba(36, 132, 79, 0.12);
 }
 
 .login-card .form-group input.error {
-  border-color: #dc3545;
-  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.12);
+  border-color: #b91c1c;
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.12);
 }
 
 .label-row {
@@ -103,7 +109,7 @@
 }
 
 .forgot-link {
-  color: var(--color-primary);
+  color: var(--color-leaf, #24844F);
   text-decoration: none;
   font-size: 0.9rem;
   font-weight: 600;
@@ -111,10 +117,11 @@
 
 .forgot-link:hover {
   text-decoration: underline;
+  color: var(--color-ink, #1C1C1C);
 }
 
 .checkbox-label span {
-  color: var(--color-gray-600);
+  color: var(--color-muted, #6B6A66);
   font-size: 0.9rem;
   line-height: 1.5;
 }
@@ -122,6 +129,7 @@
 .checkbox-label input[type="checkbox"] {
   width: 16px;
   height: 16px;
+  accent-color: var(--color-leaf, #24844F);
 }
 
 .password-input {
@@ -141,7 +149,7 @@
   transform: translateY(-50%);
   border: none;
   background: transparent;
-  color: var(--color-gray-500);
+  color: var(--color-muted, #6B6A66);
   cursor: pointer;
   padding: 0.35rem;
   display: inline-flex;
@@ -150,7 +158,7 @@
 }
 
 .password-toggle:hover {
-  color: var(--color-black);
+  color: var(--color-ink, #1C1C1C);
 }
 
 .submit-btn {
@@ -160,37 +168,37 @@
   justify-content: center;
   gap: 0.5rem;
   margin-top: 0.5rem;
-  background-color: var(--color-primary);
-  color: var(--color-white);
-  border: none;
-  border-radius: 10px;
-  padding: 0.85rem 1rem;
+  background: var(--color-ink, #1C1C1C);
+  color: var(--color-paper, #F4F1EC);
+  border: 2px solid var(--color-ink, #1C1C1C);
+  border-radius: 999px;
+  padding: 0.9rem 1rem;
   font-size: 0.95rem;
   font-weight: 800;
   cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.15s, box-shadow 0.15s;
 }
 
 .submit-btn:hover {
-  background-color: var(--color-primary-dark);
-  transform: translateY(-1px);
-  box-shadow: 0 10px 18px rgba(0, 179, 107, 0.18);
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0 var(--color-leaf, #24844F);
 }
 
-.submit-btn svg {
-  flex-shrink: 0;
+.submit-btn:active {
+  transform: none;
+  box-shadow: none;
 }
 
 .terms-text {
   margin: 1.25rem 0 0;
   font-size: 0.8rem;
   line-height: 1.45;
-  color: var(--color-gray-600);
+  color: var(--color-muted, #6B6A66);
   text-align: center;
 }
 
 .terms-text a {
-  color: var(--color-primary);
+  color: var(--color-leaf, #24844F);
   text-decoration: none;
   font-weight: 700;
 }
@@ -200,12 +208,12 @@
 }
 
 .back-row {
-  margin-top: 0.9rem;
+  margin-top: 1rem;
   text-align: center;
 }
 
 .back-link {
-  color: var(--color-gray-600);
+  color: var(--color-muted, #6B6A66);
   text-decoration: none;
   font-size: 0.9rem;
   font-weight: 600;
@@ -213,62 +221,40 @@
 
 .back-link:hover {
   text-decoration: underline;
-  color: var(--color-black);
-}
-
-.back-row {
-  margin-top: 1rem;
+  color: var(--color-ink, #1C1C1C);
 }
 
 .admin-info {
-  background-color: var(--color-gray-100);
-  border-radius: 10px;
-  padding: 1.5rem;
-  margin: 1.5rem 0;
+  background: #faf9f7;
+  border: 2px solid var(--color-line, #E2DDD3);
+  border-radius: 14px;
+  padding: 1.25rem;
+  margin: 1.25rem 0;
 }
 
 .admin-info h3 {
-  color: var(--color-black);
-  margin-bottom: 1rem;
-  font-size: 1.1rem;
+  color: var(--color-ink, #1C1C1C);
+  margin-bottom: 0.75rem;
+  font-size: 1.05rem;
+  font-family: 'Bricolage Grotesque', sans-serif;
 }
 
 .admin-info p {
-  color: var(--color-gray-700);
-  margin-bottom: 0.5rem;
+  color: var(--color-muted, #6B6A66);
+  margin-bottom: 0.4rem;
   font-size: 0.9rem;
 }
 
 .admin-info strong {
-  color: var(--color-black);
-}
-
-@media (max-width: 968px) {
-  .login-page {
-    padding-top: 2.5rem;
-  }
+  color: var(--color-ink, #1C1C1C);
 }
 
 @media (max-width: 640px) {
   .login-page {
-    padding: 1rem;
+    padding: 1.25rem 1rem;
   }
 
   .login-card {
-    padding: 1.25rem;
-  }
-}
-
-@media (max-width: 480px) {
-  .login-page {
-    padding: 0.75rem;
-  }
-
-  .login-card {
-    padding: 1.1rem;
-  }
-
-  .login-heading {
-    font-size: 1.45rem;
+    padding: 1.35rem;
   }
 }
