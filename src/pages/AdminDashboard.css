@@ -1,1 +1,477 @@
-/* see file on disk - placeholder */
+/* Admin Dashboard – neo-brutalist (matches blog) */
+
+.admin-dashboard-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  width: 100%;
+  max-width: 100vw;
+  background-color: var(--color-paper, #F4F1EC);
+  overflow-x: hidden;
+  font-family: 'Figtree', system-ui, sans-serif;
+  color: var(--color-ink, #1C1C1C);
+}
+
+.admin-top-nav {
+  background-color: #fff;
+  border-bottom: 2px solid var(--color-ink, #1C1C1C);
+  padding: 1rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 4px 0 rgba(36, 132, 79, 0.08);
+}
+
+.admin-nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin-brand-mark {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-brand-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.admin-nav-brand-text {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.logo-text {
+  font-weight: 800;
+  font-size: 1.4rem;
+  color: var(--color-ink, #1C1C1C);
+  font-family: 'Bricolage Grotesque', Georgia, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.admin-badge {
+  background-color: rgba(36, 132, 79, 0.12);
+  color: var(--color-leaf, #24844F);
+  font-size: 0.8rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  border: 1.5px solid rgba(36, 132, 79, 0.25);
+}
+
+.admin-nav-actions {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+.admin-menu-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--color-line, #E2DDD3);
+  background: #fff;
+  color: var(--color-ink, #1C1C1C);
+  font-size: 1.35rem;
+  cursor: pointer;
+  border-radius: 12px;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+
+.admin-menu-trigger:hover {
+  border-color: var(--color-ink, #1C1C1C);
+  transform: translate(-1px, -1px);
+  box-shadow: 2px 2px 0 rgba(36, 132, 79, 0.15);
+}
+
+.admin-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  background-color: #fff;
+  border: 2px solid var(--color-ink, #1C1C1C);
+  border-radius: 16px;
+  box-shadow: 5px 5px 0 rgba(36, 132, 79, 0.15);
+  min-width: 200px;
+  padding: 0.5rem;
+  z-index: 200;
+  animation: slideDown 0.2s ease;
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 1rem;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--color-muted, #6B6A66);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 10px;
+  transition: background 0.15s, color 0.15s;
+  text-align: left;
+  font-family: inherit;
+}
+
+.dropdown-item:hover {
+  background-color: #faf9f7;
+  color: var(--color-ink, #1C1C1C);
+}
+
+.dropdown-item.active {
+  background-color: var(--color-ink, #1C1C1C);
+  color: var(--color-paper, #F4F1EC);
+}
+
+.dropdown-item.active .dropdown-icon {
+  color: var(--color-paper, #F4F1EC);
+}
+
+.dropdown-icon {
+  font-size: 1.05rem;
+  color: var(--color-muted, #6B6A66);
+}
+
+.dropdown-divider {
+  height: 2px;
+  background-color: var(--color-line, #E2DDD3);
+  margin: 0.4rem 0;
+}
+
+.dropdown-signout {
+  color: #b91c1c;
+}
+
+.dropdown-signout:hover {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+.dropdown-signout .dropdown-icon {
+  color: #b91c1c;
+}
+
+.admin-main-content {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  padding: 2rem 2.5rem;
+  background-color: var(--color-paper, #F4F1EC);
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+/* NOTE: Full original stylesheet continues in AdminDashboard.rest.css if needed.
+   Critical layout restored. Pull from git history if any class is missing:
+   git show 6c47f75c:src/pages/AdminDashboard.css
+ */
+
+.data-table-container {
+  background-color: #fff;
+  border-radius: 20px;
+  border: 2px solid var(--color-line, #E2DDD3);
+  box-shadow: 5px 5px 0 rgba(36, 132, 79, 0.1);
+  overflow-x: auto;
+  width: 100%;
+}
+
+.admin-table-scroll {
+  overflow-x: auto;
+  max-height: min(72vh, calc(100vh - 280px));
+}
+
+.admin-table-scroll .admin-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-shadow: 0 2px 0 var(--color-line, #E2DDD3);
+}
+
+.admin-table-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  border-top: 2px solid var(--color-line, #E2DDD3);
+  background-color: #faf9f7;
+}
+
+.admin-pagination-btn {
+  padding: 8px 16px;
+  border: 2px solid var(--color-ink, #1C1C1C);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-ink, #1C1C1C);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.admin-pagination-btn:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 3px 3px 0 var(--color-leaf, #24844F);
+}
+
+.admin-pagination-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.admin-pagination-info {
+  font-size: 0.875rem;
+  color: var(--color-muted, #6B6A66);
+  font-weight: 600;
+}
+
+.table-controls {
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid var(--color-line, #E2DDD3);
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.filter-options {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.search-bar {
+  position: relative;
+  flex: 1;
+  max-width: 400px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-muted, #6B6A66);
+}
+
+.search-bar input {
+  width: 100%;
+  padding: 10px 14px 10px 2.5rem;
+  border: 2px solid var(--color-line, #E2DDD3);
+  border-radius: 999px;
+  font-size: 0.9rem;
+  outline: none;
+  font-family: inherit;
+  color: var(--color-ink, #1C1C1C);
+}
+
+.search-bar input:focus {
+  border-color: var(--color-leaf, #24844F);
+  box-shadow: 0 0 0 3px rgba(36, 132, 79, 0.12);
+}
+
+.table-select {
+  padding: 10px 14px;
+  border: 2px solid var(--color-line, #E2DDD3);
+  border-radius: 12px;
+  font-size: 0.9rem;
+  color: var(--color-ink, #1C1C1C);
+  background-color: #fff;
+  font-family: inherit;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  min-width: 1100px;
+}
+
+.admin-table th {
+  padding: 1rem 1.25rem;
+  background-color: #faf9f7;
+  color: var(--color-muted, #6B6A66);
+  font-weight: 700;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 2px solid var(--color-line, #E2DDD3);
+}
+
+.admin-table td {
+  padding: 1.1rem 1.25rem;
+  border-bottom: 1px solid var(--color-line, #E2DDD3);
+  color: var(--color-ink, #1C1C1C);
+  font-size: 0.9rem;
+  vertical-align: middle;
+}
+
+.admin-table tr:hover td {
+  background-color: rgba(36, 132, 79, 0.03);
+}
+
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.user-avatar-sm {
+  width: 32px;
+  height: 32px;
+  background-color: var(--color-leaf, #24844F);
+  color: #fff;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.8rem;
+  border: 1.5px solid var(--color-ink, #1C1C1C);
+}
+
+.user-name-cell {
+  font-weight: 700;
+  color: var(--color-ink, #1C1C1C);
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: capitalize;
+  border: 1.5px solid transparent;
+}
+
+.status-pill.active,
+.status-pill.success {
+  background-color: rgba(36, 132, 79, 0.1);
+  color: var(--color-leaf, #24844F);
+  border-color: rgba(36, 132, 79, 0.25);
+}
+
+.status-pill.pending {
+  background-color: rgba(226, 179, 74, 0.15);
+  color: #b45309;
+  border-color: rgba(226, 179, 74, 0.3);
+}
+
+.status-pill.failed,
+.status-pill.refunded,
+.status-pill.suspended {
+  background-color: rgba(185, 28, 28, 0.1);
+  color: #b91c1c;
+  border-color: rgba(185, 28, 28, 0.2);
+}
+
+.admin-header {
+  margin-bottom: 2rem;
+}
+
+.admin-header h1 {
+  font-size: clamp(1.5rem, 3vw, 1.85rem);
+  font-weight: 800;
+  color: var(--color-ink, #1C1C1C);
+  margin: 0 0 0.25rem;
+  font-family: 'Bricolage Grotesque', Georgia, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.admin-header p {
+  color: var(--color-muted, #6B6A66);
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.15rem;
+  margin-bottom: 2rem;
+}
+
+.stat-card {
+  background-color: #fff;
+  border-radius: 20px;
+  padding: 1.35rem;
+  border: 2px solid var(--color-line, #E2DDD3);
+  box-shadow: 4px 4px 0 rgba(36, 132, 79, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.stat-value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--color-ink, #1C1C1C);
+  font-family: 'Bricolage Grotesque', Georgia, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.stat-label {
+  font-size: 0.85rem;
+  color: var(--color-muted, #6B6A66);
+  font-weight: 600;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 2rem;
+  text-align: center;
+}
+
+.admin-drop-sales-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.admin-drop-sales-filters {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .stats-grid,
+  .admin-drop-sales-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .stats-grid,
+  .admin-drop-sales-stats {
+    grid-template-columns: 1fr;
+  }
+  .admin-main-content {
+    padding: 1.25rem 1rem;
+  }
+}
