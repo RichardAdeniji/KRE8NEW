@@ -1,0 +1,199 @@
+.admin-drop-sales {
+  padding: 0 0 2rem;
+}
+
+.admin-drop-sales-header h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.admin-drop-sales-sub {
+  margin: 0 0 1.25rem;
+  color: #6b6a66;
+  font-size: 0.9rem;
+}
+
+.admin-drop-sales-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.ads-stat {
+  background: #fff;
+  border: 1.5px solid #e2ddd3;
+  border-radius: 14px;
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.ads-stat span {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6b6a66;
+}
+
+.ads-stat strong {
+  font-size: 1.05rem;
+}
+
+.admin-drop-sales-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.ads-search {
+  max-width: 360px;
+  padding: 0.55rem 0.9rem;
+  border: 1.5px solid #e2ddd3;
+  border-radius: 999px;
+  font: inherit;
+}
+
+.ads-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.ads-chips button {
+  border: 1.5px solid #e2ddd3;
+  background: #fff;
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ads-chips button.active {
+  background: #1c1c1c;
+  color: #f4f1ec;
+  border-color: #1c1c1c;
+}
+
+.ads-table-wrap {
+  overflow-x: auto;
+  border: 1.5px solid #e2ddd3;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.ads-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.ads-table th,
+.ads-table td {
+  text-align: left;
+  padding: 0.7rem 0.85rem;
+  border-bottom: 1px solid #ebe7e0;
+  vertical-align: top;
+}
+
+.ads-table th {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #6b6a66;
+  background: #faf9f7;
+  white-space: nowrap;
+}
+
+.ads-drop-cell {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  min-width: 160px;
+}
+
+.ads-drop-cell img,
+.ads-drop-ph {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #ebe7e0;
+}
+
+.ads-strong {
+  font-weight: 600;
+}
+
+.ads-muted {
+  color: #6b6a66;
+  font-size: 0.8rem;
+}
+
+.ads-error {
+  color: #b91c1c;
+}
+
+.ads-ref {
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ads-status {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: #ebe7e0;
+}
+
+.ads-status--success {
+  background: rgba(36, 132, 79, 0.15);
+  color: #24844f;
+}
+
+.ads-status--pending {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.ads-status--failed,
+.ads-status--refunded {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.ads-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1rem;
+  font-size: 0.85rem;
+}
+
+.ads-pager button {
+  border: 1.5px solid #e2ddd3;
+  background: #fff;
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ads-pager button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
