@@ -27,6 +27,7 @@ import Blog from './pages/Blog';
 import BlogPost from './pages/BlogPost';
 import Footer from './components/Footer';
 import RequireProfile from './components/RequireProfile';
+import RequireStaff from './components/RequireStaff';
 import AuthPage from './pages/AuthPage';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
@@ -104,6 +105,10 @@ const ConditionalFooter = () => {
   return <Footer />;
 };
 
+function staffOnly(element) {
+  return <RequireStaff>{element}</RequireStaff>;
+}
+
 function App() {
   useEffect(() => {
     wakeBackend();
@@ -163,14 +168,14 @@ function App() {
                 <Route path="/gig/:id" element={<GigDetails />} />
                 <Route path="/gig/:id/applications" element={<ApplicationManagement />} />
                 <Route path="/create-gig" element={<CreateGigPage />} />
-                {/* KRE8 Drops */}
-                <Route path="/drops" element={<DropsPage />} />
-                <Route path="/drops/create" element={<CreateDropPage />} />
-                <Route path="/drops/:id/edit" element={<EditDropPage />} />
-                <Route path="/my-drops" element={<MyDropsPage />} />
-                <Route path="/drops/:slug/success" element={<DropSuccessPage />} />
-                <Route path="/drops/:slug" element={<DropDetailPage />} />
-                <Route path="/library" element={<LibraryPage />} />
+                {/* KRE8 Drops — staff only during pilot */}
+                <Route path="/drops" element={staffOnly(<DropsPage />)} />
+                <Route path="/drops/create" element={staffOnly(<CreateDropPage />)} />
+                <Route path="/drops/:id/edit" element={staffOnly(<EditDropPage />)} />
+                <Route path="/my-drops" element={staffOnly(<MyDropsPage />)} />
+                <Route path="/drops/:slug/success" element={staffOnly(<DropSuccessPage />)} />
+                <Route path="/drops/:slug" element={staffOnly(<DropDetailPage />)} />
+                <Route path="/library" element={staffOnly(<LibraryPage />)} />
                 <Route path="/error" element={<ErrorPage />} />
                 <Route path="*" element={<ErrorPage />} />
               </Routes>

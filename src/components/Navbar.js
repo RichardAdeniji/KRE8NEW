@@ -96,7 +96,8 @@ const Navbar = () => {
                           My Drops
                         </button>
                         <button
-                          type="button"/*================================================================ className="navbar-dropdown-item"
+                          type="button"
+                          className="navbar-dropdown-item"
                           role="menuitem"
                           onClick={() => {
                             setAccountOpen(false);
