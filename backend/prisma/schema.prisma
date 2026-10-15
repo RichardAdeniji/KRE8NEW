@@ -22,6 +22,54 @@ enum UserType {
   @@map("UserType")
 }
 
+// ─────────────────────────────────────────────────────────────
+// KRE8 Drops enums
+// ─────────────────────────────────────────────────────────────
+
+enum DropStatus {
+  draft
+  scheduled
+  live
+  closed
+  suspended
+  removed
+
+  @@map("DropStatus")
+}
+
+enum DropAssetAccessLevel {
+  public
+  preview
+  private
+
+  @@map("DropAssetAccessLevel")
+}
+
+enum DropPurchaseStatus {
+  pending
+  success
+  failed
+  refunded
+
+  @@map("DropPurchaseStatus")
+}
+
+enum DropEntitlementStatus {
+  active
+  revoked
+
+  @@map("DropEntitlementStatus")
+}
+
+enum CreatorPayoutStatus {
+  pending
+  processing
+  paid
+  failed
+
+  @@map("CreatorPayoutStatus")
+}
+
 model User {
   id              String  @id @default(uuid())
   fullName        String
@@ -89,6 +137,14 @@ model User {
   messages         Message[]
   company          Company?
   sentNewsletters  Newsletter[]
+
+  // KRE8 Drops relations (additive only)
+  dropsCreated     Drop[]              @relation("DropCreator")
+  dropPurchases    DropPurchase[]      @relation("DropBuyer")
+  dropEntitlements DropEntitlement[]   @relation("EntitlementBuyer")
+  creatorBalance   CreatorBalance?
+  creatorPayouts   CreatorPayout[]
+  dropEvents       DropEvent[]         @relation("DropEventActor")
 
   @@map("users")
 }
@@ -317,4 +373,184 @@ model Newsletter {
 
   @@index([sentAt])
   @@map("newsletters")
+}
+
+// ─────────────────────────────────────────────────────────────
+// KRE8 Drops models
+// ─────────────────────────────────────────────────────────────
+
+model Drop {
+  id          String     @id @default(uuid())
+  creatorId   String
+  title       String
+  description String
+  category    String
+  coverImage  String?    // public R2 URL
+  price       Int        // kobo
+  currency    String     @default("NGN")
+  status      DropStatus @default(draft)
+  publishAt   DateTime?
+  saleEndsAt  DateTime?
+  slug        String?    @unique
+  previewText String?
+  rightsConfirmed Boolean @default(false)
+  adminNotes  String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // Relations
+  creator      User              @relation("DropCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  assets       DropAsset[]
+  purchases    DropPurchase[]
+  entitlements DropEntitlement[]
+  events       DropEvent[]
+
+  @@index([creatorId])
+  @@index([status])
+  @@index([saleEndsAt])
+  @@index([publishAt])
+  @@map("drops")
+}
+
+model DropAsset {
+  id          String               @id @default(uuid())
+  dropId      String
+  storageKey  String               // R2 key (private for paid content)
+  fileName    String
+  contentType String
+  fileSize    Int                  // bytes
+  assetType   String               // cover | preview | content
+  accessLevel DropAssetAccessLevel @default(private)
+  sortOrder   Int                  @default(0)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  // Relations
+  drop Drop @relation(fields: [dropId], references: [id], onDelete: Cascade)
+
+  @@index([dropId])
+  @@map("drop_assets")
+}
+
+model DropPurchase {
+  id                 String             @id @default(uuid())
+  dropId             String
+  buyerId            String
+  amount             Int                // kobo (gross paid)
+  currency           String             @default("NGN")
+  paymentStatus      DropPurchaseStatus @default(pending)
+  provider           String             @default("paystack")
+  providerReference  String?            // Paystack reference
+  idempotencyKey     String             @unique
+  paidAt             DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  // Relations
+  drop         Drop              @relation(fields: [dropId], references: [id], onDelete: Restrict)
+  buyer        User              @relation("DropBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  entitlement  DropEntitlement?
+  transaction  DropTransaction?
+
+  @@unique([dropId, buyerId]) // one successful purchase per buyer per drop
+  @@index([buyerId])
+  @@index([providerReference])
+  @@index([paymentStatus])
+  @@map("drop_purchases")
+}
+
+model DropEntitlement {
+  id          String                @id @default(uuid())
+  purchaseId  String                @unique
+  buyerId     String
+  dropId      String
+  status      DropEntitlementStatus @default(active)
+  grantedAt   DateTime              @default(now())
+  revokedAt   DateTime?
+  revokeReason String?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  // Relations
+  purchase DropPurchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  buyer    User         @relation("EntitlementBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  drop     Drop         @relation(fields: [dropId], references: [id], onDelete: Restrict)
+
+  @@index([buyerId, dropId])
+  @@index([status])
+  @@map("drop_entitlements")
+}
+
+model DropTransaction {
+  id               String   @id @default(uuid())
+  purchaseId       String   @unique
+  grossAmount      Int      // kobo
+  commissionRate   Decimal  @db.Decimal(5, 4) // e.g. 0.1000 for 10%
+  commissionAmount Int      // kobo
+  processingFee    Int      @default(0) // provider fee if known, kobo
+  creatorNet       Int      // kobo (gross - commission - processingFee)
+  currency         String   @default("NGN")
+  createdAt        DateTime @default(now())
+
+  // Relations
+  purchase DropPurchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+
+  @@map("drop_transactions")
+}
+
+model CreatorBalance {
+  id               String   @id @default(uuid())
+  creatorId        String   @unique
+  pendingBalance   Int      @default(0) // kobo
+  availableBalance Int      @default(0) // kobo
+  paidBalance      Int      @default(0) // kobo
+  updatedAt        DateTime @updatedAt
+  createdAt        DateTime @default(now())
+
+  // Relations
+  creator User @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@map("creator_balances")
+}
+
+model CreatorPayout {
+  id                String              @id @default(uuid())
+  creatorId         String
+  amount            Int                 // kobo
+  currency          String              @default("NGN")
+  status            CreatorPayoutStatus @default(pending)
+  provider          String              @default("paystack")
+  providerReference String?
+  bankCode          String?
+  accountNumber     String?
+  accountName       String?
+  failureReason     String?
+  processedAt       DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  // Relations
+  creator User @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@index([creatorId])
+  @@index([status])
+  @@map("creator_payouts")
+}
+
+model DropEvent {
+  id        String   @id @default(uuid())
+  dropId    String?
+  eventType String   // created | published | closed | suspended | purchased | refunded | entitlement_revoked | etc.
+  actorId   String?
+  metadata  String?  // JSON
+  createdAt DateTime @default(now())
+
+  // Relations
+  drop  Drop? @relation(fields: [dropId], references: [id], onDelete: SetNull)
+  actor User? @relation("DropEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([dropId])
+  @@index([eventType])
+  @@index([createdAt])
+  @@map("drop_events")
 }
