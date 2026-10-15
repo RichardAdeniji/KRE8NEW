@@ -86,7 +86,15 @@ app.use(cors({
 }));
 
 app.options('*', cors());
-app.use(express.json());
+
+// Capture raw body for Paystack webhook signature verification
+app.use(express.json({
+  verify: (req, res, buf) => {
+    if (buf && buf.length) {
+      req.rawBody = buf.toString('utf8');
+    }
+  },
+}));
 
 const ensureUploadDirectories = async () => {
   const dirs = [

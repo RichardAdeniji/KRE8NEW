@@ -17,13 +17,17 @@ const {
   hasEntitlement,
   listBuyerEntitlements,
 } = require('../services/entitlementService');
+const {
+  initiateCheckout,
+  handlePaystackWebhook,
+  verifyAndFulfill,
+} = require('../services/dropPaymentService');
 
 // Memory storage → R2
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 100 * 1024 * 1024 }, // 100MB for drop content
   fileFilter: (req, file, cb) => {
-    // Allow common creative formats
     const allowed = [
       'image/',
       'video/',
@@ -87,6 +91,105 @@ router.get('/mine', authenticateToken, async (req, res) => {
   } catch (error) {
     console.error('List creator drops error:', error);
     res.status(500).json({ success: false, message: 'Failed to list your drops' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// Paystack webhook (NO auth — signature verified)
+// Must be registered before /:idOrSlug so "webhooks" is not treated as an id
+// ─────────────────────────────────────────────────────────────
+router.post('/webhooks/paystack', async (req, res) => {
+  try {
+    const signature = req.headers['x-paystack-signature'];
+    // rawBody is attached in server.js json verify callback
+    const rawBody = req.rawBody || JSON.stringify(req.body);
+
+    const result = await handlePaystackWebhook(req.prisma, {
+      rawBody,
+      signatureHeader: signature,
+      parsedBody: req.body,
+    });
+
+    if (!result.success && result.status === 401) {
+      return res.status(401).json({ success: false, message: 'Invalid signature' });
+    }
+
+    // Always 200 to Paystack once signature is valid so they don't retry forever
+    res.status(200).json({
+      success: result.success,
+      message: result.message || (result.success ? 'OK' : result.error),
+    });
+  } catch (error) {
+    console.error('Paystack webhook error:', error);
+    // Still 200 so Paystack doesn't hammer retries on our bugs
+    res.status(200).json({ success: false, message: 'Webhook handler error' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// Verify payment (success-page fallback — still talks to Paystack)
+// ─────────────────────────────────────────────────────────────
+router.get('/purchases/verify/:reference', authenticateToken, async (req, res) => {
+  try {
+    const { reference } = req.params;
+    if (!reference) {
+      return res.status(400).json({ success: false, message: 'Reference required' });
+    }
+
+    const result = await verifyAndFulfill(req.prisma, reference);
+    if (!result.success) {
+      return res.status(result.status || 400).json(result);
+    }
+
+    res.json({
+      success: true,
+      alreadyProcessed: result.alreadyProcessed,
+      purchase: result.purchase,
+      message: result.alreadyProcessed
+        ? 'Payment was already fulfilled'
+        : 'Payment verified and access granted',
+    });
+  } catch (error) {
+    console.error('Verify purchase error:', error);
+    res.status(500).json({ success: false, message: 'Verification failed' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// Checkout — initialize Paystack transaction
+// ─────────────────────────────────────────────────────────────
+router.post('/:id/checkout', authenticateToken, async (req, res) => {
+  try {
+    const dropId = req.params.id;
+    const buyerId = req.user.userId;
+
+    // Need buyer email for Paystack
+    const buyer = await req.prisma.user.findUnique({
+      where: { id: buyerId },
+      select: { email: true },
+    });
+    if (!buyer?.email) {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid email on your account is required to checkout',
+      });
+    }
+
+    const result = await initiateCheckout(req.prisma, {
+      dropId,
+      buyerId,
+      buyerEmail: buyer.email,
+      callbackUrl: req.body.callbackUrl,
+    });
+
+    if (!result.success) {
+      return res.status(result.status || 400).json(result);
+    }
+
+    res.json(result);
+  } catch (error) {
+    console.error('Checkout error:', error);
+    res.status(500).json({ success: false, message: 'Failed to start checkout' });
   }
 });
 
@@ -219,7 +322,6 @@ router.post('/:id/assets', authenticateToken, upload.single('file'), async (req,
     const safeName = req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
     const storageKey = `${keyPrefix}/${Date.now()}-${safeName}`;
 
-    // Upload to R2
     const publicUrl = await uploadToR2(req.file.buffer, storageKey, req.file.mimetype);
 
     const asset = await req.prisma.dropAsset.create({
@@ -234,7 +336,6 @@ router.post('/:id/assets', authenticateToken, upload.single('file'), async (req,
       },
     });
 
-    // If this is a cover and no coverImage set yet, set it
     if (assetType === 'cover' && !drop.coverImage && resolvedAccess !== 'private') {
       await req.prisma.drop.update({
         where: { id: dropId },
@@ -246,7 +347,6 @@ router.post('/:id/assets', authenticateToken, upload.single('file'), async (req,
       success: true,
       asset: {
         ...asset,
-        // Only return public URL for public/preview assets
         url: resolvedAccess === 'private' ? undefined : publicUrl,
       },
     });
@@ -286,7 +386,6 @@ router.get('/:id/assets/:assetId/download', authenticateToken, async (req, res) 
       }
     }
 
-    // Short-lived signed URL (1 hour)
     const signedUrl = await getSignedR2Url(asset.storageKey, 3600);
 
     res.json({
