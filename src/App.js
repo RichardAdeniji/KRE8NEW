@@ -36,6 +36,7 @@ import DropDetailPage from './pages/drops/DropDetailPage';
 import DropSuccessPage from './pages/drops/DropSuccessPage';
 import LibraryPage from './pages/drops/LibraryPage';
 import CreateDropPage from './pages/drops/CreateDropPage';
+import MyDropsPage from './pages/drops/MyDropsPage';
 import { useEffect } from 'react';
 import { wakeBackend } from './utils/wakeBackend';
 import { loginPath } from './utils/authRedirect';
@@ -90,7 +91,8 @@ const ConditionalFooter = () => {
     '/blog',
     '/error',
     '/library',
-    '/drops'
+    '/drops',
+    '/my-drops'
   ];
 
   if (isMobile || noFooterPages.some(page => pathname.startsWith(page))) {
@@ -161,6 +163,7 @@ function App() {
                 <Route path="/create-gig" element={<CreateGigPage />} />
                 {/* KRE8 Drops */}
                 <Route path="/drops/create" element={<CreateDropPage />} />
+                <Route path="/my-drops" element={<MyDropsPage />} />
                 <Route path="/drops/:slug/success" element={<DropSuccessPage />} />
                 <Route path="/drops/:slug" element={<DropDetailPage />} />
                 <Route path="/library" element={<LibraryPage />} />
