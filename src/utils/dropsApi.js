@@ -1,0 +1,94 @@
+import { buildApiUrl } from './api';
+
+function authHeaders() {
+  const token = localStorage.getItem('kre8_token');
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
+async function parseJson(res) {
+  try {
+    return await res.json();
+  } catch {
+    return { success: false, message: 'Invalid response from server' };
+  }
+}
+
+export async function fetchDrop(idOrSlug) {
+  const res = await fetch(buildApiUrl(`/drops/${encodeURIComponent(idOrSlug)}`), {
+    headers: authHeaders(),
+  });
+  return parseJson(res);
+}
+
+export async function fetchDrops({ page = 1, limit = 12, category, search } = {}) {
+  const params = new URLSearchParams({ page, limit });
+  if (category) params.set('category', category);
+  if (search) params.set('search', search);
+  const res = await fetch(buildApiUrl(`/drops?${params}`), { headers: authHeaders() });
+  return parseJson(res);
+}
+
+export async function canPurchase(dropId) {
+  const res = await fetch(buildApiUrl(`/drops/${dropId}/can-purchase`), {
+    headers: authHeaders(),
+  });
+  return parseJson(res);
+}
+
+export async function startCheckout(dropId, callbackUrl) {
+  const res = await fetch(buildApiUrl(`/drops/${dropId}/checkout`), {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({ callbackUrl }),
+  });
+  return parseJson(res);
+}
+
+export async function verifyPurchase(reference) {
+  const res = await fetch(
+    buildApiUrl(`/drops/purchases/verify/${encodeURIComponent(reference)}`),
+    { headers: authHeaders() }
+  );
+  return parseJson(res);
+}
+
+export async function fetchLibrary({ page = 1, limit = 20 } = {}) {
+  const params = new URLSearchParams({ page, limit });
+  const res = await fetch(buildApiUrl(`/drops/library?${params}`), {
+    headers: authHeaders(),
+  });
+  return parseJson(res);
+}
+
+export async function getAssetDownloadUrl(dropId, assetId) {
+  const res = await fetch(
+    buildApiUrl(`/drops/${dropId}/assets/${assetId}/download`),
+    { headers: authHeaders() }
+  );
+  return parseJson(res);
+}
+
+export async function fetchMyDrops({ page = 1, limit = 20, status } = {}) {
+  const params = new URLSearchParams({ page, limit });
+  if (status) params.set('status', status);
+  const res = await fetch(buildApiUrl(`/drops/mine?${params}`), {
+    headers: authHeaders(),
+  });
+  return parseJson(res);
+}
+
+export async function fetchEarnings() {
+  const res = await fetch(buildApiUrl('/drops/earnings'), { headers: authHeaders() });
+  return parseJson(res);
+}
+
+export async function fetchSales({ page = 1, limit = 20, dropId } = {}) {
+  const params = new URLSearchParams({ page, limit });
+  if (dropId) params.set('dropId', dropId);
+  const res = await fetch(buildApiUrl(`/drops/sales?${params}`), {
+    headers: authHeaders(),
+  });
+  return parseJson(res);
+}
