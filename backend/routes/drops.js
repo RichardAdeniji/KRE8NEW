@@ -22,6 +22,11 @@ const {
   handlePaystackWebhook,
   verifyAndFulfill,
 } = require('../services/dropPaymentService');
+const {
+  getEarningsOverview,
+  listCreatorSales,
+  getSalesSummaryByDrop,
+} = require('../services/creatorEarningsService');
 
 // Memory storage → R2
 const upload = multer({
@@ -95,13 +100,58 @@ router.get('/mine', authenticateToken, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────
+// Creator earnings overview
+// ─────────────────────────────────────────────────────────────
+router.get('/earnings', authenticateToken, async (req, res) => {
+  try {
+    const result = await getEarningsOverview(req.prisma, req.user.userId);
+    res.json(result);
+  } catch (error) {
+    console.error('Earnings overview error:', error);
+    res.status(500).json({ success: false, message: 'Failed to load earnings' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// Creator sales list (paginated)
+// ─────────────────────────────────────────────────────────────
+router.get('/sales', authenticateToken, async (req, res) => {
+  try {
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = Math.min(parseInt(req.query.limit, 10) || 20, 50);
+    const { dropId } = req.query;
+    const result = await listCreatorSales(req.prisma, req.user.userId, {
+      page,
+      limit,
+      dropId,
+    });
+    res.json(result);
+  } catch (error) {
+    console.error('Sales list error:', error);
+    res.status(500).json({ success: false, message: 'Failed to load sales' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// Per-drop sales summary
+// ─────────────────────────────────────────────────────────────
+router.get('/sales/summary', authenticateToken, async (req, res) => {
+  try {
+    const result = await getSalesSummaryByDrop(req.prisma, req.user.userId);
+    res.json(result);
+  } catch (error) {
+    console.error('Sales summary error:', error);
+    res.status(500).json({ success: false, message: 'Failed to load sales summary' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
 // Paystack webhook (NO auth — signature verified)
 // Must be registered before /:idOrSlug so "webhooks" is not treated as an id
 // ─────────────────────────────────────────────────────────────
 router.post('/webhooks/paystack', async (req, res) => {
   try {
     const signature = req.headers['x-paystack-signature'];
-    // rawBody is attached in server.js json verify callback
     const rawBody = req.rawBody || JSON.stringify(req.body);
 
     const result = await handlePaystackWebhook(req.prisma, {
@@ -114,14 +164,12 @@ router.post('/webhooks/paystack', async (req, res) => {
       return res.status(401).json({ success: false, message: 'Invalid signature' });
     }
 
-    // Always 200 to Paystack once signature is valid so they don't retry forever
     res.status(200).json({
       success: result.success,
       message: result.message || (result.success ? 'OK' : result.error),
     });
   } catch (error) {
     console.error('Paystack webhook error:', error);
-    // Still 200 so Paystack doesn't hammer retries on our bugs
     res.status(200).json({ success: false, message: 'Webhook handler error' });
   }
 });
@@ -163,7 +211,6 @@ router.post('/:id/checkout', authenticateToken, async (req, res) => {
     const dropId = req.params.id;
     const buyerId = req.user.userId;
 
-    // Need buyer email for Paystack
     const buyer = await req.prisma.user.findUnique({
       where: { id: buyerId },
       select: { email: true },
