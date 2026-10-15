@@ -37,6 +37,8 @@ import DropSuccessPage from './pages/drops/DropSuccessPage';
 import LibraryPage from './pages/drops/LibraryPage';
 import CreateDropPage from './pages/drops/CreateDropPage';
 import MyDropsPage from './pages/drops/MyDropsPage';
+import DropsPage from './pages/drops/DropsPage';
+import EditDropPage from './pages/drops/EditDropPage';
 import { useEffect } from 'react';
 import { wakeBackend } from './utils/wakeBackend';
 import { loginPath } from './utils/authRedirect';
@@ -162,7 +164,9 @@ function App() {
                 <Route path="/gig/:id/applications" element={<ApplicationManagement />} />
                 <Route path="/create-gig" element={<CreateGigPage />} />
                 {/* KRE8 Drops */}
+                <Route path="/drops" element={<DropsPage />} />
                 <Route path="/drops/create" element={<CreateDropPage />} />
+                <Route path="/drops/:id/edit" element={<EditDropPage />} />
                 <Route path="/my-drops" element={<MyDropsPage />} />
                 <Route path="/drops/:slug/success" element={<DropSuccessPage />} />
                 <Route path="/drops/:slug" element={<DropDetailPage />} />
