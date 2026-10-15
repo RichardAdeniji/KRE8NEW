@@ -35,7 +35,16 @@ const authenticateToken = (req, res, next) => {
   });
 };
 
-// Middleware to check if user is admin
+function userIsStaff(payload) {
+  if (!payload) return false;
+  const role = String(payload.role || '').toLowerCase();
+  const userType = String(payload.userType || '').toLowerCase();
+  if (['admin', 'super_admin', 'moderator'].includes(role)) return true;
+  if (['admin', 'super_admin'].includes(userType)) return true;
+  return false;
+}
+
+// Middleware to check if user is staff/admin (Drops pilot + admin APIs)
 const isAdmin = (req, res, next) => {
   if (!req.user) {
     return res.status(401).json({ 
@@ -44,10 +53,7 @@ const isAdmin = (req, res, next) => {
     });
   }
   
-  // Check both 'role' and 'userType' for admin privileges
-  const isAdminUser = req.user.role === 'admin' || ['admin', 'super_admin'].includes(req.user.userType);
-  
-  if (!isAdminUser) {
+  if (!userIsStaff(req.user)) {
     return res.status(403).json({ 
       success: false, 
       message: 'Admin privileges required' 
@@ -57,4 +63,4 @@ const isAdmin = (req, res, next) => {
   next();
 };
 
-module.exports = { authenticateToken, isAdmin };
+module.exports = { authenticateToken, isAdmin, userIsStaff };
