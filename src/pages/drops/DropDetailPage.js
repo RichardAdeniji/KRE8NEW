@@ -8,6 +8,7 @@ import { useUser } from '../../context/UserContext';
 import { fetchDrop, startCheckout, canPurchase } from '../../utils/dropsApi';
 import { formatNaira } from '../../utils/money';
 import { loginPath } from '../../utils/authRedirect';
+import './drops-shared.css';
 import './DropDetailPage.css';
 
 function Countdown({ endsAt }) {
@@ -49,7 +50,7 @@ const DropDetailPage = () => {
   const [drop, setDrop] = useState(null);
   const [loading, setLoading] = useState(true);
   const [buying, setBuying] = useState(false);
-  const [purchaseState, setPurchaseState] = useState(null); // null | can | own | already | closed
+  const [purchaseState, setPurchaseState] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -115,54 +116,49 @@ const DropDetailPage = () => {
 
   if (loading || authLoading) {
     return (
-      <div className="drop-detail-page">
+      <div className="drops-page">
         <Navbar />
-        <div className="drop-detail-loading">Loading Drop…</div>
+        <div className="drops-container drops-empty">Loading Drop…</div>
       </div>
     );
   }
 
   if (!drop) return null;
 
-  const previewAssets = (drop.assets || []).filter(
-    (a) => a.accessLevel === 'public' || a.accessLevel === 'preview'
-  );
   const contentAssets = (drop.assets || []).filter((a) => a.accessLevel === 'private');
 
   return (
-    <div className="drop-detail-page">
+    <div className="drops-page">
       <Helmet>
         <title>{drop.title}</title>
         <meta name="description" content={drop.description?.slice(0, 160)} />
       </Helmet>
       <Navbar />
 
-      <div className="drop-detail-container">
-        <button type="button" className="drop-back" onClick={() => navigate(-1)}>
+      <div className="drops-container drop-detail-wrap">
+        <button type="button" className="drops-back" onClick={() => navigate(-1)}>
           <FaArrowLeft /> Back
         </button>
 
         <div className="drop-detail-grid">
           <div className="drop-detail-media">
-            {drop.coverImage ? (
-              <img src={drop.coverImage} alt={drop.title} className="drop-cover" />
-            ) : (
-              <div className="drop-cover drop-cover--placeholder">KRE8 Drop</div>
-            )}
-            {previewAssets.length > 0 && (
-              <div className="drop-previews">
-                {previewAssets.map((a) => (
-                  <div key={a.id} className="drop-preview-chip">
-                    {a.fileName}
-                  </div>
-                ))}
-              </div>
-            )}
+            <div className="drops-card drops-card-static drop-cover-frame">
+              {drop.coverImage ? (
+                <img src={drop.coverImage} alt={drop.title} className="drop-cover-img" />
+              ) : (
+                <div className="drop-cover-img drop-cover-img--ph">KRE8 Drop</div>
+              )}
+            </div>
           </div>
 
           <div className="drop-detail-info">
-            <span className="drop-category-pill">{drop.category}</span>
-            <h1 className="drop-title font-display">{drop.title}</h1>
+            <div className="drops-kicker">
+              <div className="drops-kicker-rule" />
+              <span className="drops-kicker-text">{drop.category}</span>
+            </div>
+            <h1 className="drops-headline" style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)' }}>
+              {drop.title}
+            </h1>
 
             {drop.creator && (
               <Link
@@ -178,36 +174,40 @@ const DropDetailPage = () => {
                 )}
                 <span>
                   <strong>{drop.creator.fullName}</strong>
-                  {drop.creator.username && <span className="muted"> @{drop.creator.username}</span>}
+                  {drop.creator.username && (
+                    <span className="drops-muted"> @{drop.creator.username}</span>
+                  )}
                 </span>
               </Link>
             )}
 
             <div className="drop-price-row">
-              <span className="drop-price">{formatNaira(drop.price)}</span>
+              <span className="drops-gold" style={{ fontSize: '1.75rem' }}>
+                {formatNaira(drop.price)}
+              </span>
               {drop.saleEndsAt && drop.onSale && <Countdown endsAt={drop.saleEndsAt} />}
             </div>
 
             <div className="drop-cta">
               {purchaseState === 'already' && (
-                <Link to="/library" className="drop-btn drop-btn--primary">
+                <Link to="/library" className="drops-btn drops-btn-primary">
                   <FaCheckCircle /> Open in Library
                 </Link>
               )}
               {purchaseState === 'own' && (
-                <button type="button" className="drop-btn drop-btn--ghost" disabled>
+                <button type="button" className="drops-btn drops-btn-secondary" disabled>
                   This is your Drop
                 </button>
               )}
               {purchaseState === 'closed' && (
-                <button type="button" className="drop-btn drop-btn--ghost" disabled>
+                <button type="button" className="drops-btn drops-btn-secondary" disabled>
                   Sale ended
                 </button>
               )}
               {purchaseState === 'can' && (
                 <button
                   type="button"
-                  className="drop-btn drop-btn--primary"
+                  className="drops-btn drops-btn-primary"
                   onClick={handleBuy}
                   disabled={buying}
                 >
@@ -224,9 +224,11 @@ const DropDetailPage = () => {
                     <li key={a.id}>
                       <FaLock className="lock-icon" />
                       <span>{a.fileName}</span>
-                      <span className="muted small">
-                        {(a.fileSize / (1024 * 1024)).toFixed(1)} MB
-                      </span>
+                      {a.fileSize && (
+                        <span className="drops-muted" style={{ marginLeft: 'auto', fontSize: '0.8rem' }}>
+                          {(a.fileSize / (1024 * 1024)).toFixed(1)} MB
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
