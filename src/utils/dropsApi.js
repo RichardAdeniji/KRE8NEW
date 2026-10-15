@@ -92,3 +92,11 @@ export async function fetchSales({ page = 1, limit = 20, dropId } = {}) {
   });
   return parseJson(res);
 }
+
+export async function deleteDrop(dropId) {
+  const res = await fetch(buildApiUrl(`/drops/${dropId}`), {
+    method: 'DELETE',
+    headers: authHeaders(),
+  });
+  return parseJson(res);
+}

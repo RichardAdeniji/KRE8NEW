@@ -8,6 +8,7 @@ const {
   updateDrop,
   publishDrop,
   closeDrop,
+  deleteDrop,
   getDropByIdOrSlug,
   listPublicDrops,
   listCreatorDrops,
@@ -45,8 +46,6 @@ const upload = multer({
   },
 });
 
-// Staff-only for pilot — remove when Drops go public
-// Paystack webhook is exempt (signature verified in handler)
 router.use((req, res, next) => {
   if (req.path === '/webhooks/paystack' && req.method === 'POST') {
     return next();
@@ -266,6 +265,26 @@ router.post('/:id/close', async (req, res) => {
   } catch (error) {
     console.error('Close drop error:', error);
     res.status(500).json({ success: false, message: 'Failed to close drop' });
+  }
+});
+
+router.delete('/:id', async (req, res) => {
+  try {
+    const result = await deleteDrop(req.prisma, req.params.id, req.user.userId);
+    if (!result.success) {
+      return res.status(result.status || 400).json(result);
+    }
+    res.json({
+      success: true,
+      mode: result.mode,
+      message:
+        result.mode === 'soft'
+          ? 'Drop removed from public view. Existing buyers keep access.'
+          : 'Drop deleted permanently.',
+    });
+  } catch (error) {
+    console.error('Delete drop error:', error);
+    res.status(500).json({ success: false, message: 'Failed to delete drop' });
   }
 });
 
