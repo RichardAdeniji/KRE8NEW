@@ -1,0 +1,184 @@
+.my-drops {
+  background: white;
+  border-radius: 16px;
+  padding: 1.5rem;
+  border: 1px solid var(--color-line, rgba(14, 23, 18, 0.12));
+}
+
+.my-drops-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.my-drops-header h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.35rem;
+}
+
+.my-drops-create {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  background: var(--color-ink, #0E1712);
+  color: white;
+  font-weight: 700;
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.my-drops-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.my-drops-tabs button {
+  border: none;
+  background: transparent;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.my-drops-tabs button.active {
+  background: rgba(31, 138, 76, 0.12);
+  color: var(--color-leaf, #1F8A4C);
+}
+
+.my-drops-earnings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+}
+
+.earn-card {
+  background: var(--color-paper, #F3F0E6);
+  border-radius: 12px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.earn-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-muted);
+}
+
+.earn-card strong {
+  font-size: 1.15rem;
+  color: var(--color-ink);
+}
+
+.my-drops-empty {
+  text-align: center;
+  padding: 2rem 1rem;
+  color: var(--color-muted);
+}
+
+.my-drops-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.my-drops-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--color-line);
+  flex-wrap: wrap;
+}
+
+.my-drops-item-main {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.my-drops-item-main h3 {
+  margin: 0 0 0.2rem;
+  font-size: 1rem;
+}
+
+.my-drops-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--color-gray-100);
+}
+
+.my-drops-thumb--ph {
+  background: linear-gradient(135deg, #1F8A4C, #0E1712);
+}
+
+.my-drops-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.my-drops-item-actions a,
+.my-drops-item-actions button {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: white;
+  color: var(--color-ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.my-drops-item-actions button.danger {
+  color: #b33;
+  border-color: rgba(187, 51, 51, 0.3);
+}
+
+.status-pill {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(14, 23, 18, 0.08);
+}
+
+.status-live {
+  background: rgba(31, 138, 76, 0.15);
+  color: var(--color-leaf);
+}
+
+.status-draft {
+  background: rgba(14, 23, 18, 0.08);
+}
+
+.status-closed {
+  background: rgba(93, 107, 97, 0.15);
+  color: var(--color-muted);
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+.small {
+  font-size: 0.85rem;
+}
