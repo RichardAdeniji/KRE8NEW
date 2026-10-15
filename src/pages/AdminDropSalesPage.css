@@ -1,0 +1,50 @@
+.admin-drop-sales-page {
+  min-height: 100vh;
+  background: #f4f1ec;
+  color: #1c1c1c;
+  font-family: inherit;
+}
+
+.ads-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1.5px solid #e2ddd3;
+  background: #fff;
+}
+
+.ads-page-back {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #6b6a66;
+  text-decoration: none;
+}
+
+.ads-page-back:hover {
+  color: #1c1c1c;
+}
+
+.ads-page-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #24844f;
+  background: rgba(36, 132, 79, 0.12);
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+}
+
+.ads-page-body {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem 3rem;
+}
+
+.ads-page-muted {
+  padding: 2rem;
+  color: #6b6a66;
+  text-align: center;
+}

@@ -17,6 +17,7 @@ import AuthCallback from './pages/AuthCallback';
 import ErrorPage from './pages/ErrorPage';
 import AdminLogin from './pages/AdminLogin';
 import AdminDashboard from './pages/AdminDashboard';
+import AdminDropSalesPage from './pages/AdminDropSalesPage';
 import TermsOfService from './pages/TermsOfService';
 import Contact from './pages/Contact';
 import About from './pages/About';
@@ -46,11 +47,9 @@ import { loginPath } from './utils/authRedirect';
 
 const ScrollToTop = () => {
   const { pathname } = useLocation();
-
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
-
   return null;
 };
 
@@ -62,46 +61,18 @@ const AuthModeRedirect = ({ mode }) => {
 const ConditionalFooter = () => {
   const { pathname } = useLocation();
   const [isMobile, setIsMobile] = React.useState(window.innerWidth <= 768);
-
   React.useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth <= 768);
-    };
-
+    const handleResize = () => setIsMobile(window.innerWidth <= 768);
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
-
   const noFooterPages = [
-    '/login',
-    '/signup',
-    '/register',
-    '/auth',
-    '/forgot-password',
-    '/reset-password',
-    '/complete-profile',
-    '/choose-type',
-    '/auth/callback',
-    '/admin/login',
-    '/admin/signup',
-    '/admin/dashboard',
-    '/terms',
-    '/privacy',
-    '/contact',
-    '/about',
-    '/founders',
-    '/browse-creatives',
-    '/blog',
-    '/error',
-    '/library',
-    '/drops',
-    '/my-drops'
+    '/login', '/signup', '/register', '/auth', '/forgot-password', '/reset-password',
+    '/complete-profile', '/choose-type', '/auth/callback', '/admin/login', '/admin/signup',
+    '/admin/dashboard', '/admin/drop-sales', '/terms', '/privacy', '/contact', '/about',
+    '/founders', '/browse-creatives', '/blog', '/error', '/library', '/drops', '/my-drops'
   ];
-
-  if (isMobile || noFooterPages.some(page => pathname.startsWith(page))) {
-    return null;
-  }
-
+  if (isMobile || noFooterPages.some(page => pathname.startsWith(page))) return null;
   return <Footer />;
 };
 
@@ -156,6 +127,7 @@ function App() {
                 <Route path="/admin/login" element={<AdminLogin />} />
                 <Route path="/admin/signup" element={<Navigate to="/admin/login" replace />} />
                 <Route path="/admin/dashboard" element={<AdminDashboard />} />
+                <Route path="/admin/drop-sales" element={<AdminDropSalesPage />} />
                 <Route path="/auth/callback" element={<AuthCallback />} />
                 <Route path="/terms" element={<TermsOfService />} />
                 <Route path="/contact" element={<Contact />} />
@@ -168,7 +140,6 @@ function App() {
                 <Route path="/gig/:id" element={<GigDetails />} />
                 <Route path="/gig/:id/applications" element={<ApplicationManagement />} />
                 <Route path="/create-gig" element={<CreateGigPage />} />
-                {/* KRE8 Drops — staff only during pilot */}
                 <Route path="/drops" element={staffOnly(<DropsPage />)} />
                 <Route path="/drops/create" element={staffOnly(<CreateDropPage />)} />
                 <Route path="/drops/:id/edit" element={staffOnly(<EditDropPage />)} />
