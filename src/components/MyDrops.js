@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { buildApiUrl } from '../utils/api';
-import { fetchMyDrops, fetchEarnings } from '../utils/dropsApi';
+import { fetchMyDrops, fetchEarnings, deleteDrop } from '../utils/dropsApi';
 import { formatNaira } from '../utils/money';
 import './MyDrops.css';
 
@@ -30,7 +30,7 @@ const MyDrops = () => {
   const [drops, setDrops] = useState([]);
   const [earnings, setEarnings] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState('drops'); // drops | earnings
+  const [tab, setTab] = useState('drops');
   const [busyId, setBusyId] = useState(null);
 
   const load = async () => {
@@ -78,6 +78,28 @@ const MyDrops = () => {
       } else toast.error(data.error || data.message || 'Close failed');
     } catch {
       toast.error('Close failed');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDelete = async (drop) => {
+    const sales = drop._count?.purchases || 0;
+    const msg =
+      sales > 0
+        ? `Remove “${drop.title}”? It will leave public listings. ${sales} buyer(s) keep access.`
+        : `Delete “${drop.title}” permanently? This cannot be undone.`;
+    if (!window.confirm(msg)) return;
+
+    setBusyId(drop.id);
+    try {
+      const data = await deleteDrop(drop.id);
+      if (data.success) {
+        toast.success(data.message || 'Drop deleted');
+        setDrops((list) => list.filter((d) => d.id !== drop.id));
+      } else toast.error(data.error || data.message || 'Delete failed');
+    } catch {
+      toast.error('Delete failed');
     } finally {
       setBusyId(null);
     }
@@ -206,6 +228,14 @@ const MyDrops = () => {
                     Close
                   </button>
                 )}
+                <button
+                  type="button"
+                  className="danger"
+                  onClick={() => handleDelete(drop)}
+                  disabled={busyId === drop.id}
+                >
+                  Delete
+                </button>
               </div>
             </li>
           ))}

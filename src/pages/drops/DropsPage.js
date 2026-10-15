@@ -19,6 +19,17 @@ const CATEGORIES = [
   'Other',
 ];
 
+const CATEGORY_COLORS = {
+  'Graphic & Brand Design': '#EBE7E0',
+  'Video & Motion': '#31C58C',
+  'Social Media & Marketing': '#D3C8AE',
+  Photography: '#9ADBB9',
+  Writing: '#C7E9D5',
+  'Fashion/Beauty': '#24844F',
+  'Entertainment & Events': '#E2B34A',
+  Other: '#EBE7E0',
+};
+
 const DropsPage = () => {
   const [drops, setDrops] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -108,34 +119,43 @@ const DropsPage = () => {
         )}
 
         {!loading && drops.length > 0 && (
-          <div className="drops-grid">
+          <div className="drops-blog-grid">
             {drops.map((drop) => (
               <Link
                 key={drop.id}
                 to={`/drops/${drop.slug || drop.id}`}
-                className="drops-card drops-list-card"
+                className="drops-blog-card"
               >
-                {drop.coverImage ? (
-                  <img src={drop.coverImage} alt="" className="drops-list-cover" />
-                ) : (
-                  <div className="drops-list-cover drops-list-cover--ph">Drop</div>
-                )}
-                <div className="drops-list-body">
-                  <span className="drops-list-cat">{drop.category}</span>
-                  <h2>{drop.title}</h2>
-                  <div className="drops-list-meta">
-                    <span className="drops-gold">{formatNaira(drop.price)}</span>
-                    {drop.onSale ? (
-                      <span className="drops-live-dot">Live</span>
-                    ) : (
-                      <span className="drops-muted">Ended</span>
-                    )}
-                  </div>
+                <div
+                  className="drops-blog-cover"
+                  style={{ '--c': CATEGORY_COLORS[drop.category] || '#EBE7E0' }}
+                >
+                  {drop.coverImage ? (
+                    <img src={drop.coverImage} alt="" loading="lazy" />
+                  ) : (
+                    drop.title
+                  )}
+                </div>
+                <div className="drops-blog-body">
+                  <span className="drops-blog-meta">{drop.category}</span>
+                  {drop.onSale ? (
+                    <span className="drops-blog-live">Live</span>
+                  ) : (
+                    <span className="drops-blog-ended">Ended</span>
+                  )}
+                  <h3>{drop.title}</h3>
                   {drop.creator && (
-                    <p className="drops-muted" style={{ fontSize: '0.85rem', margin: '0.35rem 0 0' }}>
-                      {drop.creator.fullName}
+                    <p className="drops-blog-exc">
+                      by {drop.creator.fullName}
+                      {drop.creator.username ? ` · @${drop.creator.username}` : ''}
                     </p>
                   )}
+                  <div className="drops-blog-footer">
+                    <span className="drops-gold">{formatNaira(drop.price)}</span>
+                    {(drop._count?.purchases ?? 0) > 0 && (
+                      <span className="drops-blog-meta">{drop._count.purchases} sales</span>
+                    )}
+                  </div>
                 </div>
               </Link>
             ))}
