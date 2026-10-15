@@ -8,7 +8,7 @@ import { useUser } from '../../context/UserContext';
 import { fetchLibrary, getAssetDownloadUrl, fetchDrop } from '../../utils/dropsApi';
 import { formatNaira } from '../../utils/money';
 import { loginPath } from '../../utils/authRedirect';
-import './LibraryPage.css';
+import './drops-shared.css';
 
 const LibraryPage = () => {
   const navigate = useNavigate();
@@ -28,11 +28,8 @@ const LibraryPage = () => {
       setLoading(true);
       try {
         const data = await fetchLibrary({ page: 1, limit: 50 });
-        if (data.success) {
-          setItems(data.items || []);
-        } else {
-          toast.error(data.message || 'Failed to load library');
-        }
+        if (data.success) setItems(data.items || []);
+        else toast.error(data.message || 'Failed to load library');
       } catch (err) {
         console.error(err);
         toast.error('Failed to load library');
@@ -45,7 +42,6 @@ const LibraryPage = () => {
   const handleDownload = async (dropId) => {
     setDownloading(dropId);
     try {
-      // Fetch drop to get private asset ids
       const detail = await fetchDrop(dropId);
       if (!detail.success || !detail.drop) {
         toast.error('Could not load Drop content');
@@ -58,8 +54,6 @@ const LibraryPage = () => {
         toast.info('No downloadable files on this Drop');
         return;
       }
-
-      // Download first content asset (MVP); multi-file can expand later
       const asset = privateAssets[0];
       const dl = await getAssetDownloadUrl(dropId, asset.id);
       if (!dl.success || !dl.url) {
@@ -76,58 +70,86 @@ const LibraryPage = () => {
   };
 
   return (
-    <div className="library-page">
+    <div className="drops-page">
       <Helmet>
         <title>My Library</title>
       </Helmet>
       <Navbar />
 
-      <div className="library-container">
-        <header className="library-header">
-          <h1 className="font-display">My Library</h1>
-          <p className="muted">Drops you’ve unlocked — access stays after the sale closes.</p>
-        </header>
+      <div className="drops-container">
+        <div className="drops-kicker">
+          <div className="drops-kicker-rule" />
+          <span className="drops-kicker-text">Purchases</span>
+        </div>
+        <h1 className="drops-headline">
+          My <span className="drops-headline-highlight">Library</span>
+        </h1>
+        <p className="drops-lead">Drops you’ve unlocked — access stays after the sale closes.</p>
 
-        {loading && <div className="library-empty">Loading…</div>}
+        {loading && <div className="drops-empty">Loading…</div>}
 
         {!loading && items.length === 0 && (
-          <div className="library-empty">
+          <div className="drops-empty">
             <p>No purchases yet.</p>
-            <Link to="/drops" className="drop-btn drop-btn--primary">
+            <Link to="/drops" className="drops-btn drops-btn-primary" style={{ marginTop: 12 }}>
               Browse Drops
             </Link>
           </div>
         )}
 
         {!loading && items.length > 0 && (
-          <div className="library-grid">
+          <div className="drops-grid">
             {items.map((ent) => {
               const drop = ent.drop || {};
               return (
-                <article key={ent.id} className="library-card">
+                <article key={ent.id} className="drops-card drops-card-static">
                   {drop.coverImage ? (
-                    <img src={drop.coverImage} alt="" className="library-cover" />
+                    <img
+                      src={drop.coverImage}
+                      alt=""
+                      style={{ width: '100%', aspectRatio: '16/10', objectFit: 'cover' }}
+                    />
                   ) : (
-                    <div className="library-cover library-cover--ph">Drop</div>
+                    <div
+                      style={{
+                        width: '100%',
+                        aspectRatio: '16/10',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        background: 'linear-gradient(135deg,#24844F,#1C1C1C)',
+                        color: '#fff',
+                        fontWeight: 700,
+                      }}
+                    >
+                      Drop
+                    </div>
                   )}
-                  <div className="library-body">
-                    <h2>{drop.title}</h2>
+                  <div style={{ padding: '1rem 1.1rem 1.15rem' }}>
+                    <h2
+                      style={{
+                        margin: 0,
+                        fontSize: '1.05rem',
+                        fontFamily: "'Bricolage Grotesque', Georgia, sans-serif",
+                      }}
+                    >
+                      {drop.title}
+                    </h2>
                     {drop.creator && (
-                      <p className="muted small">
+                      <p className="drops-muted" style={{ fontSize: '0.85rem', margin: '0.25rem 0' }}>
                         by {drop.creator.fullName}
-                        {drop.creator.username ? ` · @${drop.creator.username}` : ''}
                       </p>
                     )}
                     {ent.purchase?.paidAt && (
-                      <p className="muted small">
-                        Purchased {new Date(ent.purchase.paidAt).toLocaleDateString()} ·{' '}
+                      <p className="drops-muted" style={{ fontSize: '0.8rem', margin: 0 }}>
+                        {new Date(ent.purchase.paidAt).toLocaleDateString()} ·{' '}
                         {formatNaira(ent.purchase.amount)}
                       </p>
                     )}
-                    <div className="library-actions">
+                    <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
                       <button
                         type="button"
-                        className="drop-btn drop-btn--primary library-btn"
+                        className="drops-btn drops-btn-primary drops-btn-sm"
                         onClick={() => handleDownload(drop.id)}
                         disabled={downloading === drop.id}
                       >
@@ -135,7 +157,7 @@ const LibraryPage = () => {
                       </button>
                       <Link
                         to={`/drops/${drop.slug || drop.id}`}
-                        className="drop-btn drop-btn--ghost library-btn"
+                        className="drops-btn drops-btn-secondary drops-btn-sm"
                       >
                         <FaExternalLinkAlt /> View
                       </Link>

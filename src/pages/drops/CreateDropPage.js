@@ -7,8 +7,7 @@ import { useUser } from '../../context/UserContext';
 import { buildApiUrl } from '../../utils/api';
 import { loginPath } from '../../utils/authRedirect';
 import { nairaToKobo, formatNaira } from '../../utils/money';
-import './DropDetailPage.css';
-import './CreateDropPage.css';
+import './drops-shared.css';
 
 const CATEGORIES = [
   'Graphic & Brand Design',
@@ -135,14 +134,14 @@ const CreateDropPage = () => {
         const data = await res.json();
         if (!data.success) {
           toast.error(data.error || data.message || 'Publish failed');
-          navigate('/profile');
+          navigate('/my-drops');
           return;
         }
         toast.success('Drop is live');
         navigate(`/drops/${data.drop.slug || data.drop.id}`);
       } else {
         toast.success('Draft saved');
-        navigate('/profile');
+        navigate('/my-drops');
       }
     } catch (err) {
       console.error(err);
@@ -155,9 +154,9 @@ const CreateDropPage = () => {
 
   if (authLoading) {
     return (
-      <div className="drop-detail-page">
+      <div className="drops-page">
         <Navbar />
-        <div className="drop-detail-loading">Loading…</div>
+        <div className="drops-container drops-empty">Loading…</div>
       </div>
     );
   }
@@ -168,21 +167,27 @@ const CreateDropPage = () => {
       : null;
 
   return (
-    <div className="create-drop-page">
+    <div className="drops-page">
       <Helmet>
         <title>Create Drop</title>
       </Helmet>
       <Navbar />
-      <div className="create-drop-container">
-        <Link to="/profile" className="drop-back">
-          ← Profile
+      <div className="drops-container" style={{ maxWidth: 560 }}>
+        <Link to="/my-drops" className="drops-back">
+          ← My Drops
         </Link>
-        <h1 className="font-display">Create a Drop</h1>
-        <p className="muted lead">
+        <div className="drops-kicker">
+          <div className="drops-kicker-rule" />
+          <span className="drops-kicker-text">Creator</span>
+        </div>
+        <h1 className="drops-headline">
+          Create a <span className="drops-headline-highlight">Drop</span>
+        </h1>
+        <p className="drops-lead">
           Sell a limited digital product. Buyers pay once and keep access after the sale ends.
         </p>
 
-        <div className="create-drop-form">
+        <div className="drops-form">
           <label>
             Title
             <input
@@ -226,7 +231,9 @@ const CreateDropPage = () => {
               placeholder="5000"
             />
             {pricePreview && (
-              <span className="price-hint">You list at {pricePreview} · platform keeps 10%</span>
+              <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>
+                You list at {pricePreview} · platform keeps 10%
+              </span>
             )}
           </label>
 
@@ -251,10 +258,12 @@ const CreateDropPage = () => {
           <label>
             Content file (required to publish)
             <input type="file" onChange={(e) => setContentFile(e.target.files?.[0] || null)} />
-            {contentFile && <span className="price-hint">{contentFile.name}</span>}
+            {contentFile && (
+              <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>{contentFile.name}</span>
+            )}
           </label>
 
-          <label className="rights-check">
+          <label className="drops-rights">
             <input
               type="checkbox"
               checked={form.rightsConfirmed}
@@ -263,10 +272,10 @@ const CreateDropPage = () => {
             <span>I confirm I have the rights to sell this content on KRE8.</span>
           </label>
 
-          <div className="create-drop-actions">
+          <div className="drops-form-actions">
             <button
               type="button"
-              className="drop-btn drop-btn--ghost"
+              className="drops-btn drops-btn-secondary"
               disabled={submitting || uploading}
               onClick={() => handleSubmit(false)}
             >
@@ -274,7 +283,7 @@ const CreateDropPage = () => {
             </button>
             <button
               type="button"
-              className="drop-btn drop-btn--primary"
+              className="drops-btn drops-btn-primary"
               disabled={submitting || uploading}
               onClick={() => handleSubmit(true)}
             >

@@ -5,7 +5,7 @@ import Navbar from '../../components/Navbar';
 import MyDrops from '../../components/MyDrops';
 import { useUser } from '../../context/UserContext';
 import { loginPath } from '../../utils/authRedirect';
-import './DropDetailPage.css';
+import './drops-shared.css';
 
 const MyDropsPage = () => {
   const navigate = useNavigate();
@@ -18,23 +18,27 @@ const MyDropsPage = () => {
 
   if (loading) {
     return (
-      <div className="drop-detail-page">
+      <div className="drops-page">
         <Navbar />
-        <div className="drop-detail-loading">Loading…</div>
+        <div className="drops-container drops-empty">Loading…</div>
       </div>
     );
   }
 
   return (
-    <div className="drop-detail-page">
+    <div className="drops-page">
       <Helmet>
         <title>My Drops</title>
       </Helmet>
       <Navbar />
-      <div className="drop-detail-container" style={{ maxWidth: 800 }}>
-        <Link to="/profile" className="drop-back">
+      <div className="drops-container" style={{ maxWidth: 800 }}>
+        <Link to="/profile" className="drops-back">
           ← Profile
         </Link>
+        <div className="drops-kicker">
+          <div className="drops-kicker-rule" />
+          <span className="drops-kicker-text">Creator desk</span>
+        </div>
         <MyDrops />
       </div>
     </div>

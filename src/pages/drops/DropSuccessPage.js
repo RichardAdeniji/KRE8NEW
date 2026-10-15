@@ -6,7 +6,7 @@ import Navbar from '../../components/Navbar';
 import { useUser } from '../../context/UserContext';
 import { verifyPurchase } from '../../utils/dropsApi';
 import { loginPath } from '../../utils/authRedirect';
-import './DropDetailPage.css';
+import './drops-shared.css';
 
 const DropSuccessPage = () => {
   const { slug } = useParams();
@@ -15,7 +15,7 @@ const DropSuccessPage = () => {
   const { isAuthenticated, loading: authLoading } = useUser();
   const reference = searchParams.get('reference') || searchParams.get('trxref');
 
-  const [status, setStatus] = useState('checking'); // checking | success | failed
+  const [status, setStatus] = useState('checking');
   const [message, setMessage] = useState('Confirming your payment…');
 
   useEffect(() => {
@@ -65,26 +65,30 @@ const DropSuccessPage = () => {
   }, [authLoading, isAuthenticated, reference, slug, navigate]);
 
   return (
-    <div className="drop-detail-page">
+    <div className="drops-page">
       <Navbar />
-      <div className="drop-detail-container" style={{ maxWidth: 520, textAlign: 'center', paddingTop: '4rem' }}>
+      <div className="drops-container" style={{ maxWidth: 480, textAlign: 'center', paddingTop: '3rem' }}>
         {status === 'checking' && (
           <>
-            <FaSpinner className="spin" style={{ fontSize: '2rem', color: 'var(--color-leaf)' }} />
-            <h1 className="font-display" style={{ marginTop: '1rem' }}>Confirming payment</h1>
-            <p className="muted">{message}</p>
+            <FaSpinner style={{ fontSize: '2rem', color: 'var(--color-leaf)', animation: 'spin 0.9s linear infinite' }} />
+            <h1 className="drops-headline" style={{ marginTop: '1rem', fontSize: '1.75rem' }}>
+              Confirming payment
+            </h1>
+            <p className="drops-muted">{message}</p>
           </>
         )}
         {status === 'success' && (
           <>
             <FaCheckCircle style={{ fontSize: '2.5rem', color: 'var(--color-leaf)' }} />
-            <h1 className="font-display" style={{ marginTop: '1rem' }}>You’re in</h1>
-            <p className="muted">{message}</p>
+            <h1 className="drops-headline" style={{ marginTop: '1rem', fontSize: '1.75rem' }}>
+              You’re <span className="drops-headline-highlight">in</span>
+            </h1>
+            <p className="drops-muted">{message}</p>
             <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', marginTop: '1.5rem', flexWrap: 'wrap' }}>
-              <Link to="/library" className="drop-btn drop-btn--primary">
+              <Link to="/library" className="drops-btn drops-btn-primary">
                 Open Library
               </Link>
-              <Link to={`/drops/${slug}`} className="drop-btn drop-btn--ghost">
+              <Link to={`/drops/${slug}`} className="drops-btn drops-btn-secondary">
                 Back to Drop
               </Link>
             </div>
@@ -93,23 +97,22 @@ const DropSuccessPage = () => {
         {status === 'failed' && (
           <>
             <FaTimesCircle style={{ fontSize: '2.5rem', color: '#c0392b' }} />
-            <h1 className="font-display" style={{ marginTop: '1rem' }}>Payment not confirmed</h1>
-            <p className="muted">{message}</p>
+            <h1 className="drops-headline" style={{ marginTop: '1rem', fontSize: '1.75rem' }}>
+              Not confirmed
+            </h1>
+            <p className="drops-muted">{message}</p>
             <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', marginTop: '1.5rem', flexWrap: 'wrap' }}>
-              <Link to={`/drops/${slug}`} className="drop-btn drop-btn--primary">
+              <Link to={`/drops/${slug}`} className="drops-btn drops-btn-primary">
                 Try again
               </Link>
-              <Link to="/library" className="drop-btn drop-btn--ghost">
+              <Link to="/library" className="drops-btn drops-btn-secondary">
                 Check Library
               </Link>
             </div>
           </>
         )}
       </div>
-      <style>{`
-        .spin { animation: drop-spin 0.9s linear infinite; }
-        @keyframes drop-spin { to { transform: rotate(360deg); } }
-      `}</style>
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 };
