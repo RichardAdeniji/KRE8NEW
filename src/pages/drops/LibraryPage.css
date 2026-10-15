@@ -1,0 +1,125 @@
+.library-page {
+  min-height: 100vh;
+  background: var(--color-paper, #F3F0E6);
+  color: var(--color-ink, #0E1712);
+}
+
+.library-container {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 4rem;
+}
+
+.library-header {
+  margin-bottom: 2rem;
+}
+
+.library-header h1 {
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+}
+
+.library-empty {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--color-muted);
+}
+
+.library-empty .drop-btn {
+  margin-top: 1rem;
+}
+
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.25rem;
+}
+
+.library-card {
+  background: white;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  display: flex;
+  flex-direction: column;
+}
+
+.library-cover {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  background: var(--color-gray-100);
+}
+
+.library-cover--ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #1F8A4C, #0E1712);
+  color: white;
+  font-weight: 700;
+}
+
+.library-body {
+  padding: 1rem 1.1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1;
+}
+
+.library-body h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.library-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.library-btn {
+  min-height: 40px;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.9rem;
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.drop-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.drop-btn--primary {
+  background: var(--color-ink);
+  color: white;
+}
+
+.drop-btn--ghost {
+  background: transparent;
+  color: var(--color-muted);
+  border: 1.5px solid var(--color-line);
+}
+
+.drop-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
