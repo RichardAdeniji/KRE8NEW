@@ -4,9 +4,6 @@
 
 const { randomUUID } = require('crypto');
 
-/**
- * Generate a URL-safe slug from title + short id suffix.
- */
 function makeSlug(title) {
   const base = (title || 'drop')
     .toLowerCase()
@@ -19,18 +16,11 @@ function makeSlug(title) {
   return `${base}-${suffix}`;
 }
 
-/**
- * Convert naira amount to kobo (integer).
- * Accepts either naira (float/number) or already-kobo if isKobo=true.
- */
 function toKobo(amount, isKobo = false) {
   if (isKobo) return Math.round(Number(amount));
   return Math.round(Number(amount) * 100);
 }
 
-/**
- * Server-side sale window check.
- */
 function isDropOnSale(drop) {
   if (!drop) return false;
   if (drop.status !== 'live') return false;
@@ -40,16 +30,13 @@ function isDropOnSale(drop) {
   return true;
 }
 
-/**
- * Create a Drop (starts in draft).
- */
 async function createDrop(prisma, creatorId, data) {
   const {
     title,
     description,
     category,
     coverImage,
-    price, // expected in naira from client; convert to kobo
+    price,
     currency = 'NGN',
     publishAt,
     saleEndsAt,
@@ -112,10 +99,6 @@ async function createDrop(prisma, creatorId, data) {
   return { success: true, drop };
 }
 
-/**
- * Update a Drop (only owner, and only while draft/scheduled).
- * Price/description changes never affect past purchases.
- */
 async function updateDrop(prisma, dropId, creatorId, data) {
   const existing = await prisma.drop.findUnique({ where: { id: dropId } });
   if (!existing) return { success: false, error: 'Drop not found', status: 404 };
@@ -174,9 +157,6 @@ async function updateDrop(prisma, dropId, creatorId, data) {
   return { success: true, drop };
 }
 
-/**
- * Publish a Drop (immediate or scheduled).
- */
 async function publishDrop(prisma, dropId, creatorId) {
   const existing = await prisma.drop.findUnique({
     where: { id: dropId },
@@ -190,7 +170,6 @@ async function publishDrop(prisma, dropId, creatorId) {
     return { success: false, error: 'Drop is already published or closed', status: 400 };
   }
 
-  // Require at least one content asset
   const hasContent = (existing.assets || []).some(
     (a) => a.assetType === 'content' || a.accessLevel === 'private'
   );
@@ -244,15 +223,10 @@ async function publishDrop(prisma, dropId, creatorId) {
   return { success: true, drop };
 }
 
-/**
- * Close a Drop for new sales. Existing buyers keep access.
- */
 async function closeDrop(prisma, dropId, actorId, reason = 'closed_by_creator') {
   const existing = await prisma.drop.findUnique({ where: { id: dropId } });
   if (!existing) return { success: false, error: 'Drop not found', status: 404 };
 
-  // Creator or admin
-  // (admin check done at route layer if needed)
   if (existing.creatorId !== actorId) {
     return { success: false, error: 'Not authorized', status: 403 };
   }
@@ -279,8 +253,55 @@ async function closeDrop(prisma, dropId, actorId, reason = 'closed_by_creator') 
 }
 
 /**
- * Auto-close Drops whose saleEndsAt has passed (call from cron or on read).
+ * Delete a Drop.
+ * - No purchases: hard-delete (and assets rows).
+ * - Has purchases: soft-remove (status = removed) so buyer entitlements stay valid.
  */
+async function deleteDrop(prisma, dropId, actorId) {
+  const existing = await prisma.drop.findUnique({
+    where: { id: dropId },
+    include: {
+      _count: { select: { purchases: true, entitlements: true } },
+    },
+  });
+
+  if (!existing) return { success: false, error: 'Drop not found', status: 404 };
+  if (existing.creatorId !== actorId) {
+    return { success: false, error: 'Not authorized', status: 403 };
+  }
+  if (existing.status === 'removed') {
+    return { success: true, alreadyRemoved: true };
+  }
+
+  const sales =
+    (existing._count && existing._count.purchases) ||
+    (existing._count && existing._count.entitlements) ||
+    0;
+
+  if (sales > 0) {
+    const drop = await prisma.drop.update({
+      where: { id: dropId },
+      data: { status: 'removed' },
+    });
+    await prisma.dropEvent.create({
+      data: {
+        dropId,
+        eventType: 'removed',
+        actorId,
+        metadata: JSON.stringify({ mode: 'soft', sales }),
+      },
+    });
+    return { success: true, mode: 'soft', drop };
+  }
+
+  // Hard delete — no buyer history to preserve
+  await prisma.dropEvent.deleteMany({ where: { dropId } });
+  await prisma.dropAsset.deleteMany({ where: { dropId } });
+  await prisma.drop.delete({ where: { id: dropId } });
+
+  return { success: true, mode: 'hard' };
+}
+
 async function autoCloseExpiredDrops(prisma) {
   const now = new Date();
   const expired = await prisma.drop.findMany({
@@ -311,9 +332,6 @@ async function autoCloseExpiredDrops(prisma) {
   return { closed: expired.length };
 }
 
-/**
- * Promote scheduled Drops whose publishAt has arrived.
- */
 async function autoPublishScheduledDrops(prisma) {
   const now = new Date();
   const ready = await prisma.drop.findMany({
@@ -342,9 +360,6 @@ async function autoPublishScheduledDrops(prisma) {
   return { published: ready.length };
 }
 
-/**
- * Get a single Drop by id or slug (public-safe fields for non-owners).
- */
 async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
   const isUuid =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
@@ -374,13 +389,11 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
 
   if (!drop) return { success: false, error: 'Drop not found', status: 404 };
 
-  // Hide draft/suspended/removed from non-owners/non-admins
   const isOwner = viewerId && drop.creatorId === viewerId;
   if (!isOwner && !['live', 'closed', 'scheduled'].includes(drop.status)) {
     return { success: false, error: 'Drop not found', status: 404 };
   }
 
-  // Strip private asset storage keys for non-entitled viewers
   const entitled = viewerId
     ? await prisma.dropEntitlement.findFirst({
         where: { buyerId: viewerId, dropId: drop.id, status: 'active' },
@@ -398,7 +411,6 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
         assetType: asset.assetType,
         accessLevel: asset.accessLevel,
         sortOrder: asset.sortOrder,
-        // no storageKey
       };
     }
     return asset;
@@ -415,21 +427,13 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
   };
 }
 
-/**
- * List public live Drops.
- */
 async function listPublicDrops(prisma, { page = 1, limit = 12, category, search } = {}) {
-  // Opportunistically run lifecycle transitions
-  await Promise.all([
-    autoCloseExpiredDrops(prisma),
-    autoPublishScheduledDrops(prisma),
-  ]);
+  await Promise.all([autoCloseExpiredDrops(prisma), autoPublishScheduledDrops(prisma)]);
 
   const where = {
-    status: { in: ['live', 'closed'] }, // closed still visible for buyers/history
+    status: { in: ['live', 'closed'] },
   };
 
-  // Prefer showing currently on-sale first; still list recently closed
   if (category) where.category = category;
   if (search) {
     where.OR = [
@@ -476,11 +480,11 @@ async function listPublicDrops(prisma, { page = 1, limit = 12, category, search 
   };
 }
 
-/**
- * List Drops owned by a creator.
- */
 async function listCreatorDrops(prisma, creatorId, { page = 1, limit = 20, status } = {}) {
-  const where = { creatorId };
+  const where = {
+    creatorId,
+    status: status || { not: 'removed' },
+  };
   if (status) where.status = status;
 
   const skip = (page - 1) * limit;
@@ -519,6 +523,7 @@ module.exports = {
   updateDrop,
   publishDrop,
   closeDrop,
+  deleteDrop,
   autoCloseExpiredDrops,
   autoPublishScheduledDrops,
   getDropByIdOrSlug,
