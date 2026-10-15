@@ -222,6 +222,9 @@ app.use('/api', contactLimiter, require('./routes/contact'));
 // Blog posts (public read of published; staff create/edit/delete)
 app.use('/api/blog', publicApiLimiter, require('./routes/blog'));
 
+// KRE8 Drops
+app.use('/api/drops', publicApiLimiter, require('./routes/drops'));
+
 initializeDatabase();
 
 app.get('/api/health', (req, res) => {
