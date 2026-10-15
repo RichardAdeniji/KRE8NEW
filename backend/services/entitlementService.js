@@ -6,13 +6,6 @@
 
 const COMMISSION_RATE = 0.10; // 10% — frozen per transaction at purchase time
 
-/**
- * Check whether a user has active access to a Drop.
- * @param {import('@prisma/client').PrismaClient} prisma
- * @param {string} userId
- * @param {string} dropId
- * @returns {Promise<boolean>}
- */
 async function hasEntitlement(prisma, userId, dropId) {
   if (!userId || !dropId) return false;
 
@@ -28,9 +21,6 @@ async function hasEntitlement(prisma, userId, dropId) {
   return !!entitlement;
 }
 
-/**
- * Get the active entitlement for a user + drop (or null).
- */
 async function getEntitlement(prisma, userId, dropId) {
   if (!userId || !dropId) return null;
 
@@ -54,9 +44,6 @@ async function getEntitlement(prisma, userId, dropId) {
   });
 }
 
-/**
- * List all active entitlements for a buyer (My Library).
- */
 async function listBuyerEntitlements(prisma, buyerId, { page = 1, limit = 20 } = {}) {
   const skip = (page - 1) * limit;
 
@@ -108,13 +95,6 @@ async function listBuyerEntitlements(prisma, buyerId, { page = 1, limit = 20 } =
   };
 }
 
-/**
- * Grant entitlement after a successful verified payment.
- * Must be called inside the same DB transaction as Purchase + Ledger creation.
- *
- * @param {import('@prisma/client').Prisma.TransactionClient} tx
- * @param {object} params
- */
 async function grantEntitlement(tx, { purchaseId, buyerId, dropId }) {
   return tx.dropEntitlement.create({
     data: {
@@ -127,9 +107,6 @@ async function grantEntitlement(tx, { purchaseId, buyerId, dropId }) {
   });
 }
 
-/**
- * Revoke an entitlement (refund / admin / policy).
- */
 async function revokeEntitlement(prisma, entitlementId, reason, actorId = null) {
   const entitlement = await prisma.dropEntitlement.update({
     where: { id: entitlementId },
@@ -140,7 +117,6 @@ async function revokeEntitlement(prisma, entitlementId, reason, actorId = null) 
     },
   });
 
-  // Audit
   await prisma.dropEvent.create({
     data: {
       dropId: entitlement.dropId,
@@ -155,7 +131,8 @@ async function revokeEntitlement(prisma, entitlementId, reason, actorId = null) 
 
 /**
  * Create the full post-payment records in one transaction:
- * Purchase (success) + Entitlement + Ledger + Creator pending balance.
+ * Purchase (success) + Entitlement + Ledger + Creator wallet credit (90%).
+ * Creator net goes to availableBalance so they can withdraw.
  * Idempotent on providerReference / idempotencyKey.
  */
 async function fulfillSuccessfulPayment(prisma, {
@@ -167,7 +144,6 @@ async function fulfillSuccessfulPayment(prisma, {
   idempotencyKey,
   processingFeeKobo = 0,
 }) {
-  // Idempotency: if we already processed this reference, return existing
   if (providerReference) {
     const existing = await prisma.dropPurchase.findFirst({
       where: {
@@ -188,7 +164,6 @@ async function fulfillSuccessfulPayment(prisma, {
   const creatorNet = amountKobo - commissionAmount - processingFeeKobo;
 
   const result = await prisma.$transaction(async (tx) => {
-    // Upsert-style: find or create the purchase row
     let purchase = await tx.dropPurchase.findFirst({
       where: {
         OR: [
@@ -200,7 +175,6 @@ async function fulfillSuccessfulPayment(prisma, {
 
     if (purchase) {
       if (purchase.paymentStatus === 'success') {
-        // Already done inside the race window
         const full = await tx.dropPurchase.findUnique({
           where: { id: purchase.id },
           include: { entitlement: true, transaction: true },
@@ -232,14 +206,12 @@ async function fulfillSuccessfulPayment(prisma, {
       });
     }
 
-    // Entitlement
     const entitlement = await grantEntitlement(tx, {
       purchaseId: purchase.id,
       buyerId,
       dropId,
     });
 
-    // Ledger
     const transaction = await tx.dropTransaction.create({
       data: {
         purchaseId: purchase.id,
@@ -252,28 +224,27 @@ async function fulfillSuccessfulPayment(prisma, {
       },
     });
 
-    // Creator pending balance
     const drop = await tx.drop.findUnique({
       where: { id: dropId },
       select: { creatorId: true },
     });
 
-    if (drop) {
+    if (drop && creatorNet > 0) {
+      // Credit wallet: availableBalance so creator can withdraw their cut
       await tx.creatorBalance.upsert({
         where: { creatorId: drop.creatorId },
         create: {
           creatorId: drop.creatorId,
-          pendingBalance: creatorNet,
-          availableBalance: 0,
+          pendingBalance: 0,
+          availableBalance: creatorNet,
           paidBalance: 0,
         },
         update: {
-          pendingBalance: { increment: creatorNet },
+          availableBalance: { increment: creatorNet },
         },
       });
     }
 
-    // Audit event
     await tx.dropEvent.create({
       data: {
         dropId,
@@ -284,6 +255,7 @@ async function fulfillSuccessfulPayment(prisma, {
           amountKobo,
           commissionAmount,
           creatorNet,
+          wallet: 'available',
         }),
       },
     });
