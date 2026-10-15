@@ -28,6 +28,7 @@ const {
   listCreatorSales,
   getSalesSummaryByDrop,
 } = require('../services/creatorEarningsService');
+const walletRoutes = require('./walletRoutes');
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -54,6 +55,9 @@ router.use((req, res, next) => {
     isAdmin(req, res, next);
   });
 });
+
+// Wallet: banks, bank account, withdraw, payout history
+router.use(walletRoutes);
 
 router.get('/', async (req, res) => {
   try {
