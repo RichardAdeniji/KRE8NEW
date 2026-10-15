@@ -225,12 +225,14 @@ app.use('/api/import', importLimiter, authenticateToken, isAdmin, require('./rou
 
 app.use(require('./routes/newsletter'));
 
-app.use('/api', contactLimiter, require('./routes/contact'));
+// Contact form only — do NOT mount contactLimiter on all /api traffic
+app.use('/api/contact', contactLimiter);
+app.use('/api', require('./routes/contact'));
 
 // Blog posts (public read of published; staff create/edit/delete)
 app.use('/api/blog', publicApiLimiter, require('./routes/blog'));
 
-// KRE8 Drops
+// KRE8 Drops (staff-gated inside router; higher ceiling for create/upload flows)
 app.use('/api/drops', publicApiLimiter, require('./routes/drops'));
 
 initializeDatabase();
