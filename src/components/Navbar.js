@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { LuChevronDown } from 'react-icons/lu';
 import { useUser } from '../context/UserContext';
+import { isStaff } from '../utils/staff';
 import './Navbar.css';
 
 const Navbar = () => {
@@ -11,6 +12,7 @@ const Navbar = () => {
   const [accountOpen, setAccountOpen] = useState(false);
   const accountRef = useRef(null);
 
+  const staff = isStaff(user);
   const isAdmin =
     user &&
     (['admin', 'super_admin'].includes(user.userType) || user.role === 'admin');
@@ -42,10 +44,14 @@ const Navbar = () => {
             <Link to="/browse-creatives" className="navbar-link">
               Browse Creatives
             </Link>
-            <span className="navbar-separator">·</span>
-            <Link to="/drops" className="navbar-link">
-              Drops
-            </Link>
+            {staff && (
+              <>
+                <span className="navbar-separator">·</span>
+                <Link to="/drops" className="navbar-link">
+                  Drops
+                </Link>
+              </>
+            )}
             <span className="navbar-separator">·</span>
             <Link to="/blog" className="navbar-link">
               Blog
@@ -76,28 +82,31 @@ const Navbar = () => {
                     >
                       Profile
                     </button>
-                    <button
-                      type="button"
-                      className="navbar-dropdown-item"
-                      role="menuitem"
-                      onClick={() => {
-                        setAccountOpen(false);
-                        navigate('/my-drops');
-                      }}
-                    >
-                      My Drops
-                    </button>
-                    <button
-                      type="button"
-                      className="navbar-dropdown-item"
-                      role="menuitem"
-                      onClick={() => {
-                        setAccountOpen(false);
-                        navigate('/library');
-                      }}
-                    >
-                      Library
-                    </button>
+                    {staff && (
+                      <>
+                        <button
+                          type="button"
+                          className="navbar-dropdown-item"
+                          role="menuitem"
+                          onClick={() => {
+                            setAccountOpen(false);
+                            navigate('/my-drops');
+                          }}
+                        >
+                          My Drops
+                        </button>
+                        <button
+                          type="button"/*================================================================ className="navbar-dropdown-item"
+                          role="menuitem"
+                          onClick={() => {
+                            setAccountOpen(false);
+                            navigate('/library');
+                          }}
+                        >
+                          Library
+                        </button>
+                      </>
+                    )}
                     {isAdmin && (
                       <button
                         type="button"
@@ -153,9 +162,11 @@ const Navbar = () => {
             <Link to="/browse-creatives" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
               Browse Creatives
             </Link>
-            <Link to="/drops" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
-              Drops
-            </Link>
+            {staff && (
+              <Link to="/drops" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+                Drops
+              </Link>
+            )}
             <Link to="/blog" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
               Blog
             </Link>
@@ -164,12 +175,16 @@ const Navbar = () => {
                 <Link to="/profile" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
                   Profile
                 </Link>
-                <Link to="/my-drops" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
-                  My Drops
-                </Link>
-                <Link to="/library" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
-                  Library
-                </Link>
+                {staff && (
+                  <>
+                    <Link to="/my-drops" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+                      My Drops
+                    </Link>
+                    <Link to="/library" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+                      Library
+                    </Link>
+                  </>
+                )}
                 {isAdmin && (
                   <Link to="/admin/dashboard" className="mobile-nav-link mobile-nav-link--admin" onClick={() => setIsMenuOpen(false)}>
                     Admin dashboard
