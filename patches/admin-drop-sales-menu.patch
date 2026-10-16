@@ -1,0 +1,36 @@
+--- a/src/pages/AdminDashboard.js
++++ b/src/pages/AdminDashboard.js
+@@ -11,6 +11,7 @@
+ import ClickActivity from '../components/admin/ClickActivity';
+ import MetricsPeriodFilter from '../components/admin/MetricsPeriodFilter';
+ import { AdminDashboardSkeleton } from '../components/Skeleton';
++import AdminDropSales from '../components/admin/AdminDropSales';
+ import {
+   LuLayoutDashboard,
+   LuUsers,
+@@ -31,7 +32,8 @@
+   LuDownload,
+   LuDatabase,
+   LuChevronDown,
+-  LuMail
++  LuMail,
++  LuPackage
+ } from 'react-icons/lu';
+ import './AdminDashboard.css';
+ import { GIG_CATEGORY_SUGGESTIONS } from '../constants/gigCategories';
+@@ -959,6 +961,7 @@
+               <button onClick={() => { setActiveTab('applications'); setMenuOpen(false); }} className={`dropdown-item ${activeTab === 'applications' ? 'active' : ''}`}><LuFileText className="dropdown-icon" /><span>Applications</span></button>
+               <button onClick={() => { setActiveTab('moderation'); setMenuOpen(false); }} className={`dropdown-item ${activeTab === 'moderation' ? 'active' : ''}`}><LuFlag className="dropdown-icon" /><span>Moderation</span></button>
+               <button onClick={() => { setActiveTab('newsletter'); setMenuOpen(false); }} className={`dropdown-item ${activeTab === 'newsletter' ? 'active' : ''}`}><LuMail className="dropdown-icon" /><span>Newsletter</span></button>
++              <button onClick={() => { setActiveTab('drops-sales'); setMenuOpen(false); }} className={`dropdown-item ${activeTab === 'drops-sales' ? 'active' : ''}`}><LuPackage className="dropdown-icon" /><span>Drop sales</span></button>
+               <div className="dropdown-divider" />
+               <button onClick={handleSignOut} className="dropdown-item dropdown-signout"><LuLogOut className="dropdown-icon" /><span>Sign Out</span></button>
+             </div>
+@@ -974,6 +977,7 @@
+             {activeTab === 'applications' && renderApplications()}
+             {activeTab === 'moderation' && renderModeration()}
+             {activeTab === 'newsletter' && renderNewsletter()}
++            {activeTab === 'drops-sales' && <AdminDropSales />}
+           </>
+         )}
+       </main>
