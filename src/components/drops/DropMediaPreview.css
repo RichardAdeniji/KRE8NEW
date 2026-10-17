@@ -1,0 +1,121 @@
+.drop-media {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-line, #E2DDD3);
+  width: 100%;
+}
+
+.drop-media--feed {
+  height: 220px;
+}
+
+.drop-media--detail {
+  min-height: 280px;
+  aspect-ratio: 16 / 10;
+  border-radius: 18px;
+}
+
+.drop-media--card {
+  height: 170px;
+}
+
+.drop-media--empty {
+  display: grid;
+  place-items: center;
+  font: 800 15px 'Bricolage Grotesque', sans-serif;
+  color: var(--color-ink, #1C1C1C);
+}
+
+.drop-media-img,
+.drop-media-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.drop-media-video {
+  background: #0a0a0a;
+}
+
+.drop-media-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  font: 700 11px Figtree, system-ui, sans-serif;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(28, 28, 28, 0.75);
+  color: #F4F1EC;
+  pointer-events: none;
+}
+
+.drop-media-lock {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 1rem;
+  text-align: center;
+  background: rgba(14, 23, 18, 0.72);
+  backdrop-filter: blur(6px);
+  color: #F4F1EC;
+}
+
+.drop-media-lock-icon {
+  font-size: 1.35rem;
+  margin-bottom: 0.25rem;
+  opacity: 0.95;
+}
+
+.drop-media-lock-title {
+  margin: 0;
+  font: 800 1.05rem 'Bricolage Grotesque', sans-serif;
+}
+
+.drop-media-lock-sub {
+  margin: 0 0 0.65rem;
+  font-size: 0.9rem;
+  opacity: 0.9;
+}
+
+.drop-media-lock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.drop-media-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font: 700 13px Figtree, system-ui, sans-serif;
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+
+.drop-media-btn--ghost {
+  background: transparent;
+  border-color: rgba(244, 241, 236, 0.45);
+  color: #F4F1EC;
+}
+
+.drop-media-btn--primary {
+  background: #F4F1EC;
+  color: #1C1C1C;
+  border-color: #F4F1EC;
+}
+
+.drop-media-btn--primary:hover {
+  background: #fff;
+}
