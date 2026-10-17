@@ -165,22 +165,17 @@ const HomeFeedPage = () => {
       <Navbar />
 
       <div className="ig-shell">
-        {/* Compact top bar — IG-style, still KRE8 */}
-        <div className="ig-topbar">
-          <div className="ig-topbar-left">
-            <span className="ig-topbar-brand">KRE8</span>
-            <span className="ig-topbar-dot">·</span>
-            <span className="ig-topbar-label">For you</span>
-          </div>
-          <div className="ig-topbar-actions">
-            <Link to="/drops/create" className="ig-topbar-btn ig-topbar-btn--primary">
-              Drop
-            </Link>
-            <Link to="/drops" className="ig-topbar-btn">
-              All
-            </Link>
-          </div>
-        </div>
+        <nav className="ig-topbar ig-topbar--tabs" aria-label="Home sections">
+          <Link to="/home" className="ig-tab ig-tab--active" aria-current="page">
+            For you
+          </Link>
+          <Link to="/drops" className="ig-tab">
+            Content
+          </Link>
+          <Link to="/blog" className="ig-tab">
+            Resources
+          </Link>
+        </nav>
 
         {initialLoad && <div className="drops-empty">Loading feed…</div>}
 
@@ -213,7 +208,6 @@ const HomeFeedPage = () => {
 
               return (
                 <article key={drop.id} className="ig-post">
-                  {/* Header: avatar + name */}
                   <header className="ig-post-header">
                     <Link to={profileTo} className="ig-post-user">
                       {creator.profilePicture ? (
@@ -245,7 +239,6 @@ const HomeFeedPage = () => {
                     </div>
                   </header>
 
-                  {/* Media — full width, 4:5 */}
                   <div className="ig-post-media">
                     <DropMediaPreview
                       src={drop.coverImage || drop.previewUrl}
@@ -257,7 +250,6 @@ const HomeFeedPage = () => {
                     />
                   </div>
 
-                  {/* Actions row */}
                   <div className="ig-post-actions">
                     <button
                       type="button"
@@ -279,7 +271,6 @@ const HomeFeedPage = () => {
                     </button>
                   </div>
 
-                  {/* Caption */}
                   <div className="ig-post-caption">
                     <Link to={href} className="ig-caption-title">
                       {drop.title}

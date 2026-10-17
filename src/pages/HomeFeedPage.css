@@ -11,7 +11,7 @@
   padding: 0 0 3rem;
 }
 
-/* Top bar */
+/* Top tabs: For you · Content · Resources */
 .ig-topbar {
   display: flex;
   align-items: center;
@@ -26,31 +26,53 @@
   border-bottom: 1px solid var(--color-line, #E2DDD3);
 }
 
+.ig-topbar--tabs {
+  justify-content: stretch;
+  gap: 6px;
+  padding: 10px 12px;
+}
+
+.ig-tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 10px;
+  border-radius: 999px;
+  font: 700 13px Figtree, system-ui, sans-serif;
+  text-decoration: none;
+  color: var(--color-muted, #6B6A66);
+  border: 2px solid transparent;
+  background: transparent;
+  transition: background 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  white-space: nowrap;
+}
+
+.ig-tab:hover {
+  color: var(--color-ink, #1C1C1C);
+  border-color: var(--color-line, #E2DDD3);
+  background: #fff;
+}
+
+.ig-tab--active {
+  color: var(--color-paper, #F4F1EC);
+  background: var(--color-ink, #1C1C1C);
+  border-color: var(--color-ink, #1C1C1C);
+}
+
+.ig-tab--active:hover {
+  color: var(--color-paper, #F4F1EC);
+  background: var(--color-ink, #1C1C1C);
+  transform: translate(-1px, -1px);
+  box-shadow: 2px 2px 0 var(--color-leaf, #24844F);
+}
+
+/* Legacy topbar bits (if reused) */
 .ig-topbar-left {
   display: flex;
   align-items: baseline;
   gap: 0.4rem;
   min-width: 0;
-}
-
-.ig-topbar-brand {
-  font-family: 'Bricolage Grotesque', Georgia, sans-serif;
-  font-weight: 800;
-  font-size: 1.25rem;
-  letter-spacing: -0.03em;
-  color: var(--color-ink, #1C1C1C);
-}
-
-.ig-topbar-dot {
-  color: var(--color-muted, #6B6A66);
-}
-
-.ig-topbar-label {
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--color-leaf, #24844F);
 }
 
 .ig-topbar-actions {
@@ -70,17 +92,11 @@
   border: 2px solid var(--color-ink, #1C1C1C);
   color: var(--color-ink, #1C1C1C);
   background: transparent;
-  transition: transform 0.15s, box-shadow 0.15s;
 }
 
 .ig-topbar-btn--primary {
   background: var(--color-ink, #1C1C1C);
   color: var(--color-paper, #F4F1EC);
-}
-
-.ig-topbar-btn:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 2px 2px 0 var(--color-leaf, #24844F);
 }
 
 /* Feed stack */
@@ -95,11 +111,6 @@
   padding-bottom: 0.85rem;
 }
 
-.ig-post + .ig-post {
-  margin-top: 0;
-}
-
-/* Post header */
 .ig-post-header {
   display: flex;
   align-items: center;
@@ -175,7 +186,6 @@
   color: var(--color-leaf, #24844F);
 }
 
-/* Media */
 .ig-post-media {
   width: 100%;
   background: #0e1712;
@@ -187,7 +197,6 @@
   max-height: min(78vh, 620px);
 }
 
-/* Actions */
 .ig-post-actions {
   display: flex;
   align-items: center;
@@ -232,7 +241,6 @@
   box-shadow: 2px 2px 0 var(--color-leaf, #24844F);
 }
 
-/* Caption */
 .ig-post-caption {
   padding: 4px 12px 2px;
 }
@@ -293,14 +301,10 @@
   .ig-topbar {
     background: rgba(255, 255, 255, 0.94);
   }
-
-  .home-feed-page {
-    /* paper shows beside the column */
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ig-topbar-btn:hover,
+  .ig-tab--active:hover,
   .ig-action-cta:hover {
     transform: none;
     box-shadow: none;
