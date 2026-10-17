@@ -6,7 +6,9 @@
 }
 
 .drop-media--feed {
-  height: 220px;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  max-height: min(78vh, 620px);
 }
 
 .drop-media--detail {

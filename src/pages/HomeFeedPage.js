@@ -8,13 +8,19 @@ import { isStaff } from '../utils/staff';
 import { fetchDrops } from '../utils/dropsApi';
 import { formatNaira } from '../utils/money';
 import './drops/drops-shared.css';
-import './drops/DropsPage.css';
 import './HomeFeedPage.css';
 
 const PAGE_SIZE = 12;
 
+function initials(name = '') {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
 /**
- * App home — doomscroll feed (Drops-first for staff pilot).
+ * App home — Instagram-style vertical feed, KRE8 tokens.
  */
 const HomeFeedPage = () => {
   const navigate = useNavigate();
@@ -89,7 +95,7 @@ const HomeFeedPage = () => {
           loadPage(next, true);
         }
       },
-      { rootMargin: '240px' }
+      { rootMargin: '320px' }
     );
     obs.observe(el);
     return () => obs.disconnect();
@@ -99,7 +105,7 @@ const HomeFeedPage = () => {
     return (
       <div className="home-feed-page drops-page">
         <Navbar />
-        <div className="drops-container">
+        <div className="ig-shell">
           <div className="drops-empty">Loading…</div>
         </div>
       </div>
@@ -110,7 +116,7 @@ const HomeFeedPage = () => {
     return (
       <div className="home-feed-page drops-page">
         <Navbar />
-        <div className="drops-container home-feed-gate">
+        <div className="ig-shell home-feed-gate">
           <h1 className="drops-headline">Sign in to open your feed</h1>
           <p className="drops-lead">Your home is where new Drops land.</p>
           <Link to="/auth?mode=login" className="drops-btn drops-btn-primary">
@@ -128,7 +134,7 @@ const HomeFeedPage = () => {
           <title>Home</title>
         </Helmet>
         <Navbar />
-        <div className="drops-container home-feed-gate">
+        <div className="ig-shell home-feed-gate">
           <div className="drops-kicker">
             <div className="drops-kicker-rule" />
             <span className="drops-kicker-text">Home</span>
@@ -158,20 +164,20 @@ const HomeFeedPage = () => {
       </Helmet>
       <Navbar />
 
-      <div className="drops-container home-feed-container">
-        <div className="home-feed-header">
-          <div className="drops-kicker">
-            <div className="drops-kicker-rule" />
-            <span className="drops-kicker-text">For you</span>
+      <div className="ig-shell">
+        {/* Compact top bar — IG-style, still KRE8 */}
+        <div className="ig-topbar">
+          <div className="ig-topbar-left">
+            <span className="ig-topbar-brand">KRE8</span>
+            <span className="ig-topbar-dot">·</span>
+            <span className="ig-topbar-label">For you</span>
           </div>
-          <h1 className="home-feed-title">Home</h1>
-          <p className="home-feed-sub">New Drops as they land. Scroll for more.</p>
-          <div className="home-feed-actions">
-            <Link to="/drops/create" className="drops-btn drops-btn-primary drops-btn-sm">
-              Create Drop
+          <div className="ig-topbar-actions">
+            <Link to="/drops/create" className="ig-topbar-btn ig-topbar-btn--primary">
+              Drop
             </Link>
-            <Link to="/drops" className="drops-btn drops-btn-secondary drops-btn-sm">
-              Browse all
+            <Link to="/drops" className="ig-topbar-btn">
+              All
             </Link>
           </div>
         </div>
@@ -194,12 +200,53 @@ const HomeFeedPage = () => {
         )}
 
         {drops.length > 0 && (
-          <div className="home-feed-list">
+          <div className="ig-feed">
             {drops.map((drop) => {
               const href = `/drops/${drop.slug || drop.id}`;
+              const creator = drop.creator || {};
+              const profileTo = creator.username
+                ? `/profile/${creator.username}`
+                : creator.id
+                  ? `/profile/${creator.id}`
+                  : href;
+              const sales = drop._count?.purchases ?? 0;
+
               return (
-                <article key={drop.id} className="home-feed-card">
-                  <Link to={href} className="home-feed-card-link">
+                <article key={drop.id} className="ig-post">
+                  {/* Header: avatar + name */}
+                  <header className="ig-post-header">
+                    <Link to={profileTo} className="ig-post-user">
+                      {creator.profilePicture ? (
+                        <img
+                          src={creator.profilePicture}
+                          alt=""
+                          className="ig-avatar"
+                        />
+                      ) : (
+                        <span className="ig-avatar ig-avatar--fallback">
+                          {initials(creator.fullName)}
+                        </span>
+                      )}
+                      <div className="ig-post-user-text">
+                        <span className="ig-username">
+                          {creator.username
+                            ? `@${creator.username}`
+                            : creator.fullName || 'Creator'}
+                        </span>
+                        <span className="ig-subline">{drop.category}</span>
+                      </div>
+                    </Link>
+                    <div className="ig-post-header-right">
+                      {drop.onSale ? (
+                        <span className="ig-pill ig-pill--live">Live</span>
+                      ) : (
+                        <span className="ig-pill">Ended</span>
+                      )}
+                    </div>
+                  </header>
+
+                  {/* Media — full width, 4:5 */}
+                  <div className="ig-post-media">
                     <DropMediaPreview
                       src={drop.coverImage || drop.previewUrl}
                       alt={drop.title}
@@ -208,30 +255,46 @@ const HomeFeedPage = () => {
                       aspect="feed"
                       onUnlockClick={() => navigate(href)}
                     />
-                    <div className="home-feed-body">
-                      <div className="home-feed-meta-row">
-                        <span className="drops-blog-meta">{drop.category}</span>
-                        {drop.onSale ? (
-                          <span className="drops-blog-live">Live</span>
-                        ) : (
-                          <span className="drops-blog-ended">Ended</span>
-                        )}
-                      </div>
-                      <h2 className="home-feed-card-title">{drop.title}</h2>
-                      {drop.creator && (
-                        <p className="drops-blog-exc">
-                          by {drop.creator.fullName}
-                          {drop.creator.username ? ` · @${drop.creator.username}` : ''}
-                        </p>
-                      )}
-                      <div className="drops-blog-footer">
-                        <span className="drops-gold">{formatNaira(drop.price)}</span>
-                        {(drop._count?.purchases ?? 0) > 0 && (
-                          <span className="drops-blog-meta">{drop._count.purchases} sales</span>
-                        )}
-                      </div>
-                    </div>
-                  </Link>
+                  </div>
+
+                  {/* Actions row */}
+                  <div className="ig-post-actions">
+                    <button
+                      type="button"
+                      className="ig-action-price"
+                      onClick={() => navigate(href)}
+                    >
+                      {formatNaira(drop.price)}
+                    </button>
+                    <div className="ig-action-spacer" />
+                    {sales > 0 && (
+                      <span className="ig-action-meta">{sales} sale{sales === 1 ? '' : 's'}</span>
+                    )}
+                    <button
+                      type="button"
+                      className="ig-action-cta"
+                      onClick={() => navigate(href)}
+                    >
+                      View
+                    </button>
+                  </div>
+
+                  {/* Caption */}
+                  <div className="ig-post-caption">
+                    <Link to={href} className="ig-caption-title">
+                      {drop.title}
+                    </Link>
+                    {drop.description && (
+                      <p className="ig-caption-body">
+                        <span className="ig-caption-name">
+                          {creator.username || creator.fullName?.split(' ')[0] || 'Creator'}
+                        </span>{' '}
+                        {drop.description.length > 140
+                          ? `${drop.description.slice(0, 140).trim()}…`
+                          : drop.description}
+                      </p>
+                    )}
+                  </div>
                 </article>
               );
             })}
