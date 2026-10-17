@@ -15,11 +15,12 @@
     "recharts": "^3.9.0"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
+    "start": "node scripts/expand-admin-body.js && react-scripts start",
+    "build": "node scripts/expand-admin-body.js && react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
-    "postinstall": "test -d shared && (cd shared && npm install) || true"
+    "postinstall": "test -d shared && (cd shared && npm install) || true",
+    "expand-admin": "node scripts/expand-admin-body.js"
   },
   "eslintConfig": {
     "extends": [
