@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
 import { FaArrowLeft, FaLock, FaCheckCircle, FaClock } from 'react-icons/fa';
 import Navbar from '../../components/Navbar';
+import DropMediaPreview from '../../components/drops/DropMediaPreview';
 import { useUser } from '../../context/UserContext';
 import { fetchDrop, startCheckout, canPurchase } from '../../utils/dropsApi';
 import { formatNaira } from '../../utils/money';
@@ -126,6 +127,8 @@ const DropDetailPage = () => {
   if (!drop) return null;
 
   const contentAssets = (drop.assets || []).filter((a) => a.accessLevel === 'private');
+  const mediaSrc = drop.coverImage || drop.previewUrl;
+  const hasAccess = !!drop.hasAccess || purchaseState === 'already' || purchaseState === 'own';
 
   return (
     <div className="drops-page">
@@ -143,11 +146,14 @@ const DropDetailPage = () => {
         <div className="drop-detail-grid">
           <div className="drop-detail-media">
             <div className="drops-card drops-card-static drop-cover-frame">
-              {drop.coverImage ? (
-                <img src={drop.coverImage} alt={drop.title} className="drop-cover-img" />
-              ) : (
-                <div className="drop-cover-img drop-cover-img--ph">KRE8 Drop</div>
-              )}
+              <DropMediaPreview
+                src={mediaSrc}
+                alt={drop.title}
+                price={drop.price}
+                hasAccess={hasAccess}
+                aspect="detail"
+                onUnlockClick={purchaseState === 'can' ? handleBuy : undefined}
+              />
             </div>
           </div>
 
@@ -242,7 +248,8 @@ const DropDetailPage = () => {
 
             <p className="drop-rights-note">
               Buying grants personal access under the creator’s stated licence. Refunds follow KRE8
-              policy (technical failure or rights issues within 7 days).
+              policy (technical failure or rights issues within 7 days). Video Drops show a 5-second
+              preview before purchase.
             </p>
           </div>
         </div>

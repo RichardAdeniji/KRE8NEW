@@ -184,7 +184,8 @@ const CreateDropPage = () => {
           Create a <span className="drops-headline-highlight">Drop</span>
         </h1>
         <p className="drops-lead">
-          Sell a limited digital product. Buyers pay once and keep access after the sale ends.
+          Sell a limited digital product. Video covers play a 5-second public preview; full play after
+          purchase when price is greater than ₦0.
         </p>
 
         <div className="drops-form">
@@ -233,6 +234,9 @@ const CreateDropPage = () => {
             {pricePreview && (
               <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>
                 You list at {pricePreview} · platform keeps 10%
+                {Number(form.priceNaira) > 0
+                  ? ' · video preview stops at 5s until paid'
+                  : ' · free Drops play in full'}
               </span>
             )}
           </label>
@@ -247,16 +251,22 @@ const CreateDropPage = () => {
           </label>
 
           <label>
-            Cover image (optional)
+            Cover / preview (image or video)
             <input
               type="file"
-              accept="image/*"
+              accept="image/*,video/mp4,video/webm,video/quicktime"
               onChange={(e) => setCoverFile(e.target.files?.[0] || null)}
             />
+            <span style={{ fontSize: '0.8rem', color: 'var(--color-muted)' }}>
+              Video covers autoplay muted for 5 seconds as a teaser when the Drop is paid.
+            </span>
+            {coverFile && (
+              <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>{coverFile.name}</span>
+            )}
           </label>
 
           <label>
-            Content file (required to publish)
+            Content file (required to publish — full file after purchase)
             <input type="file" onChange={(e) => setContentFile(e.target.files?.[0] || null)} />
             {contentFile && (
               <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>{contentFile.name}</span>
