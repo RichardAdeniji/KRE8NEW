@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import Navbar from '../components/Navbar';
+import DropMediaPreview from '../components/drops/DropMediaPreview';
 import { useUser } from '../context/UserContext';
 import { isStaff } from '../utils/staff';
 import { fetchDrops } from '../utils/dropsApi';
@@ -12,22 +13,11 @@ import './HomeFeedPage.css';
 
 const PAGE_SIZE = 12;
 
-const CATEGORY_COLORS = {
-  'Graphic & Brand Design': '#EBE7E0',
-  'Video & Motion': '#31C58C',
-  'Social Media & Marketing': '#D3C8AE',
-  Photography: '#9ADBB9',
-  Writing: '#C7E9D5',
-  'Fashion/Beauty': '#24844F',
-  'Entertainment & Events': '#E2B34A',
-  Other: '#EBE7E0',
-};
-
 /**
  * App home — doomscroll feed (Drops-first for staff pilot).
- * Logged-in non-staff get a simple placeholder until the feed opens wider.
  */
 const HomeFeedPage = () => {
+  const navigate = useNavigate();
   const { user, isAuthenticated, loading: authLoading } = useUser();
   const staff = isStaff(user);
 
@@ -55,10 +45,6 @@ const HomeFeedPage = () => {
       const batch = data.drops || [];
       setDrops((prev) => (append ? [...prev, ...batch] : batch));
 
-      const totalPages =
-        data.pagination?.totalPages ??
-        data.totalPages ??
-        (batch.length < PAGE_SIZE ? pageNum : pageNum + 1);
       const more =
         batch.length >= PAGE_SIZE &&
         (data.pagination?.totalPages
@@ -67,9 +53,6 @@ const HomeFeedPage = () => {
             ? pageNum < data.totalPages
             : batch.length === PAGE_SIZE);
       setHasMore(more);
-      if (!more && totalPages) {
-        /* keep hasMore false */
-      }
     } catch (e) {
       console.error(e);
       setError('Network error loading feed');
@@ -212,47 +195,46 @@ const HomeFeedPage = () => {
 
         {drops.length > 0 && (
           <div className="home-feed-list">
-            {drops.map((drop) => (
-              <Link
-                key={drop.id}
-                to={`/drops/${drop.slug || drop.id}`}
-                className="home-feed-card"
-              >
-                <div
-                  className="home-feed-cover"
-                  style={{ '--c': CATEGORY_COLORS[drop.category] || '#EBE7E0' }}
-                >
-                  {drop.coverImage ? (
-                    <img src={drop.coverImage} alt="" loading="lazy" />
-                  ) : (
-                    <span className="home-feed-cover-fallback">{drop.title}</span>
-                  )}
-                </div>
-                <div className="home-feed-body">
-                  <div className="home-feed-meta-row">
-                    <span className="drops-blog-meta">{drop.category}</span>
-                    {drop.onSale ? (
-                      <span className="drops-blog-live">Live</span>
-                    ) : (
-                      <span className="drops-blog-ended">Ended</span>
-                    )}
-                  </div>
-                  <h2 className="home-feed-card-title">{drop.title}</h2>
-                  {drop.creator && (
-                    <p className="drops-blog-exc">
-                      by {drop.creator.fullName}
-                      {drop.creator.username ? ` · @${drop.creator.username}` : ''}
-                    </p>
-                  )}
-                  <div className="drops-blog-footer">
-                    <span className="drops-gold">{formatNaira(drop.price)}</span>
-                    {(drop._count?.purchases ?? 0) > 0 && (
-                      <span className="drops-blog-meta">{drop._count.purchases} sales</span>
-                    )}
-                  </div>
-                </div>
-              </Link>
-            ))}
+            {drops.map((drop) => {
+              const href = `/drops/${drop.slug || drop.id}`;
+              return (
+                <article key={drop.id} className="home-feed-card">
+                  <Link to={href} className="home-feed-card-link">
+                    <DropMediaPreview
+                      src={drop.coverImage || drop.previewUrl}
+                      alt={drop.title}
+                      price={drop.price}
+                      hasAccess={!!drop.hasAccess}
+                      aspect="feed"
+                      onUnlockClick={() => navigate(href)}
+                    />
+                    <div className="home-feed-body">
+                      <div className="home-feed-meta-row">
+                        <span className="drops-blog-meta">{drop.category}</span>
+                        {drop.onSale ? (
+                          <span className="drops-blog-live">Live</span>
+                        ) : (
+                          <span className="drops-blog-ended">Ended</span>
+                        )}
+                      </div>
+                      <h2 className="home-feed-card-title">{drop.title}</h2>
+                      {drop.creator && (
+                        <p className="drops-blog-exc">
+                          by {drop.creator.fullName}
+                          {drop.creator.username ? ` · @${drop.creator.username}` : ''}
+                        </p>
+                      )}
+                      <div className="drops-blog-footer">
+                        <span className="drops-gold">{formatNaira(drop.price)}</span>
+                        {(drop._count?.purchases ?? 0) > 0 && (
+                          <span className="drops-blog-meta">{drop._count.purchases} sales</span>
+                        )}
+                      </div>
+                    </div>
+                  </Link>
+                </article>
+              );
+            })}
           </div>
         )}
 

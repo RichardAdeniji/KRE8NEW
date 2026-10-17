@@ -40,14 +40,10 @@
 }
 
 .home-feed-card {
-  display: flex;
-  flex-direction: column;
   border: 2px solid var(--color-line, #E2DDD3);
   border-radius: 24px;
   overflow: hidden;
   background: #fff;
-  text-decoration: none;
-  color: inherit;
   transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 
@@ -57,28 +53,11 @@
   box-shadow: 5px 5px 0 rgba(36, 132, 79, 0.12);
 }
 
-.home-feed-cover {
-  background: var(--c, #EBE7E0);
-  height: 220px;
-  position: relative;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-}
-
-.home-feed-cover img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.home-feed-cover-fallback {
-  font: 800 15px 'Bricolage Grotesque', sans-serif;
-  text-align: center;
-  padding: 1rem;
-  color: var(--color-ink, #1C1C1C);
+.home-feed-card-link {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: inherit;
 }
 
 .home-feed-body {
