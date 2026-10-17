@@ -17,8 +17,19 @@ function makeSlug(title) {
 }
 
 function toKobo(amount, isKobo = false) {
-  if (isKobo) return Math.round(Number(amount));
-  return Math.round(Number(amount) * 100);
+  if (amount === undefined || amount === null || amount === '') return 0;
+  const n = Number(amount);
+  if (Number.isNaN(n) || n < 0) return 0;
+  if (isKobo) return Math.round(n);
+  return Math.round(n * 100);
+}
+
+/** Empty / missing / invalid price → free (0 kobo). */
+function normalizePriceInput(price, priceIsKobo = false) {
+  if (price === undefined || price === null || price === '') return 0;
+  const n = Number(price);
+  if (Number.isNaN(n) || n < 0) return 0;
+  return toKobo(n, priceIsKobo);
 }
 
 function isDropOnSale(drop) {
@@ -48,14 +59,12 @@ async function createDrop(prisma, creatorId, data) {
   if (!title || !description || !category) {
     return { success: false, error: 'title, description and category are required' };
   }
-  if (price === undefined || price === null || Number(price) < 0) {
-    return { success: false, error: 'A valid price is required' };
-  }
   if (!rightsConfirmed) {
     return { success: false, error: 'You must confirm content rights before creating a Drop' };
   }
 
-  const priceKobo = toKobo(price, priceIsKobo);
+  // Unassigned / blank price → free
+  const priceKobo = normalizePriceInput(price, priceIsKobo);
   const slug = makeSlug(title);
 
   const drop = await prisma.drop.create({
@@ -105,10 +114,11 @@ async function updateDrop(prisma, dropId, creatorId, data) {
   if (existing.creatorId !== creatorId) {
     return { success: false, error: 'Not authorized', status: 403 };
   }
-  if (!['draft', 'scheduled'].includes(existing.status)) {
+  // Allow edit on draft / scheduled / live / closed (not removed)
+  if (existing.status === 'removed') {
     return {
       success: false,
-      error: 'Only draft or scheduled Drops can be fully edited. Live Drops have limited edits.',
+      error: 'Removed Drops cannot be edited',
       status: 400,
     };
   }
@@ -126,7 +136,7 @@ async function updateDrop(prisma, dropId, creatorId, data) {
     updateData.saleEndsAt = data.saleEndsAt ? new Date(data.saleEndsAt) : null;
   }
   if (data.price !== undefined) {
-    updateData.price = toKobo(data.price, data.priceIsKobo);
+    updateData.price = normalizePriceInput(data.price, data.priceIsKobo);
   }
 
   const drop = await prisma.drop.update({
@@ -252,11 +262,6 @@ async function closeDrop(prisma, dropId, actorId, reason = 'closed_by_creator') 
   return { success: true, drop };
 }
 
-/**
- * Delete a Drop.
- * - No purchases: hard-delete (and assets rows).
- * - Has purchases: soft-remove (status = removed) so buyer entitlements stay valid.
- */
 async function deleteDrop(prisma, dropId, actorId) {
   const existing = await prisma.drop.findUnique({
     where: { id: dropId },
@@ -294,7 +299,6 @@ async function deleteDrop(prisma, dropId, actorId) {
     return { success: true, mode: 'soft', drop };
   }
 
-  // Hard delete — no buyer history to preserve
   await prisma.dropEvent.deleteMany({ where: { dropId } });
   await prisma.dropAsset.deleteMany({ where: { dropId } });
   await prisma.drop.delete({ where: { id: dropId } });
@@ -423,6 +427,7 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
       assets: safeAssets,
       onSale: isDropOnSale(drop),
       hasAccess: !!entitled || isOwner,
+      isFree: !drop.price || drop.price <= 0,
     },
   };
 }
@@ -470,6 +475,7 @@ async function listPublicDrops(prisma, { page = 1, limit = 12, category, search 
     drops: items.map((d) => ({
       ...d,
       onSale: isDropOnSale(d),
+      isFree: !d.price || d.price <= 0,
     })),
     pagination: {
       total,
@@ -518,6 +524,7 @@ async function listCreatorDrops(prisma, creatorId, { page = 1, limit = 20, statu
 module.exports = {
   makeSlug,
   toKobo,
+  normalizePriceInput,
   isDropOnSale,
   createDrop,
   updateDrop,
