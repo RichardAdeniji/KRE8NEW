@@ -2,20 +2,28 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
-import { FaDownload, FaExternalLinkAlt } from 'react-icons/fa';
+import { FaDownload, FaExternalLinkAlt, FaPlay, FaTimes } from 'react-icons/fa';
 import Navbar from '../../components/Navbar';
 import { useUser } from '../../context/UserContext';
-import { fetchLibrary, getAssetDownloadUrl, fetchDrop } from '../../utils/dropsApi';
-import { formatNaira } from '../../utils/money';
+import {
+  fetchLibrary,
+  getAssetDownloadUrl,
+  getAssetStreamUrl,
+  fetchDrop,
+} from '../../utils/dropsApi';
+import { formatDropPrice } from '../../utils/money';
+import { isStreamOnlyAsset, mediaKind } from '../../utils/mediaKind';
 import { loginPath } from '../../utils/authRedirect';
 import './drops-shared.css';
+import './LibraryPage.css';
 
 const LibraryPage = () => {
   const navigate = useNavigate();
   const { isAuthenticated, loading: authLoading } = useUser();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [downloading, setDownloading] = useState(null);
+  const [busyId, setBusyId] = useState(null);
+  const [player, setPlayer] = useState(null); // { url, kind, title }
 
   useEffect(() => {
     if (authLoading) return;
@@ -39,24 +47,65 @@ const LibraryPage = () => {
     })();
   }, [authLoading, isAuthenticated, navigate]);
 
-  const handleDownload = async (dropId) => {
-    setDownloading(dropId);
+  const loadContentAssets = async (dropId) => {
+    const detail = await fetchDrop(dropId);
+    if (!detail.success || !detail.drop) {
+      toast.error('Could not load Drop content');
+      return null;
+    }
+    const privateAssets = (detail.drop.assets || []).filter(
+      (a) => a.accessLevel === 'private' || a.assetType === 'content'
+    );
+    return { drop: detail.drop, assets: privateAssets };
+  };
+
+  const handlePlay = async (drop) => {
+    setBusyId(drop.id);
     try {
-      const detail = await fetchDrop(dropId);
-      if (!detail.success || !detail.drop) {
-        toast.error('Could not load Drop content');
+      const loaded = await loadContentAssets(drop.id);
+      if (!loaded) return;
+      const media = loaded.assets.find((a) => isStreamOnlyAsset(a));
+      if (!media) {
+        toast.info('No video or audio file on this Drop');
         return;
       }
-      const privateAssets = (detail.drop.assets || []).filter(
-        (a) => a.accessLevel === 'private' || a.assetType === 'content'
-      );
-      if (privateAssets.length === 0) {
-        toast.info('No downloadable files on this Drop');
+      const stream = await getAssetStreamUrl(drop.id, media.id);
+      if (!stream.success || !stream.url) {
+        toast.error(stream.message || 'Could not start playback');
         return;
       }
-      const asset = privateAssets[0];
-      const dl = await getAssetDownloadUrl(dropId, asset.id);
+      setPlayer({
+        url: stream.url,
+        kind: stream.mediaKind || mediaKind(media),
+        title: loaded.drop.title || drop.title,
+      });
+    } catch (err) {
+      console.error(err);
+      toast.error('Playback failed');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDownload = async (drop) => {
+    setBusyId(drop.id);
+    try {
+      const loaded = await loadContentAssets(drop.id);
+      if (!loaded) return;
+      const files = loaded.assets.filter((a) => !isStreamOnlyAsset(a));
+      if (files.length === 0) {
+        toast.info(
+          'Video and audio play on KRE8 only — no download. Use Watch / Listen.'
+        );
+        return;
+      }
+      const asset = files[0];
+      const dl = await getAssetDownloadUrl(drop.id, asset.id);
       if (!dl.success || !dl.url) {
+        if (dl.code === 'STREAM_ONLY') {
+          toast.info(dl.message || 'This file is stream-only');
+          return;
+        }
         toast.error(dl.message || 'Download failed');
         return;
       }
@@ -65,7 +114,7 @@ const LibraryPage = () => {
       console.error(err);
       toast.error('Download failed');
     } finally {
-      setDownloading(null);
+      setBusyId(null);
     }
   };
 
@@ -84,7 +133,9 @@ const LibraryPage = () => {
         <h1 className="drops-headline">
           My <span className="drops-headline-highlight">Library</span>
         </h1>
-        <p className="drops-lead">Drops you’ve unlocked — access stays after the sale closes.</p>
+        <p className="drops-lead">
+          Video and audio play only on KRE8 (no downloads). Other files can still be downloaded.
+        </p>
 
         {loading && <div className="drops-empty">Loading…</div>}
 
@@ -102,58 +153,40 @@ const LibraryPage = () => {
             {items.map((ent) => {
               const drop = ent.drop || {};
               return (
-                <article key={ent.id} className="drops-card drops-card-static">
+                <article key={ent.id} className="drops-card drops-card-static lib-card">
                   {drop.coverImage ? (
-                    <img
-                      src={drop.coverImage}
-                      alt=""
-                      style={{ width: '100%', aspectRatio: '16/10', objectFit: 'cover' }}
-                    />
+                    <img src={drop.coverImage} alt="" className="lib-cover" />
                   ) : (
-                    <div
-                      style={{
-                        width: '100%',
-                        aspectRatio: '16/10',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        background: 'linear-gradient(135deg,#24844F,#1C1C1C)',
-                        color: '#fff',
-                        fontWeight: 700,
-                      }}
-                    >
-                      Drop
-                    </div>
+                    <div className="lib-cover lib-cover--ph">Drop</div>
                   )}
-                  <div style={{ padding: '1rem 1.1rem 1.15rem' }}>
-                    <h2
-                      style={{
-                        margin: 0,
-                        fontSize: '1.05rem',
-                        fontFamily: "'Bricolage Grotesque', Georgia, sans-serif",
-                      }}
-                    >
-                      {drop.title}
-                    </h2>
+                  <div className="lib-body">
+                    <h2 className="lib-title">{drop.title}</h2>
                     {drop.creator && (
-                      <p className="drops-muted" style={{ fontSize: '0.85rem', margin: '0.25rem 0' }}>
-                        by {drop.creator.fullName}
-                      </p>
+                      <p className="drops-muted lib-meta">by {drop.creator.fullName}</p>
                     )}
                     {ent.purchase?.paidAt && (
-                      <p className="drops-muted" style={{ fontSize: '0.8rem', margin: 0 }}>
+                      <p className="drops-muted lib-meta">
                         {new Date(ent.purchase.paidAt).toLocaleDateString()} ·{' '}
-                        {formatNaira(ent.purchase.amount)}
+                        {formatDropPrice(ent.purchase.amount)}
                       </p>
                     )}
-                    <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+                    <div className="lib-actions">
                       <button
                         type="button"
                         className="drops-btn drops-btn-primary drops-btn-sm"
-                        onClick={() => handleDownload(drop.id)}
-                        disabled={downloading === drop.id}
+                        onClick={() => handlePlay(drop)}
+                        disabled={busyId === drop.id}
                       >
-                        <FaDownload /> {downloading === drop.id ? 'Preparing…' : 'Download'}
+                        <FaPlay /> {busyId === drop.id ? 'Loading…' : 'Watch / Listen'}
+                      </button>
+                      <button
+                        type="button"
+                        className="drops-btn drops-btn-secondary drops-btn-sm"
+                        onClick={() => handleDownload(drop)}
+                        disabled={busyId === drop.id}
+                        title="Only non-media files (packs, PDFs, etc.)"
+                      >
+                        <FaDownload /> Files
                       </button>
                       <Link
                         to={`/drops/${drop.slug || drop.id}`}
@@ -169,6 +202,51 @@ const LibraryPage = () => {
           </div>
         )}
       </div>
+
+      {player && (
+        <div
+          className="lib-player-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label={player.title}
+          onClick={() => setPlayer(null)}
+        >
+          <div className="lib-player" onClick={(e) => e.stopPropagation()}>
+            <div className="lib-player-bar">
+              <span className="lib-player-title">{player.title}</span>
+              <button
+                type="button"
+                className="lib-player-close"
+                onClick={() => setPlayer(null)}
+                aria-label="Close"
+              >
+                <FaTimes />
+              </button>
+            </div>
+            {player.kind === 'audio' ? (
+              <audio
+                className="lib-player-media"
+                src={player.url}
+                controls
+                controlsList="nodownload noplaybackrate"
+                onContextMenu={(e) => e.preventDefault()}
+                autoPlay
+              />
+            ) : (
+              <video
+                className="lib-player-media lib-player-video"
+                src={player.url}
+                controls
+                controlsList="nodownload noplaybackrate"
+                playsInline
+                onContextMenu={(e) => e.preventDefault()}
+                autoPlay
+              />
+            )}
+            <p className="lib-player-note">Streaming on KRE8 · downloads disabled for media</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
