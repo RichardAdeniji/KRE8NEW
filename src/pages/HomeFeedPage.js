@@ -104,7 +104,6 @@ const HomeFeedPage = () => {
   }, [staff, hasMore, page, initialLoad, loadPage]);
 
   const visible = useMemo(() => filterByTab(drops, tab), [drops, tab]);
-  const activeMeta = FEED_TABS.find((t) => t.id === tab) || FEED_TABS[0];
 
   if (authLoading) {
     return (
@@ -183,8 +182,6 @@ const HomeFeedPage = () => {
             </button>
           ))}
         </nav>
-
-        <p className="ig-tab-blurb">{activeMeta.blurb}</p>
 
         {initialLoad && <div className="drops-empty">Loading feed…</div>}
 
