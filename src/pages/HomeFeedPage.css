@@ -1,4 +1,4 @@
-/* Instagram-style feed shell — KRE8 paper / ink / leaf */
+/* Instagram-style feed — no site navbar; tabs + account */
 
 .home-feed-page {
   min-height: 100vh;
@@ -11,13 +11,11 @@
   padding: 0 0 3rem;
 }
 
-/* Top tabs: For you · Content · Resources */
 .ig-topbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.85rem 14px 0.75rem;
+  gap: 0.5rem;
+  padding: 10px 12px;
   position: sticky;
   top: 0;
   z-index: 5;
@@ -27,9 +25,14 @@
 }
 
 .ig-topbar--tabs {
-  justify-content: stretch;
+  justify-content: space-between;
+}
+
+.ig-tabs-row {
+  display: flex;
+  flex: 1;
+  min-width: 0;
   gap: 6px;
-  padding: 10px 12px;
 }
 
 .ig-tab {
@@ -37,10 +40,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 9px 10px;
+  padding: 9px 8px;
   border-radius: 999px;
   font: 700 13px Figtree, system-ui, sans-serif;
-  text-decoration: none;
   color: var(--color-muted, #6B6A66);
   border: 2px solid transparent;
   background: transparent;
@@ -69,13 +71,88 @@
   box-shadow: 2px 2px 0 var(--color-leaf, #24844F);
 }
 
-.ig-tab-blurb {
-  margin: 0;
-  padding: 8px 14px 10px;
-  font-size: 0.8rem;
-  line-height: 1.4;
+/* Account menu beside tabs */
+.ig-account {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.ig-account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 999px;
+}
+
+.ig-account-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--color-ink, #1C1C1C);
+  display: block;
+  background: var(--color-line, #E2DDD3);
+}
+
+.ig-account-avatar--fallback {
+  display: grid;
+  place-items: center;
+  font: 800 11px 'Bricolage Grotesque', sans-serif;
+  background: var(--color-leaf, #24844F);
+  color: #F4F1EC;
+}
+
+.ig-account-chevron {
+  width: 16px;
+  height: 16px;
   color: var(--color-muted, #6B6A66);
-  border-bottom: 1px solid var(--color-line, #E2DDD3);
+  transition: transform 0.15s;
+}
+
+.ig-account-chevron.open {
+  transform: rotate(180deg);
+}
+
+.ig-account-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 180px;
+  background: #fff;
+  border: 2px solid var(--color-ink, #1C1C1C);
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 rgba(36, 132, 79, 0.15);
+  padding: 6px;
+  z-index: 20;
+}
+
+.ig-account-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  font: 600 14px Figtree, system-ui, sans-serif;
+  color: var(--color-ink, #1C1C1C);
+  cursor: pointer;
+}
+
+.ig-account-item:hover {
+  background: var(--color-paper, #F4F1EC);
+}
+
+.ig-account-item--admin {
+  color: var(--color-leaf, #24844F);
+}
+
+.ig-account-item--muted {
+  color: var(--color-muted, #6B6A66);
 }
 
 /* Feed stack */
@@ -259,10 +336,6 @@
   color: var(--color-ink, #1C1C1C);
 }
 
-.ig-caption-name {
-  font-weight: 700;
-}
-
 .home-feed-sentinel {
   height: 1px;
   width: 100%;
@@ -285,7 +358,7 @@
   .ig-shell {
     border-left: 1px solid var(--color-line, #E2DDD3);
     border-right: 1px solid var(--color-line, #E2DDD3);
-    min-height: calc(100vh - 64px);
+    min-height: 100vh;
     background: #fff;
   }
 

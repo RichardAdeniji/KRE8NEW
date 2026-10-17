@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import Navbar from '../components/Navbar';
+import { LuChevronDown } from 'react-icons/lu';
 import DropMediaPreview from '../components/drops/DropMediaPreview';
 import { useUser } from '../context/UserContext';
 import { isStaff } from '../utils/staff';
@@ -21,12 +21,15 @@ function initials(name = '') {
 }
 
 /**
- * Home — For you (ranked) · Content (video/audio) · Resources (packs, courses…)
+ * Home — For you · Content · Resources (no site navbar; account beside tabs)
  */
 const HomeFeedPage = () => {
   const navigate = useNavigate();
-  const { user, isAuthenticated, loading: authLoading } = useUser();
+  const { user, isAuthenticated, loading: authLoading, logout } = useUser();
   const staff = isStaff(user);
+  const isAdmin =
+    user &&
+    (['admin', 'super_admin'].includes(user.userType) || user.role === 'admin');
 
   const [tab, setTab] = useState('for-you');
   const [drops, setDrops] = useState([]);
@@ -35,8 +38,20 @@ const HomeFeedPage = () => {
   const [loading, setLoading] = useState(false);
   const [initialLoad, setInitialLoad] = useState(true);
   const [error, setError] = useState('');
+  const [accountOpen, setAccountOpen] = useState(false);
   const sentinelRef = useRef(null);
   const loadingRef = useRef(false);
+  const accountRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (accountRef.current && !accountRef.current.contains(e.target)) {
+        setAccountOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const loadPage = useCallback(async (pageNum, append) => {
     if (loadingRef.current) return;
@@ -105,10 +120,107 @@ const HomeFeedPage = () => {
 
   const visible = useMemo(() => filterByTab(drops, tab), [drops, tab]);
 
+  const accountMenu = isAuthenticated ? (
+    <div className="ig-account" ref={accountRef}>
+      <button
+        type="button"
+        className="ig-account-trigger"
+        onClick={() => setAccountOpen((o) => !o)}
+        aria-expanded={accountOpen}
+        aria-haspopup="true"
+      >
+        {user?.profilePicture ? (
+          <img src={user.profilePicture} alt="" className="ig-account-avatar" />
+        ) : (
+          <span className="ig-account-avatar ig-account-avatar--fallback">
+            {initials(user?.fullName)}
+          </span>
+        )}
+        <LuChevronDown className={`ig-account-chevron ${accountOpen ? 'open' : ''}`} aria-hidden />
+      </button>
+      {accountOpen && (
+        <div className="ig-account-dropdown" role="menu">
+          <button
+            type="button"
+            className="ig-account-item"
+            role="menuitem"
+            onClick={() => {
+              setAccountOpen(false);
+              navigate('/profile');
+            }}
+          >
+            Profile
+          </button>
+          {staff && (
+            <>
+              <button
+                type="button"
+                className="ig-account-item"
+                role="menuitem"
+                onClick={() => {
+                  setAccountOpen(false);
+                  navigate('/my-drops');
+                }}
+              >
+                My Drops
+              </button>
+              <button
+                type="button"
+                className="ig-account-item"
+                role="menuitem"
+                onClick={() => {
+                  setAccountOpen(false);
+                  navigate('/library');
+                }}
+              >
+                Library
+              </button>
+              <button
+                type="button"
+                className="ig-account-item"
+                role="menuitem"
+                onClick={() => {
+                  setAccountOpen(false);
+                  navigate('/drops');
+                }}
+              >
+                All Drops
+              </button>
+            </>
+          )}
+          {isAdmin && (
+            <button
+              type="button"
+              className="ig-account-item ig-account-item--admin"
+              role="menuitem"
+              onClick={() => {
+                setAccountOpen(false);
+                navigate('/admin/dashboard');
+              }}
+            >
+              Admin dashboard
+            </button>
+          )}
+          <button
+            type="button"
+            className="ig-account-item ig-account-item--muted"
+            role="menuitem"
+            onClick={() => {
+              setAccountOpen(false);
+              logout();
+              navigate('/');
+            }}
+          >
+            Log out
+          </button>
+        </div>
+      )}
+    </div>
+  ) : null;
+
   if (authLoading) {
     return (
       <div className="home-feed-page drops-page">
-        <Navbar />
         <div className="ig-shell">
           <div className="drops-empty">Loading…</div>
         </div>
@@ -119,7 +231,6 @@ const HomeFeedPage = () => {
   if (!isAuthenticated) {
     return (
       <div className="home-feed-page drops-page">
-        <Navbar />
         <div className="ig-shell home-feed-gate">
           <h1 className="drops-headline">Sign in to open your feed</h1>
           <p className="drops-lead">Your home is where new Drops land.</p>
@@ -137,24 +248,29 @@ const HomeFeedPage = () => {
         <Helmet>
           <title>Home</title>
         </Helmet>
-        <Navbar />
-        <div className="ig-shell home-feed-gate">
-          <div className="drops-kicker">
-            <div className="drops-kicker-rule" />
-            <span className="drops-kicker-text">Home</span>
+        <div className="ig-shell">
+          <div className="ig-topbar ig-topbar--tabs">
+            <div className="ig-tabs-row" />
+            {accountMenu}
           </div>
-          <h1 className="drops-headline">
-            Feed is in
-            <br />
-            <span className="drops-headline-highlight">staff pilot</span>
-          </h1>
-          <p className="drops-lead">
-            We’re testing a Drops-first home feed with the team. You’ll get the full scroll experience
-            soon.
-          </p>
-          <Link to="/profile" className="drops-btn drops-btn-primary">
-            Go to profile
-          </Link>
+          <div className="home-feed-gate">
+            <div className="drops-kicker">
+              <div className="drops-kicker-rule" />
+              <span className="drops-kicker-text">Home</span>
+            </div>
+            <h1 className="drops-headline">
+              Feed is in
+              <br />
+              <span className="drops-headline-highlight">staff pilot</span>
+            </h1>
+            <p className="drops-lead">
+              We’re testing a Drops-first home feed with the team. You’ll get the full scroll experience
+              soon.
+            </p>
+            <Link to="/profile" className="drops-btn drops-btn-primary">
+              Go to profile
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -166,22 +282,24 @@ const HomeFeedPage = () => {
         <title>Home</title>
         <meta name="description" content="Your KRE8 feed — For you, Content, and Resources." />
       </Helmet>
-      <Navbar />
 
       <div className="ig-shell">
-        <nav className="ig-topbar ig-topbar--tabs" aria-label="Home sections">
-          {FEED_TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className={`ig-tab ${tab === t.id ? 'ig-tab--active' : ''}`}
-              aria-current={tab === t.id ? 'page' : undefined}
-              onClick={() => setTab(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </nav>
+        <div className="ig-topbar ig-topbar--tabs">
+          <nav className="ig-tabs-row" aria-label="Home sections">
+            {FEED_TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={`ig-tab ${tab === t.id ? 'ig-tab--active' : ''}`}
+                aria-current={tab === t.id ? 'page' : undefined}
+                onClick={() => setTab(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </nav>
+          {accountMenu}
+        </div>
 
         {initialLoad && <div className="drops-empty">Loading feed…</div>}
 
@@ -304,9 +422,6 @@ const HomeFeedPage = () => {
                     </Link>
                     {drop.description && (
                       <p className="ig-caption-body">
-                        <span className="ig-caption-name">
-                          {creator.username || creator.fullName?.split(' ')[0] || 'Creator'}
-                        </span>{' '}
                         {drop.description.length > 140
                           ? `${drop.description.slice(0, 140).trim()}…`
                           : drop.description}
