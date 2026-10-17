@@ -56,6 +56,10 @@ const Navbar = () => {
                   Drops
                 </Link>
                 <span className="navbar-separator">·</span>
+                <Link to="/library" className="navbar-link">
+                  Library
+                </Link>
+                <span className="navbar-separator">·</span>
               </>
             )}
             <Link to="/blog" className="navbar-link">
@@ -88,30 +92,17 @@ const Navbar = () => {
                       Profile
                     </button>
                     {staff && (
-                      <>
-                        <button
-                          type="button"
-                          className="navbar-dropdown-item"
-                          role="menuitem"
-                          onClick={() => {
-                            setAccountOpen(false);
-                            navigate('/my-drops');
-                          }}
-                        >
-                          My Drops
-                        </button>
-                        <button
-                          type="button"
-                          className="navbar-dropdown-item"
-                          role="menuitem"
-                          onClick={() => {
-                            setAccountOpen(false);
-                            navigate('/library');
-                          }}
-                        >
-                          Library
-                        </button>
-                      </>
+                      <button
+                        type="button"
+                        className="navbar-dropdown-item"
+                        role="menuitem"
+                        onClick={() => {
+                          setAccountOpen(false);
+                          navigate('/my-drops');
+                        }}
+                      >
+                        My Drops
+                      </button>
                     )}
                     {isAdmin && (
                       <button
@@ -173,9 +164,14 @@ const Navbar = () => {
               </>
             )}
             {staff && (
-              <Link to="/drops" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
-                Drops
-              </Link>
+              <>
+                <Link to="/drops" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+                  Drops
+                </Link>
+                <Link to="/library" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+                  Library
+                </Link>
+              </>
             )}
             <Link to="/blog" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
               Blog
@@ -186,14 +182,9 @@ const Navbar = () => {
                   Profile
                 </Link>
                 {staff && (
-                  <>
-                    <Link to="/my-drops" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
-                      My Drops
-                    </Link>
-                    <Link to="/library" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
-                      Library
-                    </Link>
-                  </>
+                  <Link to="/my-drops" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+                    My Drops
+                  </Link>
                 )}
                 {isAdmin && (
                   <Link to="/admin/dashboard" className="mobile-nav-link mobile-nav-link--admin" onClick={() => setIsMenuOpen(false)}>
