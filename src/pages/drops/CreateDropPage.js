@@ -48,6 +48,11 @@ const CreateDropPage = () => {
     [form.categoryPreset]
   );
 
+  const resolvedPriceNaira =
+    form.priceNaira === '' || form.priceNaira === null
+      ? 0
+      : Math.max(0, Number(form.priceNaira) || 0);
+
   const createDraft = async () => {
     if (!form.title.trim() || !form.description.trim()) {
       toast.error('Title and description are required');
@@ -57,8 +62,8 @@ const CreateDropPage = () => {
       toast.error('Write your custom category');
       return null;
     }
-    if (!form.priceNaira || Number(form.priceNaira) < 0) {
-      toast.error('Enter a valid price in naira');
+    if (form.priceNaira !== '' && Number(form.priceNaira) < 0) {
+      toast.error('Price cannot be negative');
       return null;
     }
     if (!form.rightsConfirmed) {
@@ -77,7 +82,7 @@ const CreateDropPage = () => {
       title: form.title.trim(),
       description,
       category,
-      price: Number(form.priceNaira),
+      price: resolvedPriceNaira,
       rightsConfirmed: true,
       saleEndsAt: form.saleEndsAt || null,
     };
@@ -152,7 +157,7 @@ const CreateDropPage = () => {
           navigate('/my-drops');
           return;
         }
-        toast.success('Drop is live');
+        toast.success(resolvedPriceNaira === 0 ? 'Free Drop is live' : 'Drop is live');
         navigate(`/drops/${data.drop.slug || data.drop.id}`);
       } else {
         toast.success('Draft saved');
@@ -176,10 +181,7 @@ const CreateDropPage = () => {
     );
   }
 
-  const pricePreview =
-    form.priceNaira !== '' && !Number.isNaN(Number(form.priceNaira))
-      ? formatNaira(nairaToKobo(form.priceNaira))
-      : null;
+  const pricePreview = formatNaira(nairaToKobo(resolvedPriceNaira));
 
   return (
     <div className="drops-page">
@@ -187,7 +189,7 @@ const CreateDropPage = () => {
         <title>Create Drop</title>
       </Helmet>
       <Navbar />
-      <div className="drops-container" style={{ maxWidth: 560 }}>
+      <div className="drops-container drops-container--form">
         <Link to="/my-drops" className="drops-back">
           ← My Drops
         </Link>
@@ -199,8 +201,7 @@ const CreateDropPage = () => {
           Create a <span className="drops-headline-highlight">Drop</span>
         </h1>
         <p className="drops-lead">
-          Sell a limited digital product. Cover video loops on the feed; paid Drops teaser-loop the
-          first 5 seconds until purchase.
+          Leave price blank for a free Drop. Cover video loops; paid teasers loop the first 5s.
         </p>
 
         <div className="drops-form">
@@ -251,7 +252,6 @@ const CreateDropPage = () => {
                 onChange={(e) => update('customCategory', e.target.value)}
                 placeholder="Type a category…"
                 maxLength={80}
-                required
               />
             </label>
           )}
@@ -269,20 +269,20 @@ const CreateDropPage = () => {
           ))}
 
           <label>
-            Price (₦)
+            Price (₦) — leave blank for Free
             <input
               type="number"
               min="0"
               step="1"
               value={form.priceNaira}
               onChange={(e) => update('priceNaira', e.target.value)}
-              placeholder="5000"
+              placeholder="Free if empty"
             />
-            {pricePreview && (
-              <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>
-                You list at {pricePreview} · platform keeps 10%
-              </span>
-            )}
+            <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>
+              {resolvedPriceNaira === 0
+                ? 'Listed as Free · no Paystack checkout'
+                : `You list at ${pricePreview} · platform keeps 10%`}
+            </span>
           </label>
 
           <label>
@@ -301,16 +301,13 @@ const CreateDropPage = () => {
               accept="image/*,video/mp4,video/webm,video/quicktime"
               onChange={(e) => setCoverFile(e.target.files?.[0] || null)}
             />
-            <span style={{ fontSize: '0.8rem', color: 'var(--color-muted)' }}>
-              Video covers loop (muted). Paid drops teaser-loop the first 5 seconds.
-            </span>
             {coverFile && (
               <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>{coverFile.name}</span>
             )}
           </label>
 
           <label>
-            Content file (required to publish — full file after purchase)
+            Content file (required to publish)
             <input type="file" onChange={(e) => setContentFile(e.target.files?.[0] || null)} />
             {contentFile && (
               <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>{contentFile.name}</span>

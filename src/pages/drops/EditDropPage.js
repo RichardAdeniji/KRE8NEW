@@ -23,6 +23,7 @@ const EditDropPage = () => {
   const { isAuthenticated, loading: authLoading, user } = useUser();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState('');
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -55,16 +56,20 @@ const EditDropPage = () => {
           navigate('/my-drops');
           return;
         }
-        if (!['draft', 'scheduled'].includes(d.status)) {
-          toast.info('Only draft or scheduled Drops can be fully edited');
+        if (d.status === 'removed') {
+          toast.error('Removed Drops cannot be edited');
+          navigate('/my-drops');
+          return;
         }
+        setStatus(d.status || '');
         const { preset, customOther } = splitDropCategory(d.category);
+        const naira = (d.price || 0) / 100;
         setForm({
           title: d.title || '',
           description: d.description || '',
           categoryPreset: preset,
           customCategory: customOther,
-          priceNaira: String((d.price || 0) / 100),
+          priceNaira: naira > 0 ? String(naira) : '',
           saleEndsAt: d.saleEndsAt
             ? new Date(d.saleEndsAt).toISOString().slice(0, 16)
             : '',
@@ -86,6 +91,11 @@ const EditDropPage = () => {
     [form.categoryPreset]
   );
 
+  const resolvedPriceNaira =
+    form.priceNaira === '' || form.priceNaira === null
+      ? 0
+      : Math.max(0, Number(form.priceNaira) || 0);
+
   const handleSave = async () => {
     if (form.categoryPreset === DROP_CATEGORY_OTHER && !form.customCategory.trim()) {
       toast.error('Write your custom category');
@@ -104,7 +114,7 @@ const EditDropPage = () => {
           title: form.title.trim(),
           description: form.description.trim(),
           category,
-          price: Number(form.priceNaira),
+          price: resolvedPriceNaira,
           saleEndsAt: form.saleEndsAt || null,
         }),
       });
@@ -138,16 +148,19 @@ const EditDropPage = () => {
         <title>Edit Drop</title>
       </Helmet>
       <Navbar />
-      <div className="drops-container" style={{ maxWidth: 560 }}>
+      <div className="drops-container drops-container--form">
         <Link to="/my-drops" className="drops-back">
           ← My Drops
         </Link>
         <div className="drops-kicker">
           <div className="drops-kicker-rule" />
-          <span className="drops-kicker-text">Edit</span>
+          <span className="drops-kicker-text">Edit · {status || 'Drop'}</span>
         </div>
         <h1 className="drops-headline">Update Drop</h1>
-        <p className="drops-lead">Price changes only affect new buyers.</p>
+        <p className="drops-lead">
+          Live and closed Drops can be edited. Price changes apply to new buyers only. Leave price
+          blank for Free.
+        </p>
 
         <div className="drops-form">
           <label>
@@ -202,18 +215,17 @@ const EditDropPage = () => {
             </label>
           ))}
           <label>
-            Price (₦)
+            Price (₦) — leave blank for Free
             <input
               type="number"
               min="0"
               value={form.priceNaira}
               onChange={(e) => update('priceNaira', e.target.value)}
+              placeholder="Free if empty"
             />
-            {form.priceNaira !== '' && (
-              <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>
-                Lists at {formatNaira(nairaToKobo(form.priceNaira))}
-              </span>
-            )}
+            <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>
+              Lists as {formatNaira(nairaToKobo(resolvedPriceNaira))}
+            </span>
           </label>
           <label>
             Sale ends
