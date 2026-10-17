@@ -17,6 +17,8 @@ const Navbar = () => {
     user &&
     (['admin', 'super_admin'].includes(user.userType) || user.role === 'admin');
 
+  const homeTo = isAuthenticated ? '/home' : '/';
+
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (accountRef.current && !accountRef.current.contains(e.target)) {
@@ -31,13 +33,20 @@ const Navbar = () => {
     <header className={`navbar ${isMenuOpen ? 'mobile-menu-open' : ''} ${accountOpen ? 'account-dropdown-open' : ''}`}>
       <div className="navbar-wrapper">
         <div className="navbar-container">
-          <Link to="/" className="navbar-logo">
+          <Link to={homeTo} className="navbar-logo">
             <img src="/Logo.png" alt="KRE8 Logo" className="navbar-logo-image" />
             <span className="navbar-logo-text">KRE8</span>
           </Link>
 
           <nav className="navbar-nav-desktop">
-            {/* Jobs + Creatives: regular users only — staff pilot focuses on Drops */}
+            {isAuthenticated && (
+              <>
+                <Link to="/home" className="navbar-link">
+                  Home
+                </Link>
+                <span className="navbar-separator">·</span>
+              </>
+            )}
             {!staff && (
               <>
                 <Link to="/gigs" className="navbar-link">
@@ -153,6 +162,11 @@ const Navbar = () => {
 
         {isMenuOpen && (
           <div className="navbar-mobile-menu">
+            {isAuthenticated && (
+              <Link to="/home" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+                Home
+              </Link>
+            )}
             {!staff && (
               <>
                 <Link to="/gigs" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
