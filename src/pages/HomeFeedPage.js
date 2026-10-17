@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import Navbar from '../components/Navbar';
@@ -7,10 +7,11 @@ import { useUser } from '../context/UserContext';
 import { isStaff } from '../utils/staff';
 import { fetchDrops } from '../utils/dropsApi';
 import { formatNaira } from '../utils/money';
+import { FEED_TABS, filterByTab } from '../utils/feedClassify';
 import './drops/drops-shared.css';
 import './HomeFeedPage.css';
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 24;
 
 function initials(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
@@ -20,13 +21,14 @@ function initials(name = '') {
 }
 
 /**
- * App home — Instagram-style vertical feed, KRE8 tokens.
+ * Home — For you (ranked) · Content (video/audio) · Resources (packs, courses…)
  */
 const HomeFeedPage = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated, loading: authLoading } = useUser();
   const staff = isStaff(user);
 
+  const [tab, setTab] = useState('for-you');
   const [drops, setDrops] = useState([]);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
@@ -101,6 +103,9 @@ const HomeFeedPage = () => {
     return () => obs.disconnect();
   }, [staff, hasMore, page, initialLoad, loadPage]);
 
+  const visible = useMemo(() => filterByTab(drops, tab), [drops, tab]);
+  const activeMeta = FEED_TABS.find((t) => t.id === tab) || FEED_TABS[0];
+
   if (authLoading) {
     return (
       <div className="home-feed-page drops-page">
@@ -160,22 +165,26 @@ const HomeFeedPage = () => {
     <div className="home-feed-page drops-page">
       <Helmet>
         <title>Home</title>
-        <meta name="description" content="Your KRE8 feed — new Drops as they go live." />
+        <meta name="description" content="Your KRE8 feed — For you, Content, and Resources." />
       </Helmet>
       <Navbar />
 
       <div className="ig-shell">
         <nav className="ig-topbar ig-topbar--tabs" aria-label="Home sections">
-          <Link to="/home" className="ig-tab ig-tab--active" aria-current="page">
-            For you
-          </Link>
-          <Link to="/drops" className="ig-tab">
-            Content
-          </Link>
-          <Link to="/blog" className="ig-tab">
-            Resources
-          </Link>
+          {FEED_TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={`ig-tab ${tab === t.id ? 'ig-tab--active' : ''}`}
+              aria-current={tab === t.id ? 'page' : undefined}
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
         </nav>
+
+        <p className="ig-tab-blurb">{activeMeta.blurb}</p>
 
         {initialLoad && <div className="drops-empty">Loading feed…</div>}
 
@@ -194,9 +203,29 @@ const HomeFeedPage = () => {
           </div>
         )}
 
-        {drops.length > 0 && (
+        {!initialLoad && drops.length > 0 && visible.length === 0 && (
+          <div className="drops-empty">
+            <p>
+              {tab === 'content'
+                ? 'No video or audio Drops in the feed yet.'
+                : tab === 'resources'
+                  ? 'No resource Drops (packs, courses, templates…) yet.'
+                  : 'Nothing to show here yet.'}
+            </p>
+            <button
+              type="button"
+              className="drops-btn drops-btn-secondary"
+              style={{ marginTop: 12 }}
+              onClick={() => setTab('for-you')}
+            >
+              Back to For you
+            </button>
+          </div>
+        )}
+
+        {visible.length > 0 && (
           <div className="ig-feed">
-            {drops.map((drop) => {
+            {visible.map((drop) => {
               const href = `/drops/${drop.slug || drop.id}`;
               const creator = drop.creator || {};
               const profileTo = creator.username
@@ -211,11 +240,7 @@ const HomeFeedPage = () => {
                   <header className="ig-post-header">
                     <Link to={profileTo} className="ig-post-user">
                       {creator.profilePicture ? (
-                        <img
-                          src={creator.profilePicture}
-                          alt=""
-                          className="ig-avatar"
-                        />
+                        <img src={creator.profilePicture} alt="" className="ig-avatar" />
                       ) : (
                         <span className="ig-avatar ig-avatar--fallback">
                           {initials(creator.fullName)}
@@ -231,6 +256,9 @@ const HomeFeedPage = () => {
                       </div>
                     </Link>
                     <div className="ig-post-header-right">
+                      {tab === 'for-you' && sales > 0 && (
+                        <span className="ig-pill ig-pill--hot">{sales} sales</span>
+                      )}
                       {drop.onSale ? (
                         <span className="ig-pill ig-pill--live">Live</span>
                       ) : (
@@ -259,8 +287,10 @@ const HomeFeedPage = () => {
                       {formatNaira(drop.price)}
                     </button>
                     <div className="ig-action-spacer" />
-                    {sales > 0 && (
-                      <span className="ig-action-meta">{sales} sale{sales === 1 ? '' : 's'}</span>
+                    {sales > 0 && tab !== 'for-you' && (
+                      <span className="ig-action-meta">
+                        {sales} sale{sales === 1 ? '' : 's'}
+                      </span>
                     )}
                     <button
                       type="button"
@@ -298,7 +328,7 @@ const HomeFeedPage = () => {
           <div className="home-feed-loading-more">Loading more…</div>
         )}
 
-        {!hasMore && drops.length > 0 && (
+        {!hasMore && drops.length > 0 && visible.length > 0 && (
           <div className="home-feed-end">You’re caught up</div>
         )}
       </div>
