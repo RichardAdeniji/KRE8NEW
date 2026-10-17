@@ -1,27 +1,32 @@
-/* Instagram-style feed — no site navbar; tabs + account */
+/* Instagram-style feed — mobile-first fit */
 
 .home-feed-page {
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--color-paper, #F4F1EC);
+  overflow-x: hidden;
 }
 
 .ig-shell {
+  width: 100%;
   max-width: 470px;
   margin: 0 auto;
   padding: 0 0 3rem;
+  box-sizing: border-box;
 }
 
 .ig-topbar {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 10px 12px;
+  gap: 0.4rem;
+  padding: 8px 10px;
   position: sticky;
   top: 0;
   z-index: 5;
-  background: rgba(244, 241, 236, 0.92);
+  background: rgba(244, 241, 236, 0.94);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--color-line, #E2DDD3);
+  box-sizing: border-box;
 }
 
 .ig-topbar--tabs {
@@ -32,24 +37,33 @@
   display: flex;
   flex: 1;
   min-width: 0;
-  gap: 6px;
+  gap: 4px;
 }
 
 .ig-tab {
   flex: 1;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 9px 8px;
+  padding: 8px 4px;
   border-radius: 999px;
-  font: 700 13px Figtree, system-ui, sans-serif;
+  font: 700 11px Figtree, system-ui, sans-serif;
   color: var(--color-muted, #6B6A66);
   border: 2px solid transparent;
   background: transparent;
   cursor: pointer;
   font-family: inherit;
-  transition: background 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (min-width: 380px) {
+  .ig-tab {
+    font-size: 13px;
+    padding: 9px 6px;
+  }
 }
 
 .ig-tab:hover {
@@ -67,11 +81,8 @@
 .ig-tab--active:hover {
   color: var(--color-paper, #F4F1EC);
   background: var(--color-ink, #1C1C1C);
-  transform: translate(-1px, -1px);
-  box-shadow: 2px 2px 0 var(--color-leaf, #24844F);
 }
 
-/* Account menu beside tabs */
 .ig-account {
   position: relative;
   flex-shrink: 0;
@@ -80,7 +91,7 @@
 .ig-account-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   padding: 2px;
   border: none;
   background: transparent;
@@ -89,8 +100,8 @@
 }
 
 .ig-account-avatar {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   object-fit: cover;
   border: 2px solid var(--color-ink, #1C1C1C);
@@ -101,14 +112,14 @@
 .ig-account-avatar--fallback {
   display: grid;
   place-items: center;
-  font: 800 11px 'Bricolage Grotesque', sans-serif;
+  font: 800 10px 'Bricolage Grotesque', sans-serif;
   background: var(--color-leaf, #24844F);
   color: #F4F1EC;
 }
 
 .ig-account-chevron {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   color: var(--color-muted, #6B6A66);
   transition: transform 0.15s;
 }
@@ -121,7 +132,8 @@
   position: absolute;
   right: 0;
   top: calc(100% + 6px);
-  min-width: 180px;
+  min-width: min(200px, calc(100vw - 24px));
+  max-width: calc(100vw - 16px);
   background: #fff;
   border: 2px solid var(--color-ink, #1C1C1C);
   border-radius: 14px;
@@ -155,45 +167,52 @@
   color: var(--color-muted, #6B6A66);
 }
 
-/* Feed stack */
 .ig-feed {
   display: flex;
   flex-direction: column;
+  width: 100%;
 }
 
 .ig-post {
   background: #fff;
   border-bottom: 1px solid var(--color-line, #E2DDD3);
   padding-bottom: 0.85rem;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .ig-post-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem;
   padding: 10px 12px;
 }
 
 .ig-post-header-right {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex-shrink: 0;
+  max-width: 42%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .ig-post-user {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
+  flex: 1;
   text-decoration: none;
   color: inherit;
 }
 
 .ig-avatar {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   object-fit: cover;
   border: 2px solid var(--color-ink, #1C1C1C);
@@ -207,7 +226,6 @@
   font: 800 11px 'Bricolage Grotesque', sans-serif;
   background: var(--color-leaf, #24844F);
   color: #F4F1EC;
-  border-color: var(--color-ink, #1C1C1C);
 }
 
 .ig-post-user-text {
@@ -219,7 +237,7 @@
 
 .ig-username {
   font-weight: 700;
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   color: var(--color-ink, #1C1C1C);
   white-space: nowrap;
   overflow: hidden;
@@ -227,7 +245,7 @@
 }
 
 .ig-subline {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   color: var(--color-muted, #6B6A66);
   white-space: nowrap;
   overflow: hidden;
@@ -237,9 +255,9 @@
 .ig-pill {
   display: inline-flex;
   align-items: center;
-  padding: 3px 10px;
+  padding: 2px 8px;
   border-radius: 999px;
-  font: 700 11px Figtree, system-ui, sans-serif;
+  font: 700 10px Figtree, system-ui, sans-serif;
   background: rgba(14, 23, 18, 0.06);
   color: var(--color-muted, #6B6A66);
 }
@@ -256,19 +274,23 @@
 
 .ig-post-media {
   width: 100%;
+  max-width: 100%;
   background: #0e1712;
+  overflow: hidden;
 }
 
 .ig-post-media .drop-media--feed {
   height: auto;
+  width: 100%;
   aspect-ratio: 4 / 5;
-  max-height: min(78vh, 620px);
+  max-height: min(72vh, 560px);
 }
 
 .ig-post-actions {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.4rem;
   padding: 10px 12px 4px;
 }
 
@@ -285,10 +307,11 @@
 
 .ig-action-spacer {
   flex: 1;
+  min-width: 8px;
 }
 
 .ig-action-meta {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
   color: var(--color-muted, #6B6A66);
 }
@@ -298,26 +321,22 @@
   background: var(--color-ink, #1C1C1C);
   color: var(--color-paper, #F4F1EC);
   border-radius: 999px;
-  padding: 6px 14px;
+  padding: 6px 12px;
   font: 700 12px Figtree, system-ui, sans-serif;
   cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s;
-}
-
-.ig-action-cta:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 2px 2px 0 var(--color-leaf, #24844F);
 }
 
 .ig-post-caption {
   padding: 4px 12px 2px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .ig-caption-title {
   display: block;
   font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
-  font-size: 1rem;
+  font-size: 0.98rem;
   letter-spacing: -0.02em;
   color: var(--color-ink, #1C1C1C);
   text-decoration: none;
@@ -331,7 +350,7 @@
 
 .ig-caption-body {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   line-height: 1.45;
   color: var(--color-ink, #1C1C1C);
 }
@@ -344,14 +363,15 @@
 .home-feed-loading-more,
 .home-feed-end {
   text-align: center;
-  padding: 1.25rem 0 1.5rem;
+  padding: 1.25rem 12px 1.5rem;
   color: var(--color-muted, #6B6A66);
   font-size: 0.85rem;
   font-weight: 600;
 }
 
 .home-feed-gate {
-  padding: 2.5rem 16px 4rem;
+  padding: 2rem 16px 3rem;
+  box-sizing: border-box;
 }
 
 @media (min-width: 500px) {
@@ -364,13 +384,11 @@
 
   .ig-topbar {
     background: rgba(255, 255, 255, 0.94);
+    padding: 10px 12px;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .ig-tab--active:hover,
-  .ig-action-cta:hover {
-    transform: none;
-    box-shadow: none;
+  .ig-tab {
+    font-size: 13px;
+    padding: 9px 8px;
   }
 }

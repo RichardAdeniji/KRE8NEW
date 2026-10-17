@@ -1,16 +1,24 @@
-/* Shared Drops UI — matches homepage (paper, ink, leaf, offset-shadow pills) */
+/* Shared Drops UI — mobile-safe paper/ink/leaf */
 
 .drops-page {
   background-color: var(--color-paper, #F4F1EC);
   min-height: 100vh;
+  min-height: 100dvh;
   color: var(--color-ink, #1C1C1C);
   font-family: 'Figtree', 'DM Sans', system-ui, sans-serif;
+  overflow-x: hidden;
 }
 
 .drops-container {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 1.5rem 20px 4rem;
+  padding: 1.25rem 16px 3.5rem;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.drops-container--form {
+  max-width: 560px;
 }
 
 .drops-kicker {
@@ -25,10 +33,11 @@
   height: 2px;
   background: var(--color-leaf, #24844F);
   border-radius: 1px;
+  flex-shrink: 0;
 }
 
 .drops-kicker-text {
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: var(--color-leaf, #24844F);
   text-transform: uppercase;
@@ -37,12 +46,13 @@
 
 .drops-headline {
   font-family: 'Bricolage Grotesque', Georgia, sans-serif;
-  font-size: clamp(2rem, 5vw, 3.25rem);
+  font-size: clamp(1.65rem, 6vw, 3.25rem);
   font-weight: 800;
-  line-height: 1.05;
+  line-height: 1.08;
   letter-spacing: -0.03em;
   margin: 0 0 0.5rem;
   color: var(--color-ink, #1C1C1C);
+  overflow-wrap: anywhere;
 }
 
 .drops-headline-highlight {
@@ -50,29 +60,30 @@
 }
 
 .drops-lead {
-  font-size: 1.05rem;
-  line-height: 1.65;
+  font-size: 0.98rem;
+  line-height: 1.6;
   color: var(--color-muted, #6B6A66);
-  margin: 0 0 1.75rem;
+  margin: 0 0 1.5rem;
   max-width: 36rem;
 }
 
-/* Homepage-style buttons */
 .drops-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 14px 22px;
+  padding: 12px 18px;
   border-radius: 999px;
-  font: 700 15px inherit;
+  font: 700 14px inherit;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s, background 0.15s, border-color 0.15s, color 0.15s;
+  transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
   border: 2px solid var(--color-ink, #1C1C1C);
   font-family: inherit;
   background: transparent;
   color: var(--color-ink, #1C1C1C);
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .drops-btn:disabled {
@@ -92,11 +103,6 @@
   box-shadow: 4px 4px 0 var(--color-leaf, #24844F);
 }
 
-.drops-btn-primary:active:not(:disabled) {
-  transform: none;
-  box-shadow: none;
-}
-
 .drops-btn-secondary {
   background: transparent;
   color: var(--color-ink, #1C1C1C);
@@ -108,48 +114,29 @@
   background: #fff;
 }
 
-.drops-btn-secondary:active:not(:disabled) {
-  transform: none;
-  box-shadow: none;
-}
-
 .drops-btn-sm {
-  padding: 9px 16px;
-  font-size: 14px;
+  padding: 9px 14px;
+  font-size: 13px;
 }
 
-/* Cards — thick border + soft green offset */
 .drops-card {
   background: #fff;
   border: 2px solid var(--color-ink, #1C1C1C);
   border-radius: 20px;
   box-shadow: 4px 4px 0 rgba(36, 132, 79, 0.12);
   overflow: hidden;
-  transition: transform 0.15s, box-shadow 0.15s;
 }
 
-.drops-card:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 6px 6px 0 rgba(36, 132, 79, 0.18);
-}
-
-.drops-card-static:hover {
-  transform: none;
-  box-shadow: 4px 4px 0 rgba(36, 132, 79, 0.12);
-}
-
-/* Chips */
 .drops-chip {
   white-space: nowrap;
   border: 2px solid var(--color-line, #E2DDD3);
   background: #fff;
   color: var(--color-ink, #1C1C1C);
   border-radius: 999px;
-  padding: 8px 14px;
-  font: 500 13px inherit;
+  padding: 7px 12px;
+  font: 500 12px inherit;
   text-decoration: none;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
 .drops-chip:hover,
@@ -188,16 +175,25 @@
   font-weight: 800;
 }
 
-/* Form fields */
 .drops-form {
   display: flex;
   flex-direction: column;
-  gap: 1.1rem;
+  gap: 1rem;
   background: #fff;
   border: 2px solid var(--color-ink, #1C1C1C);
-  border-radius: 20px;
-  padding: 1.5rem;
+  border-radius: 16px;
+  padding: 1.15rem;
   box-shadow: 4px 4px 0 rgba(36, 132, 79, 0.12);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+}
+
+@media (min-width: 480px) {
+  .drops-form {
+    padding: 1.5rem;
+    border-radius: 20px;
+  }
 }
 
 .drops-form label {
@@ -207,19 +203,23 @@
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--color-muted, #6B6A66);
+  min-width: 0;
 }
 
 .drops-form input,
 .drops-form textarea,
 .drops-form select {
   font-weight: 400;
-  font-size: 1rem;
+  font-size: 16px; /* avoid iOS zoom */
   color: var(--color-ink, #1C1C1C);
   border: 2px solid var(--color-line, #E2DDD3);
   border-radius: 12px;
   padding: 0.7rem 0.85rem;
   background: #fff;
   font-family: inherit;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .drops-form input:focus,
@@ -236,9 +236,14 @@
 
 .drops-form-actions {
   display: flex;
-  gap: 0.75rem;
+  gap: 0.65rem;
   flex-wrap: wrap;
   margin-top: 0.35rem;
+}
+
+.drops-form-actions .drops-btn {
+  flex: 1 1 auto;
+  min-width: min(140px, 100%);
 }
 
 .drops-rights {
@@ -251,12 +256,12 @@
 
 .drops-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 1rem;
 }
 
 .drops-empty {
   text-align: center;
-  padding: 3rem 1rem;
+  padding: 2.5rem 1rem;
   color: var(--color-muted, #6B6A66);
 }
