@@ -12,8 +12,9 @@ function isVideoUrl(url = '') {
 }
 
 /**
- * Shows image cover, or a muted video that stops after PREVIEW_SECONDS
- * when the Drop costs money and the viewer does not have access.
+ * Cover image, or muted looping video.
+ * Paid + no access: loops only the first PREVIEW_SECONDS as a teaser, then can unlock.
+ * Free / owned: full clip loops.
  */
 const DropMediaPreview = ({
   src,
@@ -27,6 +28,7 @@ const DropMediaPreview = ({
   const videoRef = useRef(null);
   const [locked, setLocked] = useState(false);
   const [isVideo, setIsVideo] = useState(() => isVideoUrl(src));
+  const [teaserCycles, setTeaserCycles] = useState(0);
 
   const requiresPayment = Number(price) > 0;
   const shouldGate = requiresPayment && !hasAccess;
@@ -34,6 +36,7 @@ const DropMediaPreview = ({
   useEffect(() => {
     setIsVideo(isVideoUrl(src));
     setLocked(false);
+    setTeaserCycles(0);
   }, [src]);
 
   useEffect(() => {
@@ -43,30 +46,43 @@ const DropMediaPreview = ({
     const onTimeUpdate = () => {
       if (!shouldGate) return;
       if (v.currentTime >= PREVIEW_SECONDS) {
-        v.pause();
+        // Loop the teaser window
         try {
-          v.currentTime = PREVIEW_SECONDS;
+          v.currentTime = 0.05;
         } catch {
-          /* ignore seek errors */
+          /* ignore */
         }
-        setLocked(true);
+        setTeaserCycles((c) => {
+          const next = c + 1;
+          // After a couple of loops, show soft lock so buy is obvious — still can replay
+          if (next >= 2) setLocked(true);
+          return next;
+        });
       }
     };
 
     const onEnded = () => {
-      if (shouldGate) setLocked(true);
+      if (shouldGate) {
+        try {
+          v.currentTime = 0;
+          v.play().catch(() => {});
+        } catch {
+          setLocked(true);
+        }
+      }
+      // free / owned: native loop attribute handles it
     };
 
     v.addEventListener('timeupdate', onTimeUpdate);
     v.addEventListener('ended', onEnded);
 
-    // Autoplay muted preview when in view-ish (browser may block without muted)
     const play = async () => {
       try {
         v.muted = true;
+        v.loop = !shouldGate;
         await v.play();
       } catch {
-        /* autoplay blocked — user can tap play */
+        /* autoplay blocked */
       }
     };
     play();
@@ -77,12 +93,19 @@ const DropMediaPreview = ({
     };
   }, [isVideo, src, shouldGate]);
 
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v || !locked || !shouldGate) return;
+    v.pause();
+  }, [locked, shouldGate]);
+
   const handleReplayPreview = async (e) => {
     e.preventDefault();
     e.stopPropagation();
     const v = videoRef.current;
     if (!v) return;
     setLocked(false);
+    setTeaserCycles(0);
     try {
       v.currentTime = 0;
       v.muted = true;
@@ -116,21 +139,16 @@ const DropMediaPreview = ({
         src={src}
         playsInline
         muted
+        loop={!shouldGate}
         preload="metadata"
         controls={hasAccess && !shouldGate}
-        onLoadedMetadata={(e) => {
-          // Some CDNs omit extension; trust actual media
-          setIsVideo(true);
-          if (shouldGate && e.currentTarget.duration > 0 && e.currentTarget.duration <= PREVIEW_SECONDS) {
-            /* short clips still gate on end */
-          }
-        }}
+        onLoadedMetadata={() => setIsVideo(true)}
       />
 
       {locked && shouldGate && (
         <div className="drop-media-lock">
           <FaLock className="drop-media-lock-icon" />
-          <p className="drop-media-lock-title">Preview ended</p>
+          <p className="drop-media-lock-title">Preview loop</p>
           <p className="drop-media-lock-sub">
             Unlock full video for {formatNaira(price)}
           </p>
@@ -156,7 +174,7 @@ const DropMediaPreview = ({
       )}
 
       {!locked && shouldGate && (
-        <div className="drop-media-badge">{PREVIEW_SECONDS}s preview</div>
+        <div className="drop-media-badge">{PREVIEW_SECONDS}s loop</div>
       )}
     </div>
   );

@@ -1,16 +1,11 @@
 /**
- * Home feed classification for Drops (pilot heuristics until contentType is on the API).
- *
- * - Content  → watchable media (video / audio-led)
- * - Resources → packs, LUTs, scripts, courses, design files, etc.
- * - For you  → ranked mix (popular + live), what we think is worth watching/buying
+ * Home feed classification for Drops.
+ * Content = watch/listen media · Resources = packs, courses, assets, etc.
  */
 
-const MEDIA_CATEGORIES = new Set([
-  'Video & Motion',
-  'Entertainment & Events',
-  'Social Media & Marketing',
-]);
+const MEDIA_CATEGORIES = new Set(['Video content', 'Music', 'Tutorials']);
+
+const RESOURCE_CATEGORIES = new Set(['Creative assets', 'Courses']);
 
 const RESOURCE_HINT =
   /\b(lut|pack|preset|template|script|course|ebook|guide|brush|plugin|mockup|font|worksheet|notion|pdf)\b/i;
@@ -44,17 +39,19 @@ export function isMediaContent(drop) {
   ) {
     return true;
   }
+  // Legacy categories
+  if (['Video & Motion', 'Entertainment & Events', 'Social Media & Marketing'].includes(drop.category)) {
+    return true;
+  }
   return false;
 }
 
 export function isResourceContent(drop) {
   if (!drop) return false;
+  if (RESOURCE_CATEGORIES.has(drop.category)) return true;
   if (isMediaContent(drop)) {
-    // Still a resource if title/description screams pack/course (e.g. video course sold as files)
     const blob = `${drop.title || ''} ${drop.description || ''}`;
-    if (RESOURCE_HINT.test(blob) && !isVideoUrl(drop.coverImage || '')) {
-      return true;
-    }
+    if (RESOURCE_HINT.test(blob) && !isVideoUrl(drop.coverImage || '')) return true;
     return false;
   }
   return true;
@@ -65,7 +62,12 @@ export function popularityScore(drop) {
   const liveBoost = drop.onSale ? 50 : 0;
   const recent =
     drop.publishedAt || drop.createdAt
-      ? Math.min(30, Math.floor((Date.now() - new Date(drop.publishedAt || drop.createdAt).getTime()) / 86400000))
+      ? Math.min(
+          30,
+          Math.floor(
+            (Date.now() - new Date(drop.publishedAt || drop.createdAt).getTime()) / 86400000
+          )
+        )
       : 30;
   const recencyBoost = Math.max(0, 30 - recent);
   return sales * 10 + liveBoost + recencyBoost;
@@ -79,24 +81,11 @@ export function filterByTab(drops, tab) {
   const list = drops || [];
   if (tab === 'content') return list.filter(isMediaContent);
   if (tab === 'resources') return list.filter(isResourceContent);
-  // for-you: rank everything; prefer items with signal, but don't hide the rest
   return rankForYou(list);
 }
 
 export const FEED_TABS = [
-  {
-    id: 'for-you',
-    label: 'For you',
-    blurb: 'Popular and picks we think you’ll want to watch',
-  },
-  {
-    id: 'content',
-    label: 'Content',
-    blurb: 'Video and audio on KRE8',
-  },
-  {
-    id: 'resources',
-    label: 'Resources',
-    blurb: 'LUT packs, scripts, courses, templates, and more',
-  },
+  { id: 'for-you', label: 'For you', blurb: '' },
+  { id: 'content', label: 'Content', blurb: '' },
+  { id: 'resources', label: 'Resources', blurb: '' },
 ];
