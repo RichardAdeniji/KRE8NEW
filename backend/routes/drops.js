@@ -28,6 +28,7 @@ const {
   listCreatorSales,
   getSalesSummaryByDrop,
 } = require('../services/creatorEarningsService');
+const { isStreamOnlyAsset, mediaKind } = require('../utils/mediaKind');
 const walletRoutes = require('./walletRoutes');
 
 const upload = multer({
@@ -56,7 +57,6 @@ router.use((req, res, next) => {
   });
 });
 
-// Wallet: banks, bank account, withdraw, payout history
 router.use(walletRoutes);
 
 router.get('/', async (req, res) => {
@@ -342,6 +342,8 @@ router.post('/:id/assets', upload.single('file'), async (req, res) => {
       asset: {
         ...asset,
         url: resolvedAccess === 'private' ? undefined : publicUrl,
+        streamOnly: isStreamOnlyAsset(asset),
+        mediaKind: mediaKind(asset),
       },
     });
   } catch (error) {
@@ -350,7 +352,10 @@ router.post('/:id/assets', upload.single('file'), async (req, res) => {
   }
 });
 
-router.get('/:id/assets/:assetId/download', async (req, res) => {
+/**
+ * Signed URL for on-site streaming (video/audio). Buyers may stream; downloads blocked via /download.
+ */
+router.get('/:id/assets/:assetId/stream', async (req, res) => {
   try {
     const { id: dropId, assetId } = req.params;
     const userId = req.user.userId;
@@ -368,6 +373,60 @@ router.get('/:id/assets/:assetId/download', async (req, res) => {
       if (!entitled) {
         return res.status(403).json({
           success: false,
+          message: 'Purchase required to play this content',
+        });
+      }
+    }
+    const signedUrl = await getSignedR2Url(asset.storageKey, 3600);
+    res.json({
+      success: true,
+      url: signedUrl,
+      expiresIn: 3600,
+      fileName: asset.fileName,
+      contentType: asset.contentType,
+      mediaKind: mediaKind(asset),
+      streamOnly: true,
+      allowDownload: false,
+    });
+  } catch (error) {
+    console.error('Stream URL error:', error);
+    res.status(500).json({ success: false, message: 'Failed to generate stream link' });
+  }
+});
+
+/**
+ * File download — blocked for video/audio (buyers must use on-site player).
+ * Creators can still download their own media.
+ */
+router.get('/:id/assets/:assetId/download', async (req, res) => {
+  try {
+    const { id: dropId, assetId } = req.params;
+    const userId = req.user.userId;
+    const asset = await req.prisma.dropAsset.findFirst({
+      where: { id: assetId, dropId },
+      include: { drop: { select: { creatorId: true } } },
+    });
+    if (!asset) {
+      return res.status(404).json({ success: false, message: 'Asset not found' });
+    }
+    const isOwner = asset.drop.creatorId === userId;
+    const isPublicish = asset.accessLevel === 'public' || asset.accessLevel === 'preview';
+
+    if (isStreamOnlyAsset(asset) && !isOwner) {
+      return res.status(403).json({
+        success: false,
+        code: 'STREAM_ONLY',
+        message:
+          'Video and audio can only be played on KRE8 — downloads are not available. Use Watch / Listen in your Library.',
+        streamPath: `/drops/${dropId}/assets/${assetId}/stream`,
+      });
+    }
+
+    if (!isPublicish && !isOwner) {
+      const entitled = await hasEntitlement(req.prisma, userId, dropId);
+      if (!entitled) {
+        return res.status(403).json({
+          success: false,
           message: 'Purchase required to access this content',
         });
       }
@@ -379,6 +438,8 @@ router.get('/:id/assets/:assetId/download', async (req, res) => {
       expiresIn: 3600,
       fileName: asset.fileName,
       contentType: asset.contentType,
+      streamOnly: false,
+      allowDownload: true,
     });
   } catch (error) {
     console.error('Signed download error:', error);
