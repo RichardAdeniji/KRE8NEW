@@ -6,7 +6,7 @@ import DropMediaPreview from '../components/drops/DropMediaPreview';
 import { useUser } from '../context/UserContext';
 import { isStaff } from '../utils/staff';
 import { fetchDrops } from '../utils/dropsApi';
-import { formatNaira } from '../utils/money';
+import { formatDropPrice } from '../utils/money';
 import { FEED_TABS, filterByTab } from '../utils/feedClassify';
 import './drops/drops-shared.css';
 import './HomeFeedPage.css';
@@ -20,9 +20,6 @@ function initials(name = '') {
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
-/**
- * Home — For you · Content · Resources (no site navbar; account beside tabs)
- */
 const HomeFeedPage = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated, loading: authLoading, logout } = useUser();
@@ -140,79 +137,18 @@ const HomeFeedPage = () => {
       </button>
       {accountOpen && (
         <div className="ig-account-dropdown" role="menu">
-          <button
-            type="button"
-            className="ig-account-item"
-            role="menuitem"
-            onClick={() => {
-              setAccountOpen(false);
-              navigate('/profile');
-            }}
-          >
-            Profile
-          </button>
+          <button type="button" className="ig-account-item" role="menuitem" onClick={() => { setAccountOpen(false); navigate('/profile'); }}>Profile</button>
           {staff && (
             <>
-              <button
-                type="button"
-                className="ig-account-item"
-                role="menuitem"
-                onClick={() => {
-                  setAccountOpen(false);
-                  navigate('/my-drops');
-                }}
-              >
-                My Drops
-              </button>
-              <button
-                type="button"
-                className="ig-account-item"
-                role="menuitem"
-                onClick={() => {
-                  setAccountOpen(false);
-                  navigate('/library');
-                }}
-              >
-                Library
-              </button>
-              <button
-                type="button"
-                className="ig-account-item"
-                role="menuitem"
-                onClick={() => {
-                  setAccountOpen(false);
-                  navigate('/drops');
-                }}
-              >
-                All Drops
-              </button>
+              <button type="button" className="ig-account-item" role="menuitem" onClick={() => { setAccountOpen(false); navigate('/my-drops'); }}>My Drops</button>
+              <button type="button" className="ig-account-item" role="menuitem" onClick={() => { setAccountOpen(false); navigate('/library'); }}>Library</button>
+              <button type="button" className="ig-account-item" role="menuitem" onClick={() => { setAccountOpen(false); navigate('/drops'); }}>All Drops</button>
             </>
           )}
           {isAdmin && (
-            <button
-              type="button"
-              className="ig-account-item ig-account-item--admin"
-              role="menuitem"
-              onClick={() => {
-                setAccountOpen(false);
-                navigate('/admin/dashboard');
-              }}
-            >
-              Admin dashboard
-            </button>
+            <button type="button" className="ig-account-item ig-account-item--admin" role="menuitem" onClick={() => { setAccountOpen(false); navigate('/admin/dashboard'); }}>Admin dashboard</button>
           )}
-          <button
-            type="button"
-            className="ig-account-item ig-account-item--muted"
-            role="menuitem"
-            onClick={() => {
-              setAccountOpen(false);
-              logout();
-              navigate('/');
-            }}
-          >
-            Log out
-          </button>
+          <button type="button" className="ig-account-item ig-account-item--muted" role="menuitem" onClick={() => { setAccountOpen(false); logout(); navigate('/'); }}>Log out</button>
         </div>
       )}
     </div>
@@ -221,9 +157,7 @@ const HomeFeedPage = () => {
   if (authLoading) {
     return (
       <div className="home-feed-page drops-page">
-        <div className="ig-shell">
-          <div className="drops-empty">Loading…</div>
-        </div>
+        <div className="ig-shell"><div className="drops-empty">Loading…</div></div>
       </div>
     );
   }
@@ -234,9 +168,7 @@ const HomeFeedPage = () => {
         <div className="ig-shell home-feed-gate">
           <h1 className="drops-headline">Sign in to open your feed</h1>
           <p className="drops-lead">Your home is where new Drops land.</p>
-          <Link to="/auth?mode=login" className="drops-btn drops-btn-primary">
-            Log in
-          </Link>
+          <Link to="/auth?mode=login" className="drops-btn drops-btn-primary">Log in</Link>
         </div>
       </div>
     );
@@ -245,31 +177,14 @@ const HomeFeedPage = () => {
   if (!staff) {
     return (
       <div className="home-feed-page drops-page">
-        <Helmet>
-          <title>Home</title>
-        </Helmet>
+        <Helmet><title>Home</title></Helmet>
         <div className="ig-shell">
-          <div className="ig-topbar ig-topbar--tabs">
-            <div className="ig-tabs-row" />
-            {accountMenu}
-          </div>
+          <div className="ig-topbar ig-topbar--tabs"><div className="ig-tabs-row" />{accountMenu}</div>
           <div className="home-feed-gate">
-            <div className="drops-kicker">
-              <div className="drops-kicker-rule" />
-              <span className="drops-kicker-text">Home</span>
-            </div>
-            <h1 className="drops-headline">
-              Feed is in
-              <br />
-              <span className="drops-headline-highlight">staff pilot</span>
-            </h1>
-            <p className="drops-lead">
-              We’re testing a Drops-first home feed with the team. You’ll get the full scroll experience
-              soon.
-            </p>
-            <Link to="/profile" className="drops-btn drops-btn-primary">
-              Go to profile
-            </Link>
+            <div className="drops-kicker"><div className="drops-kicker-rule" /><span className="drops-kicker-text">Home</span></div>
+            <h1 className="drops-headline">Feed is in<br /><span className="drops-headline-highlight">staff pilot</span></h1>
+            <p className="drops-lead">We’re testing a Drops-first home feed with the team. You’ll get the full scroll experience soon.</p>
+            <Link to="/profile" className="drops-btn drops-btn-primary">Go to profile</Link>
           </div>
         </div>
       </div>
@@ -304,17 +219,13 @@ const HomeFeedPage = () => {
         {initialLoad && <div className="drops-empty">Loading feed…</div>}
 
         {!initialLoad && error && drops.length === 0 && (
-          <div className="drops-empty">
-            <p style={{ color: '#b91c1c' }}>{error}</p>
-          </div>
+          <div className="drops-empty"><p style={{ color: '#b91c1c' }}>{error}</p></div>
         )}
 
         {!initialLoad && !error && drops.length === 0 && (
           <div className="drops-empty">
             <p>No Drops yet.</p>
-            <Link to="/drops/create" className="drops-btn drops-btn-primary" style={{ marginTop: 12 }}>
-              Create the first one
-            </Link>
+            <Link to="/drops/create" className="drops-btn drops-btn-primary" style={{ marginTop: 12 }}>Create the first one</Link>
           </div>
         )}
 
@@ -327,14 +238,7 @@ const HomeFeedPage = () => {
                   ? 'No resource Drops (packs, courses, templates…) yet.'
                   : 'Nothing to show here yet.'}
             </p>
-            <button
-              type="button"
-              className="drops-btn drops-btn-secondary"
-              style={{ marginTop: 12 }}
-              onClick={() => setTab('for-you')}
-            >
-              Back to For you
-            </button>
+            <button type="button" className="drops-btn drops-btn-secondary" style={{ marginTop: 12 }} onClick={() => setTab('for-you')}>Back to For you</button>
           </div>
         )}
 
@@ -357,28 +261,16 @@ const HomeFeedPage = () => {
                       {creator.profilePicture ? (
                         <img src={creator.profilePicture} alt="" className="ig-avatar" />
                       ) : (
-                        <span className="ig-avatar ig-avatar--fallback">
-                          {initials(creator.fullName)}
-                        </span>
+                        <span className="ig-avatar ig-avatar--fallback">{initials(creator.fullName)}</span>
                       )}
                       <div className="ig-post-user-text">
-                        <span className="ig-username">
-                          {creator.username
-                            ? `@${creator.username}`
-                            : creator.fullName || 'Creator'}
-                        </span>
+                        <span className="ig-username">{creator.username ? `@${creator.username}` : creator.fullName || 'Creator'}</span>
                         <span className="ig-subline">{drop.category}</span>
                       </div>
                     </Link>
                     <div className="ig-post-header-right">
-                      {tab === 'for-you' && sales > 0 && (
-                        <span className="ig-pill ig-pill--hot">{sales} sales</span>
-                      )}
-                      {drop.onSale ? (
-                        <span className="ig-pill ig-pill--live">Live</span>
-                      ) : (
-                        <span className="ig-pill">Ended</span>
-                      )}
+                      {tab === 'for-you' && sales > 0 && <span className="ig-pill ig-pill--hot">{sales} sales</span>}
+                      {drop.onSale ? <span className="ig-pill ig-pill--live">Live</span> : <span className="ig-pill">Ended</span>}
                     </div>
                   </header>
 
@@ -394,32 +286,18 @@ const HomeFeedPage = () => {
                   </div>
 
                   <div className="ig-post-actions">
-                    <button
-                      type="button"
-                      className="ig-action-price"
-                      onClick={() => navigate(href)}
-                    >
-                      {formatNaira(drop.price)}
+                    <button type="button" className="ig-action-price" onClick={() => navigate(href)}>
+                      {formatDropPrice(drop.price)}
                     </button>
                     <div className="ig-action-spacer" />
                     {sales > 0 && tab !== 'for-you' && (
-                      <span className="ig-action-meta">
-                        {sales} sale{sales === 1 ? '' : 's'}
-                      </span>
+                      <span className="ig-action-meta">{sales} sale{sales === 1 ? '' : 's'}</span>
                     )}
-                    <button
-                      type="button"
-                      className="ig-action-cta"
-                      onClick={() => navigate(href)}
-                    >
-                      View
-                    </button>
+                    <button type="button" className="ig-action-cta" onClick={() => navigate(href)}>View</button>
                   </div>
 
                   <div className="ig-post-caption">
-                    <Link to={href} className="ig-caption-title">
-                      {drop.title}
-                    </Link>
+                    <Link to={href} className="ig-caption-title">{drop.title}</Link>
                     {drop.description && (
                       <p className="ig-caption-body">
                         {drop.description.length > 140
@@ -435,14 +313,8 @@ const HomeFeedPage = () => {
         )}
 
         <div ref={sentinelRef} className="home-feed-sentinel" aria-hidden />
-
-        {loading && !initialLoad && (
-          <div className="home-feed-loading-more">Loading more…</div>
-        )}
-
-        {!hasMore && drops.length > 0 && visible.length > 0 && (
-          <div className="home-feed-end">You’re caught up</div>
-        )}
+        {loading && !initialLoad && <div className="home-feed-loading-more">Loading more…</div>}
+        {!hasMore && drops.length > 0 && visible.length > 0 && <div className="home-feed-end">You’re caught up</div>}
       </div>
     </div>
   );
