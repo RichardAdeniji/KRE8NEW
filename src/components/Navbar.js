@@ -37,22 +37,27 @@ const Navbar = () => {
           </Link>
 
           <nav className="navbar-nav-desktop">
-            <Link to="/gigs" className="navbar-link">
-              Browse Jobs
-            </Link>
-            <span className="navbar-separator">·</span>
-            <Link to="/browse-creatives" className="navbar-link">
-              Browse Creatives
-            </Link>
+            {/* Jobs + Creatives: regular users only — staff pilot focuses on Drops */}
+            {!staff && (
+              <>
+                <Link to="/gigs" className="navbar-link">
+                  Browse Jobs
+                </Link>
+                <span className="navbar-separator">·</span>
+                <Link to="/browse-creatives" className="navbar-link">
+                  Browse Creatives
+                </Link>
+                <span className="navbar-separator">·</span>
+              </>
+            )}
             {staff && (
               <>
-                <span className="navbar-separator">·</span>
                 <Link to="/drops" className="navbar-link">
                   Drops
                 </Link>
+                <span className="navbar-separator">·</span>
               </>
             )}
-            <span className="navbar-separator">·</span>
             <Link to="/blog" className="navbar-link">
               Blog
             </Link>
@@ -157,12 +162,16 @@ const Navbar = () => {
 
         {isMenuOpen && (
           <div className="navbar-mobile-menu">
-            <Link to="/gigs" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
-              Browse Jobs
-            </Link>
-            <Link to="/browse-creatives" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
-              Browse Creatives
-            </Link>
+            {!staff && (
+              <>
+                <Link to="/gigs" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+                  Browse Jobs
+                </Link>
+                <Link to="/browse-creatives" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+                  Browse Creatives
+                </Link>
+              </>
+            )}
             {staff && (
               <Link to="/drops" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
                 Drops
