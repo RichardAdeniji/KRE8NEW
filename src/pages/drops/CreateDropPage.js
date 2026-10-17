@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
@@ -7,18 +7,14 @@ import { useUser } from '../../context/UserContext';
 import { buildApiUrl } from '../../utils/api';
 import { loginPath } from '../../utils/authRedirect';
 import { nairaToKobo, formatNaira } from '../../utils/money';
+import {
+  DROP_CATEGORY_PRESETS,
+  DROP_CATEGORY_OTHER,
+  CATEGORY_EXTRA_FIELDS,
+  resolveDropCategory,
+  appendCategoryExtras,
+} from '../../constants/dropCategories';
 import './drops-shared.css';
-
-const CATEGORIES = [
-  'Graphic & Brand Design',
-  'Video & Motion',
-  'Social Media & Marketing',
-  'Photography',
-  'Writing',
-  'Fashion/Beauty',
-  'Entertainment & Events',
-  'Other',
-];
 
 const CreateDropPage = () => {
   const navigate = useNavigate();
@@ -29,11 +25,13 @@ const CreateDropPage = () => {
   const [form, setForm] = useState({
     title: '',
     description: '',
-    category: CATEGORIES[0],
+    categoryPreset: DROP_CATEGORY_PRESETS[0],
+    customCategory: '',
     priceNaira: '',
     saleEndsAt: '',
     rightsConfirmed: false,
   });
+  const [extras, setExtras] = useState({});
   const [contentFile, setContentFile] = useState(null);
   const [coverFile, setCoverFile] = useState(null);
 
@@ -43,10 +41,20 @@ const CreateDropPage = () => {
   }, [authLoading, isAuthenticated, navigate]);
 
   const update = (key, val) => setForm((f) => ({ ...f, [key]: val }));
+  const updateExtra = (key, val) => setExtras((e) => ({ ...e, [key]: val }));
+
+  const extraFields = useMemo(
+    () => CATEGORY_EXTRA_FIELDS[form.categoryPreset] || [],
+    [form.categoryPreset]
+  );
 
   const createDraft = async () => {
     if (!form.title.trim() || !form.description.trim()) {
       toast.error('Title and description are required');
+      return null;
+    }
+    if (form.categoryPreset === DROP_CATEGORY_OTHER && !form.customCategory.trim()) {
+      toast.error('Write your custom category');
       return null;
     }
     if (!form.priceNaira || Number(form.priceNaira) < 0) {
@@ -58,10 +66,17 @@ const CreateDropPage = () => {
       return null;
     }
 
+    const category = resolveDropCategory(form.categoryPreset, form.customCategory);
+    const description = appendCategoryExtras(
+      form.description.trim(),
+      form.categoryPreset,
+      extras
+    );
+
     const body = {
       title: form.title.trim(),
-      description: form.description.trim(),
-      category: form.category,
+      description,
+      category,
       price: Number(form.priceNaira),
       rightsConfirmed: true,
       saleEndsAt: form.saleEndsAt || null,
@@ -184,8 +199,8 @@ const CreateDropPage = () => {
           Create a <span className="drops-headline-highlight">Drop</span>
         </h1>
         <p className="drops-lead">
-          Sell a limited digital product. Video covers play a 5-second public preview; full play after
-          purchase when price is greater than ₦0.
+          Sell a limited digital product. Cover video loops on the feed; paid Drops teaser-loop the
+          first 5 seconds until purchase.
         </p>
 
         <div className="drops-form">
@@ -212,14 +227,46 @@ const CreateDropPage = () => {
 
           <label>
             Category
-            <select value={form.category} onChange={(e) => update('category', e.target.value)}>
-              {CATEGORIES.map((c) => (
+            <select
+              value={form.categoryPreset}
+              onChange={(e) => {
+                update('categoryPreset', e.target.value);
+                setExtras({});
+              }}
+            >
+              {DROP_CATEGORY_PRESETS.map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>
               ))}
+              <option value={DROP_CATEGORY_OTHER}>Other</option>
             </select>
           </label>
+
+          {form.categoryPreset === DROP_CATEGORY_OTHER && (
+            <label>
+              Your category
+              <input
+                value={form.customCategory}
+                onChange={(e) => update('customCategory', e.target.value)}
+                placeholder="Type a category…"
+                maxLength={80}
+                required
+              />
+            </label>
+          )}
+
+          {extraFields.map((f) => (
+            <label key={f.key}>
+              {f.label}
+              <input
+                value={extras[f.key] || ''}
+                onChange={(e) => updateExtra(f.key, e.target.value)}
+                placeholder={f.placeholder}
+                maxLength={120}
+              />
+            </label>
+          ))}
 
           <label>
             Price (₦)
@@ -234,9 +281,6 @@ const CreateDropPage = () => {
             {pricePreview && (
               <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>
                 You list at {pricePreview} · platform keeps 10%
-                {Number(form.priceNaira) > 0
-                  ? ' · video preview stops at 5s until paid'
-                  : ' · free Drops play in full'}
               </span>
             )}
           </label>
@@ -258,7 +302,7 @@ const CreateDropPage = () => {
               onChange={(e) => setCoverFile(e.target.files?.[0] || null)}
             />
             <span style={{ fontSize: '0.8rem', color: 'var(--color-muted)' }}>
-              Video covers autoplay muted for 5 seconds as a teaser when the Drop is paid.
+              Video covers loop (muted). Paid drops teaser-loop the first 5 seconds.
             </span>
             {coverFile && (
               <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>{coverFile.name}</span>

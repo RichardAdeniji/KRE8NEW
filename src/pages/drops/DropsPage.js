@@ -4,31 +4,9 @@ import { Helmet } from 'react-helmet-async';
 import Navbar from '../../components/Navbar';
 import { fetchDrops } from '../../utils/dropsApi';
 import { formatNaira } from '../../utils/money';
+import { DROP_CATEGORY_FILTERS, DROP_CATEGORY_COLORS } from '../../constants/dropCategories';
 import './drops-shared.css';
 import './DropsPage.css';
-
-const CATEGORIES = [
-  'All',
-  'Graphic & Brand Design',
-  'Video & Motion',
-  'Social Media & Marketing',
-  'Photography',
-  'Writing',
-  'Fashion/Beauty',
-  'Entertainment & Events',
-  'Other',
-];
-
-const CATEGORY_COLORS = {
-  'Graphic & Brand Design': '#EBE7E0',
-  'Video & Motion': '#31C58C',
-  'Social Media & Marketing': '#D3C8AE',
-  Photography: '#9ADBB9',
-  Writing: '#C7E9D5',
-  'Fashion/Beauty': '#24844F',
-  'Entertainment & Events': '#E2B34A',
-  Other: '#EBE7E0',
-};
 
 const DropsPage = () => {
   const [drops, setDrops] = useState([]);
@@ -81,8 +59,8 @@ const DropsPage = () => {
           <span className="drops-headline-highlight">Real access.</span>
         </h1>
         <p className="drops-lead">
-          Buy digital products from creators — LUTs, templates, packs, guides. Access stays after the
-          sale ends.
+          Buy digital products from creators — assets, video, tutorials, courses, and music. Access
+          stays after the sale ends.
         </p>
 
         <div className="drops-toolbar">
@@ -94,7 +72,7 @@ const DropsPage = () => {
             onChange={(e) => setSearch(e.target.value)}
           />
           <div className="drops-chips">
-            {CATEGORIES.map((c) => (
+            {DROP_CATEGORY_FILTERS.map((c) => (
               <button
                 key={c}
                 type="button"
@@ -128,7 +106,9 @@ const DropsPage = () => {
               >
                 <div
                   className="drops-blog-cover"
-                  style={{ '--c': CATEGORY_COLORS[drop.category] || '#EBE7E0' }}
+                  style={{
+                    '--c': DROP_CATEGORY_COLORS[drop.category] || '#EBE7E0',
+                  }}
                 >
                   {drop.coverImage ? (
                     <img src={drop.coverImage} alt="" loading="lazy" />
