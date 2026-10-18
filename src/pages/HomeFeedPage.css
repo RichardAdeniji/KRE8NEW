@@ -279,11 +279,12 @@
   overflow: hidden;
 }
 
-.ig-post-media .drop-media--feed {
+/* Let DropMediaPreview set dynamic aspect from cover / video */
+.ig-post-media .drop-media--feed,
+.ig-post-media .drop-media--dynamic {
   height: auto;
   width: 100%;
-  aspect-ratio: 4 / 5;
-  max-height: min(72vh, 560px);
+  max-height: min(78vh, 720px);
 }
 
 .ig-post-actions {

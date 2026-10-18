@@ -5,6 +5,11 @@ import './DropMediaPreview.css';
 
 const PREVIEW_SECONDS = 5;
 
+/** Clamp extreme ratios so the feed stays readable */
+const MIN_RATIO = 0.55; // taller than ~9:16
+const MAX_RATIO = 1.95; // wider than ~16:9
+const FALLBACK_RATIO = 4 / 5;
+
 function isVideoUrl(url = '') {
   if (!url) return false;
   const clean = String(url).split('?')[0].toLowerCase();
@@ -28,12 +33,17 @@ function detectKind(src, forceKind) {
   return 'image';
 }
 
+function clampRatio(w, h) {
+  if (!w || !h) return FALLBACK_RATIO;
+  const r = w / h;
+  if (r < MIN_RATIO) return MIN_RATIO;
+  if (r > MAX_RATIO) return MAX_RATIO;
+  return r;
+}
+
 /**
  * Cover image, video, or music/audio.
- * Free / hasAccess / autoplayFull: full playback WITH SOUND when in view.
- * Paid + no access: muted/short teaser then lock.
- *
- * For music with an image cover, pass poster={cover} and src={audioUrl}.
+ * Feed aspect follows the natural cover / video size (clamped).
  */
 const DropMediaPreview = ({
   src,
@@ -46,7 +56,6 @@ const DropMediaPreview = ({
   onUnlockClick,
   onMediaClick,
   autoplayFull = false,
-  /** 'audio' | 'video' | 'image' — optional override */
   mediaKind: forceKind,
 }) => {
   const rootRef = useRef(null);
@@ -55,6 +64,7 @@ const DropMediaPreview = ({
   const [kind, setKind] = useState(() => detectKind(src, forceKind));
   const [inView, setInView] = useState(aspect !== 'feed');
   const [soundBlocked, setSoundBlocked] = useState(false);
+  const [ratio, setRatio] = useState(FALLBACK_RATIO);
 
   const isFree = !(Number(price) > 0);
   const fullPlayback = isFree || hasAccess || autoplayFull;
@@ -62,12 +72,48 @@ const DropMediaPreview = ({
   const wantSound = fullPlayback;
   const clickable = typeof onMediaClick === 'function';
   const isPlayable = kind === 'video' || kind === 'audio';
+  const dynamicAspect = aspect === 'feed' || aspect === 'detail';
 
   useEffect(() => {
     setKind(detectKind(src, forceKind));
     setLocked(false);
     setSoundBlocked(false);
-  }, [src, forceKind]);
+    setRatio(FALLBACK_RATIO);
+  }, [src, forceKind, poster]);
+
+  // Measure natural size from image / video / poster
+  useEffect(() => {
+    if (!dynamicAspect) return undefined;
+
+    let cancelled = false;
+
+    const apply = (w, h) => {
+      if (cancelled || !w || !h) return;
+      setRatio(clampRatio(w, h));
+    };
+
+    // Prefer poster for audio; image src for image; video metadata for video
+    const measureImage = (url) => {
+      if (!url) return;
+      const img = new Image();
+      img.onload = () => apply(img.naturalWidth, img.naturalHeight);
+      img.src = url;
+    };
+
+    const k = detectKind(src, forceKind);
+    if (k === 'image') {
+      measureImage(poster || src);
+    } else if (k === 'audio') {
+      measureImage(poster || (isAudioUrl(src) ? '' : src));
+    } else if (k === 'video') {
+      // Video element will report on loadedmetadata; also try poster if any
+      if (poster) measureImage(poster);
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [src, poster, forceKind, dynamicAspect]);
 
   useEffect(() => {
     if (aspect !== 'feed' || !isPlayable) {
@@ -122,7 +168,6 @@ const DropMediaPreview = ({
     };
   }, [isPlayable, src, shouldGate, kind]);
 
-  // Autoplay: free/music/owned with sound; paid teasers muted
   useEffect(() => {
     const m = mediaRef.current;
     if (!m || !isPlayable) return undefined;
@@ -153,7 +198,6 @@ const DropMediaPreview = ({
           return;
         } catch {
           if (!cancelled) setSoundBlocked(true);
-          // Audio almost never autoplays muted meaningfully for music — still try muted video fallback
           if (kind === 'video') {
             try {
               m.muted = true;
@@ -201,6 +245,21 @@ const DropMediaPreview = ({
     };
   }, [isPlayable, src, fullPlayback, shouldGate, locked, inView, wantSound, kind]);
 
+  const handleMediaMeta = (e) => {
+    const el = e?.currentTarget || mediaRef.current;
+    if (!el) return;
+    if (kind === 'video' && el.videoWidth && el.videoHeight) {
+      setRatio(clampRatio(el.videoWidth, el.videoHeight));
+    }
+  };
+
+  const handleImageLoad = (e) => {
+    const el = e.currentTarget;
+    if (el?.naturalWidth && el?.naturalHeight) {
+      setRatio(clampRatio(el.naturalWidth, el.naturalHeight));
+    }
+  };
+
   const handleReplayPreview = async (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -209,7 +268,7 @@ const DropMediaPreview = ({
     setLocked(false);
     try {
       m.currentTime = 0;
-      m.muted = kind === 'video'; // paid teaser stays muted for video
+      m.muted = kind === 'video';
       await m.play();
     } catch {
       /* ignore */
@@ -241,6 +300,7 @@ const DropMediaPreview = ({
   const rootClass = [
     'drop-media',
     `drop-media--${aspect}`,
+    dynamicAspect ? 'drop-media--dynamic' : '',
     clickable ? 'drop-media--clickable' : '',
     fullPlayback && isPlayable ? 'drop-media--free-play' : '',
     kind === 'audio' ? 'drop-media--audio' : '',
@@ -248,6 +308,11 @@ const DropMediaPreview = ({
   ]
     .filter(Boolean)
     .join(' ');
+
+  const style =
+    dynamicAspect && ratio
+      ? { aspectRatio: String(ratio), maxHeight: 'min(78vh, 720px)' }
+      : undefined;
 
   const rootProps = clickable
     ? {
@@ -261,8 +326,9 @@ const DropMediaPreview = ({
           }
         },
         className: rootClass,
+        style,
       }
-    : { className: rootClass };
+    : { className: rootClass, style };
 
   if (!src && !poster) {
     return (
@@ -272,13 +338,18 @@ const DropMediaPreview = ({
     );
   }
 
-  // Static image only (no video/audio src)
   if (kind === 'image' || (!isPlayable && !isAudioUrl(src) && !isVideoUrl(src))) {
     const imgSrc = poster || src;
     return (
       <div ref={rootRef} {...rootProps}>
         {imgSrc ? (
-          <img src={imgSrc} alt={alt} className="drop-media-img" loading="lazy" />
+          <img
+            src={imgSrc}
+            alt={alt}
+            className="drop-media-img drop-media-img--natural"
+            loading="lazy"
+            onLoad={handleImageLoad}
+          />
         ) : (
           <span className="drop-media-empty-label">KRE8 Drop</span>
         )}
@@ -293,7 +364,13 @@ const DropMediaPreview = ({
       {kind === 'audio' && (
         <>
           {poster ? (
-            <img src={poster} alt={alt} className="drop-media-img" loading="lazy" />
+            <img
+              src={poster}
+              alt={alt}
+              className="drop-media-img drop-media-img--natural"
+              loading="lazy"
+              onLoad={handleImageLoad}
+            />
           ) : (
             <div className="drop-media-audio-art">
               <FaMusic className="drop-media-audio-icon" />
@@ -314,7 +391,7 @@ const DropMediaPreview = ({
       {kind === 'video' && (
         <video
           ref={mediaRef}
-          className="drop-media-video"
+          className="drop-media-video drop-media-video--natural"
           src={src}
           playsInline
           muted={!wantSound}
@@ -322,7 +399,10 @@ const DropMediaPreview = ({
           loop={fullPlayback}
           preload={fullPlayback ? 'auto' : 'metadata'}
           controls={fullPlayback && !clickable && hasAccess}
-          onLoadedMetadata={() => setKind('video')}
+          onLoadedMetadata={(e) => {
+            setKind('video');
+            handleMediaMeta(e);
+          }}
         />
       )}
 

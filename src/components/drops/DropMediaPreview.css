@@ -15,24 +15,29 @@
   outline-offset: 2px;
 }
 
+/* Default before metadata loads */
 .drop-media--feed {
   height: auto;
   aspect-ratio: 4 / 5;
-  max-height: min(72vh, 560px);
+  max-height: min(78vh, 720px);
+}
+
+/* Natural cover / video size (inline style sets aspect-ratio) */
+.drop-media--dynamic {
+  height: auto;
+  width: 100%;
 }
 
 .drop-media--detail {
-  min-height: 220px;
+  min-height: 180px;
   aspect-ratio: 4 / 5;
-  max-height: min(70vh, 640px);
+  max-height: min(78vh, 720px);
   border-radius: 0;
 }
 
 @media (min-width: 640px) {
-  .drop-media--detail {
-    aspect-ratio: 16 / 10;
+  .drop-media--detail.drop-media--dynamic {
     border-radius: 18px;
-    min-height: 280px;
   }
 }
 
@@ -58,6 +63,19 @@
   object-fit: cover;
   display: block;
   pointer-events: none;
+}
+
+/* Fill the dynamic box without cropping the intended frame harshly */
+.drop-media--dynamic .drop-media-img--natural,
+.drop-media--dynamic .drop-media-video--natural {
+  object-fit: contain;
+  background: #0a0a0a;
+}
+
+/* Prefer cover-fill when the ratio already matches the media */
+.drop-media--dynamic .drop-media-img--natural {
+  object-fit: cover;
+  background: transparent;
 }
 
 .drop-media-video {
