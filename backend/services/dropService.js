@@ -432,10 +432,12 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
       })
     : null;
 
-  const hasAccess = !!entitled || isOwner || free;
+  // Library / "owned" — free stream is NOT the same as library entitlement
+  const hasAccess = !!entitled || !!isOwner;
+  const canStream = hasAccess || free;
 
   const safeAssets = (drop.assets || []).map((asset) => {
-    if (asset.accessLevel === 'private' && !hasAccess) {
+    if (asset.accessLevel === 'private' && !canStream) {
       return {
         id: asset.id,
         fileName: asset.fileName,
@@ -522,12 +524,12 @@ async function listPublicDrops(prisma, { page = 1, limit = 12, category, search 
     drops: items.map((d) => {
       const free = isFreePrice(d.price);
       const primaryContent = pickPrimaryContentAsset(d.assets);
-      // Never leak private storage keys on the list — only metadata for free full-play
       const { assets, ...rest } = d;
       return {
         ...rest,
         onSale: isDropOnSale(d),
         isFree: free,
+        // Feed autoplay for free; not library entitlement
         hasAccess: free,
         primaryContent: free || primaryContent?.accessLevel === 'public' || primaryContent?.accessLevel === 'preview'
           ? primaryContent
