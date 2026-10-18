@@ -17,6 +17,8 @@ const Navbar = () => {
     user &&
     (['admin', 'super_admin'].includes(user.userType) || user.role === 'admin');
 
+  const homeTo = isAuthenticated ? '/home' : '/';
+
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (accountRef.current && !accountRef.current.contains(e.target)) {
@@ -31,28 +33,44 @@ const Navbar = () => {
     <header className={`navbar ${isMenuOpen ? 'mobile-menu-open' : ''} ${accountOpen ? 'account-dropdown-open' : ''}`}>
       <div className="navbar-wrapper">
         <div className="navbar-container">
-          <Link to="/" className="navbar-logo">
+          <Link to={homeTo} className="navbar-logo">
             <img src="/Logo.png" alt="KRE8 Logo" className="navbar-logo-image" />
             <span className="navbar-logo-text">KRE8</span>
           </Link>
 
           <nav className="navbar-nav-desktop">
-            <Link to="/gigs" className="navbar-link">
-              Browse Jobs
-            </Link>
-            <span className="navbar-separator">·</span>
-            <Link to="/browse-creatives" className="navbar-link">
-              Browse Creatives
-            </Link>
+            {isAuthenticated && (
+              <>
+                <Link to="/home" className="navbar-link">
+                  Home
+                </Link>
+                <span className="navbar-separator">·</span>
+              </>
+            )}
+            {!staff && (
+              <>
+                <Link to="/gigs" className="navbar-link">
+                  Browse Jobs
+                </Link>
+                <span className="navbar-separator">·</span>
+                <Link to="/browse-creatives" className="navbar-link">
+                  Browse Creatives
+                </Link>
+                <span className="navbar-separator">·</span>
+              </>
+            )}
             {staff && (
               <>
-                <span className="navbar-separator">·</span>
                 <Link to="/drops" className="navbar-link">
                   Drops
                 </Link>
+                <span className="navbar-separator">·</span>
+                <Link to="/library" className="navbar-link">
+                  Library
+                </Link>
+                <span className="navbar-separator">·</span>
               </>
             )}
-            <span className="navbar-separator">·</span>
             <Link to="/blog" className="navbar-link">
               Blog
             </Link>
@@ -83,30 +101,17 @@ const Navbar = () => {
                       Profile
                     </button>
                     {staff && (
-                      <>
-                        <button
-                          type="button"
-                          className="navbar-dropdown-item"
-                          role="menuitem"
-                          onClick={() => {
-                            setAccountOpen(false);
-                            navigate('/my-drops');
-                          }}
-                        >
-                          My Drops
-                        </button>
-                        <button
-                          type="button"
-                          className="navbar-dropdown-item"
-                          role="menuitem"
-                          onClick={() => {
-                            setAccountOpen(false);
-                            navigate('/library');
-                          }}
-                        >
-                          Library
-                        </button>
-                      </>
+                      <button
+                        type="button"
+                        className="navbar-dropdown-item"
+                        role="menuitem"
+                        onClick={() => {
+                          setAccountOpen(false);
+                          navigate('/my-drops');
+                        }}
+                      >
+                        My Drops
+                      </button>
                     )}
                     {isAdmin && (
                       <button
@@ -157,16 +162,30 @@ const Navbar = () => {
 
         {isMenuOpen && (
           <div className="navbar-mobile-menu">
-            <Link to="/gigs" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
-              Browse Jobs
-            </Link>
-            <Link to="/browse-creatives" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
-              Browse Creatives
-            </Link>
-            {staff && (
-              <Link to="/drops" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
-                Drops
+            {isAuthenticated && (
+              <Link to="/home" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+                Home
               </Link>
+            )}
+            {!staff && (
+              <>
+                <Link to="/gigs" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+                  Browse Jobs
+                </Link>
+                <Link to="/browse-creatives" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+                  Browse Creatives
+                </Link>
+              </>
+            )}
+            {staff && (
+              <>
+                <Link to="/drops" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+                  Drops
+                </Link>
+                <Link to="/library" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+                  Library
+                </Link>
+              </>
             )}
             <Link to="/blog" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
               Blog
@@ -177,14 +196,9 @@ const Navbar = () => {
                   Profile
                 </Link>
                 {staff && (
-                  <>
-                    <Link to="/my-drops" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
-                      My Drops
-                    </Link>
-                    <Link to="/library" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
-                      Library
-                    </Link>
-                  </>
+                  <Link to="/my-drops" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+                    My Drops
+                  </Link>
                 )}
                 {isAdmin && (
                   <Link to="/admin/dashboard" className="mobile-nav-link mobile-nav-link--admin" onClick={() => setIsMenuOpen(false)}>

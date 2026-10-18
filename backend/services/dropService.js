@@ -3,6 +3,7 @@
  */
 
 const { randomUUID } = require('crypto');
+const { mediaKind } = require('../utils/mediaKind');
 
 function makeSlug(title) {
   const base = (title || 'drop')
@@ -17,8 +18,23 @@ function makeSlug(title) {
 }
 
 function toKobo(amount, isKobo = false) {
-  if (isKobo) return Math.round(Number(amount));
-  return Math.round(Number(amount) * 100);
+  if (amount === undefined || amount === null || amount === '') return 0;
+  const n = Number(amount);
+  if (Number.isNaN(n) || n < 0) return 0;
+  if (isKobo) return Math.round(n);
+  return Math.round(n * 100);
+}
+
+/** Empty / missing / invalid price → free (0 kobo). */
+function normalizePriceInput(price, priceIsKobo = false) {
+  if (price === undefined || price === null || price === '') return 0;
+  const n = Number(price);
+  if (Number.isNaN(n) || n < 0) return 0;
+  return toKobo(n, priceIsKobo);
+}
+
+function isFreePrice(price) {
+  return !(Number(price) > 0);
 }
 
 function isDropOnSale(drop) {
@@ -28,6 +44,28 @@ function isDropOnSale(drop) {
   if (drop.publishAt && new Date(drop.publishAt) > now) return false;
   if (drop.saleEndsAt && new Date(drop.saleEndsAt) <= now) return false;
   return true;
+}
+
+/** Prefer full content track/video over preview for free playback. */
+function pickPrimaryContentAsset(assets = []) {
+  const list = Array.isArray(assets) ? assets : [];
+  const content =
+    list.find((a) => a.assetType === 'content' && mediaKind(a) === 'audio') ||
+    list.find((a) => a.assetType === 'content' && mediaKind(a) === 'video') ||
+    list.find((a) => a.assetType === 'content') ||
+    list.find((a) => a.accessLevel === 'private' && mediaKind(a) === 'audio') ||
+    list.find((a) => a.accessLevel === 'private' && mediaKind(a) === 'video') ||
+    list.find((a) => mediaKind(a) === 'audio') ||
+    list.find((a) => mediaKind(a) === 'video');
+  if (!content) return null;
+  return {
+    id: content.id,
+    fileName: content.fileName,
+    contentType: content.contentType,
+    assetType: content.assetType,
+    accessLevel: content.accessLevel,
+    mediaKind: mediaKind(content),
+  };
 }
 
 async function createDrop(prisma, creatorId, data) {
@@ -48,14 +86,11 @@ async function createDrop(prisma, creatorId, data) {
   if (!title || !description || !category) {
     return { success: false, error: 'title, description and category are required' };
   }
-  if (price === undefined || price === null || Number(price) < 0) {
-    return { success: false, error: 'A valid price is required' };
-  }
   if (!rightsConfirmed) {
     return { success: false, error: 'You must confirm content rights before creating a Drop' };
   }
 
-  const priceKobo = toKobo(price, priceIsKobo);
+  const priceKobo = normalizePriceInput(price, priceIsKobo);
   const slug = makeSlug(title);
 
   const drop = await prisma.drop.create({
@@ -105,10 +140,10 @@ async function updateDrop(prisma, dropId, creatorId, data) {
   if (existing.creatorId !== creatorId) {
     return { success: false, error: 'Not authorized', status: 403 };
   }
-  if (!['draft', 'scheduled'].includes(existing.status)) {
+  if (existing.status === 'removed') {
     return {
       success: false,
-      error: 'Only draft or scheduled Drops can be fully edited. Live Drops have limited edits.',
+      error: 'Removed Drops cannot be edited',
       status: 400,
     };
   }
@@ -126,7 +161,7 @@ async function updateDrop(prisma, dropId, creatorId, data) {
     updateData.saleEndsAt = data.saleEndsAt ? new Date(data.saleEndsAt) : null;
   }
   if (data.price !== undefined) {
-    updateData.price = toKobo(data.price, data.priceIsKobo);
+    updateData.price = normalizePriceInput(data.price, data.priceIsKobo);
   }
 
   const drop = await prisma.drop.update({
@@ -252,11 +287,6 @@ async function closeDrop(prisma, dropId, actorId, reason = 'closed_by_creator') 
   return { success: true, drop };
 }
 
-/**
- * Delete a Drop.
- * - No purchases: hard-delete (and assets rows).
- * - Has purchases: soft-remove (status = removed) so buyer entitlements stay valid.
- */
 async function deleteDrop(prisma, dropId, actorId) {
   const existing = await prisma.drop.findUnique({
     where: { id: dropId },
@@ -294,7 +324,6 @@ async function deleteDrop(prisma, dropId, actorId) {
     return { success: true, mode: 'soft', drop };
   }
 
-  // Hard delete — no buyer history to preserve
   await prisma.dropEvent.deleteMany({ where: { dropId } });
   await prisma.dropAsset.deleteMany({ where: { dropId } });
   await prisma.drop.delete({ where: { id: dropId } });
@@ -394,6 +423,8 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
     return { success: false, error: 'Drop not found', status: 404 };
   }
 
+  const free = isFreePrice(drop.price);
+
   const entitled = viewerId
     ? await prisma.dropEntitlement.findFirst({
         where: { buyerId: viewerId, dropId: drop.id, status: 'active' },
@@ -401,8 +432,10 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
       })
     : null;
 
+  const hasAccess = !!entitled || isOwner || free;
+
   const safeAssets = (drop.assets || []).map((asset) => {
-    if (asset.accessLevel === 'private' && !entitled && !isOwner) {
+    if (asset.accessLevel === 'private' && !hasAccess) {
       return {
         id: asset.id,
         fileName: asset.fileName,
@@ -411,10 +444,16 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
         assetType: asset.assetType,
         accessLevel: asset.accessLevel,
         sortOrder: asset.sortOrder,
+        mediaKind: mediaKind(asset),
       };
     }
-    return asset;
+    return {
+      ...asset,
+      mediaKind: mediaKind(asset),
+    };
   });
+
+  const primaryContent = pickPrimaryContentAsset(drop.assets);
 
   return {
     success: true,
@@ -422,7 +461,9 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
       ...drop,
       assets: safeAssets,
       onSale: isDropOnSale(drop),
-      hasAccess: !!entitled || isOwner,
+      hasAccess,
+      isFree: free,
+      primaryContent,
     },
   };
 }
@@ -456,6 +497,17 @@ async function listPublicDrops(prisma, { page = 1, limit = 12, category, search 
             profilePicture: true,
           },
         },
+        assets: {
+          orderBy: { sortOrder: 'asc' },
+          select: {
+            id: true,
+            fileName: true,
+            contentType: true,
+            assetType: true,
+            accessLevel: true,
+            sortOrder: true,
+          },
+        },
         _count: { select: { purchases: true } },
       },
       orderBy: [{ status: 'asc' }, { publishAt: 'desc' }],
@@ -467,10 +519,30 @@ async function listPublicDrops(prisma, { page = 1, limit = 12, category, search 
 
   return {
     success: true,
-    drops: items.map((d) => ({
-      ...d,
-      onSale: isDropOnSale(d),
-    })),
+    drops: items.map((d) => {
+      const free = isFreePrice(d.price);
+      const primaryContent = pickPrimaryContentAsset(d.assets);
+      // Never leak private storage keys on the list — only metadata for free full-play
+      const { assets, ...rest } = d;
+      return {
+        ...rest,
+        onSale: isDropOnSale(d),
+        isFree: free,
+        hasAccess: free,
+        primaryContent: free || primaryContent?.accessLevel === 'public' || primaryContent?.accessLevel === 'preview'
+          ? primaryContent
+          : primaryContent
+            ? {
+                id: primaryContent.id,
+                mediaKind: primaryContent.mediaKind,
+                assetType: primaryContent.assetType,
+                accessLevel: primaryContent.accessLevel,
+                fileName: primaryContent.fileName,
+                contentType: primaryContent.contentType,
+              }
+            : null,
+      };
+    }),
     pagination: {
       total,
       page,
@@ -518,7 +590,10 @@ async function listCreatorDrops(prisma, creatorId, { page = 1, limit = 20, statu
 module.exports = {
   makeSlug,
   toKobo,
+  normalizePriceInput,
+  isFreePrice,
   isDropOnSale,
+  pickPrimaryContentAsset,
   createDrop,
   updateDrop,
   publishDrop,

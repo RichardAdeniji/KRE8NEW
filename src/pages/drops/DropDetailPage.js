@@ -4,9 +4,10 @@ import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
 import { FaArrowLeft, FaLock, FaCheckCircle, FaClock } from 'react-icons/fa';
 import Navbar from '../../components/Navbar';
+import DropMediaPreview from '../../components/drops/DropMediaPreview';
 import { useUser } from '../../context/UserContext';
 import { fetchDrop, startCheckout, canPurchase } from '../../utils/dropsApi';
-import { formatNaira } from '../../utils/money';
+import { formatDropPrice } from '../../utils/money';
 import { loginPath } from '../../utils/authRedirect';
 import './drops-shared.css';
 import './DropDetailPage.css';
@@ -58,7 +59,7 @@ const DropDetailPage = () => {
       const data = await fetchDrop(slug);
       if (!data.success || !data.drop) {
         toast.error(data.error || data.message || 'Drop not found');
-        navigate('/drops');
+        navigate('/home');
         return;
       }
       setDrop(data.drop);
@@ -97,6 +98,12 @@ const DropDetailPage = () => {
     }
     if (!drop) return;
 
+    // Free Drop — send to library / claim path later; for now open library if free
+    if (!drop.price || drop.price <= 0) {
+      toast.info('This Drop is free — open Library after claim is wired, or contact support');
+      return;
+    }
+
     setBuying(true);
     try {
       const callbackUrl = `${window.location.origin}/drops/${drop.slug || drop.id}/success?reference={reference}`;
@@ -116,9 +123,9 @@ const DropDetailPage = () => {
 
   if (loading || authLoading) {
     return (
-      <div className="drops-page">
+      <div className="drops-page drop-detail-page">
         <Navbar />
-        <div className="drops-container drops-empty">Loading Drop…</div>
+        <div className="drop-detail-shell drops-empty">Loading Drop…</div>
       </div>
     );
   }
@@ -126,28 +133,64 @@ const DropDetailPage = () => {
   if (!drop) return null;
 
   const contentAssets = (drop.assets || []).filter((a) => a.accessLevel === 'private');
+  const mediaSrc = drop.coverImage || drop.previewUrl;
+  const hasAccess = !!drop.hasAccess || purchaseState === 'already' || purchaseState === 'own';
+  const priceLabel = formatDropPrice(drop.price);
+
+  const cta = (
+    <>
+      {purchaseState === 'already' && (
+        <Link to="/library" className="drops-btn drops-btn-primary drop-cta-btn">
+          <FaCheckCircle /> Open in Library
+        </Link>
+      )}
+      {purchaseState === 'own' && (
+        <button type="button" className="drops-btn drops-btn-secondary drop-cta-btn" disabled>
+          This is your Drop
+        </button>
+      )}
+      {purchaseState === 'closed' && (
+        <button type="button" className="drops-btn drops-btn-secondary drop-cta-btn" disabled>
+          Sale ended
+        </button>
+      )}
+      {purchaseState === 'can' && (
+        <button
+          type="button"
+          className="drops-btn drops-btn-primary drop-cta-btn"
+          onClick={handleBuy}
+          disabled={buying}
+        >
+          {buying ? 'Redirecting…' : drop.price > 0 ? `Buy · ${priceLabel}` : 'Get free'}
+        </button>
+      )}
+    </>
+  );
 
   return (
-    <div className="drops-page">
+    <div className="drops-page drop-detail-page">
       <Helmet>
         <title>{drop.title}</title>
         <meta name="description" content={drop.description?.slice(0, 160)} />
       </Helmet>
       <Navbar />
 
-      <div className="drops-container drop-detail-wrap">
-        <button type="button" className="drops-back" onClick={() => navigate(-1)}>
+      <div className="drop-detail-shell">
+        <button type="button" className="drops-back drop-detail-back" onClick={() => navigate(-1)}>
           <FaArrowLeft /> Back
         </button>
 
         <div className="drop-detail-grid">
           <div className="drop-detail-media">
-            <div className="drops-card drops-card-static drop-cover-frame">
-              {drop.coverImage ? (
-                <img src={drop.coverImage} alt={drop.title} className="drop-cover-img" />
-              ) : (
-                <div className="drop-cover-img drop-cover-img--ph">KRE8 Drop</div>
-              )}
+            <div className="drop-cover-frame">
+              <DropMediaPreview
+                src={mediaSrc}
+                alt={drop.title}
+                price={drop.price}
+                hasAccess={hasAccess}
+                aspect="detail"
+                onUnlockClick={purchaseState === 'can' ? handleBuy : undefined}
+              />
             </div>
           </div>
 
@@ -156,9 +199,7 @@ const DropDetailPage = () => {
               <div className="drops-kicker-rule" />
               <span className="drops-kicker-text">{drop.category}</span>
             </div>
-            <h1 className="drops-headline" style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)' }}>
-              {drop.title}
-            </h1>
+            <h1 className="drop-detail-title">{drop.title}</h1>
 
             {drop.creator && (
               <Link
@@ -182,39 +223,11 @@ const DropDetailPage = () => {
             )}
 
             <div className="drop-price-row">
-              <span className="drops-gold" style={{ fontSize: '1.75rem' }}>
-                {formatNaira(drop.price)}
-              </span>
+              <span className="drops-gold drop-price-value">{priceLabel}</span>
               {drop.saleEndsAt && drop.onSale && <Countdown endsAt={drop.saleEndsAt} />}
             </div>
 
-            <div className="drop-cta">
-              {purchaseState === 'already' && (
-                <Link to="/library" className="drops-btn drops-btn-primary">
-                  <FaCheckCircle /> Open in Library
-                </Link>
-              )}
-              {purchaseState === 'own' && (
-                <button type="button" className="drops-btn drops-btn-secondary" disabled>
-                  This is your Drop
-                </button>
-              )}
-              {purchaseState === 'closed' && (
-                <button type="button" className="drops-btn drops-btn-secondary" disabled>
-                  Sale ended
-                </button>
-              )}
-              {purchaseState === 'can' && (
-                <button
-                  type="button"
-                  className="drops-btn drops-btn-primary"
-                  onClick={handleBuy}
-                  disabled={buying}
-                >
-                  {buying ? 'Redirecting…' : `Buy · ${formatNaira(drop.price)}`}
-                </button>
-              )}
-            </div>
+            <div className="drop-cta drop-cta--desktop">{cta}</div>
 
             {contentAssets.length > 0 && (
               <div className="drop-includes">
@@ -223,9 +236,9 @@ const DropDetailPage = () => {
                   {contentAssets.map((a) => (
                     <li key={a.id}>
                       <FaLock className="lock-icon" />
-                      <span>{a.fileName}</span>
+                      <span className="drop-includes-name">{a.fileName}</span>
                       {a.fileSize && (
-                        <span className="drops-muted" style={{ marginLeft: 'auto', fontSize: '0.8rem' }}>
+                        <span className="drops-muted drop-includes-size">
                           {(a.fileSize / (1024 * 1024)).toFixed(1)} MB
                         </span>
                       )}
@@ -241,11 +254,17 @@ const DropDetailPage = () => {
             </div>
 
             <p className="drop-rights-note">
-              Buying grants personal access under the creator’s stated licence. Refunds follow KRE8
-              policy (technical failure or rights issues within 7 days).
+              Buying grants personal access under the creator’s stated licence. Video &amp; audio play
+              on KRE8 only (no downloads). Refunds follow KRE8 policy.
             </p>
           </div>
         </div>
+      </div>
+
+      {/* Sticky mobile buy bar */}
+      <div className="drop-sticky-bar" aria-label="Purchase">
+        <div className="drop-sticky-price">{priceLabel}</div>
+        <div className="drop-sticky-cta">{cta}</div>
       </div>
     </div>
   );

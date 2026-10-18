@@ -7,7 +7,8 @@ import './styles/design-system.css';
 import './App.css';
 import { UserProvider } from './context/UserContext';
 import { NotificationProvider } from './context/NotificationContext';
-import Landing from './pages/Landing';
+import LandingOrHome from './components/LandingOrHome';
+import HomeFeedPage from './pages/HomeFeedPage';
 import Profile from './pages/Profile';
 import CreateGigPage from './pages/CreateGigPage';
 import GigsPage from './pages/GigsPage';
@@ -70,7 +71,7 @@ const ConditionalFooter = () => {
     '/login', '/signup', '/register', '/auth', '/forgot-password', '/reset-password',
     '/complete-profile', '/choose-type', '/auth/callback', '/admin/login', '/admin/signup',
     '/admin/dashboard', '/admin/drop-sales', '/terms', '/privacy', '/contact', '/about',
-    '/founders', '/browse-creatives', '/blog', '/error', '/library', '/drops', '/my-drops'
+    '/founders', '/browse-creatives', '/blog', '/error', '/library', '/drops', '/my-drops', '/home'
   ];
   if (isMobile || noFooterPages.some(page => pathname.startsWith(page))) return null;
   return <Footer />;
@@ -109,7 +110,8 @@ function App() {
               <ScrollToTop />
               <RequireProfile>
               <Routes>
-                <Route path="/" element={<Landing />} />
+                <Route path="/" element={<LandingOrHome />} />
+                <Route path="/home" element={<HomeFeedPage />} />
                 <Route path="/auth" element={<AuthPage />} />
                 <Route path="/login" element={<AuthModeRedirect mode="login" />} />
                 <Route path="/signup" element={<AuthModeRedirect mode="signup" />} />

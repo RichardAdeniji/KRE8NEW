@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
@@ -7,18 +7,14 @@ import { useUser } from '../../context/UserContext';
 import { buildApiUrl } from '../../utils/api';
 import { loginPath } from '../../utils/authRedirect';
 import { nairaToKobo, formatNaira } from '../../utils/money';
+import {
+  DROP_CATEGORY_PRESETS,
+  DROP_CATEGORY_OTHER,
+  CATEGORY_EXTRA_FIELDS,
+  resolveDropCategory,
+  appendCategoryExtras,
+} from '../../constants/dropCategories';
 import './drops-shared.css';
-
-const CATEGORIES = [
-  'Graphic & Brand Design',
-  'Video & Motion',
-  'Social Media & Marketing',
-  'Photography',
-  'Writing',
-  'Fashion/Beauty',
-  'Entertainment & Events',
-  'Other',
-];
 
 const CreateDropPage = () => {
   const navigate = useNavigate();
@@ -29,11 +25,13 @@ const CreateDropPage = () => {
   const [form, setForm] = useState({
     title: '',
     description: '',
-    category: CATEGORIES[0],
+    categoryPreset: DROP_CATEGORY_PRESETS[0],
+    customCategory: '',
     priceNaira: '',
     saleEndsAt: '',
     rightsConfirmed: false,
   });
+  const [extras, setExtras] = useState({});
   const [contentFile, setContentFile] = useState(null);
   const [coverFile, setCoverFile] = useState(null);
 
@@ -43,14 +41,29 @@ const CreateDropPage = () => {
   }, [authLoading, isAuthenticated, navigate]);
 
   const update = (key, val) => setForm((f) => ({ ...f, [key]: val }));
+  const updateExtra = (key, val) => setExtras((e) => ({ ...e, [key]: val }));
+
+  const extraFields = useMemo(
+    () => CATEGORY_EXTRA_FIELDS[form.categoryPreset] || [],
+    [form.categoryPreset]
+  );
+
+  const resolvedPriceNaira =
+    form.priceNaira === '' || form.priceNaira === null
+      ? 0
+      : Math.max(0, Number(form.priceNaira) || 0);
 
   const createDraft = async () => {
     if (!form.title.trim() || !form.description.trim()) {
       toast.error('Title and description are required');
       return null;
     }
-    if (!form.priceNaira || Number(form.priceNaira) < 0) {
-      toast.error('Enter a valid price in naira');
+    if (form.categoryPreset === DROP_CATEGORY_OTHER && !form.customCategory.trim()) {
+      toast.error('Write your custom category');
+      return null;
+    }
+    if (form.priceNaira !== '' && Number(form.priceNaira) < 0) {
+      toast.error('Price cannot be negative');
       return null;
     }
     if (!form.rightsConfirmed) {
@@ -58,11 +71,18 @@ const CreateDropPage = () => {
       return null;
     }
 
+    const category = resolveDropCategory(form.categoryPreset, form.customCategory);
+    const description = appendCategoryExtras(
+      form.description.trim(),
+      form.categoryPreset,
+      extras
+    );
+
     const body = {
       title: form.title.trim(),
-      description: form.description.trim(),
-      category: form.category,
-      price: Number(form.priceNaira),
+      description,
+      category,
+      price: resolvedPriceNaira,
       rightsConfirmed: true,
       saleEndsAt: form.saleEndsAt || null,
     };
@@ -137,7 +157,7 @@ const CreateDropPage = () => {
           navigate('/my-drops');
           return;
         }
-        toast.success('Drop is live');
+        toast.success(resolvedPriceNaira === 0 ? 'Free Drop is live' : 'Drop is live');
         navigate(`/drops/${data.drop.slug || data.drop.id}`);
       } else {
         toast.success('Draft saved');
@@ -161,10 +181,7 @@ const CreateDropPage = () => {
     );
   }
 
-  const pricePreview =
-    form.priceNaira !== '' && !Number.isNaN(Number(form.priceNaira))
-      ? formatNaira(nairaToKobo(form.priceNaira))
-      : null;
+  const pricePreview = formatNaira(nairaToKobo(resolvedPriceNaira));
 
   return (
     <div className="drops-page">
@@ -172,7 +189,7 @@ const CreateDropPage = () => {
         <title>Create Drop</title>
       </Helmet>
       <Navbar />
-      <div className="drops-container" style={{ maxWidth: 560 }}>
+      <div className="drops-container drops-container--form">
         <Link to="/my-drops" className="drops-back">
           ← My Drops
         </Link>
@@ -184,7 +201,7 @@ const CreateDropPage = () => {
           Create a <span className="drops-headline-highlight">Drop</span>
         </h1>
         <p className="drops-lead">
-          Sell a limited digital product. Buyers pay once and keep access after the sale ends.
+          Leave price blank for a free Drop. Cover video loops; paid teasers loop the first 5s.
         </p>
 
         <div className="drops-form">
@@ -211,30 +228,61 @@ const CreateDropPage = () => {
 
           <label>
             Category
-            <select value={form.category} onChange={(e) => update('category', e.target.value)}>
-              {CATEGORIES.map((c) => (
+            <select
+              value={form.categoryPreset}
+              onChange={(e) => {
+                update('categoryPreset', e.target.value);
+                setExtras({});
+              }}
+            >
+              {DROP_CATEGORY_PRESETS.map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>
               ))}
+              <option value={DROP_CATEGORY_OTHER}>Other</option>
             </select>
           </label>
 
+          {form.categoryPreset === DROP_CATEGORY_OTHER && (
+            <label>
+              Your category
+              <input
+                value={form.customCategory}
+                onChange={(e) => update('customCategory', e.target.value)}
+                placeholder="Type a category…"
+                maxLength={80}
+              />
+            </label>
+          )}
+
+          {extraFields.map((f) => (
+            <label key={f.key}>
+              {f.label}
+              <input
+                value={extras[f.key] || ''}
+                onChange={(e) => updateExtra(f.key, e.target.value)}
+                placeholder={f.placeholder}
+                maxLength={120}
+              />
+            </label>
+          ))}
+
           <label>
-            Price (₦)
+            Price (₦) — leave blank for Free
             <input
               type="number"
               min="0"
               step="1"
               value={form.priceNaira}
               onChange={(e) => update('priceNaira', e.target.value)}
-              placeholder="5000"
+              placeholder="Free if empty"
             />
-            {pricePreview && (
-              <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>
-                You list at {pricePreview} · platform keeps 10%
-              </span>
-            )}
+            <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>
+              {resolvedPriceNaira === 0
+                ? 'Listed as Free · no Paystack checkout'
+                : `You list at ${pricePreview} · platform keeps 10%`}
+            </span>
           </label>
 
           <label>
@@ -247,12 +295,15 @@ const CreateDropPage = () => {
           </label>
 
           <label>
-            Cover image (optional)
+            Cover / preview (image or video)
             <input
               type="file"
-              accept="image/*"
+              accept="image/*,video/mp4,video/webm,video/quicktime"
               onChange={(e) => setCoverFile(e.target.files?.[0] || null)}
             />
+            {coverFile && (
+              <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>{coverFile.name}</span>
+            )}
           </label>
 
           <label>

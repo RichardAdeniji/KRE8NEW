@@ -70,6 +70,15 @@ export async function getAssetDownloadUrl(dropId, assetId) {
   return parseJson(res);
 }
 
+/** Stream URL for video/audio (on-site only — no download). */
+export async function getAssetStreamUrl(dropId, assetId) {
+  const res = await fetch(
+    buildApiUrl(`/drops/${dropId}/assets/${assetId}/stream`),
+    { headers: authHeaders() }
+  );
+  return parseJson(res);
+}
+
 export async function fetchMyDrops({ page = 1, limit = 20, status } = {}) {
   const params = new URLSearchParams({ page, limit });
   if (status) params.set('status', status);

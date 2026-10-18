@@ -1,125 +1,112 @@
-.library-page {
-  min-height: 100vh;
-  background: var(--color-paper, #F3F0E6);
-  color: var(--color-ink, #0E1712);
-}
-
-.library-container {
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: 1.5rem 1.25rem 4rem;
-}
-
-.library-header {
-  margin-bottom: 2rem;
-}
-
-.library-header h1 {
-  margin: 0 0 0.35rem;
-  font-size: clamp(1.75rem, 4vw, 2.25rem);
-}
-
-.library-empty {
-  text-align: center;
-  padding: 3rem 1rem;
-  color: var(--color-muted);
-}
-
-.library-empty .drop-btn {
-  margin-top: 1rem;
-}
-
-.library-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 1.25rem;
-}
-
-.library-card {
-  background: white;
-  border-radius: 16px;
+.lib-card {
   overflow: hidden;
-  border: 1px solid var(--color-line);
-  display: flex;
-  flex-direction: column;
 }
 
-.library-cover {
+.lib-cover {
   width: 100%;
   aspect-ratio: 16 / 10;
   object-fit: cover;
-  background: var(--color-gray-100);
+  display: block;
+  background: var(--color-line, #E2DDD3);
 }
 
-.library-cover--ph {
+.lib-cover--ph {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #1F8A4C, #0E1712);
-  color: white;
+  background: linear-gradient(135deg, #24844F, #1C1C1C);
+  color: #fff;
   font-weight: 700;
 }
 
-.library-body {
+.lib-body {
   padding: 1rem 1.1rem 1.15rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  flex: 1;
 }
 
-.library-body h2 {
+.lib-title {
   margin: 0;
   font-size: 1.05rem;
-  line-height: 1.3;
+  font-family: 'Bricolage Grotesque', Georgia, sans-serif;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
-.library-actions {
+.lib-meta {
+  font-size: 0.85rem;
+  margin: 0.25rem 0 0;
+}
+
+.lib-actions {
   display: flex;
-  gap: 0.5rem;
-  margin-top: auto;
-  padding-top: 0.75rem;
+  gap: 8px;
+  margin-top: 12px;
   flex-wrap: wrap;
 }
 
-.library-btn {
-  min-height: 40px;
-  padding: 0.5rem 0.9rem;
-  font-size: 0.9rem;
-}
-
-.muted {
-  color: var(--color-muted);
-}
-
-.small {
-  font-size: 0.85rem;
-}
-
-.drop-btn {
-  display: inline-flex;
+.lib-player-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(14, 23, 18, 0.82);
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  border-radius: 999px;
-  font-weight: 700;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.lib-player {
+  width: min(920px, 100%);
+  background: #0e1712;
+  border-radius: 16px;
+  border: 2px solid #1C1C1C;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.lib-player-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #F4F1EC;
+  color: #1C1C1C;
+}
+
+.lib-player-title {
+  font-weight: 800;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 0.95rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lib-player-close {
   border: none;
-  cursor: pointer;
-  text-decoration: none;
-}
-
-.drop-btn--primary {
-  background: var(--color-ink);
-  color: white;
-}
-
-.drop-btn--ghost {
   background: transparent;
-  color: var(--color-muted);
-  border: 1.5px solid var(--color-line);
+  cursor: pointer;
+  padding: 6px;
+  color: #1C1C1C;
+  display: inline-flex;
 }
 
-.drop-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+.lib-player-media {
+  display: block;
+  width: 100%;
+  background: #000;
+}
+
+.lib-player-video {
+  max-height: min(70vh, 560px);
+  object-fit: contain;
+}
+
+.lib-player-note {
+  margin: 0;
+  padding: 10px 14px 12px;
+  font-size: 0.78rem;
+  color: rgba(244, 241, 236, 0.75);
+  text-align: center;
 }

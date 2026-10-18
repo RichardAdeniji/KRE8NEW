@@ -231,7 +231,7 @@ const MyDrops = () => {
     }
     setWalletBusy(true);
     try {
-      const data = await withdraw(); // full available
+      const data = await withdraw();
       if (data.success) {
         toast.success(data.message || 'Payout submitted');
         await load();
@@ -418,7 +418,7 @@ const MyDrops = () => {
                 ) : (
                   <div className="my-drops-thumb my-drops-thumb--ph" />
                 )}
-                <div>
+                <div className="my-drops-item-copy">
                   <h3>{drop.title}</h3>
                   <p className="muted small">
                     <span className={`status-pill status-${drop.status}`}>
@@ -438,17 +438,17 @@ const MyDrops = () => {
                   </button>
                 )}
                 <Link to={`/drops/${drop.slug || drop.id}`}>View</Link>
+                {drop.status !== 'removed' && (
+                  <Link to={`/drops/${drop.id}/edit`}>Edit</Link>
+                )}
                 {['draft', 'scheduled'].includes(drop.status) && (
-                  <>
-                    <Link to={`/drops/${drop.id}/edit`}>Edit</Link>
-                    <button
-                      type="button"
-                      onClick={() => handlePublish(drop.id)}
-                      disabled={busyId === drop.id}
-                    >
-                      Publish
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    onClick={() => handlePublish(drop.id)}
+                    disabled={busyId === drop.id}
+                  >
+                    Publish
+                  </button>
                 )}
                 {drop.status === 'live' && (
                   <button

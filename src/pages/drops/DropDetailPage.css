@@ -1,37 +1,92 @@
-.drop-detail-grid {
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  gap: 2.5rem;
-  align-items: start;
+/* Drop detail — mobile-first */
+
+.drop-detail-page {
+  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
 }
 
-@media (max-width: 860px) {
-  .drop-detail-grid {
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
+@media (min-width: 720px) {
+  .drop-detail-page {
+    padding-bottom: 2rem;
   }
 }
 
-.drop-cover-frame {
-  border-radius: 24px;
-}
-
-.drop-cover-img {
+.drop-detail-shell {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0.75rem 0 2rem;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  display: block;
-  background: #e8e6dd;
+  box-sizing: border-box;
 }
 
-.drop-cover-img--ph {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #24844F 0%, #1C1C1C 100%);
-  color: white;
-  font-weight: 700;
-  font-size: 1.25rem;
+@media (min-width: 720px) {
+  .drop-detail-shell {
+    padding: 1.25rem 20px 3rem;
+  }
+}
+
+.drop-detail-back {
+  margin: 0 12px 0.75rem;
+}
+
+@media (min-width: 720px) {
+  .drop-detail-back {
+    margin-left: 0;
+  }
+}
+
+.drop-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  align-items: start;
+}
+
+@media (min-width: 860px) {
+  .drop-detail-grid {
+    grid-template-columns: 1.05fr 1fr;
+    gap: 2rem;
+    padding: 0;
+  }
+}
+
+.drop-detail-media {
+  width: 100%;
+}
+
+.drop-cover-frame {
+  border-radius: 0;
+  overflow: hidden;
+  background: #0e1712;
+}
+
+@media (min-width: 720px) {
+  .drop-cover-frame {
+    border-radius: 20px;
+    border: 2px solid var(--color-ink, #1C1C1C);
+    box-shadow: 4px 4px 0 rgba(36, 132, 79, 0.12);
+  }
+}
+
+.drop-detail-info {
+  padding: 1rem 16px 1.5rem;
+  box-sizing: border-box;
+}
+
+@media (min-width: 860px) {
+  .drop-detail-info {
+    padding: 0;
+  }
+}
+
+.drop-detail-title {
+  font-family: 'Bricolage Grotesque', Georgia, sans-serif;
+  font-size: clamp(1.45rem, 5.5vw, 2.35rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  margin: 0 0 0.35rem;
+  overflow-wrap: anywhere;
+  color: var(--color-ink, #1C1C1C);
 }
 
 .drop-creator {
@@ -40,7 +95,12 @@
   gap: 0.65rem;
   text-decoration: none;
   color: var(--color-ink, #1C1C1C);
-  margin: 0.75rem 0 1.25rem;
+  margin: 0.65rem 0 1rem;
+  max-width: 100%;
+}
+
+.drop-creator strong {
+  overflow-wrap: anywhere;
 }
 
 .drop-creator:hover strong {
@@ -53,6 +113,7 @@
   border-radius: 50%;
   object-fit: cover;
   border: 2px solid var(--color-ink, #1C1C1C);
+  flex-shrink: 0;
 }
 
 .drop-creator-avatar--fallback {
@@ -68,16 +129,22 @@
 .drop-price-row {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.75rem;
   flex-wrap: wrap;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.drop-price-value {
+  font-size: 1.5rem;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-weight: 800;
 }
 
 .drop-countdown {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   color: var(--color-muted, #6B6A66);
   border: 2px solid var(--color-line, #E2DDD3);
   background: #fff;
@@ -85,22 +152,34 @@
   border-radius: 999px;
 }
 
-.drop-cta {
-  margin-bottom: 1.75rem;
+.drop-cta--desktop {
+  display: none;
+  margin-bottom: 1.5rem;
+}
+
+@media (min-width: 720px) {
+  .drop-cta--desktop {
+    display: block;
+  }
+}
+
+.drop-cta-btn {
+  width: 100%;
+  max-width: 100%;
 }
 
 .drop-includes h3,
 .drop-description h3 {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--color-muted, #6B6A66);
-  margin: 0 0 0.65rem;
+  margin: 0 0 0.55rem;
 }
 
 .drop-includes ul {
   list-style: none;
-  margin: 0 0 1.5rem;
+  margin: 0 0 1.25rem;
   padding: 0;
   border: 2px solid var(--color-line, #E2DDD3);
   border-radius: 14px;
@@ -112,29 +191,88 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.65rem 0.9rem;
+  padding: 0.65rem 0.85rem;
   border-bottom: 1px solid var(--color-line, #E2DDD3);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
+  min-width: 0;
 }
 
 .drop-includes li:last-child {
   border-bottom: none;
 }
 
+.drop-includes-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.drop-includes-size {
+  margin-left: auto;
+  font-size: 0.78rem;
+  flex-shrink: 0;
+}
+
 .lock-icon {
   color: var(--color-muted);
   font-size: 0.75rem;
+  flex-shrink: 0;
 }
 
 .drop-description p {
   margin: 0;
   white-space: pre-wrap;
-  line-height: 1.65;
+  line-height: 1.6;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
 }
 
 .drop-rights-note {
-  margin-top: 1.5rem;
-  font-size: 0.8rem;
+  margin-top: 1.25rem;
+  font-size: 0.78rem;
   color: var(--color-muted, #6B6A66);
   line-height: 1.5;
+}
+
+/* Sticky purchase bar — phones only */
+.drop-sticky-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: rgba(244, 241, 236, 0.96);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--color-line, #E2DDD3);
+  box-sizing: border-box;
+}
+
+.drop-sticky-price {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: var(--color-gold, #E2B34A);
+  flex-shrink: 0;
+}
+
+.drop-sticky-cta {
+  flex: 1;
+  min-width: 0;
+}
+
+.drop-sticky-cta .drop-cta-btn {
+  padding: 12px 16px;
+  font-size: 14px;
+}
+
+@media (min-width: 720px) {
+  .drop-sticky-bar {
+    display: none;
+  }
 }
