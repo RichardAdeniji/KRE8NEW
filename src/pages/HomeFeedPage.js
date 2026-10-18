@@ -253,6 +253,7 @@ const HomeFeedPage = () => {
                   ? `/profile/${creator.id}`
                   : href;
               const sales = drop._count?.purchases ?? 0;
+              const openDrop = () => navigate(href);
 
               return (
                 <article key={drop.id} className="ig-post">
@@ -281,19 +282,20 @@ const HomeFeedPage = () => {
                       price={drop.price}
                       hasAccess={!!drop.hasAccess}
                       aspect="feed"
-                      onUnlockClick={() => navigate(href)}
+                      onMediaClick={openDrop}
+                      onUnlockClick={openDrop}
                     />
                   </div>
 
                   <div className="ig-post-actions">
-                    <button type="button" className="ig-action-price" onClick={() => navigate(href)}>
+                    <button type="button" className="ig-action-price" onClick={openDrop}>
                       {formatDropPrice(drop.price)}
                     </button>
                     <div className="ig-action-spacer" />
                     {sales > 0 && tab !== 'for-you' && (
                       <span className="ig-action-meta">{sales} sale{sales === 1 ? '' : 's'}</span>
                     )}
-                    <button type="button" className="ig-action-cta" onClick={() => navigate(href)}>View</button>
+                    <button type="button" className="ig-action-cta" onClick={openDrop}>View</button>
                   </div>
 
                   <div className="ig-post-caption">
