@@ -13,6 +13,7 @@ const {
   listPublicDrops,
   listCreatorDrops,
   isDropOnSale,
+  isFreePrice,
 } = require('../services/dropService');
 const {
   hasEntitlement,
@@ -353,7 +354,8 @@ router.post('/:id/assets', upload.single('file'), async (req, res) => {
 });
 
 /**
- * Signed URL for on-site streaming (video/audio). Buyers may stream; downloads blocked via /download.
+ * Signed URL for on-site streaming (video/audio).
+ * Free Drops (price 0) stream the FULL content asset without purchase.
  */
 router.get('/:id/assets/:assetId/stream', async (req, res) => {
   try {
@@ -361,14 +363,18 @@ router.get('/:id/assets/:assetId/stream', async (req, res) => {
     const userId = req.user.userId;
     const asset = await req.prisma.dropAsset.findFirst({
       where: { id: assetId, dropId },
-      include: { drop: { select: { creatorId: true } } },
+      include: {
+        drop: { select: { creatorId: true, price: true, status: true } },
+      },
     });
     if (!asset) {
       return res.status(404).json({ success: false, message: 'Asset not found' });
     }
     const isOwner = asset.drop.creatorId === userId;
+    const free = isFreePrice(asset.drop.price);
     const isPublicish = asset.accessLevel === 'public' || asset.accessLevel === 'preview';
-    if (!isPublicish && !isOwner) {
+
+    if (!isPublicish && !isOwner && !free) {
       const entitled = await hasEntitlement(req.prisma, userId, dropId);
       if (!entitled) {
         return res.status(403).json({
@@ -377,6 +383,7 @@ router.get('/:id/assets/:assetId/stream', async (req, res) => {
         });
       }
     }
+
     const signedUrl = await getSignedR2Url(asset.storageKey, 3600);
     res.json({
       success: true,
@@ -387,6 +394,7 @@ router.get('/:id/assets/:assetId/stream', async (req, res) => {
       mediaKind: mediaKind(asset),
       streamOnly: true,
       allowDownload: false,
+      isFree: free,
     });
   } catch (error) {
     console.error('Stream URL error:', error);
@@ -396,7 +404,7 @@ router.get('/:id/assets/:assetId/stream', async (req, res) => {
 
 /**
  * File download — blocked for video/audio (buyers must use on-site player).
- * Creators can still download their own media.
+ * Free media still stream-only (no download).
  */
 router.get('/:id/assets/:assetId/download', async (req, res) => {
   try {
@@ -404,12 +412,15 @@ router.get('/:id/assets/:assetId/download', async (req, res) => {
     const userId = req.user.userId;
     const asset = await req.prisma.dropAsset.findFirst({
       where: { id: assetId, dropId },
-      include: { drop: { select: { creatorId: true } } },
+      include: {
+        drop: { select: { creatorId: true, price: true } },
+      },
     });
     if (!asset) {
       return res.status(404).json({ success: false, message: 'Asset not found' });
     }
     const isOwner = asset.drop.creatorId === userId;
+    const free = isFreePrice(asset.drop.price);
     const isPublicish = asset.accessLevel === 'public' || asset.accessLevel === 'preview';
 
     if (isStreamOnlyAsset(asset) && !isOwner) {
@@ -422,7 +433,7 @@ router.get('/:id/assets/:assetId/download', async (req, res) => {
       });
     }
 
-    if (!isPublicish && !isOwner) {
+    if (!isPublicish && !isOwner && !free) {
       const entitled = await hasEntitlement(req.prisma, userId, dropId);
       if (!entitled) {
         return res.status(403).json({
@@ -455,6 +466,9 @@ router.get('/:id/can-purchase', async (req, res) => {
     }
     if (drop.creatorId === req.user.userId) {
       return res.json({ success: true, canPurchase: false, reason: 'own_drop' });
+    }
+    if (isFreePrice(drop.price)) {
+      return res.json({ success: true, canPurchase: false, reason: 'free', isFree: true });
     }
     const already = await hasEntitlement(req.prisma, req.user.userId, drop.id);
     if (already) {

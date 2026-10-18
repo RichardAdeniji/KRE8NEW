@@ -3,6 +3,7 @@
  */
 
 const { randomUUID } = require('crypto');
+const { mediaKind } = require('../utils/mediaKind');
 
 function makeSlug(title) {
   const base = (title || 'drop')
@@ -32,6 +33,10 @@ function normalizePriceInput(price, priceIsKobo = false) {
   return toKobo(n, priceIsKobo);
 }
 
+function isFreePrice(price) {
+  return !(Number(price) > 0);
+}
+
 function isDropOnSale(drop) {
   if (!drop) return false;
   if (drop.status !== 'live') return false;
@@ -39,6 +44,28 @@ function isDropOnSale(drop) {
   if (drop.publishAt && new Date(drop.publishAt) > now) return false;
   if (drop.saleEndsAt && new Date(drop.saleEndsAt) <= now) return false;
   return true;
+}
+
+/** Prefer full content track/video over preview for free playback. */
+function pickPrimaryContentAsset(assets = []) {
+  const list = Array.isArray(assets) ? assets : [];
+  const content =
+    list.find((a) => a.assetType === 'content' && mediaKind(a) === 'audio') ||
+    list.find((a) => a.assetType === 'content' && mediaKind(a) === 'video') ||
+    list.find((a) => a.assetType === 'content') ||
+    list.find((a) => a.accessLevel === 'private' && mediaKind(a) === 'audio') ||
+    list.find((a) => a.accessLevel === 'private' && mediaKind(a) === 'video') ||
+    list.find((a) => mediaKind(a) === 'audio') ||
+    list.find((a) => mediaKind(a) === 'video');
+  if (!content) return null;
+  return {
+    id: content.id,
+    fileName: content.fileName,
+    contentType: content.contentType,
+    assetType: content.assetType,
+    accessLevel: content.accessLevel,
+    mediaKind: mediaKind(content),
+  };
 }
 
 async function createDrop(prisma, creatorId, data) {
@@ -63,7 +90,6 @@ async function createDrop(prisma, creatorId, data) {
     return { success: false, error: 'You must confirm content rights before creating a Drop' };
   }
 
-  // Unassigned / blank price → free
   const priceKobo = normalizePriceInput(price, priceIsKobo);
   const slug = makeSlug(title);
 
@@ -114,7 +140,6 @@ async function updateDrop(prisma, dropId, creatorId, data) {
   if (existing.creatorId !== creatorId) {
     return { success: false, error: 'Not authorized', status: 403 };
   }
-  // Allow edit on draft / scheduled / live / closed (not removed)
   if (existing.status === 'removed') {
     return {
       success: false,
@@ -398,6 +423,8 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
     return { success: false, error: 'Drop not found', status: 404 };
   }
 
+  const free = isFreePrice(drop.price);
+
   const entitled = viewerId
     ? await prisma.dropEntitlement.findFirst({
         where: { buyerId: viewerId, dropId: drop.id, status: 'active' },
@@ -405,8 +432,10 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
       })
     : null;
 
+  const hasAccess = !!entitled || isOwner || free;
+
   const safeAssets = (drop.assets || []).map((asset) => {
-    if (asset.accessLevel === 'private' && !entitled && !isOwner) {
+    if (asset.accessLevel === 'private' && !hasAccess) {
       return {
         id: asset.id,
         fileName: asset.fileName,
@@ -415,10 +444,16 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
         assetType: asset.assetType,
         accessLevel: asset.accessLevel,
         sortOrder: asset.sortOrder,
+        mediaKind: mediaKind(asset),
       };
     }
-    return asset;
+    return {
+      ...asset,
+      mediaKind: mediaKind(asset),
+    };
   });
+
+  const primaryContent = pickPrimaryContentAsset(drop.assets);
 
   return {
     success: true,
@@ -426,8 +461,9 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
       ...drop,
       assets: safeAssets,
       onSale: isDropOnSale(drop),
-      hasAccess: !!entitled || isOwner,
-      isFree: !drop.price || drop.price <= 0,
+      hasAccess,
+      isFree: free,
+      primaryContent,
     },
   };
 }
@@ -461,6 +497,17 @@ async function listPublicDrops(prisma, { page = 1, limit = 12, category, search 
             profilePicture: true,
           },
         },
+        assets: {
+          orderBy: { sortOrder: 'asc' },
+          select: {
+            id: true,
+            fileName: true,
+            contentType: true,
+            assetType: true,
+            accessLevel: true,
+            sortOrder: true,
+          },
+        },
         _count: { select: { purchases: true } },
       },
       orderBy: [{ status: 'asc' }, { publishAt: 'desc' }],
@@ -472,11 +519,30 @@ async function listPublicDrops(prisma, { page = 1, limit = 12, category, search 
 
   return {
     success: true,
-    drops: items.map((d) => ({
-      ...d,
-      onSale: isDropOnSale(d),
-      isFree: !d.price || d.price <= 0,
-    })),
+    drops: items.map((d) => {
+      const free = isFreePrice(d.price);
+      const primaryContent = pickPrimaryContentAsset(d.assets);
+      // Never leak private storage keys on the list — only metadata for free full-play
+      const { assets, ...rest } = d;
+      return {
+        ...rest,
+        onSale: isDropOnSale(d),
+        isFree: free,
+        hasAccess: free,
+        primaryContent: free || primaryContent?.accessLevel === 'public' || primaryContent?.accessLevel === 'preview'
+          ? primaryContent
+          : primaryContent
+            ? {
+                id: primaryContent.id,
+                mediaKind: primaryContent.mediaKind,
+                assetType: primaryContent.assetType,
+                accessLevel: primaryContent.accessLevel,
+                fileName: primaryContent.fileName,
+                contentType: primaryContent.contentType,
+              }
+            : null,
+      };
+    }),
     pagination: {
       total,
       page,
@@ -525,7 +591,9 @@ module.exports = {
   makeSlug,
   toKobo,
   normalizePriceInput,
+  isFreePrice,
   isDropOnSale,
+  pickPrimaryContentAsset,
   createDrop,
   updateDrop,
   publishDrop,
