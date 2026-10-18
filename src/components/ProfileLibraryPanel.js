@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { FaExternalLinkAlt, FaPlay, FaTimes } from 'react-icons/fa';
+import { FaDownload, FaExternalLinkAlt, FaPlay, FaTimes } from 'react-icons/fa';
 import {
   fetchLibrary,
+  getAssetDownloadUrl,
   getAssetStreamUrl,
   fetchDrop,
 } from '../utils/dropsApi';
@@ -15,7 +16,7 @@ import './ProfileLibraryPanel.css';
 
 /**
  * Compact Library list for the profile content card.
- * Video/audio: stream only — no download control.
+ * Video/audio: stream only. Other files: downloadable.
  */
 const ProfileLibraryPanel = () => {
   const [items, setItems] = useState([]);
@@ -63,7 +64,7 @@ const ProfileLibraryPanel = () => {
       if (!loaded) return;
       const media = loaded.assets.find((a) => isStreamOnlyAsset(a));
       if (!media) {
-        toast.info('No video or audio file on this Drop');
+        toast.info('No video or audio on this Drop — use Download for files');
         return;
       }
       const stream = await getAssetStreamUrl(drop.id, media.id);
@@ -79,6 +80,40 @@ const ProfileLibraryPanel = () => {
     } catch (err) {
       console.error(err);
       toast.error('Playback failed');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDownload = async (drop) => {
+    setBusyId(drop.id);
+    try {
+      const loaded = await loadContentAssets(drop.id);
+      if (!loaded) return;
+
+      const files = loaded.assets.filter((a) => !isStreamOnlyAsset(a));
+      if (files.length === 0) {
+        toast.info(
+          'This Drop is video/audio only — play it on KRE8. Downloads are not available for media.'
+        );
+        return;
+      }
+
+      for (const asset of files) {
+        const dl = await getAssetDownloadUrl(drop.id, asset.id);
+        if (!dl.success || !dl.url) {
+          if (dl.code === 'STREAM_ONLY') {
+            toast.info(dl.message || 'That file is stream-only');
+            continue;
+          }
+          toast.error(dl.message || `Could not download ${asset.fileName || 'file'}`);
+          continue;
+        }
+        window.open(dl.url, '_blank', 'noopener,noreferrer');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Download failed');
     } finally {
       setBusyId(null);
     }
@@ -130,6 +165,15 @@ const ProfileLibraryPanel = () => {
                     disabled={busyId === drop.id}
                   >
                     <FaPlay /> {busyId === drop.id ? '…' : 'Play'}
+                  </button>
+                  <button
+                    type="button"
+                    className="drops-btn drops-btn-secondary drops-btn-sm"
+                    onClick={() => handleDownload(drop)}
+                    disabled={busyId === drop.id}
+                    title="Download packs, PDFs, and other non-media files"
+                  >
+                    <FaDownload /> Download
                   </button>
                   <Link
                     to={`/drops/${drop.slug || drop.id}`}
