@@ -98,21 +98,20 @@ const DropDetailPage = () => {
     }
     if (!drop) return;
 
-    // Free Drop — claim into Library
     if (!drop.price || drop.price <= 0) {
       setBuying(true);
       try {
         const result = await claimFreeDrop(drop.id);
         if (!result.success) {
-          toast.error(result.message || result.error || 'Could not claim Drop');
+          toast.error(result.message || result.error || 'Could not add to Library');
           return;
         }
-        toast.success(result.message || 'Added to your Library');
+        toast.success(result.message || 'Added to Library');
         setPurchaseState('already');
         setDrop((d) => (d ? { ...d, hasAccess: true } : d));
       } catch (err) {
         console.error(err);
-        toast.error('Claim failed. Try again.');
+        toast.error('Could not add to Library. Try again.');
       } finally {
         setBuying(false);
       }
@@ -153,6 +152,14 @@ const DropDetailPage = () => {
   const priceLabel = formatDropPrice(drop.price);
   const isFree = !(Number(drop.price) > 0);
 
+  const primaryLabel = buying
+    ? isFree
+      ? 'Adding…'
+      : 'Redirecting…'
+    : isFree
+      ? 'Add to Library'
+      : `Buy · ${priceLabel}`;
+
   const cta = (
     <>
       {purchaseState === 'already' && (
@@ -177,13 +184,7 @@ const DropDetailPage = () => {
           onClick={handleBuy}
           disabled={buying}
         >
-          {buying
-            ? isFree
-              ? 'Adding…'
-              : 'Redirecting…'
-            : isFree
-              ? 'Get free'
-              : `Buy · ${priceLabel}`}
+          {primaryLabel}
         </button>
       )}
     </>
@@ -244,7 +245,8 @@ const DropDetailPage = () => {
               </Link>
             )}
 
-            <div className="drop-price-row">
+            {/* Price + countdown in the page body (desktop / scroll); sticky bar is button-only on mobile */}
+            <div className="drop-price-row drop-price-row--body">
               <span className="drops-gold drop-price-value">{priceLabel}</span>
               {drop.saleEndsAt && drop.onSale && <Countdown endsAt={drop.saleEndsAt} />}
             </div>
@@ -283,8 +285,8 @@ const DropDetailPage = () => {
         </div>
       </div>
 
+      {/* Mobile sticky: CTA only — price is already on the Buy button when paid */}
       <div className="drop-sticky-bar" aria-label="Purchase">
-        <div className="drop-sticky-price">{priceLabel}</div>
         <div className="drop-sticky-cta">{cta}</div>
       </div>
     </div>

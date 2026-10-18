@@ -236,7 +236,7 @@
   line-height: 1.5;
 }
 
-/* Sticky purchase bar — phones only */
+/* Sticky purchase bar — phones only; full-width CTA (no second price) */
 .drop-sticky-bar {
   position: fixed;
   left: 0;
@@ -245,7 +245,6 @@
   z-index: 40;
   display: flex;
   align-items: center;
-  gap: 12px;
   padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
   background: rgba(244, 241, 236, 0.96);
   backdrop-filter: blur(10px);
@@ -253,17 +252,10 @@
   box-sizing: border-box;
 }
 
-.drop-sticky-price {
-  font-family: 'Bricolage Grotesque', sans-serif;
-  font-weight: 800;
-  font-size: 1.15rem;
-  color: var(--color-gold, #E2B34A);
-  flex-shrink: 0;
-}
-
 .drop-sticky-cta {
   flex: 1;
   min-width: 0;
+  width: 100%;
 }
 
 .drop-sticky-cta .drop-cta-btn {
