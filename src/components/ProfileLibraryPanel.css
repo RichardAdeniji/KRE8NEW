@@ -106,3 +106,32 @@
   gap: 0.35rem;
   margin-top: 0.45rem;
 }
+
+/* Portfolio card switch (profile) */
+.profile-portfolio-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.profile-portfolio-card-head .content-card-title {
+  margin: 0;
+}
+
+.profile-portfolio-switch {
+  flex-shrink: 0;
+  border: 2px solid var(--color-ink, #1C1C1C);
+  background: #fff;
+  color: var(--color-ink, #1C1C1C);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font: 700 12px Figtree, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.profile-portfolio-switch:hover {
+  background: var(--color-ink, #1C1C1C);
+  color: var(--color-paper, #F4F1EC);
+}
