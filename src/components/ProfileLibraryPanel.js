@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { FaDownload, FaExternalLinkAlt, FaPlay, FaTimes } from 'react-icons/fa';
+import { FaExternalLinkAlt, FaPlay, FaTimes } from 'react-icons/fa';
 import {
   fetchLibrary,
-  getAssetDownloadUrl,
   getAssetStreamUrl,
   fetchDrop,
 } from '../utils/dropsApi';
@@ -16,6 +15,7 @@ import './ProfileLibraryPanel.css';
 
 /**
  * Compact Library list for the profile content card.
+ * Video/audio: stream only — no download control.
  */
 const ProfileLibraryPanel = () => {
   const [items, setItems] = useState([]);
@@ -84,35 +84,6 @@ const ProfileLibraryPanel = () => {
     }
   };
 
-  const handleDownload = async (drop) => {
-    setBusyId(drop.id);
-    try {
-      const loaded = await loadContentAssets(drop.id);
-      if (!loaded) return;
-      const files = loaded.assets.filter((a) => !isStreamOnlyAsset(a));
-      if (files.length === 0) {
-        toast.info('Video and audio play on KRE8 only — no download. Use Watch / Listen.');
-        return;
-      }
-      const asset = files[0];
-      const dl = await getAssetDownloadUrl(drop.id, asset.id);
-      if (!dl.success || !dl.url) {
-        if (dl.code === 'STREAM_ONLY') {
-          toast.info(dl.message || 'This file is stream-only');
-          return;
-        }
-        toast.error(dl.message || 'Download failed');
-        return;
-      }
-      window.open(dl.url, '_blank', 'noopener,noreferrer');
-    } catch (err) {
-      console.error(err);
-      toast.error('Download failed');
-    } finally {
-      setBusyId(null);
-    }
-  };
-
   if (loading) {
     return <div className="profile-lib-empty">Loading library…</div>;
   }
@@ -159,14 +130,6 @@ const ProfileLibraryPanel = () => {
                     disabled={busyId === drop.id}
                   >
                     <FaPlay /> {busyId === drop.id ? '…' : 'Play'}
-                  </button>
-                  <button
-                    type="button"
-                    className="drops-btn drops-btn-secondary drops-btn-sm"
-                    onClick={() => handleDownload(drop)}
-                    disabled={busyId === drop.id}
-                  >
-                    <FaDownload /> Files
                   </button>
                   <Link
                     to={`/drops/${drop.slug || drop.id}`}
