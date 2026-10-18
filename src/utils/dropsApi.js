@@ -46,6 +46,16 @@ export async function startCheckout(dropId, callbackUrl) {
   return parseJson(res);
 }
 
+/** Claim a free Drop into Library (₦0 entitlement). */
+export async function claimFreeDrop(dropId) {
+  const res = await fetch(buildApiUrl(`/drops/${dropId}/claim`), {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({}),
+  });
+  return parseJson(res);
+}
+
 export async function verifyPurchase(reference) {
   const res = await fetch(
     buildApiUrl(`/drops/purchases/verify/${encodeURIComponent(reference)}`),

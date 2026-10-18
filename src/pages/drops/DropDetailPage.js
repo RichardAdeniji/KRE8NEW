@@ -6,7 +6,7 @@ import { FaArrowLeft, FaLock, FaCheckCircle, FaClock } from 'react-icons/fa';
 import Navbar from '../../components/Navbar';
 import DropMediaPreview from '../../components/drops/DropMediaPreview';
 import { useUser } from '../../context/UserContext';
-import { fetchDrop, startCheckout, canPurchase } from '../../utils/dropsApi';
+import { fetchDrop, startCheckout, canPurchase, claimFreeDrop } from '../../utils/dropsApi';
 import { formatDropPrice } from '../../utils/money';
 import { loginPath } from '../../utils/authRedirect';
 import './drops-shared.css';
@@ -92,15 +92,30 @@ const DropDetailPage = () => {
 
   const handleBuy = async () => {
     if (!isAuthenticated || !user) {
-      toast.info('Log in to purchase this Drop');
+      toast.info('Log in to get this Drop');
       navigate(loginPath(`/drops/${slug}`));
       return;
     }
     if (!drop) return;
 
-    // Free Drop — send to library / claim path later; for now open library if free
+    // Free Drop — claim into Library
     if (!drop.price || drop.price <= 0) {
-      toast.info('This Drop is free — open Library after claim is wired, or contact support');
+      setBuying(true);
+      try {
+        const result = await claimFreeDrop(drop.id);
+        if (!result.success) {
+          toast.error(result.message || result.error || 'Could not claim Drop');
+          return;
+        }
+        toast.success(result.message || 'Added to your Library');
+        setPurchaseState('already');
+        setDrop((d) => (d ? { ...d, hasAccess: true } : d));
+      } catch (err) {
+        console.error(err);
+        toast.error('Claim failed. Try again.');
+      } finally {
+        setBuying(false);
+      }
       return;
     }
 
@@ -136,6 +151,7 @@ const DropDetailPage = () => {
   const mediaSrc = drop.coverImage || drop.previewUrl;
   const hasAccess = !!drop.hasAccess || purchaseState === 'already' || purchaseState === 'own';
   const priceLabel = formatDropPrice(drop.price);
+  const isFree = !(Number(drop.price) > 0);
 
   const cta = (
     <>
@@ -161,7 +177,13 @@ const DropDetailPage = () => {
           onClick={handleBuy}
           disabled={buying}
         >
-          {buying ? 'Redirecting…' : drop.price > 0 ? `Buy · ${priceLabel}` : 'Get free'}
+          {buying
+            ? isFree
+              ? 'Adding…'
+              : 'Redirecting…'
+            : isFree
+              ? 'Get free'
+              : `Buy · ${priceLabel}`}
         </button>
       )}
     </>
@@ -261,7 +283,6 @@ const DropDetailPage = () => {
         </div>
       </div>
 
-      {/* Sticky mobile buy bar */}
       <div className="drop-sticky-bar" aria-label="Purchase">
         <div className="drop-sticky-price">{priceLabel}</div>
         <div className="drop-sticky-cta">{cta}</div>

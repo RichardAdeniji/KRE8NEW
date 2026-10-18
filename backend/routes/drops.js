@@ -18,6 +18,7 @@ const {
 const {
   hasEntitlement,
   listBuyerEntitlements,
+  claimFreeDrop,
 } = require('../services/entitlementService');
 const {
   initiateCheckout,
@@ -207,6 +208,32 @@ router.post('/:id/checkout', async (req, res) => {
   }
 });
 
+/** Free Drop → Library (₦0 purchase + entitlement) */
+router.post('/:id/claim', async (req, res) => {
+  try {
+    const result = await claimFreeDrop(req.prisma, {
+      dropId: req.params.id,
+      buyerId: req.user.userId,
+    });
+    if (!result.success) {
+      return res.status(result.status || 400).json({
+        success: false,
+        message: result.error || 'Claim failed',
+      });
+    }
+    res.json({
+      success: true,
+      alreadyOwned: !!result.alreadyOwned,
+      message: result.message,
+      purchase: result.purchase,
+      entitlement: result.entitlement,
+    });
+  } catch (error) {
+    console.error('Claim free drop error:', error);
+    res.status(500).json({ success: false, message: 'Failed to claim Drop' });
+  }
+});
+
 router.get('/:idOrSlug', async (req, res) => {
   try {
     const viewerId = req.user?.userId || null;
@@ -353,10 +380,6 @@ router.post('/:id/assets', upload.single('file'), async (req, res) => {
   }
 });
 
-/**
- * Signed URL for on-site streaming (video/audio).
- * Free Drops (price 0) stream the FULL content asset without purchase.
- */
 router.get('/:id/assets/:assetId/stream', async (req, res) => {
   try {
     const { id: dropId, assetId } = req.params;
@@ -402,10 +425,6 @@ router.get('/:id/assets/:assetId/stream', async (req, res) => {
   }
 });
 
-/**
- * File download — blocked for video/audio (buyers must use on-site player).
- * Free media still stream-only (no download).
- */
 router.get('/:id/assets/:assetId/download', async (req, res) => {
   try {
     const { id: dropId, assetId } = req.params;
@@ -467,15 +486,22 @@ router.get('/:id/can-purchase', async (req, res) => {
     if (drop.creatorId === req.user.userId) {
       return res.json({ success: true, canPurchase: false, reason: 'own_drop' });
     }
-    if (isFreePrice(drop.price)) {
-      return res.json({ success: true, canPurchase: false, reason: 'free', isFree: true });
-    }
     const already = await hasEntitlement(req.prisma, req.user.userId, drop.id);
     if (already) {
       return res.json({ success: true, canPurchase: false, reason: 'already_owned' });
     }
     if (!isDropOnSale(drop)) {
       return res.json({ success: true, canPurchase: false, reason: 'not_on_sale' });
+    }
+    if (isFreePrice(drop.price)) {
+      return res.json({
+        success: true,
+        canPurchase: true,
+        isFree: true,
+        reason: 'free_claim',
+        price: 0,
+        currency: drop.currency,
+      });
     }
     res.json({
       success: true,
