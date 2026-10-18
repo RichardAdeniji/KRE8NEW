@@ -22,6 +22,45 @@
   max-height: min(78vh, 720px);
 }
 
+/* Full-screen TikTok / reel mode */
+.drop-media--reel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: #0a0a0a;
+}
+
+.drop-media--reel .drop-media-img,
+.drop-media--reel .drop-media-video,
+.drop-media--reel .drop-media-img--natural,
+.drop-media--reel .drop-media-video--natural {
+  object-fit: cover;
+  background: #0a0a0a;
+}
+
+.drop-media--reel .drop-media-tap-hint {
+  bottom: 28%;
+}
+
+.drop-media--reel .drop-media-now-playing {
+  bottom: 32%;
+  left: 14px;
+}
+
+.drop-media--reel .drop-media-badge {
+  top: 64px;
+  left: 12px;
+}
+
+.drop-media--reel .drop-media-sound-btn {
+  top: 64px;
+  right: 12px;
+}
+
 /* Natural cover / video size (inline style sets aspect-ratio) */
 .drop-media--dynamic {
   height: auto;
