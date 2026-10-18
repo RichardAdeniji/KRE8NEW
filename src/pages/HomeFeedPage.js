@@ -5,7 +5,7 @@ import { LuChevronDown } from 'react-icons/lu';
 import DropMediaPreview, { isAudioUrl, isVideoUrl } from '../components/drops/DropMediaPreview';
 import { useUser } from '../context/UserContext';
 import { isStaff } from '../utils/staff';
-import { fetchDrops } from '../utils/dropsApi';
+import { fetchDrops, getAssetStreamUrl } from '../utils/dropsApi';
 import { formatDropPrice } from '../utils/money';
 import { FEED_TABS, filterByTab } from '../utils/feedClassify';
 import './drops/drops-shared.css';
@@ -21,48 +21,94 @@ function initials(name = '') {
 }
 
 function isFreeDrop(drop) {
-  return !(Number(drop?.price) > 0);
+  return drop?.isFree === true || !(Number(drop?.price) > 0);
 }
 
-/** Resolve playable src + optional image poster for feed cards (video & music). */
-function resolveFeedMedia(drop) {
+/** Cover art stays visual; playable src comes from full content stream when free. */
+function resolveCoverPoster(drop) {
   const cover = drop.coverImage || '';
-  const preview = drop.previewUrl || '';
-  const publicAudio =
-    drop.audioUrl ||
-    drop.streamUrl ||
-    (drop.assets || []).find(
-      (a) =>
-        (a.accessLevel === 'public' || a.accessLevel === 'preview') &&
-        (isAudioUrl(a.url || a.fileName || '') ||
-          String(a.contentType || '').startsWith('audio/'))
-    )?.url;
+  if (cover && !isAudioUrl(cover) && !isVideoUrl(cover)) return cover;
+  return '';
+}
 
-  const candidates = [preview, cover, publicAudio].filter(Boolean);
+function FeedMediaCard({ drop, free, playFull, onOpen }) {
+  const [streamSrc, setStreamSrc] = useState('');
+  const [streamKind, setStreamKind] = useState(null);
+  const [loadingStream, setLoadingStream] = useState(false);
 
-  const audioSrc = candidates.find((u) => isAudioUrl(u)) || publicAudio || null;
-  const videoSrc = candidates.find((u) => isVideoUrl(u)) || null;
+  const primary = drop.primaryContent;
+  const wantsFullContent =
+    free &&
+    primary &&
+    (primary.mediaKind === 'audio' || primary.mediaKind === 'video');
 
-  // Music category with only an image cover still prefers audio track if we have one
-  if (audioSrc) {
-    const poster = isVideoUrl(cover) || isAudioUrl(cover) ? '' : cover;
-    return { src: audioSrc, poster, mediaKind: 'audio' };
+  useEffect(() => {
+    let cancelled = false;
+    if (!wantsFullContent || !primary?.id) {
+      setStreamSrc('');
+      setStreamKind(null);
+      return undefined;
+    }
+
+    setLoadingStream(true);
+    getAssetStreamUrl(drop.id, primary.id)
+      .then((data) => {
+        if (cancelled) return;
+        if (data?.success && data.url) {
+          setStreamSrc(data.url);
+          setStreamKind(data.mediaKind || primary.mediaKind);
+        }
+      })
+      .catch(() => {
+        /* keep cover-only */
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingStream(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [wantsFullContent, drop.id, primary?.id, primary?.mediaKind]);
+
+  // Prefer full free content stream; never prefer preview for free music/video
+  if (streamSrc && streamKind) {
+    return (
+      <DropMediaPreview
+        src={streamSrc}
+        poster={resolveCoverPoster(drop)}
+        mediaKind={streamKind}
+        alt={drop.title}
+        price={drop.price}
+        hasAccess
+        autoplayFull
+        aspect="feed"
+        onMediaClick={onOpen}
+        onUnlockClick={onOpen}
+      />
+    );
   }
 
-  if (videoSrc) {
-    return { src: videoSrc, poster: '', mediaKind: 'video' };
-  }
+  // Paid teasers / non-media: cover or public preview only
+  const cover = drop.coverImage || drop.previewUrl || '';
+  let mediaKind;
+  if (isAudioUrl(cover)) mediaKind = 'audio';
+  else if (isVideoUrl(cover)) mediaKind = 'video';
 
-  // Free Music listing: treat category as audio UI even if only artwork (no track URL yet)
-  if (
-    String(drop.category || '').toLowerCase() === 'music' &&
-    cover &&
-    !isVideoUrl(cover)
-  ) {
-    return { src: cover, poster: cover, mediaKind: 'image' };
-  }
-
-  return { src: cover || preview, poster: '', mediaKind: undefined };
+  return (
+    <DropMediaPreview
+      src={cover}
+      poster={mediaKind === 'audio' ? resolveCoverPoster(drop) : ''}
+      mediaKind={mediaKind}
+      alt={drop.title}
+      price={drop.price}
+      hasAccess={playFull}
+      autoplayFull={free}
+      aspect="feed"
+      onMediaClick={onOpen}
+      onUnlockClick={onOpen}
+    />
+  );
 }
 
 const HomeFeedPage = () => {
@@ -301,7 +347,6 @@ const HomeFeedPage = () => {
               const openDrop = () => navigate(href);
               const free = isFreeDrop(drop);
               const playFull = free || !!drop.hasAccess;
-              const media = resolveFeedMedia(drop);
 
               return (
                 <article key={drop.id} className="ig-post">
@@ -325,17 +370,11 @@ const HomeFeedPage = () => {
                   </header>
 
                   <div className="ig-post-media">
-                    <DropMediaPreview
-                      src={media.src}
-                      poster={media.poster}
-                      mediaKind={media.mediaKind}
-                      alt={drop.title}
-                      price={drop.price}
-                      hasAccess={playFull}
-                      autoplayFull={free}
-                      aspect="feed"
-                      onMediaClick={openDrop}
-                      onUnlockClick={openDrop}
+                    <FeedMediaCard
+                      drop={drop}
+                      free={free}
+                      playFull={playFull}
+                      onOpen={openDrop}
                     />
                   </div>
 
