@@ -12,9 +12,9 @@ function isVideoUrl(url = '') {
 }
 
 /**
- * Cover image, or muted looping video.
- * Paid + no access: loops first PREVIEW_SECONDS as teaser.
- * onMediaClick — whole cover navigates (e.g. open Drop page).
+ * Cover image, or muted video.
+ * Free (price 0) / hasAccess: full clip autoplays + loops when in view.
+ * Paid + no access: 5s teaser then lock.
  */
 const DropMediaPreview = ({
   src,
@@ -25,19 +25,46 @@ const DropMediaPreview = ({
   aspect = 'feed',
   onUnlockClick,
   onMediaClick,
+  /** Force full autoplay (e.g. free claims on home) */
+  autoplayFull = false,
 }) => {
+  const rootRef = useRef(null);
   const videoRef = useRef(null);
   const [locked, setLocked] = useState(false);
   const [isVideo, setIsVideo] = useState(() => isVideoUrl(src));
+  const [inView, setInView] = useState(aspect !== 'feed');
 
-  const requiresPayment = Number(price) > 0;
-  const shouldGate = requiresPayment && !hasAccess;
+  const isFree = !(Number(price) > 0);
+  const fullPlayback = isFree || hasAccess || autoplayFull;
+  const shouldGate = !fullPlayback;
   const clickable = typeof onMediaClick === 'function';
 
   useEffect(() => {
     setIsVideo(isVideoUrl(src));
     setLocked(false);
   }, [src]);
+
+  // Play when visible on feed (saves bandwidth + satisfies autoplay)
+  useEffect(() => {
+    if (aspect !== 'feed' || !isVideo) {
+      setInView(true);
+      return undefined;
+    }
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return undefined;
+    }
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        setInView(!!entry?.isIntersecting);
+      },
+      { threshold: 0.35, rootMargin: '40px 0px' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [aspect, isVideo, src]);
 
   useEffect(() => {
     const v = videoRef.current;
@@ -69,28 +96,43 @@ const DropMediaPreview = ({
     v.addEventListener('timeupdate', onTimeUpdate);
     v.addEventListener('ended', onEnded);
 
-    const play = async () => {
-      try {
-        v.muted = true;
-        v.loop = !shouldGate;
-        await v.play();
-      } catch {
-        /* autoplay blocked */
-      }
-    };
-    play();
-
     return () => {
       v.removeEventListener('timeupdate', onTimeUpdate);
       v.removeEventListener('ended', onEnded);
     };
   }, [isVideo, src, shouldGate]);
 
+  // Autoplay / pause based on view + gate
   useEffect(() => {
     const v = videoRef.current;
-    if (!v || !locked || !shouldGate) return;
-    v.pause();
-  }, [locked, shouldGate]);
+    if (!v || !isVideo) return;
+
+    v.muted = true;
+    v.defaultMuted = true;
+    v.playsInline = true;
+    v.loop = fullPlayback;
+
+    if (locked && shouldGate) {
+      v.pause();
+      return;
+    }
+
+    if (!inView) {
+      v.pause();
+      return;
+    }
+
+    const play = async () => {
+      try {
+        v.muted = true;
+        const p = v.play();
+        if (p && typeof p.then === 'function') await p;
+      } catch {
+        /* autoplay blocked — user can open Drop */
+      }
+    };
+    play();
+  }, [isVideo, src, fullPlayback, shouldGate, locked, inView]);
 
   const handleReplayPreview = async (e) => {
     e.preventDefault();
@@ -109,11 +151,20 @@ const DropMediaPreview = ({
 
   const handleMediaActivate = (e) => {
     if (!clickable) return;
-    // Ignore if user hit a control button inside lock overlay
     if (e.target.closest && e.target.closest('button')) return;
     e.preventDefault();
     onMediaClick();
   };
+
+  const rootClass = [
+    'drop-media',
+    `drop-media--${aspect}`,
+    clickable ? 'drop-media--clickable' : '',
+    fullPlayback && isVideo ? 'drop-media--free-play' : '',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   const rootProps = clickable
     ? {
@@ -126,15 +177,13 @@ const DropMediaPreview = ({
             onMediaClick();
           }
         },
-        className: `drop-media drop-media--${aspect} drop-media--clickable ${className}`.trim(),
+        className: rootClass,
       }
-    : {
-        className: `drop-media drop-media--${aspect} ${className}`.trim(),
-      };
+    : { className: rootClass };
 
   if (!src) {
     return (
-      <div {...rootProps}>
+      <div ref={rootRef} {...rootProps}>
         <span className="drop-media-empty-label">KRE8 Drop</span>
       </div>
     );
@@ -142,23 +191,24 @@ const DropMediaPreview = ({
 
   if (!isVideo) {
     return (
-      <div {...rootProps}>
+      <div ref={rootRef} {...rootProps}>
         <img src={src} alt={alt} className="drop-media-img" loading="lazy" />
       </div>
     );
   }
 
   return (
-    <div {...rootProps}>
+    <div ref={rootRef} {...rootProps}>
       <video
         ref={videoRef}
         className="drop-media-video"
         src={src}
         playsInline
         muted
-        loop={!shouldGate}
-        preload="metadata"
-        controls={hasAccess && !shouldGate && !clickable}
+        autoPlay={fullPlayback}
+        loop={fullPlayback}
+        preload={fullPlayback ? 'auto' : 'metadata'}
+        controls={fullPlayback && !clickable && hasAccess}
         onLoadedMetadata={() => setIsVideo(true)}
       />
 
@@ -205,6 +255,10 @@ const DropMediaPreview = ({
 
       {!locked && shouldGate && (
         <div className="drop-media-badge">{PREVIEW_SECONDS}s loop</div>
+      )}
+
+      {fullPlayback && isFree && aspect === 'feed' && (
+        <div className="drop-media-badge drop-media-badge--free">Free</div>
       )}
 
       {clickable && !locked && (

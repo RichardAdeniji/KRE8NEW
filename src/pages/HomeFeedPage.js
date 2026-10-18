@@ -20,6 +20,10 @@ function initials(name = '') {
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
+function isFreeDrop(drop) {
+  return !(Number(drop?.price) > 0);
+}
+
 const HomeFeedPage = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated, loading: authLoading, logout } = useUser();
@@ -254,6 +258,9 @@ const HomeFeedPage = () => {
                   : href;
               const sales = drop._count?.purchases ?? 0;
               const openDrop = () => navigate(href);
+              const free = isFreeDrop(drop);
+              // Free claims / free listings: full autoplay on home (no paywall gate)
+              const playFull = free || !!drop.hasAccess;
 
               return (
                 <article key={drop.id} className="ig-post">
@@ -270,6 +277,7 @@ const HomeFeedPage = () => {
                       </div>
                     </Link>
                     <div className="ig-post-header-right">
+                      {free && <span className="ig-pill ig-pill--live">Free</span>}
                       {tab === 'for-you' && sales > 0 && <span className="ig-pill ig-pill--hot">{sales} sales</span>}
                       {drop.onSale ? <span className="ig-pill ig-pill--live">Live</span> : <span className="ig-pill">Ended</span>}
                     </div>
@@ -280,7 +288,8 @@ const HomeFeedPage = () => {
                       src={drop.coverImage || drop.previewUrl}
                       alt={drop.title}
                       price={drop.price}
-                      hasAccess={!!drop.hasAccess}
+                      hasAccess={playFull}
+                      autoplayFull={free}
                       aspect="feed"
                       onMediaClick={openDrop}
                       onUnlockClick={openDrop}

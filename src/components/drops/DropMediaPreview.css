@@ -57,7 +57,7 @@
   height: 100%;
   object-fit: cover;
   display: block;
-  pointer-events: none; /* let parent receive taps */
+  pointer-events: none;
 }
 
 .drop-media-video {
@@ -75,6 +75,11 @@
   background: rgba(28, 28, 28, 0.75);
   color: #F4F1EC;
   pointer-events: none;
+}
+
+.drop-media-badge--free {
+  background: rgba(36, 132, 79, 0.92);
+  color: #F4F1EC;
 }
 
 .drop-media-tap-hint {
