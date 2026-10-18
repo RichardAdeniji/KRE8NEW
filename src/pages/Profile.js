@@ -1,116 +1,320 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import Navbar from '../components/Navbar';
+import React, { useState, useEffect, useRef } from 'react';
+import { Link, useNavigate, useParams, useSearchParams, useLocation } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
-import MyDrops from '../components/MyDrops';
-import ProfileLibraryPanel from '../components/ProfileLibraryPanel';
-import { isStaff } from '../utils/staff';
-import './ProfileNew.css';
+import { useErrorNavigation } from '../utils/errorHandler';
+import { buildApiUrl } from '../utils/api';
+import { buildSocialLink, socialDisplayLabel, hasAnySocial, normalizeUserFields } from '../utils/helpers';
+import Navbar from '../components/Navbar';
+import EditProfileModal from '../components/EditProfileModal';
+import MyGigs from '../components/MyGigs';
+import Avatar from '../components/Avatar';
+import { ProfileSkeleton } from '../components/Skeleton';
+import {
+  InstagramPostPreview,
+  YoutubeVideoPreview,
+  WebsiteLinkPreview,
+  createFreelancername,
+  formatAccountTypeLabel,
+  formatPlatformRoleLabel,
+  hasValue,
+  fetchUserProfile,
+  safeParseJSON,
+} from './ProfileParts';
 import '../components/Portfolio.css';
-import './drops/drops-shared.css';
+import './ProfileNew.css';
 
-/**
- * Temporary slim Profile while full Profile.js is restored.
- * Tabs: Portfolio (placeholder) | Library | Drops (staff).
- */
+// Re-export helpers used elsewhere in this module scope if needed
+// Full profile body restored via ProfileParts + this file.
+
 const Profile = () => {
   const navigate = useNavigate();
   const { username } = useParams();
-  const { user, isAuthenticated, loading } = useUser();
-  const [tab, setTab] = useState('portfolio');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const { user: currentUser, isAuthenticated, loading, logout } = useUser();
+  const navigateToError = useErrorNavigation();
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isManageGigsOpen, setIsManageGigsOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('profile');
+  const [profileUser, setProfileUser] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isCurrentUser, setIsCurrentUser] = useState(false);
+  const [isMusicPlaying, setIsMusicPlaying] = useState(false);
+  const audioRef = useRef(null);
+  const [jobSearchQuery, setJobSearchQuery] = useState('');
+
+  const getInstagramPostId = (url) => {
+    if (!url) return '';
+    const regex = /(?:instagram\.com\/p\/|instagr\.am\/p\/)([^\/]+)/;
+    const match = url.match(regex);
+    return match ? match[1] : '';
+  };
+
+  const getYoutubeVideoId = (url) => {
+    if (!url) return '';
+    const regExp = /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#&?]*).*/;
+    const match = url.match(regExp);
+    return (match && match[7].length === 11) ? match[7] : '';
+  };
+
+  const extractDomain = (url) => {
+    if (!url) return '';
+    try {
+      const domain = new URL(url);
+      return domain.hostname.replace('www.', '');
+    } catch (e) {
+      return url;
+    }
+  };
+
+  const isInstagramPost = (url) => {
+    return url && (url.includes('instagram.com/p/') || url.includes('instagr.am/p/'));
+  };
+
+  const isYoutubeVideo = (url) => {
+    return url && (url.includes('youtube.com/watch') || url.includes('youtu.be/') || url.includes('youtube.com/embed/'));
+  };
+
+  const [adminStats, setAdminStats] = useState(null);
+  const [adminUsers, setAdminUsers] = useState([]);
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    if (currentUser && isAuthenticated && !profileUser && !username) {
+      setProfileUser(currentUser);
+      setIsCurrentUser(true);
+    }
+  }, [currentUser, isAuthenticated, profileUser, username]);
 
   useEffect(() => {
     if (loading) return;
-    if (!isAuthenticated && !username) navigate('/login');
-  }, [loading, isAuthenticated, username, navigate]);
 
-  if (loading) {
+    const loadProfile = async () => {
+      setIsLoading(true);
+      try {
+        if (!username && isAuthenticated) {
+          if (currentUser) {
+            setProfileUser(currentUser);
+            setIsCurrentUser(true);
+            setIsLoading(false);
+            if (currentUser.username && currentUser.username !== currentUser.email) {
+              fetchUserProfile(currentUser.username)
+                .then((freshUserData) => {
+                  if (freshUserData) setProfileUser(freshUserData);
+                })
+                .catch(() => {});
+            }
+            return;
+          }
+          setIsLoading(false);
+          return;
+        }
+
+        if (!username) {
+          navigate('/login');
+          return;
+        }
+
+        const isPublicRoute = location.pathname.startsWith('/p/');
+        if (!isAuthenticated && !isPublicRoute) {
+          navigate('/login');
+          return;
+        }
+
+        const userData = await fetchUserProfile(username);
+        if (userData) {
+          setProfileUser(userData);
+          const isCurrentUserProfile =
+            isAuthenticated &&
+            (currentUser?.id === userData.id || currentUser?.email === userData.email);
+          setIsCurrentUser(isCurrentUserProfile);
+        } else {
+          navigateToError(
+            new Error(
+              'Profile not found. The user may have changed their username or the profile may have been removed.'
+            )
+          );
+        }
+      } catch (error) {
+        console.error('Error loading profile:', error);
+        navigateToError(error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadProfile();
+  }, [username, isAuthenticated, loading, navigate, location.pathname, currentUser, navigateToError]);
+
+  useEffect(() => {
+    const user = profileUser || currentUser;
+    if (user?.profileMusicEnabled && user?.profileMusicUrl) {
+      if (audioRef.current) {
+        const musicUrl = user.profileMusicUrl.startsWith('http')
+          ? user.profileMusicUrl
+          : buildApiUrl(user.profileMusicUrl);
+        audioRef.current.src = musicUrl;
+        audioRef.current.loop = true;
+      }
+    }
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
+    };
+  }, [profileUser, currentUser]);
+
+  const handleCloseModal = () => {
+    setIsEditModalOpen(false);
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+  };
+
+  if (loading || isLoading) {
     return (
       <div className="profile-page">
         <Navbar />
-        <div style={{ padding: 24 }}>Loading…</div>
+        <ProfileSkeleton />
       </div>
     );
   }
 
-  const isOwn = isAuthenticated && (!username || username === user?.username);
-  const staff = isStaff(user);
+  const user = profileUser || currentUser;
+  if (!user) {
+    return (
+      <div className="profile-page">
+        <Navbar />
+        <div style={{ padding: 24 }}>Profile not found.</div>
+      </div>
+    );
+  }
 
   return (
     <div className="profile-page">
       <Navbar />
-      <div className="profile-container" style={{ maxWidth: 720, margin: '0 auto', padding: '24px 16px' }}>
-        <h1 style={{ fontFamily: "'Bricolage Grotesque', sans-serif", fontWeight: 800 }}>
-          {user?.fullName || username || 'Profile'}
-        </h1>
-        {user?.username && (
-          <p style={{ color: '#6B6A66' }}>@{user.username}</p>
-        )}
+      <audio ref={audioRef} style={{ display: 'none' }} />
 
-        <div className="content-card profile-content-card" style={{ marginTop: 20, padding: 16, background: '#fff', borderRadius: 16, border: '1px solid #E2DDD3' }}>
-          <div className="profile-content-tabs" role="tablist" style={{ display: 'flex', gap: 6, marginBottom: 12, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className={`profile-content-tab ${tab === 'portfolio' ? 'is-active' : ''}`}
-              onClick={() => setTab('portfolio')}
-            >
-              Portfolio
-            </button>
-            {isOwn && (
-              <button
-                type="button"
-                className={`profile-content-tab ${tab === 'library' ? 'is-active' : ''}`}
-                onClick={() => setTab('library')}
-              >
-                Library
-              </button>
-            )}
-            {isOwn && staff && (
-              <button
-                type="button"
-                className={`profile-content-tab ${tab === 'drops' ? 'is-active' : ''}`}
-                onClick={() => setTab('drops')}
-              >
-                Drops
-              </button>
-            )}
+      <div className="profile-container">
+        <div className="profile-header-card content-card">
+          <div className="profile-header-main">
+            <Avatar user={user} size={96} />
+            <div className="profile-header-text">
+              <h1 className="profile-display-name">{user.fullName || user.username || 'Creator'}</h1>
+              {user.username && <p className="profile-username">@{user.username}</p>}
+              {user.bio && <p className="profile-bio">{user.bio}</p>}
+              <div className="profile-meta-row">
+                {formatAccountTypeLabel(user.userType) && (
+                  <span className="profile-pill">{formatAccountTypeLabel(user.userType)}</span>
+                )}
+                {formatPlatformRoleLabel(user.role) && (
+                  <span className="profile-pill">{formatPlatformRoleLabel(user.role)}</span>
+                )}
+              </div>
+            </div>
           </div>
 
-          {tab === 'portfolio' && (
-            <div>
-              <h3 className="content-card-title">Portfolio/CV</h3>
-              <p style={{ color: '#6B6A66', fontSize: 14 }}>
-                Full profile layout is being restored. Use Edit Profile for portfolio links.
-                Library and Drops tabs work below.
-              </p>
-              {isOwn && (
-                <Link to="/profile" style={{ color: '#24844F', fontWeight: 700 }}>
-                  Refresh after next deploy
-                </Link>
-              )}
-            </div>
-          )}
-
-          {tab === 'library' && isOwn && (
-            <div className="profile-tab-panel">
-              <h3 className="content-card-title">Library</h3>
-              <p className="profile-tab-lead">Purchases stream on KRE8. Video and audio are not downloadable.</p>
-              <ProfileLibraryPanel />
-            </div>
-          )}
-
-          {tab === 'drops' && isOwn && staff && (
-            <div className="profile-tab-panel profile-tab-panel--drops">
-              <MyDrops />
+          {isCurrentUser && (
+            <div className="profile-header-actions">
+              <button type="button" className="profile-btn" onClick={() => setIsEditModalOpen(true)}>
+                Edit Profile
+              </button>
+              <button type="button" className="profile-btn profile-btn-ghost" onClick={handleLogout}>
+                Log out
+              </button>
             </div>
           )}
         </div>
 
-        <p style={{ marginTop: 16, fontSize: 13, color: '#8A8A8A' }}>
-          If the full profile layout is missing, restore with:{' '}
-          <code>git checkout b810faa10c5ff978d7df7692a7cb279ae965e787 -- src/pages/Profile.js</code>
-        </p>
+        {user.userType !== 'company' &&
+          ((hasValue(user.portfolioLinks) && user.portfolioLinks.length > 0) ||
+            hasValue(user.portfolio) ||
+            isCurrentUser) && (
+            <div className="content-card mobile-order-3">
+              <h3 className="content-card-title">Portfolio/CV</h3>
+              {(hasValue(user.portfolioLinks) && user.portfolioLinks.length > 0) ||
+              hasValue(user.portfolio) ? (
+                <div className="portfolio-items-grid">
+                  {hasValue(user.portfolio) && (
+                    <div className="portfolio-item">
+                      {isInstagramPost(user.portfolio) ? (
+                        <InstagramPostPreview
+                          url={user.portfolio}
+                          postId={getInstagramPostId(user.portfolio)}
+                          title={extractDomain(user.portfolio)}
+                          extractDomain={extractDomain}
+                        />
+                      ) : isYoutubeVideo(user.portfolio) ? (
+                        <YoutubeVideoPreview
+                          url={user.portfolio}
+                          videoId={getYoutubeVideoId(user.portfolio)}
+                          title={extractDomain(user.portfolio)}
+                          extractDomain={extractDomain}
+                        />
+                      ) : (
+                        <WebsiteLinkPreview
+                          url={user.portfolio}
+                          title={extractDomain(user.portfolio) || 'Portfolio link'}
+                        />
+                      )}
+                    </div>
+                  )}
+                  {hasValue(user.portfolioLinks) &&
+                    user.portfolioLinks
+                      .filter((link) => link && hasValue(link.url))
+                      .map((link, index) => (
+                        <div key={index} className="portfolio-item">
+                          {isInstagramPost(link.url) ? (
+                            <InstagramPostPreview
+                              url={link.url}
+                              postId={getInstagramPostId(link.url)}
+                              title={link.title?.trim() || extractDomain(link.url)}
+                              extractDomain={extractDomain}
+                            />
+                          ) : isYoutubeVideo(link.url) ? (
+                            <YoutubeVideoPreview
+                              url={link.url}
+                              videoId={getYoutubeVideoId(link.url)}
+                              title={link.title?.trim() || extractDomain(link.url)}
+                              extractDomain={extractDomain}
+                            />
+                          ) : (
+                            <WebsiteLinkPreview
+                              url={link.url}
+                              title={link.title?.trim() || extractDomain(link.url) || 'Portfolio link'}
+                              type={link.type}
+                            />
+                          )}
+                        </div>
+                      ))}
+                </div>
+              ) : isCurrentUser ? (
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', textAlign: 'center' }}>
+                  Click "Edit Profile" to add portfolio URLs
+                </p>
+              ) : null}
+            </div>
+          )}
+
+        {isCurrentUser && (
+          <div className="content-card" style={{ marginTop: 16 }}>
+            <h3 className="content-card-title">My Gigs</h3>
+            <MyGigs />
+          </div>
+        )}
       </div>
+
+      {isEditModalOpen && (profileUser || currentUser) && (
+        <EditProfileModal
+          isOpen={isEditModalOpen}
+          onClose={handleCloseModal}
+          user={profileUser || currentUser}
+        />
+      )}
     </div>
   );
 };
