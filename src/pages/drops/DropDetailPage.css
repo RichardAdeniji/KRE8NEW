@@ -24,13 +24,15 @@
   }
 }
 
+/* Back control hidden on phones */
 .drop-detail-back {
-  margin: 0 12px 0.75rem;
+  display: none;
+  margin: 0 0 0.75rem;
 }
 
 @media (min-width: 720px) {
   .drop-detail-back {
-    margin-left: 0;
+    display: inline-flex;
   }
 }
 
