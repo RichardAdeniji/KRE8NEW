@@ -134,6 +134,7 @@ async function revokeEntitlement(prisma, entitlementId, reason, actorId = null) 
  * Purchase (success) + Entitlement + Ledger + Creator wallet credit (90%).
  * Creator net goes to availableBalance so they can withdraw.
  * Idempotent on providerReference / idempotencyKey.
+ * On first success only: emails buyer receipt + seller sale notice.
  */
 async function fulfillSuccessfulPayment(prisma, {
   dropId,
@@ -230,7 +231,6 @@ async function fulfillSuccessfulPayment(prisma, {
     });
 
     if (drop && creatorNet > 0) {
-      // Credit wallet: availableBalance so creator can withdraw their cut
       await tx.creatorBalance.upsert({
         where: { creatorId: drop.creatorId },
         create: {
@@ -263,8 +263,28 @@ async function fulfillSuccessfulPayment(prisma, {
     return {
       alreadyProcessed: false,
       purchase: { ...purchase, entitlement, transaction },
+      emailPayload: {
+        dropId,
+        buyerId,
+        amountKobo,
+        currency,
+        providerReference: providerReference || purchase.providerReference,
+        commissionAmount,
+        creatorNet,
+        purchaseId: purchase.id,
+      },
     };
   });
+
+  // First-time fulfillment only — never re-send on idempotent retries
+  if (!result.alreadyProcessed && result.emailPayload) {
+    try {
+      const { sendDropPurchaseEmailsSafe } = require('./dropEmail');
+      sendDropPurchaseEmailsSafe(prisma, result.emailPayload);
+    } catch (err) {
+      console.error('Could not queue drop purchase emails:', err.message || err);
+    }
+  }
 
   return result;
 }
