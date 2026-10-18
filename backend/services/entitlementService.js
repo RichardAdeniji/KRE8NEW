@@ -59,6 +59,7 @@ async function listBuyerEntitlements(prisma, buyerId, { page = 1, limit = 20 } =
             category: true,
             slug: true,
             status: true,
+            price: true,
             creator: {
               select: {
                 id: true,
@@ -74,6 +75,7 @@ async function listBuyerEntitlements(prisma, buyerId, { page = 1, limit = 20 } =
             amount: true,
             currency: true,
             paidAt: true,
+            provider: true,
           },
         },
       },
@@ -127,6 +129,162 @@ async function revokeEntitlement(prisma, entitlementId, reason, actorId = null) 
   });
 
   return entitlement;
+}
+
+/**
+ * Free Drop claim — creates a ₦0 success purchase + active entitlement
+ * so the Drop appears in Library. Idempotent if already owned.
+ */
+async function claimFreeDrop(prisma, { dropId, buyerId }) {
+  const drop = await prisma.drop.findUnique({
+    where: { id: dropId },
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+      price: true,
+      currency: true,
+      status: true,
+      creatorId: true,
+      saleStartsAt: true,
+      saleEndsAt: true,
+    },
+  });
+
+  if (!drop) {
+    return { success: false, error: 'Drop not found', status: 404 };
+  }
+  if (drop.creatorId === buyerId) {
+    return { success: false, error: 'You cannot claim your own Drop', status: 400 };
+  }
+
+  const price = Number(drop.price) || 0;
+  if (price > 0) {
+    return { success: false, error: 'This Drop is not free — use checkout', status: 400 };
+  }
+
+  // On sale check (live window)
+  const now = new Date();
+  if (drop.status !== 'live') {
+    return { success: false, error: 'This Drop is not available', status: 400 };
+  }
+  if (drop.saleStartsAt && new Date(drop.saleStartsAt) > now) {
+    return { success: false, error: 'Sale has not started yet', status: 400 };
+  }
+  if (drop.saleEndsAt && new Date(drop.saleEndsAt) < now) {
+    return { success: false, error: 'Sale has ended', status: 400 };
+  }
+
+  const already = await hasEntitlement(prisma, buyerId, dropId);
+  if (already) {
+    return {
+      success: true,
+      alreadyOwned: true,
+      message: 'Already in your Library',
+    };
+  }
+
+  const idempotencyKey = `free_${dropId}_${buyerId}`;
+
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      // Re-check inside transaction
+      const existingEnt = await tx.dropEntitlement.findFirst({
+        where: { buyerId, dropId, status: 'active' },
+      });
+      if (existingEnt) {
+        return { alreadyOwned: true, entitlement: existingEnt };
+      }
+
+      let purchase = await tx.dropPurchase.findFirst({
+        where: { idempotencyKey },
+      });
+
+      if (purchase && purchase.paymentStatus === 'success') {
+        const ent = await tx.dropEntitlement.findFirst({
+          where: { purchaseId: purchase.id },
+        });
+        return { alreadyOwned: true, purchase, entitlement: ent };
+      }
+
+      if (!purchase) {
+        purchase = await tx.dropPurchase.create({
+          data: {
+            dropId,
+            buyerId,
+            amount: 0,
+            currency: drop.currency || 'NGN',
+            paymentStatus: 'success',
+            provider: 'free_claim',
+            providerReference: idempotencyKey,
+            idempotencyKey,
+            paidAt: new Date(),
+          },
+        });
+      } else {
+        purchase = await tx.dropPurchase.update({
+          where: { id: purchase.id },
+          data: {
+            paymentStatus: 'success',
+            provider: 'free_claim',
+            paidAt: new Date(),
+            amount: 0,
+          },
+        });
+      }
+
+      const entitlement = await grantEntitlement(tx, {
+        purchaseId: purchase.id,
+        buyerId,
+        dropId,
+      });
+
+      // Ledger row at ₦0 for audit consistency
+      await tx.dropTransaction.create({
+        data: {
+          purchaseId: purchase.id,
+          grossAmount: 0,
+          commissionRate: 0,
+          commissionAmount: 0,
+          processingFee: 0,
+          creatorNet: 0,
+          currency: drop.currency || 'NGN',
+        },
+      });
+
+      await tx.dropEvent.create({
+        data: {
+          dropId,
+          eventType: 'claimed_free',
+          actorId: buyerId,
+          metadata: JSON.stringify({ purchaseId: purchase.id, amountKobo: 0 }),
+        },
+      });
+
+      return { alreadyOwned: false, purchase, entitlement };
+    });
+
+    return {
+      success: true,
+      alreadyOwned: !!result.alreadyOwned,
+      purchase: result.purchase,
+      entitlement: result.entitlement,
+      message: result.alreadyOwned
+        ? 'Already in your Library'
+        : 'Added to your Library',
+    };
+  } catch (error) {
+    // Unique constraint race → treat as already owned
+    if (error.code === 'P2002') {
+      return {
+        success: true,
+        alreadyOwned: true,
+        message: 'Already in your Library',
+      };
+    }
+    console.error('claimFreeDrop error:', error);
+    return { success: false, error: error.message || 'Claim failed', status: 500 };
+  }
 }
 
 /**
@@ -276,7 +434,6 @@ async function fulfillSuccessfulPayment(prisma, {
     };
   });
 
-  // First-time fulfillment only — never re-send on idempotent retries
   if (!result.alreadyProcessed && result.emailPayload) {
     try {
       const { sendDropPurchaseEmailsSafe } = require('./dropEmail');
@@ -296,5 +453,6 @@ module.exports = {
   listBuyerEntitlements,
   grantEntitlement,
   revokeEntitlement,
+  claimFreeDrop,
   fulfillSuccessfulPayment,
 };
