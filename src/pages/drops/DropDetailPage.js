@@ -152,13 +152,13 @@ const DropDetailPage = () => {
   const priceLabel = formatDropPrice(drop.price);
   const isFree = !(Number(drop.price) > 0);
 
-  // Free: label is "Free" → claim on tap → then "View in Library"
+  // Free: "Add to Library" → claim → then "View in Library"
   const primaryLabel = buying
     ? isFree
       ? 'Adding…'
       : 'Redirecting…'
     : isFree
-      ? 'Free'
+      ? 'Add to Library'
       : `Buy · ${priceLabel}`;
 
   const cta = (
