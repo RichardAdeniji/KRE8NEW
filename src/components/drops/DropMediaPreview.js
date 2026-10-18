@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FaLock, FaPlay } from 'react-icons/fa';
+import { FaLock, FaPlay, FaMusic } from 'react-icons/fa';
 import { formatDropPrice } from '../../utils/money';
 import './DropMediaPreview.css';
 
@@ -7,17 +7,37 @@ const PREVIEW_SECONDS = 5;
 
 function isVideoUrl(url = '') {
   if (!url) return false;
-  const clean = url.split('?')[0].toLowerCase();
-  return /\.(mp4|webm|mov|m4v|ogg)$/i.test(clean) || clean.includes('/video');
+  const clean = String(url).split('?')[0].toLowerCase();
+  return /\.(mp4|webm|mov|m4v|mkv|avi)$/i.test(clean) || clean.includes('/video');
+}
+
+function isAudioUrl(url = '') {
+  if (!url) return false;
+  const clean = String(url).split('?')[0].toLowerCase();
+  return (
+    /\.(mp3|wav|m4a|aac|flac|ogg|opus)$/i.test(clean) ||
+    clean.includes('/audio') ||
+    clean.includes('/music')
+  );
+}
+
+function detectKind(src, forceKind) {
+  if (forceKind === 'audio' || forceKind === 'video' || forceKind === 'image') return forceKind;
+  if (isAudioUrl(src)) return 'audio';
+  if (isVideoUrl(src)) return 'video';
+  return 'image';
 }
 
 /**
- * Cover image or video.
- * Free / hasAccess / autoplayFull: full clip autoplays WITH SOUND when in view.
- * Paid + no access: muted 5s teaser then lock.
+ * Cover image, video, or music/audio.
+ * Free / hasAccess / autoplayFull: full playback WITH SOUND when in view.
+ * Paid + no access: muted/short teaser then lock.
+ *
+ * For music with an image cover, pass poster={cover} and src={audioUrl}.
  */
 const DropMediaPreview = ({
   src,
+  poster = '',
   alt = '',
   price = 0,
   hasAccess = false,
@@ -26,28 +46,31 @@ const DropMediaPreview = ({
   onUnlockClick,
   onMediaClick,
   autoplayFull = false,
+  /** 'audio' | 'video' | 'image' — optional override */
+  mediaKind: forceKind,
 }) => {
   const rootRef = useRef(null);
-  const videoRef = useRef(null);
+  const mediaRef = useRef(null);
   const [locked, setLocked] = useState(false);
-  const [isVideo, setIsVideo] = useState(() => isVideoUrl(src));
+  const [kind, setKind] = useState(() => detectKind(src, forceKind));
   const [inView, setInView] = useState(aspect !== 'feed');
   const [soundBlocked, setSoundBlocked] = useState(false);
 
   const isFree = !(Number(price) > 0);
   const fullPlayback = isFree || hasAccess || autoplayFull;
   const shouldGate = !fullPlayback;
-  const wantSound = fullPlayback; // free claims / owned — not muted
+  const wantSound = fullPlayback;
   const clickable = typeof onMediaClick === 'function';
+  const isPlayable = kind === 'video' || kind === 'audio';
 
   useEffect(() => {
-    setIsVideo(isVideoUrl(src));
+    setKind(detectKind(src, forceKind));
     setLocked(false);
     setSoundBlocked(false);
-  }, [src]);
+  }, [src, forceKind]);
 
   useEffect(() => {
-    if (aspect !== 'feed' || !isVideo) {
+    if (aspect !== 'feed' || !isPlayable) {
       setInView(true);
       return undefined;
     }
@@ -57,24 +80,22 @@ const DropMediaPreview = ({
       return undefined;
     }
     const obs = new IntersectionObserver(
-      (entries) => {
-        setInView(!!entries[0]?.isIntersecting);
-      },
+      (entries) => setInView(!!entries[0]?.isIntersecting),
       { threshold: 0.35, rootMargin: '40px 0px' }
     );
     obs.observe(el);
     return () => obs.disconnect();
-  }, [aspect, isVideo, src]);
+  }, [aspect, isPlayable, src]);
 
   useEffect(() => {
-    const v = videoRef.current;
-    if (!v || !isVideo) return undefined;
+    const m = mediaRef.current;
+    if (!m || !isPlayable) return undefined;
 
     const onTimeUpdate = () => {
       if (!shouldGate) return;
-      if (v.currentTime >= PREVIEW_SECONDS) {
+      if (m.currentTime >= PREVIEW_SECONDS) {
         try {
-          v.currentTime = 0.05;
+          m.currentTime = 0.05;
         } catch {
           /* ignore */
         }
@@ -85,37 +106,37 @@ const DropMediaPreview = ({
     const onEnded = () => {
       if (shouldGate) {
         try {
-          v.currentTime = 0;
-          v.play().catch(() => {});
+          m.currentTime = 0;
+          m.play().catch(() => {});
         } catch {
           setLocked(true);
         }
       }
     };
 
-    v.addEventListener('timeupdate', onTimeUpdate);
-    v.addEventListener('ended', onEnded);
+    m.addEventListener('timeupdate', onTimeUpdate);
+    m.addEventListener('ended', onEnded);
     return () => {
-      v.removeEventListener('timeupdate', onTimeUpdate);
-      v.removeEventListener('ended', onEnded);
+      m.removeEventListener('timeupdate', onTimeUpdate);
+      m.removeEventListener('ended', onEnded);
     };
-  }, [isVideo, src, shouldGate]);
+  }, [isPlayable, src, shouldGate, kind]);
 
-  // Autoplay with sound for free/full; muted only for paid teasers
+  // Autoplay: free/music/owned with sound; paid teasers muted
   useEffect(() => {
-    const v = videoRef.current;
-    if (!v || !isVideo) return undefined;
+    const m = mediaRef.current;
+    if (!m || !isPlayable) return undefined;
 
-    v.playsInline = true;
-    v.loop = fullPlayback;
+    if (kind === 'video') m.playsInline = true;
+    m.loop = fullPlayback;
 
     if (locked && shouldGate) {
-      v.pause();
+      m.pause();
       return undefined;
     }
 
     if (!inView) {
-      v.pause();
+      m.pause();
       return undefined;
     }
 
@@ -123,28 +144,30 @@ const DropMediaPreview = ({
 
     const playWithPreference = async () => {
       if (wantSound) {
-        v.muted = false;
-        v.defaultMuted = false;
-        v.removeAttribute('muted');
+        m.muted = false;
+        m.defaultMuted = false;
+        m.removeAttribute('muted');
         try {
-          await v.play();
+          await m.play();
           if (!cancelled) setSoundBlocked(false);
           return;
         } catch {
-          // Browsers often block unmuted autoplay until a user gesture
           if (!cancelled) setSoundBlocked(true);
-          try {
-            v.muted = true;
-            await v.play();
-          } catch {
-            /* still blocked */
+          // Audio almost never autoplays muted meaningfully for music — still try muted video fallback
+          if (kind === 'video') {
+            try {
+              m.muted = true;
+              await m.play();
+            } catch {
+              /* ignore */
+            }
           }
         }
       } else {
-        v.muted = true;
-        v.defaultMuted = true;
+        m.muted = true;
+        m.defaultMuted = true;
         try {
-          await v.play();
+          await m.play();
         } catch {
           /* ignore */
         }
@@ -153,14 +176,13 @@ const DropMediaPreview = ({
 
     playWithPreference();
 
-    // After any user tap on the page, retry unmuted for free clips
     const unlockSound = () => {
       if (!wantSound || cancelled) return;
-      const vid = videoRef.current;
-      if (!vid || !inView) return;
-      vid.muted = false;
-      vid.defaultMuted = false;
-      vid.play()
+      const el = mediaRef.current;
+      if (!el || !inView) return;
+      el.muted = false;
+      el.defaultMuted = false;
+      el.play()
         .then(() => setSoundBlocked(false))
         .catch(() => {});
     };
@@ -177,18 +199,18 @@ const DropMediaPreview = ({
       document.removeEventListener('touchstart', unlockSound);
       document.removeEventListener('keydown', unlockSound);
     };
-  }, [isVideo, src, fullPlayback, shouldGate, locked, inView, wantSound]);
+  }, [isPlayable, src, fullPlayback, shouldGate, locked, inView, wantSound, kind]);
 
   const handleReplayPreview = async (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const v = videoRef.current;
-    if (!v) return;
+    const m = mediaRef.current;
+    if (!m) return;
     setLocked(false);
     try {
-      v.currentTime = 0;
-      v.muted = true;
-      await v.play();
+      m.currentTime = 0;
+      m.muted = kind === 'video'; // paid teaser stays muted for video
+      await m.play();
     } catch {
       /* ignore */
     }
@@ -197,12 +219,12 @@ const DropMediaPreview = ({
   const handleEnableSound = async (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const v = videoRef.current;
-    if (!v) return;
+    const m = mediaRef.current;
+    if (!m) return;
     try {
-      v.muted = false;
-      v.defaultMuted = false;
-      await v.play();
+      m.muted = false;
+      m.defaultMuted = false;
+      await m.play();
       setSoundBlocked(false);
     } catch {
       /* ignore */
@@ -220,7 +242,8 @@ const DropMediaPreview = ({
     'drop-media',
     `drop-media--${aspect}`,
     clickable ? 'drop-media--clickable' : '',
-    fullPlayback && isVideo ? 'drop-media--free-play' : '',
+    fullPlayback && isPlayable ? 'drop-media--free-play' : '',
+    kind === 'audio' ? 'drop-media--audio' : '',
     className,
   ]
     .filter(Boolean)
@@ -241,7 +264,7 @@ const DropMediaPreview = ({
       }
     : { className: rootClass };
 
-  if (!src) {
+  if (!src && !poster) {
     return (
       <div ref={rootRef} {...rootProps}>
         <span className="drop-media-empty-label">KRE8 Drop</span>
@@ -249,35 +272,66 @@ const DropMediaPreview = ({
     );
   }
 
-  if (!isVideo) {
+  // Static image only (no video/audio src)
+  if (kind === 'image' || (!isPlayable && !isAudioUrl(src) && !isVideoUrl(src))) {
+    const imgSrc = poster || src;
     return (
       <div ref={rootRef} {...rootProps}>
-        <img src={src} alt={alt} className="drop-media-img" loading="lazy" />
+        {imgSrc ? (
+          <img src={imgSrc} alt={alt} className="drop-media-img" loading="lazy" />
+        ) : (
+          <span className="drop-media-empty-label">KRE8 Drop</span>
+        )}
       </div>
     );
   }
 
+  const lockLabel = kind === 'audio' ? 'Unlock full track' : 'Unlock full video';
+
   return (
     <div ref={rootRef} {...rootProps}>
-      <video
-        ref={videoRef}
-        className="drop-media-video"
-        src={src}
-        playsInline
-        muted={!wantSound}
-        autoPlay={fullPlayback || shouldGate}
-        loop={fullPlayback}
-        preload={fullPlayback ? 'auto' : 'metadata'}
-        controls={fullPlayback && !clickable && hasAccess}
-        onLoadedMetadata={() => setIsVideo(true)}
-      />
+      {kind === 'audio' && (
+        <>
+          {poster ? (
+            <img src={poster} alt={alt} className="drop-media-img" loading="lazy" />
+          ) : (
+            <div className="drop-media-audio-art">
+              <FaMusic className="drop-media-audio-icon" />
+            </div>
+          )}
+          <audio
+            ref={mediaRef}
+            className="drop-media-audio"
+            src={src}
+            loop={fullPlayback}
+            preload={fullPlayback ? 'auto' : 'metadata'}
+            controls={fullPlayback && !clickable && hasAccess}
+            onLoadedMetadata={() => setKind('audio')}
+          />
+        </>
+      )}
+
+      {kind === 'video' && (
+        <video
+          ref={mediaRef}
+          className="drop-media-video"
+          src={src}
+          playsInline
+          muted={!wantSound}
+          autoPlay={fullPlayback || shouldGate}
+          loop={fullPlayback}
+          preload={fullPlayback ? 'auto' : 'metadata'}
+          controls={fullPlayback && !clickable && hasAccess}
+          onLoadedMetadata={() => setKind('video')}
+        />
+      )}
 
       {locked && shouldGate && (
         <div className="drop-media-lock">
           <FaLock className="drop-media-lock-icon" />
           <p className="drop-media-lock-title">Preview ended</p>
           <p className="drop-media-lock-sub">
-            Unlock full video for {formatDropPrice(price)}
+            {lockLabel} for {formatDropPrice(price)}
           </p>
           <div className="drop-media-lock-actions">
             <button type="button" className="drop-media-btn drop-media-btn--ghost" onClick={handleReplayPreview}>
@@ -321,6 +375,13 @@ const DropMediaPreview = ({
         <div className="drop-media-badge drop-media-badge--free">Free</div>
       )}
 
+      {kind === 'audio' && fullPlayback && inView && !locked && (
+        <div className="drop-media-now-playing" aria-hidden>
+          <span className="drop-media-eq" />
+          Playing
+        </div>
+      )}
+
       {wantSound && soundBlocked && inView && !locked && (
         <button
           type="button"
@@ -342,4 +403,4 @@ const DropMediaPreview = ({
 };
 
 export default DropMediaPreview;
-export { isVideoUrl, PREVIEW_SECONDS };
+export { isVideoUrl, isAudioUrl, PREVIEW_SECONDS };
