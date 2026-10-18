@@ -1,0 +1,232 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import { FaDownload, FaExternalLinkAlt, FaPlay, FaTimes } from 'react-icons/fa';
+import {
+  fetchLibrary,
+  getAssetDownloadUrl,
+  getAssetStreamUrl,
+  fetchDrop,
+} from '../utils/dropsApi';
+import { formatDropPrice } from '../utils/money';
+import { isStreamOnlyAsset, mediaKind } from '../utils/mediaKind';
+import '../pages/drops/drops-shared.css';
+import '../pages/drops/LibraryPage.css';
+import './ProfileLibraryPanel.css';
+
+/**
+ * Compact Library list for the profile content card.
+ */
+const ProfileLibraryPanel = () => {
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState(null);
+  const [player, setPlayer] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      try {
+        const data = await fetchLibrary({ page: 1, limit: 50 });
+        if (cancelled) return;
+        if (data.success) setItems(data.items || []);
+        else toast.error(data.message || 'Failed to load library');
+      } catch (err) {
+        console.error(err);
+        if (!cancelled) toast.error('Failed to load library');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const loadContentAssets = async (dropId) => {
+    const detail = await fetchDrop(dropId);
+    if (!detail.success || !detail.drop) {
+      toast.error('Could not load Drop content');
+      return null;
+    }
+    const privateAssets = (detail.drop.assets || []).filter(
+      (a) => a.accessLevel === 'private' || a.assetType === 'content'
+    );
+    return { drop: detail.drop, assets: privateAssets };
+  };
+
+  const handlePlay = async (drop) => {
+    setBusyId(drop.id);
+    try {
+      const loaded = await loadContentAssets(drop.id);
+      if (!loaded) return;
+      const media = loaded.assets.find((a) => isStreamOnlyAsset(a));
+      if (!media) {
+        toast.info('No video or audio file on this Drop');
+        return;
+      }
+      const stream = await getAssetStreamUrl(drop.id, media.id);
+      if (!stream.success || !stream.url) {
+        toast.error(stream.message || 'Could not start playback');
+        return;
+      }
+      setPlayer({
+        url: stream.url,
+        kind: stream.mediaKind || mediaKind(media),
+        title: loaded.drop.title || drop.title,
+      });
+    } catch (err) {
+      console.error(err);
+      toast.error('Playback failed');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDownload = async (drop) => {
+    setBusyId(drop.id);
+    try {
+      const loaded = await loadContentAssets(drop.id);
+      if (!loaded) return;
+      const files = loaded.assets.filter((a) => !isStreamOnlyAsset(a));
+      if (files.length === 0) {
+        toast.info('Video and audio play on KRE8 only — no download. Use Watch / Listen.');
+        return;
+      }
+      const asset = files[0];
+      const dl = await getAssetDownloadUrl(drop.id, asset.id);
+      if (!dl.success || !dl.url) {
+        if (dl.code === 'STREAM_ONLY') {
+          toast.info(dl.message || 'This file is stream-only');
+          return;
+        }
+        toast.error(dl.message || 'Download failed');
+        return;
+      }
+      window.open(dl.url, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      console.error(err);
+      toast.error('Download failed');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  if (loading) {
+    return <div className="profile-lib-empty">Loading library…</div>;
+  }
+
+  if (items.length === 0) {
+    return (
+      <div className="profile-lib-empty">
+        <p>No purchases yet.</p>
+        <Link to="/drops" className="drops-btn drops-btn-primary drops-btn-sm" style={{ marginTop: 10 }}>
+          Browse Drops
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="profile-lib-list">
+        {items.map((ent) => {
+          const drop = ent.drop || {};
+          return (
+            <article key={ent.id} className="profile-lib-row">
+              {drop.coverImage ? (
+                <img src={drop.coverImage} alt="" className="profile-lib-thumb" />
+              ) : (
+                <div className="profile-lib-thumb profile-lib-thumb--ph">Drop</div>
+              )}
+              <div className="profile-lib-meta">
+                <h4 className="profile-lib-title">{drop.title}</h4>
+                {drop.creator && (
+                  <p className="profile-lib-sub">by {drop.creator.fullName}</p>
+                )}
+                {ent.purchase?.paidAt && (
+                  <p className="profile-lib-sub">
+                    {new Date(ent.purchase.paidAt).toLocaleDateString()} ·{' '}
+                    {formatDropPrice(ent.purchase.amount)}
+                  </p>
+                )}
+                <div className="profile-lib-actions">
+                  <button
+                    type="button"
+                    className="drops-btn drops-btn-primary drops-btn-sm"
+                    onClick={() => handlePlay(drop)}
+                    disabled={busyId === drop.id}
+                  >
+                    <FaPlay /> {busyId === drop.id ? '…' : 'Play'}
+                  </button>
+                  <button
+                    type="button"
+                    className="drops-btn drops-btn-secondary drops-btn-sm"
+                    onClick={() => handleDownload(drop)}
+                    disabled={busyId === drop.id}
+                  >
+                    <FaDownload /> Files
+                  </button>
+                  <Link
+                    to={`/drops/${drop.slug || drop.id}`}
+                    className="drops-btn drops-btn-secondary drops-btn-sm"
+                  >
+                    <FaExternalLinkAlt /> View
+                  </Link>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {player && (
+        <div
+          className="lib-player-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label={player.title}
+          onClick={() => setPlayer(null)}
+        >
+          <div className="lib-player" onClick={(e) => e.stopPropagation()}>
+            <div className="lib-player-bar">
+              <span className="lib-player-title">{player.title}</span>
+              <button
+                type="button"
+                className="lib-player-close"
+                onClick={() => setPlayer(null)}
+                aria-label="Close"
+              >
+                <FaTimes />
+              </button>
+            </div>
+            {player.kind === 'audio' ? (
+              <audio
+                className="lib-player-media"
+                src={player.url}
+                controls
+                controlsList="nodownload noplaybackrate"
+                onContextMenu={(e) => e.preventDefault()}
+                autoPlay
+              />
+            ) : (
+              <video
+                className="lib-player-media lib-player-video"
+                src={player.url}
+                controls
+                controlsList="nodownload noplaybackrate"
+                playsInline
+                onContextMenu={(e) => e.preventDefault()}
+                autoPlay
+              />
+            )}
+            <p className="lib-player-note">Streaming on KRE8 · downloads disabled for media</p>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
+
+export default ProfileLibraryPanel;
