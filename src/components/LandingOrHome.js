@@ -1,14 +1,15 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
+import { isStaff } from '../utils/staff';
 import Landing from '../pages/Landing';
 
 /**
- * `/` — marketing Landing when logged out;
- * app Home feed when logged in.
+ * `/` — marketing Landing for guests and regular users.
+ * Staff pilot only: redirect authenticated staff to /home feed.
  */
 const LandingOrHome = () => {
-  const { isAuthenticated, loading } = useUser();
+  const { user, isAuthenticated, loading } = useUser();
 
   if (loading) {
     return (
@@ -28,7 +29,8 @@ const LandingOrHome = () => {
     );
   }
 
-  if (isAuthenticated) {
+  // Drops home feed is staff pilot — do not pull regular users off the landing page
+  if (isAuthenticated && isStaff(user)) {
     return <Navigate to="/home" replace />;
   }
 
