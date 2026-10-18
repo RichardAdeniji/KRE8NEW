@@ -5,25 +5,46 @@
   width: 100%;
 }
 
+.drop-media--clickable {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.drop-media--clickable:focus-visible {
+  outline: 2px solid var(--color-leaf, #24844F);
+  outline-offset: 2px;
+}
+
 .drop-media--feed {
   height: auto;
   aspect-ratio: 4 / 5;
-  max-height: min(78vh, 620px);
+  max-height: min(72vh, 560px);
 }
 
 .drop-media--detail {
-  min-height: 280px;
-  aspect-ratio: 16 / 10;
-  border-radius: 18px;
+  min-height: 220px;
+  aspect-ratio: 4 / 5;
+  max-height: min(70vh, 640px);
+  border-radius: 0;
+}
+
+@media (min-width: 640px) {
+  .drop-media--detail {
+    aspect-ratio: 16 / 10;
+    border-radius: 18px;
+    min-height: 280px;
+  }
 }
 
 .drop-media--card {
   height: 170px;
 }
 
-.drop-media--empty {
+.drop-media-empty-label {
   display: grid;
   place-items: center;
+  height: 100%;
+  min-height: 180px;
   font: 800 15px 'Bricolage Grotesque', sans-serif;
   color: var(--color-ink, #1C1C1C);
 }
@@ -36,6 +57,7 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  pointer-events: none; /* let parent receive taps */
 }
 
 .drop-media-video {
@@ -53,6 +75,27 @@
   background: rgba(28, 28, 28, 0.75);
   color: #F4F1EC;
   pointer-events: none;
+}
+
+.drop-media-tap-hint {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  font: 700 11px Figtree, system-ui, sans-serif;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(28, 28, 28, 0.55);
+  color: #F4F1EC;
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+@media (min-width: 640px) {
+  .drop-media-tap-hint {
+    display: none;
+  }
 }
 
 .drop-media-lock {
@@ -116,8 +159,4 @@
   background: #F4F1EC;
   color: #1C1C1C;
   border-color: #F4F1EC;
-}
-
-.drop-media-btn--primary:hover {
-  background: #fff;
 }

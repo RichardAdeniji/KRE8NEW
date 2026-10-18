@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FaLock, FaPlay } from 'react-icons/fa';
-import { formatNaira } from '../../utils/money';
+import { formatDropPrice } from '../../utils/money';
 import './DropMediaPreview.css';
 
 const PREVIEW_SECONDS = 5;
@@ -13,8 +13,8 @@ function isVideoUrl(url = '') {
 
 /**
  * Cover image, or muted looping video.
- * Paid + no access: loops only the first PREVIEW_SECONDS as a teaser, then can unlock.
- * Free / owned: full clip loops.
+ * Paid + no access: loops first PREVIEW_SECONDS as teaser.
+ * onMediaClick — whole cover navigates (e.g. open Drop page).
  */
 const DropMediaPreview = ({
   src,
@@ -24,19 +24,19 @@ const DropMediaPreview = ({
   className = '',
   aspect = 'feed',
   onUnlockClick,
+  onMediaClick,
 }) => {
   const videoRef = useRef(null);
   const [locked, setLocked] = useState(false);
   const [isVideo, setIsVideo] = useState(() => isVideoUrl(src));
-  const [teaserCycles, setTeaserCycles] = useState(0);
 
   const requiresPayment = Number(price) > 0;
   const shouldGate = requiresPayment && !hasAccess;
+  const clickable = typeof onMediaClick === 'function';
 
   useEffect(() => {
     setIsVideo(isVideoUrl(src));
     setLocked(false);
-    setTeaserCycles(0);
   }, [src]);
 
   useEffect(() => {
@@ -46,18 +46,12 @@ const DropMediaPreview = ({
     const onTimeUpdate = () => {
       if (!shouldGate) return;
       if (v.currentTime >= PREVIEW_SECONDS) {
-        // Loop the teaser window
         try {
           v.currentTime = 0.05;
         } catch {
           /* ignore */
         }
-        setTeaserCycles((c) => {
-          const next = c + 1;
-          // After a couple of loops, show soft lock so buy is obvious — still can replay
-          if (next >= 2) setLocked(true);
-          return next;
-        });
+        setLocked(true);
       }
     };
 
@@ -70,7 +64,6 @@ const DropMediaPreview = ({
           setLocked(true);
         }
       }
-      // free / owned: native loop attribute handles it
     };
 
     v.addEventListener('timeupdate', onTimeUpdate);
@@ -105,7 +98,6 @@ const DropMediaPreview = ({
     const v = videoRef.current;
     if (!v) return;
     setLocked(false);
-    setTeaserCycles(0);
     try {
       v.currentTime = 0;
       v.muted = true;
@@ -115,24 +107,49 @@ const DropMediaPreview = ({
     }
   };
 
+  const handleMediaActivate = (e) => {
+    if (!clickable) return;
+    // Ignore if user hit a control button inside lock overlay
+    if (e.target.closest && e.target.closest('button')) return;
+    e.preventDefault();
+    onMediaClick();
+  };
+
+  const rootProps = clickable
+    ? {
+        role: 'link',
+        tabIndex: 0,
+        onClick: handleMediaActivate,
+        onKeyDown: (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onMediaClick();
+          }
+        },
+        className: `drop-media drop-media--${aspect} drop-media--clickable ${className}`.trim(),
+      }
+    : {
+        className: `drop-media drop-media--${aspect} ${className}`.trim(),
+      };
+
   if (!src) {
     return (
-      <div className={`drop-media drop-media--empty drop-media--${aspect} ${className}`}>
-        <span>KRE8 Drop</span>
+      <div {...rootProps}>
+        <span className="drop-media-empty-label">KRE8 Drop</span>
       </div>
     );
   }
 
   if (!isVideo) {
     return (
-      <div className={`drop-media drop-media--${aspect} ${className}`}>
+      <div {...rootProps}>
         <img src={src} alt={alt} className="drop-media-img" loading="lazy" />
       </div>
     );
   }
 
   return (
-    <div className={`drop-media drop-media--video drop-media--${aspect} ${className}`}>
+    <div {...rootProps}>
       <video
         ref={videoRef}
         className="drop-media-video"
@@ -141,16 +158,16 @@ const DropMediaPreview = ({
         muted
         loop={!shouldGate}
         preload="metadata"
-        controls={hasAccess && !shouldGate}
+        controls={hasAccess && !shouldGate && !clickable}
         onLoadedMetadata={() => setIsVideo(true)}
       />
 
       {locked && shouldGate && (
         <div className="drop-media-lock">
           <FaLock className="drop-media-lock-icon" />
-          <p className="drop-media-lock-title">Preview loop</p>
+          <p className="drop-media-lock-title">Preview ended</p>
           <p className="drop-media-lock-sub">
-            Unlock full video for {formatNaira(price)}
+            Unlock full video for {formatDropPrice(price)}
           </p>
           <div className="drop-media-lock-actions">
             <button type="button" className="drop-media-btn drop-media-btn--ghost" onClick={handleReplayPreview}>
@@ -169,12 +186,31 @@ const DropMediaPreview = ({
                 Unlock
               </button>
             )}
+            {clickable && !onUnlockClick && (
+              <button
+                type="button"
+                className="drop-media-btn drop-media-btn--primary"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onMediaClick();
+                }}
+              >
+                Open Drop
+              </button>
+            )}
           </div>
         </div>
       )}
 
       {!locked && shouldGate && (
         <div className="drop-media-badge">{PREVIEW_SECONDS}s loop</div>
+      )}
+
+      {clickable && !locked && (
+        <div className="drop-media-tap-hint" aria-hidden>
+          Tap to open
+        </div>
       )}
     </div>
   );
