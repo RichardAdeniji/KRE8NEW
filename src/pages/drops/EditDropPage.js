@@ -152,14 +152,10 @@ const EditDropPage = () => {
         <Link to="/my-drops" className="drops-back">
           ← My Drops
         </Link>
-        <div className="drops-kicker">
-          <div className="drops-kicker-rule" />
-          <span className="drops-kicker-text">Edit · {status || 'Drop'}</span>
-        </div>
         <h1 className="drops-headline">Update Drop</h1>
         <p className="drops-lead">
-          Live and closed Drops can be edited. Price changes apply to new buyers only. Leave price
-          blank for Free.
+          Status: {status || '—'}. Live and closed Drops can be edited. Price changes apply to new
+          buyers only. Leave price blank for Free.
         </p>
 
         <div className="drops-form">

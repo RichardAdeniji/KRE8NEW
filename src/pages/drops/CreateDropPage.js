@@ -193,10 +193,6 @@ const CreateDropPage = () => {
         <Link to="/my-drops" className="drops-back">
           ← My Drops
         </Link>
-        <div className="drops-kicker">
-          <div className="drops-kicker-rule" />
-          <span className="drops-kicker-text">Creator</span>
-        </div>
         <h1 className="drops-headline">
           Create a <span className="drops-headline-highlight">Drop</span>
         </h1>

@@ -15,6 +15,16 @@ export function isStreamOnlyAsset(asset = {}) {
   return false;
 }
 
+/** Categories that are stream-only (no Download button in Library). */
+export function isStreamOnlyCategory(category = '') {
+  const c = String(category || '').toLowerCase().trim();
+  if (!c) return false;
+  if (c === 'video content' || c === 'music') return true;
+  if (c.includes('video') && !c.includes('tutorial')) return true;
+  if (c.includes('music') || c.includes('audio')) return true;
+  return false;
+}
+
 export function mediaKind(asset = {}) {
   const mime = String(asset.contentType || '').toLowerCase();
   const name = String(asset.fileName || '');

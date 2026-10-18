@@ -12,7 +12,7 @@ import {
   fetchDrop,
 } from '../../utils/dropsApi';
 import { formatDropPrice } from '../../utils/money';
-import { isStreamOnlyAsset, mediaKind } from '../../utils/mediaKind';
+import { isStreamOnlyAsset, isStreamOnlyCategory, mediaKind } from '../../utils/mediaKind';
 import { loginPath } from '../../utils/authRedirect';
 import './drops-shared.css';
 import './LibraryPage.css';
@@ -87,8 +87,11 @@ const LibraryPage = () => {
     }
   };
 
-  /** Download non-media only (PDF, zip, packs, docs…). Video/audio blocked. */
   const handleDownload = async (drop) => {
+    if (isStreamOnlyCategory(drop.category)) {
+      toast.info('Video and audio play on KRE8 only — no download.');
+      return;
+    }
     setBusyId(drop.id);
     try {
       const loaded = await loadContentAssets(drop.id);
@@ -97,19 +100,15 @@ const LibraryPage = () => {
       const files = loaded.assets.filter((a) => !isStreamOnlyAsset(a));
       if (files.length === 0) {
         toast.info(
-          'This Drop is video/audio only — play it on KRE8. Downloads are not available for media.'
+          'No downloadable files on this Drop. Video/audio stream on KRE8 only.'
         );
         return;
       }
 
-      // Download each non-media file (open signed URL)
       for (const asset of files) {
         const dl = await getAssetDownloadUrl(drop.id, asset.id);
         if (!dl.success || !dl.url) {
-          if (dl.code === 'STREAM_ONLY') {
-            toast.info(dl.message || 'That file is stream-only');
-            continue;
-          }
+          if (dl.code === 'STREAM_ONLY') continue;
           toast.error(dl.message || `Could not download ${asset.fileName || 'file'}`);
           continue;
         }
@@ -131,10 +130,6 @@ const LibraryPage = () => {
       <Navbar />
 
       <div className="drops-container">
-        <div className="drops-kicker">
-          <div className="drops-kicker-rule" />
-          <span className="drops-kicker-text">Purchases</span>
-        </div>
         <h1 className="drops-headline">
           My <span className="drops-headline-highlight">Library</span>
         </h1>
@@ -157,6 +152,7 @@ const LibraryPage = () => {
           <div className="drops-grid">
             {items.map((ent) => {
               const drop = ent.drop || {};
+              const showDownload = !isStreamOnlyCategory(drop.category);
               return (
                 <article key={ent.id} className="drops-card drops-card-static lib-card">
                   {drop.coverImage ? (
@@ -184,15 +180,17 @@ const LibraryPage = () => {
                       >
                         <FaPlay /> {busyId === drop.id ? 'Loading…' : 'Watch / Listen'}
                       </button>
-                      <button
-                        type="button"
-                        className="drops-btn drops-btn-secondary drops-btn-sm"
-                        onClick={() => handleDownload(drop)}
-                        disabled={busyId === drop.id}
-                        title="Download packs, PDFs, and other non-media files"
-                      >
-                        <FaDownload /> Download
-                      </button>
+                      {showDownload && (
+                        <button
+                          type="button"
+                          className="drops-btn drops-btn-secondary drops-btn-sm"
+                          onClick={() => handleDownload(drop)}
+                          disabled={busyId === drop.id}
+                          title="Download packs, PDFs, and other non-media files"
+                        >
+                          <FaDownload /> Download
+                        </button>
+                      )}
                       <Link
                         to={`/drops/${drop.slug || drop.id}`}
                         className="drops-btn drops-btn-secondary drops-btn-sm"

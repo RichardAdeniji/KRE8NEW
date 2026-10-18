@@ -49,10 +49,6 @@ const DropsPage = () => {
       <Navbar />
 
       <div className="drops-container">
-        <div className="drops-kicker">
-          <div className="drops-kicker-rule" />
-          <span className="drops-kicker-text">KRE8 Drops</span>
-        </div>
         <h1 className="drops-headline">
           Limited work.
           <br />

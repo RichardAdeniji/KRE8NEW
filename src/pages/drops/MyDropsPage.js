@@ -35,10 +35,6 @@ const MyDropsPage = () => {
         <Link to="/profile" className="drops-back">
           ← Profile
         </Link>
-        <div className="drops-kicker">
-          <div className="drops-kicker-rule" />
-          <span className="drops-kicker-text">Creator desk</span>
-        </div>
         <MyDrops />
       </div>
     </div>
