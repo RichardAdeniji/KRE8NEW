@@ -6,8 +6,8 @@ import './DropMediaPreview.css';
 const PREVIEW_SECONDS = 5;
 
 /** Clamp extreme ratios so the feed stays readable */
-const MIN_RATIO = 0.55; // taller than ~9:16
-const MAX_RATIO = 1.95; // wider than ~16:9
+const MIN_RATIO = 0.55;
+const MAX_RATIO = 1.95;
 const FALLBACK_RATIO = 4 / 5;
 
 function isVideoUrl(url = '') {
@@ -43,7 +43,7 @@ function clampRatio(w, h) {
 
 /**
  * Cover image, video, or music/audio.
- * Feed aspect follows the natural cover / video size (clamped).
+ * aspect: feed | detail | card | reel (full-screen TikTok)
  */
 const DropMediaPreview = ({
   src,
@@ -62,7 +62,8 @@ const DropMediaPreview = ({
   const mediaRef = useRef(null);
   const [locked, setLocked] = useState(false);
   const [kind, setKind] = useState(() => detectKind(src, forceKind));
-  const [inView, setInView] = useState(aspect !== 'feed');
+  const isReel = aspect === 'reel';
+  const [inView, setInView] = useState(aspect !== 'feed' && aspect !== 'reel');
   const [soundBlocked, setSoundBlocked] = useState(false);
   const [ratio, setRatio] = useState(FALLBACK_RATIO);
 
@@ -81,9 +82,8 @@ const DropMediaPreview = ({
     setRatio(FALLBACK_RATIO);
   }, [src, forceKind, poster]);
 
-  // Measure natural size from image / video / poster
   useEffect(() => {
-    if (!dynamicAspect) return undefined;
+    if (!dynamicAspect || isReel) return undefined;
 
     let cancelled = false;
 
@@ -92,7 +92,6 @@ const DropMediaPreview = ({
       setRatio(clampRatio(w, h));
     };
 
-    // Prefer poster for audio; image src for image; video metadata for video
     const measureImage = (url) => {
       if (!url) return;
       const img = new Image();
@@ -106,17 +105,20 @@ const DropMediaPreview = ({
     } else if (k === 'audio') {
       measureImage(poster || (isAudioUrl(src) ? '' : src));
     } else if (k === 'video') {
-      // Video element will report on loadedmetadata; also try poster if any
       if (poster) measureImage(poster);
     }
 
     return () => {
       cancelled = true;
     };
-  }, [src, poster, forceKind, dynamicAspect]);
+  }, [src, poster, forceKind, dynamicAspect, isReel]);
 
   useEffect(() => {
-    if (aspect !== 'feed' || !isPlayable) {
+    if (aspect !== 'feed' && aspect !== 'reel') {
+      setInView(true);
+      return undefined;
+    }
+    if (!isPlayable) {
       setInView(true);
       return undefined;
     }
@@ -127,11 +129,11 @@ const DropMediaPreview = ({
     }
     const obs = new IntersectionObserver(
       (entries) => setInView(!!entries[0]?.isIntersecting),
-      { threshold: 0.35, rootMargin: '40px 0px' }
+      { threshold: isReel ? 0.55 : 0.35, rootMargin: isReel ? '0px' : '40px 0px' }
     );
     obs.observe(el);
     return () => obs.disconnect();
-  }, [aspect, isPlayable, src]);
+  }, [aspect, isPlayable, src, isReel]);
 
   useEffect(() => {
     const m = mediaRef.current;
@@ -246,6 +248,7 @@ const DropMediaPreview = ({
   }, [isPlayable, src, fullPlayback, shouldGate, locked, inView, wantSound, kind]);
 
   const handleMediaMeta = (e) => {
+    if (isReel) return;
     const el = e?.currentTarget || mediaRef.current;
     if (!el) return;
     if (kind === 'video' && el.videoWidth && el.videoHeight) {
@@ -254,6 +257,7 @@ const DropMediaPreview = ({
   };
 
   const handleImageLoad = (e) => {
+    if (isReel) return;
     const el = e.currentTarget;
     if (el?.naturalWidth && el?.naturalHeight) {
       setRatio(clampRatio(el.naturalWidth, el.naturalHeight));
@@ -300,7 +304,7 @@ const DropMediaPreview = ({
   const rootClass = [
     'drop-media',
     `drop-media--${aspect}`,
-    dynamicAspect ? 'drop-media--dynamic' : '',
+    dynamicAspect && !isReel ? 'drop-media--dynamic' : '',
     clickable ? 'drop-media--clickable' : '',
     fullPlayback && isPlayable ? 'drop-media--free-play' : '',
     kind === 'audio' ? 'drop-media--audio' : '',
@@ -310,7 +314,7 @@ const DropMediaPreview = ({
     .join(' ');
 
   const style =
-    dynamicAspect && ratio
+    dynamicAspect && !isReel && ratio
       ? { aspectRatio: String(ratio), maxHeight: 'min(78vh, 720px)' }
       : undefined;
 
@@ -451,7 +455,7 @@ const DropMediaPreview = ({
         <div className="drop-media-badge">{PREVIEW_SECONDS}s loop</div>
       )}
 
-      {fullPlayback && isFree && aspect === 'feed' && (
+      {fullPlayback && isFree && (aspect === 'feed' || isReel) && (
         <div className="drop-media-badge drop-media-badge--free">Free</div>
       )}
 
@@ -473,7 +477,7 @@ const DropMediaPreview = ({
         </button>
       )}
 
-      {clickable && !locked && (
+      {clickable && !locked && !isReel && (
         <div className="drop-media-tap-hint" aria-hidden>
           Tap to open
         </div>
