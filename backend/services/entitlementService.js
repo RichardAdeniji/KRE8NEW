@@ -136,6 +136,10 @@ async function revokeEntitlement(prisma, entitlementId, reason, actorId = null) 
  * so the Drop appears in Library. Idempotent if already owned.
  */
 async function claimFreeDrop(prisma, { dropId, buyerId }) {
+  if (!buyerId) {
+    return { success: false, error: 'Not authenticated', status: 401 };
+  }
+
   const drop = await prisma.drop.findUnique({
     where: { id: dropId },
     select: {
@@ -146,7 +150,7 @@ async function claimFreeDrop(prisma, { dropId, buyerId }) {
       currency: true,
       status: true,
       creatorId: true,
-      saleStartsAt: true,
+      publishAt: true,
       saleEndsAt: true,
     },
   });
@@ -155,7 +159,11 @@ async function claimFreeDrop(prisma, { dropId, buyerId }) {
     return { success: false, error: 'Drop not found', status: 404 };
   }
   if (drop.creatorId === buyerId) {
-    return { success: false, error: 'You cannot claim your own Drop', status: 400 };
+    return {
+      success: false,
+      error: 'You already own this Drop as the creator — it will not appear in Library purchases',
+      status: 400,
+    };
   }
 
   const price = Number(drop.price) || 0;
@@ -163,12 +171,11 @@ async function claimFreeDrop(prisma, { dropId, buyerId }) {
     return { success: false, error: 'This Drop is not free — use checkout', status: 400 };
   }
 
-  // On sale check (live window)
   const now = new Date();
   if (drop.status !== 'live') {
-    return { success: false, error: 'This Drop is not available', status: 400 };
+    return { success: false, error: 'This Drop is not available to claim', status: 400 };
   }
-  if (drop.saleStartsAt && new Date(drop.saleStartsAt) > now) {
+  if (drop.publishAt && new Date(drop.publishAt) > now) {
     return { success: false, error: 'Sale has not started yet', status: 400 };
   }
   if (drop.saleEndsAt && new Date(drop.saleEndsAt) < now) {
@@ -188,7 +195,6 @@ async function claimFreeDrop(prisma, { dropId, buyerId }) {
 
   try {
     const result = await prisma.$transaction(async (tx) => {
-      // Re-check inside transaction
       const existingEnt = await tx.dropEntitlement.findFirst({
         where: { buyerId, dropId, status: 'active' },
       });
@@ -197,13 +203,22 @@ async function claimFreeDrop(prisma, { dropId, buyerId }) {
       }
 
       let purchase = await tx.dropPurchase.findFirst({
-        where: { idempotencyKey },
+        where: {
+          OR: [{ idempotencyKey }, { dropId, buyerId }],
+        },
       });
 
       if (purchase && purchase.paymentStatus === 'success') {
-        const ent = await tx.dropEntitlement.findFirst({
+        let ent = await tx.dropEntitlement.findFirst({
           where: { purchaseId: purchase.id },
         });
+        if (!ent) {
+          ent = await grantEntitlement(tx, {
+            purchaseId: purchase.id,
+            buyerId,
+            dropId,
+          });
+        }
         return { alreadyOwned: true, purchase, entitlement: ent };
       }
 
@@ -227,6 +242,7 @@ async function claimFreeDrop(prisma, { dropId, buyerId }) {
           data: {
             paymentStatus: 'success',
             provider: 'free_claim',
+            providerReference: purchase.providerReference || idempotencyKey,
             paidAt: new Date(),
             amount: 0,
           },
@@ -239,18 +255,22 @@ async function claimFreeDrop(prisma, { dropId, buyerId }) {
         dropId,
       });
 
-      // Ledger row at ₦0 for audit consistency
-      await tx.dropTransaction.create({
-        data: {
-          purchaseId: purchase.id,
-          grossAmount: 0,
-          commissionRate: 0,
-          commissionAmount: 0,
-          processingFee: 0,
-          creatorNet: 0,
-          currency: drop.currency || 'NGN',
-        },
+      const existingTx = await tx.dropTransaction.findUnique({
+        where: { purchaseId: purchase.id },
       });
+      if (!existingTx) {
+        await tx.dropTransaction.create({
+          data: {
+            purchaseId: purchase.id,
+            grossAmount: 0,
+            commissionRate: 0,
+            commissionAmount: 0,
+            processingFee: 0,
+            creatorNet: 0,
+            currency: drop.currency || 'NGN',
+          },
+        });
+      }
 
       await tx.dropEvent.create({
         data: {
@@ -274,8 +294,31 @@ async function claimFreeDrop(prisma, { dropId, buyerId }) {
         : 'Added to your Library',
     };
   } catch (error) {
-    // Unique constraint race → treat as already owned
     if (error.code === 'P2002') {
+      // Unique race — ensure entitlement exists
+      try {
+        const purchase = await prisma.dropPurchase.findFirst({
+          where: { dropId, buyerId },
+        });
+        if (purchase) {
+          const ent = await prisma.dropEntitlement.findFirst({
+            where: { purchaseId: purchase.id },
+          });
+          if (!ent) {
+            await prisma.dropEntitlement.create({
+              data: {
+                purchaseId: purchase.id,
+                buyerId,
+                dropId,
+                status: 'active',
+                grantedAt: new Date(),
+              },
+            });
+          }
+        }
+      } catch (e) {
+        console.error('claimFreeDrop race recovery:', e);
+      }
       return {
         success: true,
         alreadyOwned: true,
@@ -290,9 +333,6 @@ async function claimFreeDrop(prisma, { dropId, buyerId }) {
 /**
  * Create the full post-payment records in one transaction:
  * Purchase (success) + Entitlement + Ledger + Creator wallet credit (90%).
- * Creator net goes to availableBalance so they can withdraw.
- * Idempotent on providerReference / idempotencyKey.
- * On first success only: emails buyer receipt + seller sale notice.
  */
 async function fulfillSuccessfulPayment(prisma, {
   dropId,
