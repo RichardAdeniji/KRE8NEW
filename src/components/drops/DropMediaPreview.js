@@ -12,9 +12,9 @@ function isVideoUrl(url = '') {
 }
 
 /**
- * Cover image, or muted video.
- * Free (price 0) / hasAccess: full clip autoplays + loops when in view.
- * Paid + no access: 5s teaser then lock.
+ * Cover image or video.
+ * Free / hasAccess / autoplayFull: full clip autoplays WITH SOUND when in view.
+ * Paid + no access: muted 5s teaser then lock.
  */
 const DropMediaPreview = ({
   src,
@@ -25,7 +25,6 @@ const DropMediaPreview = ({
   aspect = 'feed',
   onUnlockClick,
   onMediaClick,
-  /** Force full autoplay (e.g. free claims on home) */
   autoplayFull = false,
 }) => {
   const rootRef = useRef(null);
@@ -33,18 +32,20 @@ const DropMediaPreview = ({
   const [locked, setLocked] = useState(false);
   const [isVideo, setIsVideo] = useState(() => isVideoUrl(src));
   const [inView, setInView] = useState(aspect !== 'feed');
+  const [soundBlocked, setSoundBlocked] = useState(false);
 
   const isFree = !(Number(price) > 0);
   const fullPlayback = isFree || hasAccess || autoplayFull;
   const shouldGate = !fullPlayback;
+  const wantSound = fullPlayback; // free claims / owned — not muted
   const clickable = typeof onMediaClick === 'function';
 
   useEffect(() => {
     setIsVideo(isVideoUrl(src));
     setLocked(false);
+    setSoundBlocked(false);
   }, [src]);
 
-  // Play when visible on feed (saves bandwidth + satisfies autoplay)
   useEffect(() => {
     if (aspect !== 'feed' || !isVideo) {
       setInView(true);
@@ -57,8 +58,7 @@ const DropMediaPreview = ({
     }
     const obs = new IntersectionObserver(
       (entries) => {
-        const entry = entries[0];
-        setInView(!!entry?.isIntersecting);
+        setInView(!!entries[0]?.isIntersecting);
       },
       { threshold: 0.35, rootMargin: '40px 0px' }
     );
@@ -95,44 +95,89 @@ const DropMediaPreview = ({
 
     v.addEventListener('timeupdate', onTimeUpdate);
     v.addEventListener('ended', onEnded);
-
     return () => {
       v.removeEventListener('timeupdate', onTimeUpdate);
       v.removeEventListener('ended', onEnded);
     };
   }, [isVideo, src, shouldGate]);
 
-  // Autoplay / pause based on view + gate
+  // Autoplay with sound for free/full; muted only for paid teasers
   useEffect(() => {
     const v = videoRef.current;
-    if (!v || !isVideo) return;
+    if (!v || !isVideo) return undefined;
 
-    v.muted = true;
-    v.defaultMuted = true;
     v.playsInline = true;
     v.loop = fullPlayback;
 
     if (locked && shouldGate) {
       v.pause();
-      return;
+      return undefined;
     }
 
     if (!inView) {
       v.pause();
-      return;
+      return undefined;
     }
 
-    const play = async () => {
-      try {
+    let cancelled = false;
+
+    const playWithPreference = async () => {
+      if (wantSound) {
+        v.muted = false;
+        v.defaultMuted = false;
+        v.removeAttribute('muted');
+        try {
+          await v.play();
+          if (!cancelled) setSoundBlocked(false);
+          return;
+        } catch {
+          // Browsers often block unmuted autoplay until a user gesture
+          if (!cancelled) setSoundBlocked(true);
+          try {
+            v.muted = true;
+            await v.play();
+          } catch {
+            /* still blocked */
+          }
+        }
+      } else {
         v.muted = true;
-        const p = v.play();
-        if (p && typeof p.then === 'function') await p;
-      } catch {
-        /* autoplay blocked — user can open Drop */
+        v.defaultMuted = true;
+        try {
+          await v.play();
+        } catch {
+          /* ignore */
+        }
       }
     };
-    play();
-  }, [isVideo, src, fullPlayback, shouldGate, locked, inView]);
+
+    playWithPreference();
+
+    // After any user tap on the page, retry unmuted for free clips
+    const unlockSound = () => {
+      if (!wantSound || cancelled) return;
+      const vid = videoRef.current;
+      if (!vid || !inView) return;
+      vid.muted = false;
+      vid.defaultMuted = false;
+      vid.play()
+        .then(() => setSoundBlocked(false))
+        .catch(() => {});
+    };
+
+    if (wantSound) {
+      document.addEventListener('pointerdown', unlockSound, { once: true, passive: true });
+      document.addEventListener('touchstart', unlockSound, { once: true, passive: true });
+      document.addEventListener('keydown', unlockSound, { once: true });
+    }
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('pointerdown', unlockSound);
+      document.removeEventListener('touchstart', unlockSound);
+      document.removeEventListener('keydown', unlockSound);
+    };
+  }, [isVideo, src, fullPlayback, shouldGate, locked, inView, wantSound]);
 
   const handleReplayPreview = async (e) => {
     e.preventDefault();
@@ -144,6 +189,21 @@ const DropMediaPreview = ({
       v.currentTime = 0;
       v.muted = true;
       await v.play();
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const handleEnableSound = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const v = videoRef.current;
+    if (!v) return;
+    try {
+      v.muted = false;
+      v.defaultMuted = false;
+      await v.play();
+      setSoundBlocked(false);
     } catch {
       /* ignore */
     }
@@ -204,8 +264,8 @@ const DropMediaPreview = ({
         className="drop-media-video"
         src={src}
         playsInline
-        muted
-        autoPlay={fullPlayback}
+        muted={!wantSound}
+        autoPlay={fullPlayback || shouldGate}
         loop={fullPlayback}
         preload={fullPlayback ? 'auto' : 'metadata'}
         controls={fullPlayback && !clickable && hasAccess}
@@ -259,6 +319,17 @@ const DropMediaPreview = ({
 
       {fullPlayback && isFree && aspect === 'feed' && (
         <div className="drop-media-badge drop-media-badge--free">Free</div>
+      )}
+
+      {wantSound && soundBlocked && inView && !locked && (
+        <button
+          type="button"
+          className="drop-media-sound-btn"
+          onClick={handleEnableSound}
+          aria-label="Turn sound on"
+        >
+          Tap for sound
+        </button>
       )}
 
       {clickable && !locked && (

@@ -82,6 +82,20 @@
   color: #F4F1EC;
 }
 
+.drop-media-sound-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  font: 700 12px Figtree, system-ui, sans-serif;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 2px solid #F4F1EC;
+  background: rgba(28, 28, 28, 0.85);
+  color: #F4F1EC;
+  cursor: pointer;
+}
+
 .drop-media-tap-hint {
   position: absolute;
   bottom: 12px;
