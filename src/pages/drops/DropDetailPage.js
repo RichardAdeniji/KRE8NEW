@@ -152,19 +152,20 @@ const DropDetailPage = () => {
   const priceLabel = formatDropPrice(drop.price);
   const isFree = !(Number(drop.price) > 0);
 
+  // Free: label is "Free" → claim on tap → then "View in Library"
   const primaryLabel = buying
     ? isFree
       ? 'Adding…'
       : 'Redirecting…'
     : isFree
-      ? 'Add to Library'
+      ? 'Free'
       : `Buy · ${priceLabel}`;
 
   const cta = (
     <>
       {purchaseState === 'already' && (
         <Link to="/library" className="drops-btn drops-btn-primary drop-cta-btn">
-          <FaCheckCircle /> Open in Library
+          <FaCheckCircle /> View in Library
         </Link>
       )}
       {purchaseState === 'own' && (
@@ -245,7 +246,6 @@ const DropDetailPage = () => {
               </Link>
             )}
 
-            {/* Price + countdown in the page body (desktop / scroll); sticky bar is button-only on mobile */}
             <div className="drop-price-row drop-price-row--body">
               <span className="drops-gold drop-price-value">{priceLabel}</span>
               {drop.saleEndsAt && drop.onSale && <Countdown endsAt={drop.saleEndsAt} />}
@@ -278,14 +278,13 @@ const DropDetailPage = () => {
             </div>
 
             <p className="drop-rights-note">
-              Buying grants personal access under the creator’s stated licence. Video &amp; audio play
+              Buying grants personal access under the creator’s stated licence. Video & audio play
               on KRE8 only (no downloads). Refunds follow KRE8 policy.
             </p>
           </div>
         </div>
       </div>
 
-      {/* Mobile sticky: CTA only — price is already on the Buy button when paid */}
       <div className="drop-sticky-bar" aria-label="Purchase">
         <div className="drop-sticky-cta">{cta}</div>
       </div>
