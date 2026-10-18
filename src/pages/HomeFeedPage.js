@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { LuChevronDown } from 'react-icons/lu';
-import DropMediaPreview from '../components/drops/DropMediaPreview';
+import DropMediaPreview, { isAudioUrl, isVideoUrl } from '../components/drops/DropMediaPreview';
 import { useUser } from '../context/UserContext';
 import { isStaff } from '../utils/staff';
 import { fetchDrops } from '../utils/dropsApi';
@@ -22,6 +22,47 @@ function initials(name = '') {
 
 function isFreeDrop(drop) {
   return !(Number(drop?.price) > 0);
+}
+
+/** Resolve playable src + optional image poster for feed cards (video & music). */
+function resolveFeedMedia(drop) {
+  const cover = drop.coverImage || '';
+  const preview = drop.previewUrl || '';
+  const publicAudio =
+    drop.audioUrl ||
+    drop.streamUrl ||
+    (drop.assets || []).find(
+      (a) =>
+        (a.accessLevel === 'public' || a.accessLevel === 'preview') &&
+        (isAudioUrl(a.url || a.fileName || '') ||
+          String(a.contentType || '').startsWith('audio/'))
+    )?.url;
+
+  const candidates = [preview, cover, publicAudio].filter(Boolean);
+
+  const audioSrc = candidates.find((u) => isAudioUrl(u)) || publicAudio || null;
+  const videoSrc = candidates.find((u) => isVideoUrl(u)) || null;
+
+  // Music category with only an image cover still prefers audio track if we have one
+  if (audioSrc) {
+    const poster = isVideoUrl(cover) || isAudioUrl(cover) ? '' : cover;
+    return { src: audioSrc, poster, mediaKind: 'audio' };
+  }
+
+  if (videoSrc) {
+    return { src: videoSrc, poster: '', mediaKind: 'video' };
+  }
+
+  // Free Music listing: treat category as audio UI even if only artwork (no track URL yet)
+  if (
+    String(drop.category || '').toLowerCase() === 'music' &&
+    cover &&
+    !isVideoUrl(cover)
+  ) {
+    return { src: cover, poster: cover, mediaKind: 'image' };
+  }
+
+  return { src: cover || preview, poster: '', mediaKind: undefined };
 }
 
 const HomeFeedPage = () => {
@@ -259,8 +300,8 @@ const HomeFeedPage = () => {
               const sales = drop._count?.purchases ?? 0;
               const openDrop = () => navigate(href);
               const free = isFreeDrop(drop);
-              // Free claims / free listings: full autoplay on home (no paywall gate)
               const playFull = free || !!drop.hasAccess;
+              const media = resolveFeedMedia(drop);
 
               return (
                 <article key={drop.id} className="ig-post">
@@ -285,7 +326,9 @@ const HomeFeedPage = () => {
 
                   <div className="ig-post-media">
                     <DropMediaPreview
-                      src={drop.coverImage || drop.previewUrl}
+                      src={media.src}
+                      poster={media.poster}
+                      mediaKind={media.mediaKind}
                       alt={drop.title}
                       price={drop.price}
                       hasAccess={playFull}
