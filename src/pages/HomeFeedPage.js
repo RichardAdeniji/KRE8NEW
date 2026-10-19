@@ -6,7 +6,6 @@ import DropMediaPreview, { isAudioUrl, isVideoUrl } from '../components/drops/Dr
 import { useUser } from '../context/UserContext';
 import { isStaff } from '../utils/staff';
 import { fetchDrops, getAssetStreamUrl } from '../utils/dropsApi';
-import { formatDropPrice } from '../utils/money';
 import { FEED_TABS, filterByTab } from '../utils/feedClassify';
 import './drops/drops-shared.css';
 import './HomeFeedPage.css';
@@ -333,7 +332,6 @@ const HomeFeedPage = () => {
               : creator.id
                 ? `/profile/${creator.id}`
                 : href;
-            const sales = drop._count?.purchases ?? 0;
             const openDrop = () => navigate(href);
             const free = isFreeDrop(drop);
             const playFull = free || !!drop.hasAccess;
@@ -375,22 +373,6 @@ const HomeFeedPage = () => {
                           : drop.description}
                       </p>
                     )}
-                  </div>
-
-                  <div className="tt-actions">
-                    <button type="button" className="tt-btn tt-btn--price" onClick={openDrop}>
-                      {formatDropPrice(drop.price)}
-                    </button>
-                    <button type="button" className="tt-btn tt-btn--primary" onClick={openDrop}>
-                      {free ? 'Open' : 'View'}
-                    </button>
-                    {free && <span className="tt-pill tt-pill--free">Free</span>}
-                    {drop.onSale ? (
-                      <span className="tt-pill tt-pill--live">Live</span>
-                    ) : (
-                      <span className="tt-pill">Ended</span>
-                    )}
-                    {sales > 0 && <span className="tt-pill">{sales} sales</span>}
                   </div>
                 </div>
               </article>
