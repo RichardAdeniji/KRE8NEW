@@ -3,7 +3,11 @@ import { FaLock, FaPlay, FaMusic } from 'react-icons/fa';
 import { formatDropPrice } from '../../utils/money';
 import './DropMediaPreview.css';
 
+/** Legacy audio / non-video gated preview length */
 const PREVIEW_SECONDS = 5;
+/** Paid video on feed: loop only this fraction of duration */
+const PAID_VIDEO_PREVIEW_RATIO = 0.07;
+const PAID_VIDEO_PREVIEW_MIN_SEC = 0.75;
 
 /** Clamp extreme ratios so the feed stays readable */
 const MIN_RATIO = 0.55;
@@ -41,9 +45,19 @@ function clampRatio(w, h) {
   return r;
 }
 
+function paidVideoLimit(duration) {
+  if (!duration || !Number.isFinite(duration) || duration <= 0) return PAID_VIDEO_PREVIEW_MIN_SEC;
+  return Math.max(PAID_VIDEO_PREVIEW_MIN_SEC, duration * PAID_VIDEO_PREVIEW_RATIO);
+}
+
 /**
  * Cover image, video, or music/audio.
  * aspect: feed | detail | card | reel (full-screen TikTok)
+ *
+ * Video rules:
+ * - free / hasAccess: full autoplay loop
+ * - paid gated: loop first 7% of duration (no static cover required)
+ * Audio gated: still uses fixed PREVIEW_SECONDS (unchanged)
  */
 const DropMediaPreview = ({
   src,
@@ -70,6 +84,8 @@ const DropMediaPreview = ({
   const isFree = !(Number(price) > 0);
   const fullPlayback = isFree || hasAccess || autoplayFull;
   const shouldGate = !fullPlayback;
+  /** Paid video: continuous 7% loop — never freeze on a lock screen */
+  const videoPercentLoop = shouldGate && kind === 'video';
   const wantSound = fullPlayback;
   const clickable = typeof onMediaClick === 'function';
   const isPlayable = kind === 'video' || kind === 'audio';
@@ -105,6 +121,7 @@ const DropMediaPreview = ({
     } else if (k === 'audio') {
       measureImage(poster || (isAudioUrl(src) ? '' : src));
     } else if (k === 'video') {
+      // Prefer intrinsic video dimensions; optional poster only if provided
       if (poster) measureImage(poster);
     }
 
@@ -135,12 +152,27 @@ const DropMediaPreview = ({
     return () => obs.disconnect();
   }, [aspect, isPlayable, src, isReel]);
 
+  // Gated preview window: video = first 7% loop; audio = fixed seconds then lock
   useEffect(() => {
     const m = mediaRef.current;
     if (!m || !isPlayable) return undefined;
 
     const onTimeUpdate = () => {
       if (!shouldGate) return;
+
+      if (kind === 'video') {
+        const limit = paidVideoLimit(m.duration);
+        if (m.currentTime >= limit) {
+          try {
+            m.currentTime = 0.05;
+          } catch {
+            /* ignore */
+          }
+        }
+        return;
+      }
+
+      // Audio (and any non-video gated): fixed seconds then soft-lock
       if (m.currentTime >= PREVIEW_SECONDS) {
         try {
           m.currentTime = 0.05;
@@ -152,13 +184,21 @@ const DropMediaPreview = ({
     };
 
     const onEnded = () => {
-      if (shouldGate) {
+      if (!shouldGate) return;
+      if (kind === 'video') {
         try {
-          m.currentTime = 0;
+          m.currentTime = 0.05;
           m.play().catch(() => {});
         } catch {
-          setLocked(true);
+          /* ignore */
         }
+        return;
+      }
+      try {
+        m.currentTime = 0;
+        m.play().catch(() => {});
+      } catch {
+        setLocked(true);
       }
     };
 
@@ -175,9 +215,10 @@ const DropMediaPreview = ({
     if (!m || !isPlayable) return undefined;
 
     if (kind === 'video') m.playsInline = true;
+    // Native loop only for full playback; gated video is manual 7% seek-loop
     m.loop = fullPlayback;
 
-    if (locked && shouldGate) {
+    if (locked && shouldGate && !videoPercentLoop) {
       m.pause();
       return undefined;
     }
@@ -210,6 +251,7 @@ const DropMediaPreview = ({
           }
         }
       } else {
+        // Gated video preview: muted by default (autoplay policies)
         m.muted = true;
         m.defaultMuted = true;
         try {
@@ -245,7 +287,7 @@ const DropMediaPreview = ({
       document.removeEventListener('touchstart', unlockSound);
       document.removeEventListener('keydown', unlockSound);
     };
-  }, [isPlayable, src, fullPlayback, shouldGate, locked, inView, wantSound, kind]);
+  }, [isPlayable, src, fullPlayback, shouldGate, locked, inView, wantSound, kind, videoPercentLoop]);
 
   const handleMediaMeta = (e) => {
     if (isReel) return;
@@ -307,6 +349,7 @@ const DropMediaPreview = ({
     dynamicAspect && !isReel ? 'drop-media--dynamic' : '',
     clickable ? 'drop-media--clickable' : '',
     fullPlayback && isPlayable ? 'drop-media--free-play' : '',
+    videoPercentLoop ? 'drop-media--paid-preview' : '',
     kind === 'audio' ? 'drop-media--audio' : '',
     className,
   ]
@@ -401,7 +444,7 @@ const DropMediaPreview = ({
           muted={!wantSound}
           autoPlay={fullPlayback || shouldGate}
           loop={fullPlayback}
-          preload={fullPlayback ? 'auto' : 'metadata'}
+          preload="auto"
           controls={fullPlayback && !clickable && hasAccess}
           onLoadedMetadata={(e) => {
             setKind('video');
@@ -410,7 +453,7 @@ const DropMediaPreview = ({
         />
       )}
 
-      {locked && shouldGate && (
+      {locked && shouldGate && !videoPercentLoop && (
         <div className="drop-media-lock">
           <FaLock className="drop-media-lock-icon" />
           <p className="drop-media-lock-title">Preview ended</p>
@@ -451,7 +494,11 @@ const DropMediaPreview = ({
         </div>
       )}
 
-      {!locked && shouldGate && (
+      {videoPercentLoop && (
+        <div className="drop-media-badge">7% preview</div>
+      )}
+
+      {!locked && shouldGate && !videoPercentLoop && (
         <div className="drop-media-badge">{PREVIEW_SECONDS}s loop</div>
       )}
 
@@ -487,4 +534,4 @@ const DropMediaPreview = ({
 };
 
 export default DropMediaPreview;
-export { isVideoUrl, isAudioUrl, PREVIEW_SECONDS };
+export { isVideoUrl, isAudioUrl, PREVIEW_SECONDS, PAID_VIDEO_PREVIEW_RATIO };
