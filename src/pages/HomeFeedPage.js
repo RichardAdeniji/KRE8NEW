@@ -106,7 +106,9 @@ const HomeFeedPage = () => {
   const staff = isStaff(user);
   const isAdmin =
     user &&
-    (['admin', 'super_admin'].includes(user.userType) || user.role === 'admin');
+    (['admin', 'super_admin'].includes(user.userType) ||
+      user.role === 'admin' ||
+      user.role === 'super_admin');
 
   const [tab, setTab] = useState('for-you');
   const [drops, setDrops] = useState([]);
@@ -199,6 +201,11 @@ const HomeFeedPage = () => {
 
   const visible = useMemo(() => filterByTab(drops, tab), [drops, tab]);
 
+  const go = (path) => {
+    setAccountOpen(false);
+    navigate(path);
+  };
+
   const accountMenu = isAuthenticated ? (
     <div className="tt-account" ref={accountRef}>
       <button
@@ -219,18 +226,47 @@ const HomeFeedPage = () => {
       </button>
       {accountOpen && (
         <div className="tt-account-dropdown" role="menu">
-          <button type="button" className="tt-account-item" role="menuitem" onClick={() => { setAccountOpen(false); navigate('/profile'); }}>Profile</button>
+          <button type="button" className="tt-account-item" role="menuitem" onClick={() => go('/home')}>
+            Home
+          </button>
+          <button type="button" className="tt-account-item" role="menuitem" onClick={() => go('/profile')}>
+            Profile
+          </button>
           {staff && (
             <>
-              <button type="button" className="tt-account-item" role="menuitem" onClick={() => { setAccountOpen(false); navigate('/my-drops'); }}>My Drops</button>
-              <button type="button" className="tt-account-item" role="menuitem" onClick={() => { setAccountOpen(false); navigate('/library'); }}>Library</button>
-              <button type="button" className="tt-account-item" role="menuitem" onClick={() => { setAccountOpen(false); navigate('/drops'); }}>All Drops</button>
+              <button type="button" className="tt-account-item" role="menuitem" onClick={() => go('/library')}>
+                Library
+              </button>
+              <button type="button" className="tt-account-item" role="menuitem" onClick={() => go('/my-drops')}>
+                My Drops
+              </button>
+              <button type="button" className="tt-account-item" role="menuitem" onClick={() => go('/wallet')}>
+                Wallet
+              </button>
             </>
           )}
           {isAdmin && (
-            <button type="button" className="tt-account-item tt-account-item--admin" role="menuitem" onClick={() => { setAccountOpen(false); navigate('/admin/dashboard'); }}>Admin dashboard</button>
+            <button
+              type="button"
+              className="tt-account-item tt-account-item--admin"
+              role="menuitem"
+              onClick={() => go('/admin/dashboard')}
+            >
+              Admin dashboard
+            </button>
           )}
-          <button type="button" className="tt-account-item tt-account-item--muted" role="menuitem" onClick={() => { setAccountOpen(false); logout(); navigate('/'); }}>Log out</button>
+          <button
+            type="button"
+            className="tt-account-item tt-account-item--muted"
+            role="menuitem"
+            onClick={() => {
+              setAccountOpen(false);
+              logout();
+              navigate('/');
+            }}
+          >
+            Log out
+          </button>
         </div>
       )}
     </div>
