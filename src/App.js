@@ -42,6 +42,7 @@ import CreateDropPage from './pages/drops/CreateDropPage';
 import MyDropsPage from './pages/drops/MyDropsPage';
 import DropsPage from './pages/drops/DropsPage';
 import EditDropPage from './pages/drops/EditDropPage';
+import WalletPage from './pages/drops/WalletPage';
 import { useEffect } from 'react';
 import { wakeBackend } from './utils/wakeBackend';
 import { loginPath } from './utils/authRedirect';
@@ -71,7 +72,7 @@ const ConditionalFooter = () => {
     '/login', '/signup', '/register', '/auth', '/forgot-password', '/reset-password',
     '/complete-profile', '/choose-type', '/auth/callback', '/admin/login', '/admin/signup',
     '/admin/dashboard', '/admin/drop-sales', '/terms', '/privacy', '/contact', '/about',
-    '/founders', '/browse-creatives', '/blog', '/error', '/library', '/drops', '/my-drops', '/home'
+    '/founders', '/browse-creatives', '/blog', '/error', '/library', '/drops', '/my-drops', '/home', '/wallet'
   ];
   if (isMobile || noFooterPages.some(page => pathname.startsWith(page))) return null;
   return <Footer />;
@@ -146,6 +147,7 @@ function App() {
                 <Route path="/drops/create" element={staffOnly(<CreateDropPage />)} />
                 <Route path="/drops/:id/edit" element={staffOnly(<EditDropPage />)} />
                 <Route path="/my-drops" element={staffOnly(<MyDropsPage />)} />
+                <Route path="/wallet" element={staffOnly(<WalletPage />)} />
                 <Route path="/drops/:slug/success" element={staffOnly(<DropSuccessPage />)} />
                 <Route path="/drops/:slug" element={staffOnly(<DropDetailPage />)} />
                 <Route path="/library" element={staffOnly(<LibraryPage />)} />
