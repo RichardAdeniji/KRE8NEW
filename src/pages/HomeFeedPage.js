@@ -23,27 +23,61 @@ function isFreeDrop(drop) {
   return drop?.isFree === true || !(Number(drop?.price) > 0);
 }
 
-function resolveCoverPoster(drop) {
+/** Still image poster only (never for video feeds). */
+function resolveImagePoster(drop) {
   const cover = drop.coverImage || '';
   if (cover && !isAudioUrl(cover) && !isVideoUrl(cover)) return cover;
+  return '';
+}
+
+function isVideoDrop(drop) {
+  const primary = drop.primaryContent;
+  if (primary?.mediaKind === 'video') return true;
+  if (isVideoUrl(drop.coverImage || '')) return true;
+  if (isVideoUrl(drop.previewUrl || '')) return true;
+  return false;
+}
+
+function isAudioDrop(drop) {
+  const primary = drop.primaryContent;
+  if (primary?.mediaKind === 'audio') return true;
+  if (isAudioUrl(drop.coverImage || '')) return true;
+  if (isAudioUrl(drop.previewUrl || '')) return true;
+  return false;
+}
+
+/** Prefer any public video URL when stream is unavailable. */
+function resolvePublicVideoSrc(drop) {
+  const cover = drop.coverImage || '';
+  const preview = drop.previewUrl || '';
+  if (isVideoUrl(cover)) return cover;
+  if (isVideoUrl(preview)) return preview;
   return '';
 }
 
 function FeedMediaCard({ drop, free, playFull, onOpen }) {
   const [streamSrc, setStreamSrc] = useState('');
   const [streamKind, setStreamKind] = useState(null);
+  const [streamTried, setStreamTried] = useState(false);
 
   const primary = drop.primaryContent;
-  const wantsFullContent =
-    free &&
-    primary &&
-    (primary.mediaKind === 'audio' || primary.mediaKind === 'video');
+  const videoDrop = isVideoDrop(drop);
+  const audioDrop = isAudioDrop(drop);
+
+  // Free audio: full stream. Free/paid video: try stream so we can play (full or 7%).
+  const wantsStream =
+    primary?.id &&
+    ((videoDrop && primary.mediaKind === 'video') ||
+      (free && audioDrop && primary.mediaKind === 'audio'));
 
   useEffect(() => {
     let cancelled = false;
-    if (!wantsFullContent || !primary?.id) {
-      setStreamSrc('');
-      setStreamKind(null);
+    setStreamSrc('');
+    setStreamKind(null);
+    setStreamTried(false);
+
+    if (!wantsStream || !primary?.id) {
+      setStreamTried(true);
       return undefined;
     }
 
@@ -55,19 +89,62 @@ function FeedMediaCard({ drop, free, playFull, onOpen }) {
           setStreamKind(data.mediaKind || primary.mediaKind);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setStreamTried(true);
+      });
 
     return () => {
       cancelled = true;
     };
-  }, [wantsFullContent, drop.id, primary?.id, primary?.mediaKind]);
+  }, [wantsStream, drop.id, primary?.id, primary?.mediaKind]);
 
-  if (streamSrc && streamKind) {
+  // —— Video path: never use a still cover as the main media ——
+  if (videoDrop) {
+    const videoSrc = streamSrc || (streamTried ? resolvePublicVideoSrc(drop) : '');
+    if (!videoSrc && !streamTried) {
+      return <div className="tt-post-media-loading" aria-hidden />;
+    }
+    if (!videoSrc) {
+      // No video URL available — empty state rather than a photo cover
+      return (
+        <DropMediaPreview
+          src=""
+          poster=""
+          mediaKind="video"
+          alt={drop.title}
+          price={drop.price}
+          hasAccess={playFull}
+          aspect="reel"
+          onMediaClick={onOpen}
+          onUnlockClick={onOpen}
+        />
+      );
+    }
+
+    return (
+      <DropMediaPreview
+        src={videoSrc}
+        poster=""
+        mediaKind="video"
+        alt={drop.title}
+        price={drop.price}
+        hasAccess={playFull}
+        autoplayFull={free || playFull}
+        aspect="reel"
+        onMediaClick={onOpen}
+        onUnlockClick={onOpen}
+      />
+    );
+  }
+
+  // —— Audio (unchanged for now) ——
+  if (streamSrc && streamKind === 'audio') {
     return (
       <DropMediaPreview
         src={streamSrc}
-        poster={resolveCoverPoster(drop)}
-        mediaKind={streamKind}
+        poster={resolveImagePoster(drop)}
+        mediaKind="audio"
         alt={drop.title}
         price={drop.price}
         hasAccess
@@ -87,7 +164,7 @@ function FeedMediaCard({ drop, free, playFull, onOpen }) {
   return (
     <DropMediaPreview
       src={cover}
-      poster={mediaKind === 'audio' ? resolveCoverPoster(drop) : ''}
+      poster={mediaKind === 'audio' ? resolveImagePoster(drop) : mediaKind === 'video' ? '' : resolveImagePoster(drop)}
       mediaKind={mediaKind}
       alt={drop.title}
       price={drop.price}
