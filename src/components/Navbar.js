@@ -88,6 +88,19 @@ const Navbar = () => {
                     >
                       Profile
                     </button>
+                    {staff && (
+                      <button
+                        type="button"
+                        className="navbar-dropdown-item"
+                        role="menuitem"
+                        onClick={() => {
+                          setAccountOpen(false);
+                          navigate('/wallet');
+                        }}
+                      >
+                        Wallet
+                      </button>
+                    )}
                     {isAdmin && (
                       <button
                         type="button"
@@ -160,6 +173,11 @@ const Navbar = () => {
                 <Link to="/profile" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
                   Profile
                 </Link>
+                {staff && (
+                  <Link to="/wallet" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+                    Wallet
+                  </Link>
+                )}
                 {isAdmin && (
                   <Link to="/admin/dashboard" className="mobile-nav-link mobile-nav-link--admin" onClick={() => setIsMenuOpen(false)}>
                     Admin dashboard
