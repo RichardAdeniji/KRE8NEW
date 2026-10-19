@@ -85,7 +85,7 @@ export function resolvePostAuthPath({ next, profileComplete, userType } = {}) {
   }
 
   if (profileComplete) {
-    return safe || consumeAuthNext() || '/profile';
+    return safe || consumeAuthNext() || '/home';
   }
   if (userType === 'freelancer' || userType === 'company') {
     return `/complete-profile/${userType}`;
