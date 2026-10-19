@@ -15,9 +15,17 @@ const Navbar = () => {
   const staff = isStaff(user);
   const isAdmin =
     user &&
-    (['admin', 'super_admin'].includes(user.userType) || user.role === 'admin');
+    (['admin', 'super_admin'].includes(user.userType) ||
+      user.role === 'admin' ||
+      user.role === 'super_admin');
 
   const homeTo = isAuthenticated ? '/home' : '/';
+
+  const go = (path) => {
+    setAccountOpen(false);
+    setIsMenuOpen(false);
+    navigate(path);
+  };
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -29,8 +37,57 @@ const Navbar = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const accountMenuItems = (
+    <>
+      <button type="button" className="navbar-dropdown-item" role="menuitem" onClick={() => go('/home')}>
+        Home
+      </button>
+      <button type="button" className="navbar-dropdown-item" role="menuitem" onClick={() => go('/profile')}>
+        Profile
+      </button>
+      {staff && (
+        <>
+          <button type="button" className="navbar-dropdown-item" role="menuitem" onClick={() => go('/library')}>
+            Library
+          </button>
+          <button type="button" className="navbar-dropdown-item" role="menuitem" onClick={() => go('/my-drops')}>
+            My Drops
+          </button>
+          <button type="button" className="navbar-dropdown-item" role="menuitem" onClick={() => go('/wallet')}>
+            Wallet
+          </button>
+        </>
+      )}
+      {isAdmin && (
+        <button
+          type="button"
+          className="navbar-dropdown-item navbar-dropdown-item--admin"
+          role="menuitem"
+          onClick={() => go('/admin/dashboard')}
+        >
+          Admin dashboard
+        </button>
+      )}
+      <button
+        type="button"
+        className="navbar-dropdown-item navbar-dropdown-item--muted"
+        role="menuitem"
+        onClick={() => {
+          setAccountOpen(false);
+          setIsMenuOpen(false);
+          logout();
+          navigate('/');
+        }}
+      >
+        Log out
+      </button>
+    </>
+  );
+
   return (
-    <header className={`navbar ${isMenuOpen ? 'mobile-menu-open' : ''} ${accountOpen ? 'account-dropdown-open' : ''}`}>
+    <header
+      className={`navbar ${isMenuOpen ? 'mobile-menu-open' : ''} ${accountOpen ? 'account-dropdown-open' : ''}`}
+    >
       <div className="navbar-wrapper">
         <div className="navbar-container">
           <Link to={homeTo} className="navbar-logo">
@@ -39,14 +96,6 @@ const Navbar = () => {
           </Link>
 
           <nav className="navbar-nav-desktop">
-            {isAuthenticated && (
-              <>
-                <Link to="/home" className="navbar-link">
-                  Home
-                </Link>
-                <span className="navbar-separator">·</span>
-              </>
-            )}
             {!staff && (
               <>
                 <Link to="/gigs" className="navbar-link">
@@ -77,55 +126,7 @@ const Navbar = () => {
                 </button>
                 {accountOpen && (
                   <div className="navbar-account-dropdown" role="menu">
-                    <button
-                      type="button"
-                      className="navbar-dropdown-item"
-                      role="menuitem"
-                      onClick={() => {
-                        setAccountOpen(false);
-                        navigate('/profile');
-                      }}
-                    >
-                      Profile
-                    </button>
-                    {staff && (
-                      <button
-                        type="button"
-                        className="navbar-dropdown-item"
-                        role="menuitem"
-                        onClick={() => {
-                          setAccountOpen(false);
-                          navigate('/wallet');
-                        }}
-                      >
-                        Wallet
-                      </button>
-                    )}
-                    {isAdmin && (
-                      <button
-                        type="button"
-                        className="navbar-dropdown-item navbar-dropdown-item--admin"
-                        role="menuitem"
-                        onClick={() => {
-                          setAccountOpen(false);
-                          navigate('/admin/dashboard');
-                        }}
-                      >
-                        Admin dashboard
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="navbar-dropdown-item navbar-dropdown-item--muted"
-                      role="menuitem"
-                      onClick={() => {
-                        setAccountOpen(false);
-                        logout();
-                        navigate('/');
-                      }}
-                    >
-                      Log out
-                    </button>
+                    {accountMenuItems}
                   </div>
                 )}
               </div>
@@ -141,7 +142,12 @@ const Navbar = () => {
             )}
           </nav>
 
-          <button type="button" className="mobile-menu-toggle" onClick={() => setIsMenuOpen(!isMenuOpen)} aria-label="Toggle menu">
+          <button
+            type="button"
+            className="mobile-menu-toggle"
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            aria-label="Toggle menu"
+          >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d={isMenuOpen ? 'M18 6L6 18M6 6l12 12' : 'M3 12h18M3 6h18M3 18h18'} />
             </svg>
@@ -150,11 +156,6 @@ const Navbar = () => {
 
         {isMenuOpen && (
           <div className="navbar-mobile-menu">
-            {isAuthenticated && (
-              <Link to="/home" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
-                Home
-              </Link>
-            )}
             {!staff && (
               <>
                 <Link to="/gigs" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
@@ -170,18 +171,33 @@ const Navbar = () => {
             </Link>
             {isAuthenticated ? (
               <>
-                <Link to="/profile" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+                <button type="button" className="mobile-nav-link mobile-nav-link--button" onClick={() => go('/home')}>
+                  Home
+                </button>
+                <button type="button" className="mobile-nav-link mobile-nav-link--button" onClick={() => go('/profile')}>
                   Profile
-                </Link>
+                </button>
                 {staff && (
-                  <Link to="/wallet" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
-                    Wallet
-                  </Link>
+                  <>
+                    <button type="button" className="mobile-nav-link mobile-nav-link--button" onClick={() => go('/library')}>
+                      Library
+                    </button>
+                    <button type="button" className="mobile-nav-link mobile-nav-link--button" onClick={() => go('/my-drops')}>
+                      My Drops
+                    </button>
+                    <button type="button" className="mobile-nav-link mobile-nav-link--button" onClick={() => go('/wallet')}>
+                      Wallet
+                    </button>
+                  </>
                 )}
                 {isAdmin && (
-                  <Link to="/admin/dashboard" className="mobile-nav-link mobile-nav-link--admin" onClick={() => setIsMenuOpen(false)}>
+                  <button
+                    type="button"
+                    className="mobile-nav-link mobile-nav-link--button mobile-nav-link--admin"
+                    onClick={() => go('/admin/dashboard')}
+                  >
                     Admin dashboard
-                  </Link>
+                  </button>
                 )}
                 <button
                   type="button"
