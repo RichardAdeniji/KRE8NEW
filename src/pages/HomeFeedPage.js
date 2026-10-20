@@ -3,10 +3,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { LuChevronDown } from 'react-icons/lu';
 import DropMediaPreview, { isAudioUrl, isVideoUrl } from '../components/drops/DropMediaPreview';
+import DropPhotoCarousel from '../components/drops/DropPhotoCarousel';
 import { useUser } from '../context/UserContext';
 import { isStaff } from '../utils/staff';
-import { fetchDrops, getAssetStreamUrl } from '../utils/dropsApi';
-import { FEED_TABS, filterByTab } from '../utils/feedClassify';
+import { fetchDrops, getAssetStreamUrl, getAssetDownloadUrl } from '../utils/dropsApi';
+import { FEED_TABS, filterByTab, isPhotoDrop } from '../utils/feedClassify';
 import './drops/drops-shared.css';
 import './HomeFeedPage.css';
 
@@ -23,7 +24,6 @@ function isFreeDrop(drop) {
   return drop?.isFree === true || !(Number(drop?.price) > 0);
 }
 
-/** Still image poster only (never for video feeds). */
 function resolveImagePoster(drop) {
   const cover = drop.coverImage || '';
   if (cover && !isAudioUrl(cover) && !isVideoUrl(cover)) return cover;
@@ -31,6 +31,7 @@ function resolveImagePoster(drop) {
 }
 
 function isVideoDrop(drop) {
+  if (isPhotoDrop(drop)) return false;
   const primary = drop.primaryContent;
   if (primary?.mediaKind === 'video') return true;
   if (isVideoUrl(drop.coverImage || '')) return true;
@@ -39,6 +40,7 @@ function isVideoDrop(drop) {
 }
 
 function isAudioDrop(drop) {
+  if (isPhotoDrop(drop)) return false;
   const primary = drop.primaryContent;
   if (primary?.mediaKind === 'audio') return true;
   if (isAudioUrl(drop.coverImage || '')) return true;
@@ -46,7 +48,6 @@ function isAudioDrop(drop) {
   return false;
 }
 
-/** Prefer any public video URL when stream is unavailable. */
 function resolvePublicVideoSrc(drop) {
   const cover = drop.coverImage || '';
   const preview = drop.previewUrl || '';
@@ -55,17 +56,77 @@ function resolvePublicVideoSrc(drop) {
   return '';
 }
 
+function photoAssetList(drop) {
+  if (Array.isArray(drop.photos) && drop.photos.length) return drop.photos;
+  return (drop.assets || []).filter(
+    (a) =>
+      (a.contentType && String(a.contentType).startsWith('image/')) ||
+      /\.(jpe?g|png|gif|webp|avif)$/i.test(a.fileName || '')
+  );
+}
+
+function PhotoFeedCard({ drop, free, playFull, onOpen }) {
+  const [urls, setUrls] = useState([]);
+  const [lockedCount, setLockedCount] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    const assets = photoAssetList(drop);
+    const canSeeAll = free || playFull;
+
+    (async () => {
+      const resolved = [];
+      if (canSeeAll && assets.length) {
+        for (const a of assets) {
+          try {
+            const dl = await getAssetDownloadUrl(drop.id, a.id);
+            if (dl?.success && dl.url) resolved.push(dl.url);
+          } catch {
+            /* skip */
+          }
+        }
+      }
+      if (!resolved.length && drop.coverImage && !isVideoUrl(drop.coverImage) && !isAudioUrl(drop.coverImage)) {
+        resolved.push(drop.coverImage);
+      }
+      if (!cancelled) {
+        setUrls(resolved);
+        setLockedCount(canSeeAll ? 0 : Math.max(0, assets.length - resolved.length));
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [drop, free, playFull]);
+
+  if (!urls.length) {
+    return <div className="tt-post-media-loading" aria-hidden />;
+  }
+
+  return (
+    <DropPhotoCarousel
+      images={urls}
+      alt={drop.title}
+      aspect="reel"
+      onOpen={onOpen}
+      lockedCount={lockedCount}
+    />
+  );
+}
+
 function FeedMediaCard({ drop, free, playFull, onOpen }) {
   const [streamSrc, setStreamSrc] = useState('');
   const [streamKind, setStreamKind] = useState(null);
   const [streamTried, setStreamTried] = useState(false);
 
   const primary = drop.primaryContent;
+  const photoDrop = isPhotoDrop(drop);
   const videoDrop = isVideoDrop(drop);
   const audioDrop = isAudioDrop(drop);
 
-  // Free audio: full stream. Free/paid video: try stream so we can play (full or 7%).
   const wantsStream =
+    !photoDrop &&
     primary?.id &&
     ((videoDrop && primary.mediaKind === 'video') ||
       (free && audioDrop && primary.mediaKind === 'audio'));
@@ -99,14 +160,16 @@ function FeedMediaCard({ drop, free, playFull, onOpen }) {
     };
   }, [wantsStream, drop.id, primary?.id, primary?.mediaKind]);
 
-  // —— Video path: never use a still cover as the main media ——
+  if (photoDrop) {
+    return <PhotoFeedCard drop={drop} free={free} playFull={playFull} onOpen={onOpen} />;
+  }
+
   if (videoDrop) {
     const videoSrc = streamSrc || (streamTried ? resolvePublicVideoSrc(drop) : '');
     if (!videoSrc && !streamTried) {
       return <div className="tt-post-media-loading" aria-hidden />;
     }
     if (!videoSrc) {
-      // No video URL available — empty state rather than a photo cover
       return (
         <DropMediaPreview
           src=""
@@ -138,12 +201,11 @@ function FeedMediaCard({ drop, free, playFull, onOpen }) {
     );
   }
 
-  // —— Audio (unchanged for now) ——
   if (streamSrc && streamKind === 'audio') {
     return (
       <DropMediaPreview
         src={streamSrc}
-        poster={resolveImagePoster(drop)}
+        poster={free ? '' : resolveImagePoster(drop)}
         mediaKind="audio"
         alt={drop.title}
         price={drop.price}
@@ -161,10 +223,11 @@ function FeedMediaCard({ drop, free, playFull, onOpen }) {
   if (isAudioUrl(cover)) mediaKind = 'audio';
   else if (isVideoUrl(cover)) mediaKind = 'video';
 
+  // Free non-video: prefer autoplay path without treating still as a "cover product"
   return (
     <DropMediaPreview
       src={cover}
-      poster={mediaKind === 'audio' ? resolveImagePoster(drop) : mediaKind === 'video' ? '' : resolveImagePoster(drop)}
+      poster={mediaKind === 'video' || free ? '' : resolveImagePoster(drop)}
       mediaKind={mediaKind}
       alt={drop.title}
       price={drop.price}
@@ -428,7 +491,7 @@ const HomeFeedPage = () => {
             <div className="tt-empty">
               <p>
                 {tab === 'content'
-                  ? 'No video or audio Drops yet.'
+                  ? 'No content Drops yet.'
                   : tab === 'resources'
                     ? 'No resource Drops yet.'
                     : 'Nothing to show here yet.'}
