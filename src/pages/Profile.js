@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
@@ -17,23 +17,34 @@ import './ProfileCreator.css';
 function initials(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return '?';
-  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
   return parts[0][0].toUpperCase();
 }
 
-async function fetchUserProfile(username) {
-  try {
-    const token = localStorage.getItem('kre8_token');
-    const headers = { 'Content-Type': 'application/json' };
-    if (token) headers.Authorization = `Bearer ${token}`;
-    const res = await fetch(buildApiUrl(`/users/${encodeURIComponent(username)}`), { headers });
-    const data = await res.json();
-    if (data.success && data.user) return data.user;
-    return null;
-  } catch (e) {
-    console.error(e);
-    return null;
+function sameUser(a, b) {
+  if (!a || !b) return false;
+  if (a.id != null && b.id != null && String(a.id) === String(b.id)) return true;
+  if (a.email && b.email && String(a.email).toLowerCase() === String(b.email).toLowerCase()) return true;
+  if (a.username && b.username && String(a.username).toLowerCase() === String(b.username).toLowerCase()) {
+    return true;
   }
+  return false;
+}
+
+/** Public profile by username or id — works with or without auth. */
+async function fetchUserProfile(identifier) {
+  const token = localStorage.getItem('kre8_token');
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(buildApiUrl(`/users/${encodeURIComponent(identifier)}`), { headers });
+  const data = await res.json().catch(() => ({}));
+
+  if (res.ok && data.success && data.user) return { ok: true, user: data.user };
+  return {
+    ok: false,
+    status: res.status,
+    message: data.message || (res.status === 404 ? 'Profile not found' : 'Failed to load profile'),
+  };
 }
 
 function isVideoCover(url = '') {
@@ -47,7 +58,11 @@ function DropCell({ drop }) {
   const video = isVideoCover(cover) || drop.primaryContent?.mediaKind === 'video';
 
   return (
-    <Link to={href} className="cp-ce" aria-label={`Open drop, ${free ? 'Free' : formatDropPrice(drop.price)}`}>
+    <Link
+      to={href}
+      className="cp-ce"
+      aria-label={`Open drop, ${free ? 'Free' : formatDropPrice(drop.price)}`}
+    >
       {cover ? (
         video && isVideoCover(cover) ? (
           <video src={cover} muted playsInline preload="metadata" />
@@ -92,13 +107,14 @@ const IconPin = () => (
 
 const Profile = () => {
   const navigate = useNavigate();
-  const { username } = useParams();
+  const { username: routeUsername } = useParams();
   const location = useLocation();
-  const { user: currentUser, isAuthenticated, loading, logout } = useUser();
+  const { user: currentUser, isAuthenticated, loading: authLoading, logout } = useUser();
   const navigateToError = useErrorNavigation();
 
   const [profileUser, setProfileUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [isCurrentUser, setIsCurrentUser] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [tab, setTab] = useState('drops');
@@ -107,75 +123,130 @@ const Profile = () => {
   const [libraryItems, setLibraryItems] = useState([]);
   const [libraryLoading, setLibraryLoading] = useState(false);
 
+  const requestIdRef = useRef(0);
   const dropsAccess = canAccessDrops(currentUser);
   const viewerIsStaff = isStaff(currentUser);
 
+  // Own profile route: /profile  |  Other: /profile/:username or /p/:username
+  const viewingOther = Boolean(routeUsername);
+
   useEffect(() => {
-    if (loading) return;
+    // Wait for auth bootstrap only when we need the session (own profile)
+    if (!viewingOther && authLoading) return;
+
+    const reqId = ++requestIdRef.current;
+    let cancelled = false;
+
+    const finish = (user, mine) => {
+      if (cancelled || reqId !== requestIdRef.current) return;
+      setProfileUser(user);
+      setIsCurrentUser(!!mine);
+      setLoadError('');
+      setIsLoading(false);
+    };
+
+    const fail = (message, hard = false) => {
+      if (cancelled || reqId !== requestIdRef.current) return;
+      setProfileUser(null);
+      setIsCurrentUser(false);
+      setLoadError(message || 'Failed to load profile');
+      setIsLoading(false);
+      if (hard) navigateToError(new Error(message || 'Profile not found'));
+    };
 
     const load = async () => {
       setIsLoading(true);
-      try {
-        if (!username && isAuthenticated && currentUser) {
-          setProfileUser(currentUser);
-          setIsCurrentUser(true);
-          setIsLoading(false);
-          if (currentUser.username && currentUser.username !== currentUser.email) {
-            const fresh = await fetchUserProfile(currentUser.username);
-            if (fresh) setProfileUser(fresh);
+      setLoadError('');
+      setDrops([]);
+      setTab('drops');
+
+      // —— Own profile (/profile) ——
+      if (!viewingOther) {
+        if (!isAuthenticated) {
+          navigate(loginPath('/profile'), { replace: true });
+          return;
+        }
+        // Auth says logged in but user object not ready yet — keep spinner
+        if (!currentUser) {
+          setIsLoading(true);
+          return;
+        }
+
+        // Show session user immediately so the page never sticks blank
+        finish(currentUser, true);
+
+        const handle = currentUser.username;
+        if (handle && handle !== currentUser.email) {
+          const result = await fetchUserProfile(handle);
+          if (cancelled || reqId !== requestIdRef.current) return;
+          if (result.ok) {
+            setProfileUser(result.user);
+            setIsCurrentUser(true);
           }
-          return;
         }
-
-        if (!username) {
-          navigate(loginPath('/profile'));
-          return;
-        }
-
-        const isPublicRoute = location.pathname.startsWith('/p/');
-        if (!isAuthenticated && !isPublicRoute) {
-          navigate(loginPath(`/profile/${username}`));
-          return;
-        }
-
-        const userData = await fetchUserProfile(username);
-        if (!userData) {
-          navigateToError(new Error('Profile not found.'));
-          return;
-        }
-        setProfileUser(userData);
-        const mine =
-          isAuthenticated &&
-          currentUser &&
-          (currentUser.id === userData.id || currentUser.email === userData.email);
-        setIsCurrentUser(!!mine);
-      } catch (err) {
-        navigateToError(err);
-      } finally {
-        setIsLoading(false);
+        return;
       }
+
+      // —— Other profile (/profile/:username or /p/:username) ——
+      // Logged-in and logged-out both allowed. Public API, no auth gate.
+      const result = await fetchUserProfile(routeUsername);
+      if (cancelled || reqId !== requestIdRef.current) return;
+
+      if (!result.ok) {
+        fail(result.message, result.status === 404);
+        return;
+      }
+
+      const mine = isAuthenticated && sameUser(currentUser, result.user);
+      finish(result.user, mine);
     };
 
-    load();
-  }, [username, isAuthenticated, loading, currentUser, navigate, location.pathname, navigateToError]);
+    load().catch((err) => {
+      console.error(err);
+      fail('Network error loading profile');
+    });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: key off ids / route, not whole user object
+  }, [
+    routeUsername,
+    viewingOther,
+    authLoading,
+    isAuthenticated,
+    currentUser?.id,
+    currentUser?.username,
+    navigate,
+    location.pathname,
+  ]);
 
   const loadDrops = useCallback(async () => {
     if (!profileUser) return;
     setDropsLoading(true);
     try {
+      // Own catalogue (staff pilot)
       if (isCurrentUser && dropsAccess) {
         const data = await fetchMyDrops({ page: 1, limit: 60 });
         setDrops((data.drops || []).filter((d) => d.status !== 'removed' && d.status !== 'draft'));
-      } else if (dropsAccess) {
+        return;
+      }
+
+      // Anyone with drops access can filter public list by creator
+      if (dropsAccess) {
         const data = await fetchDrops({ page: 1, limit: 50 });
         setDrops(
           (data.drops || []).filter(
-            (d) => d.creatorId === profileUser.id || d.creator?.id === profileUser.id
+            (d) =>
+              String(d.creatorId) === String(profileUser.id) ||
+              String(d.creator?.id) === String(profileUser.id)
           )
         );
-      } else {
-        setDrops([]);
+        return;
       }
+
+      // Viewers without drops pilot access still see an empty grid (profile identity works)
+      setDrops([]);
     } catch (e) {
       console.error(e);
       setDrops([]);
@@ -224,7 +295,7 @@ const Profile = () => {
     }
   };
 
-  if (loading || isLoading) {
+  if (authLoading && !viewingOther) {
     return (
       <div className="cp-page">
         <Navbar />
@@ -233,7 +304,31 @@ const Profile = () => {
     );
   }
 
-  if (!profileUser) return null;
+  if (isLoading) {
+    return (
+      <div className="cp-page">
+        <Navbar />
+        <div className="cp-loading">Loading profile…</div>
+      </div>
+    );
+  }
+
+  if (loadError || !profileUser) {
+    return (
+      <div className="cp-page">
+        <Navbar />
+        <div className="cp-main">
+          <div className="cp-em">
+            <h3>Profile not found</h3>
+            <p>{loadError || 'This profile may have been removed or the username changed.'}</p>
+            <Link to="/home" className="cp-bt">
+              Back to home
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const handle = profileUser.username || profileUser.email?.split('@')[0] || 'user';
   const displayName = profileUser.fullName || handle;
@@ -271,7 +366,12 @@ const Profile = () => {
                     <IconPlus /> Create Drop
                   </Link>
                 )}
-                <button type="button" className="cp-bt cp-bt--ic" aria-label="Share profile" onClick={handleShare}>
+                <button
+                  type="button"
+                  className="cp-bt cp-bt--ic"
+                  aria-label="Share profile"
+                  onClick={handleShare}
+                >
                   <IconShare />
                 </button>
               </>
@@ -412,7 +512,11 @@ const Profile = () => {
                       : 'This creator hasn’t added details yet.'}
                   </p>
                   {isCurrentUser ? (
-                    <button type="button" className="cp-bt cp-bt--p" onClick={() => setIsEditOpen(true)}>
+                    <button
+                      type="button"
+                      className="cp-bt cp-bt--p"
+                      onClick={() => setIsEditOpen(true)}
+                    >
                       Edit profile
                     </button>
                   ) : null}
