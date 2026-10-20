@@ -124,6 +124,8 @@ function FeedMediaCard({ drop, free, playFull, onOpen }) {
   const photoDrop = isPhotoDrop(drop);
   const videoDrop = isVideoDrop(drop);
   const audioDrop = isAudioDrop(drop);
+  // Free: no navigation — only paid opens detail/buy
+  const openHandler = free ? undefined : onOpen;
 
   const wantsStream =
     !photoDrop &&
@@ -161,7 +163,7 @@ function FeedMediaCard({ drop, free, playFull, onOpen }) {
   }, [wantsStream, drop.id, primary?.id, primary?.mediaKind]);
 
   if (photoDrop) {
-    return <PhotoFeedCard drop={drop} free={free} playFull={playFull} onOpen={onOpen} />;
+    return <PhotoFeedCard drop={drop} free={free} playFull={playFull} onOpen={openHandler} />;
   }
 
   if (videoDrop) {
@@ -179,8 +181,8 @@ function FeedMediaCard({ drop, free, playFull, onOpen }) {
           price={drop.price}
           hasAccess={playFull}
           aspect="reel"
-          onMediaClick={onOpen}
-          onUnlockClick={onOpen}
+          onMediaClick={openHandler}
+          onUnlockClick={openHandler}
         />
       );
     }
@@ -195,8 +197,8 @@ function FeedMediaCard({ drop, free, playFull, onOpen }) {
         hasAccess={playFull}
         autoplayFull={free || playFull}
         aspect="reel"
-        onMediaClick={onOpen}
-        onUnlockClick={onOpen}
+        onMediaClick={openHandler}
+        onUnlockClick={openHandler}
       />
     );
   }
@@ -212,8 +214,8 @@ function FeedMediaCard({ drop, free, playFull, onOpen }) {
         hasAccess
         autoplayFull
         aspect="reel"
-        onMediaClick={onOpen}
-        onUnlockClick={onOpen}
+        onMediaClick={openHandler}
+        onUnlockClick={openHandler}
       />
     );
   }
@@ -223,7 +225,6 @@ function FeedMediaCard({ drop, free, playFull, onOpen }) {
   if (isAudioUrl(cover)) mediaKind = 'audio';
   else if (isVideoUrl(cover)) mediaKind = 'video';
 
-  // Free non-video: prefer autoplay path without treating still as a "cover product"
   return (
     <DropMediaPreview
       src={cover}
@@ -234,8 +235,8 @@ function FeedMediaCard({ drop, free, playFull, onOpen }) {
       hasAccess={playFull}
       autoplayFull={free}
       aspect="reel"
-      onMediaClick={onOpen}
-      onUnlockClick={onOpen}
+      onMediaClick={openHandler}
+      onUnlockClick={openHandler}
     />
   );
 }
@@ -507,13 +508,14 @@ const HomeFeedPage = () => {
               ? `/profile/${creator.username}`
               : creator.id
                 ? `/profile/${creator.id}`
-                : href;
-            const openDrop = () => navigate(href);
+                : null;
             const free = isFreeDrop(drop);
             const playFull = free || !!drop.hasAccess;
+            // Only paid content navigates to the Drop page (buy / unlock)
+            const openDrop = free ? undefined : () => navigate(href);
 
             return (
-              <article key={drop.id} className="tt-post">
+              <article key={drop.id} className={`tt-post${free ? ' tt-post--free' : ' tt-post--paid'}`}>
                 <div className="tt-post-media">
                   <FeedMediaCard
                     drop={drop}
@@ -524,24 +526,40 @@ const HomeFeedPage = () => {
                 </div>
 
                 <div className="tt-post-overlay">
-                  <Link to={profileTo} className="tt-creator">
-                    {creator.profilePicture ? (
-                      <img src={creator.profilePicture} alt="" className="tt-creator-avatar" />
-                    ) : (
-                      <span className="tt-creator-avatar tt-creator-avatar--fallback">
-                        {initials(creator.fullName)}
-                      </span>
-                    )}
-                    <div className="tt-creator-meta">
-                      <span className="tt-creator-name">
-                        {creator.username ? `@${creator.username}` : creator.fullName || 'Creator'}
-                      </span>
-                      <span className="tt-creator-cat">{drop.category}</span>
+                  {profileTo ? (
+                    <Link to={profileTo} className="tt-creator">
+                      {creator.profilePicture ? (
+                        <img src={creator.profilePicture} alt="" className="tt-creator-avatar" />
+                      ) : (
+                        <span className="tt-creator-avatar tt-creator-avatar--fallback">
+                          {initials(creator.fullName)}
+                        </span>
+                      )}
+                      <div className="tt-creator-meta">
+                        <span className="tt-creator-name">
+                          {creator.username ? `@${creator.username}` : creator.fullName || 'Creator'}
+                        </span>
+                        <span className="tt-creator-cat">{drop.category}</span>
+                      </div>
+                    </Link>
+                  ) : (
+                    <div className="tt-creator">
+                      <span className="tt-creator-avatar tt-creator-avatar--fallback">?</span>
+                      <div className="tt-creator-meta">
+                        <span className="tt-creator-name">Creator</span>
+                        <span className="tt-creator-cat">{drop.category}</span>
+                      </div>
                     </div>
-                  </Link>
+                  )}
 
                   <div className="tt-caption">
-                    <Link to={href} className="tt-caption-title">{drop.title}</Link>
+                    {free ? (
+                      <span className="tt-caption-title">{drop.title}</span>
+                    ) : (
+                      <Link to={href} className="tt-caption-title">
+                        {drop.title}
+                      </Link>
+                    )}
                     {drop.description && (
                       <p className="tt-caption-body">
                         {drop.description.length > 110
