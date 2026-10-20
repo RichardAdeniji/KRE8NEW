@@ -262,6 +262,7 @@ const HomeFeedPage = () => {
   const feedRef = useRef(null);
   const loadingRef = useRef(false);
   const accountRef = useRef(null);
+  const wheelLockRef = useRef(false);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -272,6 +273,53 @@ const HomeFeedPage = () => {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  // Lock document scroll while the feed is mounted so only .tt-feed moves
+  useEffect(() => {
+    if (!dropsUser || !isAuthenticated) return undefined;
+    const prevHtml = document.documentElement.style.overflow;
+    const prevBody = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = prevHtml;
+      document.body.style.overflow = prevBody;
+    };
+  }, [dropsUser, isAuthenticated]);
+
+  // Desktop / trackpad: one wheel gesture → one full post
+  useEffect(() => {
+    const el = feedRef.current;
+    if (!el || !dropsUser) return undefined;
+
+    const onWheel = (e) => {
+      // Let nested horizontal carousels keep their own gestures
+      if (e.target.closest && e.target.closest('[data-horizontal-scroll]')) return;
+
+      if (wheelLockRef.current) {
+        e.preventDefault();
+        return;
+      }
+
+      if (Math.abs(e.deltaY) < 6) return;
+
+      e.preventDefault();
+      wheelLockRef.current = true;
+
+      const h = el.clientHeight || window.innerHeight;
+      const current = Math.round(el.scrollTop / h);
+      const dir = e.deltaY > 0 ? 1 : -1;
+      const nextIndex = Math.max(0, current + dir);
+      el.scrollTo({ top: nextIndex * h, behavior: 'smooth' });
+
+      window.setTimeout(() => {
+        wheelLockRef.current = false;
+      }, 520);
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [dropsUser, drops.length, tab]);
 
   const loadPage = useCallback(async (pageNum, append) => {
     if (loadingRef.current) return;
