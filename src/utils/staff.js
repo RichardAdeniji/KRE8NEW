@@ -5,10 +5,11 @@
  * - role: admin | super_admin | moderator
  * - userType: admin | super_admin
  *
- * Creative (seller / feed participant):
- * - userType: creative
+ * Creative accounts on KRE8:
+ * - userType: freelancer  (primary public “creative” class in signup)
+ * - userType: creative    (legacy / explicit, if set in DB)
  *
- * Everyone else (freelancer, professional, business, …) stays off Drops UI.
+ * Not included: company, professional, client, and other non-talent types.
  */
 
 export function isStaff(user) {
@@ -23,10 +24,12 @@ export function isStaff(user) {
   return false;
 }
 
+/** Talent / creator side of the marketplace. */
 export function isCreative(user) {
   if (!user) return false;
   const userType = String(user.userType || '').toLowerCase();
-  return userType === 'creative';
+  // Signup only allows freelancer (not “creative”) — map both.
+  return userType === 'creative' || userType === 'freelancer';
 }
 
 /** Home feed, My Drops, Library, Wallet, create/edit Drop. */
