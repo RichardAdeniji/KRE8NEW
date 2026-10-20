@@ -51,11 +51,54 @@ function isVideoCover(url = '') {
   return /\.(mp4|webm|mov)(\?|$)/i.test(url);
 }
 
+/** Still first frame only — no playback on the profile grid. */
+function VideoFirstFrame({ src }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+
+    const pinFrame = () => {
+      try {
+        // Nudge off exact 0 so browsers paint a frame
+        if (el.currentTime < 0.05) el.currentTime = 0.05;
+      } catch {
+        /* ignore seek errors */
+      }
+      el.pause();
+    };
+
+    el.addEventListener('loadedmetadata', pinFrame);
+    el.addEventListener('loadeddata', pinFrame);
+    el.addEventListener('seeked', () => el.pause());
+
+    if (el.readyState >= 1) pinFrame();
+
+    return () => {
+      el.removeEventListener('loadedmetadata', pinFrame);
+      el.removeEventListener('loadeddata', pinFrame);
+    };
+  }, [src]);
+
+  return (
+    <video
+      ref={ref}
+      src={src}
+      muted
+      playsInline
+      preload="metadata"
+      // Intentionally no autoPlay / controls — static cover
+    />
+  );
+}
+
 function DropCell({ drop }) {
   const href = `/drops/${drop.slug || drop.id}`;
   const free = drop.isFree === true || !(Number(drop.price) > 0);
   const cover = drop.coverImage || '';
-  const video = isVideoCover(cover) || drop.primaryContent?.mediaKind === 'video';
+  const isVid = isVideoCover(cover) || drop.primaryContent?.mediaKind === 'video';
+  const videoSrc = isVideoCover(cover) ? cover : '';
 
   return (
     <Link
@@ -63,19 +106,17 @@ function DropCell({ drop }) {
       className="cp-ce"
       aria-label={`Open drop, ${free ? 'Free' : formatDropPrice(drop.price)}`}
     >
-      {cover ? (
-        video && isVideoCover(cover) ? (
-          <video src={cover} muted playsInline preload="metadata" />
-        ) : (
-          <img src={cover} alt="" loading="lazy" />
-        )
+      {videoSrc ? (
+        <VideoFirstFrame src={videoSrc} />
+      ) : cover ? (
+        <img src={cover} alt="" loading="lazy" />
       ) : (
         <div className="cp-ce-empty">{drop.title || 'Drop'}</div>
       )}
       <span className={`cp-bd ${free ? 'cp-bd--f' : 'cp-bd--pr'}`}>
         {free ? 'Free' : formatDropPrice(drop.price)}
       </span>
-      {video && (
+      {isVid && (
         <span className="cp-bd cp-bd--v" aria-hidden>
           <svg viewBox="0 0 10 10">
             <path d="M2 1l7 4-7 4z" />
@@ -109,7 +150,7 @@ const Profile = () => {
   const navigate = useNavigate();
   const { username: routeUsername } = useParams();
   const location = useLocation();
-  const { user: currentUser, isAuthenticated, loading: authLoading, logout } = useUser();
+  const { user: currentUser, isAuthenticated, loading: authLoading } = useUser();
   const navigateToError = useErrorNavigation();
 
   const [profileUser, setProfileUser] = useState(null);
@@ -126,12 +167,10 @@ const Profile = () => {
   const requestIdRef = useRef(0);
   const dropsAccess = canAccessDrops(currentUser);
   const viewerIsStaff = isStaff(currentUser);
-
-  // Own profile route: /profile  |  Other: /profile/:username or /p/:username
   const viewingOther = Boolean(routeUsername);
+  const showLibraryTab = isCurrentUser && dropsAccess;
 
   useEffect(() => {
-    // Wait for auth bootstrap only when we need the session (own profile)
     if (!viewingOther && authLoading) return;
 
     const reqId = ++requestIdRef.current;
@@ -160,19 +199,16 @@ const Profile = () => {
       setDrops([]);
       setTab('drops');
 
-      // —— Own profile (/profile) ——
       if (!viewingOther) {
         if (!isAuthenticated) {
           navigate(loginPath('/profile'), { replace: true });
           return;
         }
-        // Auth says logged in but user object not ready yet — keep spinner
         if (!currentUser) {
           setIsLoading(true);
           return;
         }
 
-        // Show session user immediately so the page never sticks blank
         finish(currentUser, true);
 
         const handle = currentUser.username;
@@ -187,8 +223,6 @@ const Profile = () => {
         return;
       }
 
-      // —— Other profile (/profile/:username or /p/:username) ——
-      // Logged-in and logged-out both allowed. Public API, no auth gate.
       const result = await fetchUserProfile(routeUsername);
       if (cancelled || reqId !== requestIdRef.current) return;
 
@@ -209,7 +243,7 @@ const Profile = () => {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: key off ids / route, not whole user object
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     routeUsername,
     viewingOther,
@@ -225,14 +259,12 @@ const Profile = () => {
     if (!profileUser) return;
     setDropsLoading(true);
     try {
-      // Own catalogue (staff pilot)
       if (isCurrentUser && dropsAccess) {
         const data = await fetchMyDrops({ page: 1, limit: 60 });
         setDrops((data.drops || []).filter((d) => d.status !== 'removed' && d.status !== 'draft'));
         return;
       }
 
-      // Anyone with drops access can filter public list by creator
       if (dropsAccess) {
         const data = await fetchDrops({ page: 1, limit: 50 });
         setDrops(
@@ -245,7 +277,6 @@ const Profile = () => {
         return;
       }
 
-      // Viewers without drops pilot access still see an empty grid (profile identity works)
       setDrops([]);
     } catch (e) {
       console.error(e);
@@ -260,7 +291,7 @@ const Profile = () => {
   }, [profileUser, tab, loadDrops]);
 
   useEffect(() => {
-    if (!isCurrentUser || tab !== 'library' || !dropsAccess) return;
+    if (!showLibraryTab || tab !== 'library') return;
     let cancelled = false;
     setLibraryLoading(true);
     fetchLibrary({ page: 1, limit: 40 })
@@ -278,7 +309,7 @@ const Profile = () => {
     return () => {
       cancelled = true;
     };
-  }, [isCurrentUser, tab, dropsAccess]);
+  }, [showLibraryTab, tab]);
 
   const handleShare = async () => {
     const h = profileUser?.username || profileUser?.id;
@@ -334,7 +365,6 @@ const Profile = () => {
   const displayName = profileUser.fullName || handle;
   const dropCount = drops.length;
   const craft = profileUser.primarySkill || '';
-  const skills = [profileUser.primarySkill, profileUser.secondarySkill].filter(Boolean);
 
   return (
     <div className="cp-page">
@@ -407,26 +437,18 @@ const Profile = () => {
           </div>
         </header>
 
-        <div className="cp-tabs" role="tablist" aria-label="Profile sections">
-          <button
-            type="button"
-            className="cp-tab"
-            role="tab"
-            aria-selected={tab === 'drops'}
-            onClick={() => setTab('drops')}
-          >
-            Drops
-          </button>
-          <button
-            type="button"
-            className="cp-tab"
-            role="tab"
-            aria-selected={tab === 'about'}
-            onClick={() => setTab('about')}
-          >
-            About
-          </button>
-          {isCurrentUser && dropsAccess ? (
+        {/* About lives under the username — tabs only when Library is available */}
+        {showLibraryTab ? (
+          <div className="cp-tabs" role="tablist" aria-label="Profile sections">
+            <button
+              type="button"
+              className="cp-tab"
+              role="tab"
+              aria-selected={tab === 'drops'}
+              onClick={() => setTab('drops')}
+            >
+              Drops
+            </button>
             <button
               type="button"
               className="cp-tab"
@@ -436,8 +458,14 @@ const Profile = () => {
             >
               Library
             </button>
-          ) : null}
-        </div>
+          </div>
+        ) : (
+          <div className="cp-tabs" role="tablist" aria-label="Profile sections">
+            <button type="button" className="cp-tab" role="tab" aria-selected>
+              Drops
+            </button>
+          </div>
+        )}
 
         <div role="tabpanel">
           {tab === 'drops' && (
@@ -468,64 +496,7 @@ const Profile = () => {
             </>
           )}
 
-          {tab === 'about' && (
-            <>
-              {profileUser.bio || skills.length ? (
-                <div className="cp-cd">
-                  <h4>Bio</h4>
-                  <p>{profileUser.bio || 'No bio yet.'}</p>
-                  {skills.length > 0 && (
-                    <>
-                      <h4>Skills</h4>
-                      <div className="cp-ch">
-                        {skills.map((s) => (
-                          <span key={s}>{s}</span>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                  {isCurrentUser && (
-                    <div style={{ marginTop: 22 }}>
-                      <button type="button" className="cp-bt" onClick={() => setIsEditOpen(true)}>
-                        Edit profile
-                      </button>
-                      <button
-                        type="button"
-                        className="cp-bt"
-                        style={{ marginLeft: 8 }}
-                        onClick={() => {
-                          logout();
-                          navigate('/');
-                        }}
-                      >
-                        Log out
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="cp-em">
-                  <h3>Nothing here yet</h3>
-                  <p>
-                    {isCurrentUser
-                      ? 'Add a bio and your skills so people know your craft.'
-                      : 'This creator hasn’t added details yet.'}
-                  </p>
-                  {isCurrentUser ? (
-                    <button
-                      type="button"
-                      className="cp-bt cp-bt--p"
-                      onClick={() => setIsEditOpen(true)}
-                    >
-                      Edit profile
-                    </button>
-                  ) : null}
-                </div>
-              )}
-            </>
-          )}
-
-          {tab === 'library' && isCurrentUser && (
+          {tab === 'library' && showLibraryTab && (
             <>
               <p className="cp-lh">Claimed and purchased · only you can see this</p>
               {libraryLoading && <div className="cp-loading">Loading library…</div>}
@@ -550,7 +521,11 @@ const Profile = () => {
                       className="cp-rw"
                     >
                       <div className="cp-th">
-                        {drop.coverImage ? <img src={drop.coverImage} alt="" /> : null}
+                        {drop.coverImage && !isVideoCover(drop.coverImage) ? (
+                          <img src={drop.coverImage} alt="" />
+                        ) : drop.coverImage && isVideoCover(drop.coverImage) ? (
+                          <VideoFirstFrame src={drop.coverImage} />
+                        ) : null}
                       </div>
                       <div className="cp-ri">
                         <b>{drop.title || 'Drop'}</b>
