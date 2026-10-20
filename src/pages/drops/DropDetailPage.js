@@ -4,11 +4,19 @@ import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
 import { FaArrowLeft, FaLock, FaCheckCircle, FaClock } from 'react-icons/fa';
 import Navbar from '../../components/Navbar';
-import DropMediaPreview from '../../components/drops/DropMediaPreview';
+import DropMediaPreview, { isAudioUrl, isVideoUrl } from '../../components/drops/DropMediaPreview';
+import DropPhotoCarousel from '../../components/drops/DropPhotoCarousel';
 import { useUser } from '../../context/UserContext';
-import { fetchDrop, startCheckout, canPurchase, claimFreeDrop } from '../../utils/dropsApi';
+import {
+  fetchDrop,
+  startCheckout,
+  canPurchase,
+  claimFreeDrop,
+  getAssetDownloadUrl,
+} from '../../utils/dropsApi';
 import { formatDropPrice } from '../../utils/money';
 import { loginPath } from '../../utils/authRedirect';
+import { isPhotoDrop } from '../../utils/feedClassify';
 import './drops-shared.css';
 import './DropDetailPage.css';
 
@@ -41,6 +49,56 @@ function Countdown({ endsAt }) {
     <div className="drop-countdown">
       <FaClock /> <span>{left}</span>
     </div>
+  );
+}
+
+function DetailPhotoGallery({ drop, hasAccess }) {
+  const [urls, setUrls] = useState([]);
+  const [lockedCount, setLockedCount] = useState(0);
+  const free = drop?.isFree === true || !(Number(drop?.price) > 0);
+  const canSee = hasAccess || free;
+
+  useEffect(() => {
+    let cancelled = false;
+    const assets = (drop.photos || drop.assets || []).filter(
+      (a) =>
+        (a.contentType && String(a.contentType).startsWith('image/')) ||
+        /\.(jpe?g|png|gif|webp|avif)$/i.test(a.fileName || '')
+    );
+
+    (async () => {
+      const resolved = [];
+      if (canSee && assets.length) {
+        for (const a of assets) {
+          try {
+            const dl = await getAssetDownloadUrl(drop.id, a.id);
+            if (dl?.success && dl.url) resolved.push(dl.url);
+          } catch {
+            /* skip */
+          }
+        }
+      }
+      if (!resolved.length && drop.coverImage && !isVideoUrl(drop.coverImage) && !isAudioUrl(drop.coverImage)) {
+        resolved.push(drop.coverImage);
+      }
+      if (!cancelled) {
+        setUrls(resolved);
+        setLockedCount(canSee ? 0 : Math.max(0, assets.length - (resolved.length ? 1 : 0)));
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [drop, canSee]);
+
+  return (
+    <DropPhotoCarousel
+      images={urls}
+      alt={drop.title}
+      aspect="detail"
+      lockedCount={lockedCount}
+    />
   );
 }
 
@@ -151,8 +209,8 @@ const DropDetailPage = () => {
   const hasAccess = !!drop.hasAccess || purchaseState === 'already' || purchaseState === 'own';
   const priceLabel = formatDropPrice(drop.price);
   const isFree = !(Number(drop.price) > 0);
+  const photoSet = isPhotoDrop(drop);
 
-  // Free: "Add to Library" → claim → then "View in Library"
   const primaryLabel = buying
     ? isFree
       ? 'Adding…'
@@ -207,14 +265,18 @@ const DropDetailPage = () => {
         <div className="drop-detail-grid">
           <div className="drop-detail-media">
             <div className="drop-cover-frame">
-              <DropMediaPreview
-                src={mediaSrc}
-                alt={drop.title}
-                price={drop.price}
-                hasAccess={hasAccess}
-                aspect="detail"
-                onUnlockClick={purchaseState === 'can' ? handleBuy : undefined}
-              />
+              {photoSet ? (
+                <DetailPhotoGallery drop={drop} hasAccess={hasAccess} />
+              ) : (
+                <DropMediaPreview
+                  src={mediaSrc}
+                  alt={drop.title}
+                  price={drop.price}
+                  hasAccess={hasAccess}
+                  aspect="detail"
+                  onUnlockClick={purchaseState === 'can' ? handleBuy : undefined}
+                />
+              )}
             </div>
           </div>
 
@@ -253,7 +315,7 @@ const DropDetailPage = () => {
 
             <div className="drop-cta drop-cta--desktop">{cta}</div>
 
-            {contentAssets.length > 0 && (
+            {contentAssets.length > 0 && !photoSet && (
               <div className="drop-includes">
                 <h3>What’s included</h3>
                 <ul>
@@ -279,7 +341,8 @@ const DropDetailPage = () => {
 
             <p className="drop-rights-note">
               Buying grants personal access under the creator’s stated licence. Video & audio play
-              on KRE8 only (no downloads). Refunds follow KRE8 policy.
+              on KRE8 only (no downloads). Photo sets can be viewed as a gallery; downloads follow
+              KRE8 policy.
             </p>
           </div>
         </div>
