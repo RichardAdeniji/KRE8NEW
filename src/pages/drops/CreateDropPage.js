@@ -33,6 +33,7 @@ const CreateDropPage = () => {
   });
   const [extras, setExtras] = useState({});
   const [contentFile, setContentFile] = useState(null);
+  const [photoFiles, setPhotoFiles] = useState([]);
   const [coverFile, setCoverFile] = useState(null);
 
   React.useEffect(() => {
@@ -52,6 +53,12 @@ const CreateDropPage = () => {
     form.priceNaira === '' || form.priceNaira === null
       ? 0
       : Math.max(0, Number(form.priceNaira) || 0);
+  const isFree = resolvedPriceNaira === 0;
+  const isPhotos = form.categoryPreset === 'Photos';
+  const isVideoOrMusic =
+    form.categoryPreset === 'Video content' || form.categoryPreset === 'Music';
+  // Free playable media: no cover photo — platform autoplays the real file
+  const showCoverField = !isFree && !isPhotos;
 
   const createDraft = async () => {
     if (!form.title.trim() || !form.description.trim()) {
@@ -103,10 +110,11 @@ const CreateDropPage = () => {
     return data.drop;
   };
 
-  const uploadAsset = async (dropId, file, assetType) => {
+  const uploadAsset = async (dropId, file, assetType, accessLevel) => {
     const fd = new FormData();
     fd.append('file', file);
     fd.append('assetType', assetType);
+    if (accessLevel) fd.append('accessLevel', accessLevel);
     const res = await fetch(buildApiUrl(`/drops/${dropId}/assets`), {
       method: 'POST',
       headers: { Authorization: `Bearer ${localStorage.getItem('kre8_token')}` },
@@ -127,20 +135,58 @@ const CreateDropPage = () => {
       }
 
       setUploading(true);
-      if (coverFile) {
-        const up = await uploadAsset(dropId, coverFile, 'cover');
-        if (!up.success) toast.warn(up.message || 'Cover upload failed');
-      }
-      if (contentFile) {
-        const up = await uploadAsset(dropId, contentFile, 'content');
-        if (!up.success) {
-          toast.error(up.message || 'Content upload failed');
+
+      if (isPhotos) {
+        const files = photoFiles.length ? photoFiles : contentFile ? [contentFile] : [];
+        if (!files.length && publishAfter) {
+          toast.error('Add at least one photo before publishing');
           return;
         }
-      } else if (publishAfter) {
-        toast.error('Add a content file before publishing');
-        return;
+        for (let i = 0; i < files.length; i += 1) {
+          const file = files[i];
+          // Free: public so the feed carousel can load without checkout
+          // Paid: first image as public cover; rest private content
+          if (isFree) {
+            const up = await uploadAsset(dropId, file, i === 0 ? 'cover' : 'content', 'public');
+            if (!up.success) {
+              toast.error(up.message || `Photo ${i + 1} upload failed`);
+              return;
+            }
+          } else if (i === 0) {
+            const up = await uploadAsset(dropId, file, 'cover', 'public');
+            if (!up.success) {
+              toast.error(up.message || 'Cover photo upload failed');
+              return;
+            }
+            // Also store as content so buyers get the full set
+            const up2 = await uploadAsset(dropId, file, 'content', 'private');
+            if (!up2.success) toast.warn(up2.message || 'Could not add first photo to content set');
+          } else {
+            const up = await uploadAsset(dropId, file, 'content', 'private');
+            if (!up.success) {
+              toast.error(up.message || `Photo ${i + 1} upload failed`);
+              return;
+            }
+          }
+        }
+      } else {
+        // Paid only: optional cover. Free video/audio autoplays the content file — no cover.
+        if (showCoverField && coverFile) {
+          const up = await uploadAsset(dropId, coverFile, 'cover');
+          if (!up.success) toast.warn(up.message || 'Cover upload failed');
+        }
+        if (contentFile) {
+          const up = await uploadAsset(dropId, contentFile, 'content');
+          if (!up.success) {
+            toast.error(up.message || 'Content upload failed');
+            return;
+          }
+        } else if (publishAfter) {
+          toast.error('Add a content file before publishing');
+          return;
+        }
       }
+
       setUploading(false);
 
       if (publishAfter) {
@@ -157,7 +203,7 @@ const CreateDropPage = () => {
           navigate('/my-drops');
           return;
         }
-        toast.success(resolvedPriceNaira === 0 ? 'Free Drop is live' : 'Drop is live');
+        toast.success(isFree ? 'Free Drop is live' : 'Drop is live');
         navigate(`/drops/${data.drop.slug || data.drop.id}`);
       } else {
         toast.success('Draft saved');
@@ -197,7 +243,15 @@ const CreateDropPage = () => {
           Create a <span className="drops-headline-highlight">Drop</span>
         </h1>
         <p className="drops-lead">
-          Leave price blank for a free Drop. Cover video loops; paid teasers loop the first 5s.
+          {isFree
+            ? isPhotos
+              ? 'Free photo sets play as a swipeable gallery on KRE8 — no separate cover needed.'
+              : isVideoOrMusic
+                ? 'Free video & audio autoplay on the feed — no cover photo.'
+                : 'Free Drops autoplay or open on-platform — cover is optional for paid only.'
+            : isPhotos
+              ? 'Upload a photo set. Buyers swipe the full gallery; the first image is the public preview.'
+              : 'Paid video teasers loop the first 7%. Cover is for paid listings only.'}
         </p>
 
         <div className="drops-form">
@@ -229,6 +283,9 @@ const CreateDropPage = () => {
               onChange={(e) => {
                 update('categoryPreset', e.target.value);
                 setExtras({});
+                setPhotoFiles([]);
+                setContentFile(null);
+                setCoverFile(null);
               }}
             >
               {DROP_CATEGORY_PRESETS.map((c) => (
@@ -275,7 +332,7 @@ const CreateDropPage = () => {
               placeholder="Free if empty"
             />
             <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>
-              {resolvedPriceNaira === 0
+              {isFree
                 ? 'Listed as Free · no Paystack checkout'
                 : `You list at ${pricePreview} · platform keeps 10%`}
             </span>
@@ -290,25 +347,50 @@ const CreateDropPage = () => {
             />
           </label>
 
-          <label>
-            Cover / preview (image or video)
-            <input
-              type="file"
-              accept="image/*,video/mp4,video/webm,video/quicktime"
-              onChange={(e) => setCoverFile(e.target.files?.[0] || null)}
-            />
-            {coverFile && (
-              <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>{coverFile.name}</span>
-            )}
-          </label>
+          {showCoverField && (
+            <label>
+              Cover / preview (image or video)
+              <input
+                type="file"
+                accept="image/*,video/mp4,video/webm,video/quicktime"
+                onChange={(e) => setCoverFile(e.target.files?.[0] || null)}
+              />
+              {coverFile && (
+                <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>{coverFile.name}</span>
+              )}
+            </label>
+          )}
 
-          <label>
-            Content file (required to publish)
-            <input type="file" onChange={(e) => setContentFile(e.target.files?.[0] || null)} />
-            {contentFile && (
-              <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>{contentFile.name}</span>
-            )}
-          </label>
+          {isFree && !isPhotos && (
+            <p style={{ fontSize: '0.85rem', color: 'var(--color-muted, #6B6A66)', margin: 0 }}>
+              Free drops don’t use a cover photo — the content file plays on KRE8.
+            </p>
+          )}
+
+          {isPhotos ? (
+            <label>
+              Photos (select multiple — required to publish)
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(e) => setPhotoFiles(Array.from(e.target.files || []))}
+              />
+              {photoFiles.length > 0 && (
+                <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>
+                  {photoFiles.length} photo{photoFiles.length === 1 ? '' : 's'} selected
+                </span>
+              )}
+            </label>
+          ) : (
+            <label>
+              Content file (required to publish)
+              <input type="file" onChange={(e) => setContentFile(e.target.files?.[0] || null)} />
+              {contentFile && (
+                <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>{contentFile.name}</span>
+              )}
+            </label>
+          )}
 
           <label className="drops-rights">
             <input
