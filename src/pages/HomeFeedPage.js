@@ -5,7 +5,7 @@ import { LuChevronDown } from 'react-icons/lu';
 import DropMediaPreview, { isAudioUrl, isVideoUrl } from '../components/drops/DropMediaPreview';
 import DropPhotoCarousel from '../components/drops/DropPhotoCarousel';
 import { useUser } from '../context/UserContext';
-import { isStaff } from '../utils/staff';
+import { canAccessDrops } from '../utils/staff';
 import { fetchDrops, getAssetStreamUrl, getAssetDownloadUrl } from '../utils/dropsApi';
 import { FEED_TABS, filterByTab, isPhotoDrop } from '../utils/feedClassify';
 import './drops/drops-shared.css';
@@ -124,7 +124,6 @@ function FeedMediaCard({ drop, free, playFull, onOpen }) {
   const photoDrop = isPhotoDrop(drop);
   const videoDrop = isVideoDrop(drop);
   const audioDrop = isAudioDrop(drop);
-  // Free: no navigation — only paid opens detail/buy
   const openHandler = free ? undefined : onOpen;
 
   const wantsStream =
@@ -244,7 +243,7 @@ function FeedMediaCard({ drop, free, playFull, onOpen }) {
 const HomeFeedPage = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated, loading: authLoading, logout } = useUser();
-  const staff = isStaff(user);
+  const dropsUser = canAccessDrops(user);
   const isAdmin =
     user &&
     (['admin', 'super_admin'].includes(user.userType) ||
@@ -310,7 +309,7 @@ const HomeFeedPage = () => {
 
   useEffect(() => {
     if (authLoading) return;
-    if (!isAuthenticated || !staff) {
+    if (!isAuthenticated || !dropsUser) {
       setInitialLoad(false);
       return;
     }
@@ -318,10 +317,10 @@ const HomeFeedPage = () => {
     setPage(1);
     setHasMore(true);
     loadPage(1, false);
-  }, [authLoading, isAuthenticated, staff, loadPage]);
+  }, [authLoading, isAuthenticated, dropsUser, loadPage]);
 
   useEffect(() => {
-    if (!staff || !hasMore || initialLoad) return;
+    if (!dropsUser || !hasMore || initialLoad) return;
     const el = sentinelRef.current;
     if (!el) return;
 
@@ -338,7 +337,7 @@ const HomeFeedPage = () => {
     );
     obs.observe(el);
     return () => obs.disconnect();
-  }, [staff, hasMore, page, initialLoad, loadPage]);
+  }, [dropsUser, hasMore, page, initialLoad, loadPage]);
 
   const visible = useMemo(() => filterByTab(drops, tab), [drops, tab]);
 
@@ -373,7 +372,7 @@ const HomeFeedPage = () => {
           <button type="button" className="tt-account-item" role="menuitem" onClick={() => go('/profile')}>
             Profile
           </button>
-          {staff && (
+          {dropsUser && (
             <>
               <button type="button" className="tt-account-item" role="menuitem" onClick={() => go('/library')}>
                 Library
@@ -433,13 +432,13 @@ const HomeFeedPage = () => {
     );
   }
 
-  if (!staff) {
+  if (!dropsUser) {
     return (
       <div className="home-feed-page">
         <Helmet><title>Home</title></Helmet>
         <div className="tt-gate">
-          <h1 className="drops-headline">Feed is in<br /><span className="drops-headline-highlight">staff pilot</span></h1>
-          <p className="drops-lead">We’re testing a Drops-first home feed with the team. You’ll get the full scroll experience soon.</p>
+          <h1 className="drops-headline">Drops is for<br /><span className="drops-headline-highlight">creatives</span></h1>
+          <p className="drops-lead">The feed, Library, and My Drops are open to creative accounts and staff. Switch to a creative account type to join.</p>
           <Link to="/profile" className="drops-btn drops-btn-primary">Go to profile</Link>
         </div>
       </div>
@@ -511,7 +510,6 @@ const HomeFeedPage = () => {
                 : null;
             const free = isFreeDrop(drop);
             const playFull = free || !!drop.hasAccess;
-            // Only paid content navigates to the Drop page (buy / unlock)
             const openDrop = free ? undefined : () => navigate(href);
 
             return (
