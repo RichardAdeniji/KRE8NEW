@@ -95,7 +95,6 @@
   color: #ffffff;
 }
 
-/* Snap feed */
 .tt-feed {
   flex: 1 1 auto;
   min-height: 0;
@@ -110,7 +109,6 @@
   touch-action: pan-y;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  /* Room for bottom nav so last frame isn’t covered */
   padding-bottom: 0;
 }
 
@@ -156,8 +154,7 @@
   right: 0;
   bottom: 0;
   z-index: 10;
-  /* Clear the bottom nav + safe area */
-  padding: 0 14px calc(72px + env(safe-area-inset-bottom, 0px));
+  padding: 0 14px calc(76px + env(safe-area-inset-bottom, 0px));
   background: linear-gradient(
     0deg,
     rgba(0, 0, 0, 0.72) 0%,
@@ -321,7 +318,7 @@
   color: var(--color-ink, #1c1c1c);
 }
 
-/* —— Bottom icon nav (TikTok-style) —— */
+/* —— Bottom icon nav —— */
 .tt-bottom-nav {
   position: absolute;
   left: 0;
@@ -329,10 +326,10 @@
   bottom: 0;
   z-index: 35;
   display: flex;
-  align-items: stretch;
+  align-items: flex-end;
   justify-content: space-around;
   gap: 0;
-  padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  padding: 4px 2px calc(6px + env(safe-area-inset-bottom, 0px));
   background: rgba(10, 10, 10, 0.72);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -347,7 +344,7 @@
   justify-content: center;
   gap: 3px;
   min-width: 0;
-  padding: 6px 4px;
+  padding: 6px 2px;
   border: none;
   background: transparent;
   color: rgba(244, 241, 236, 0.55);
@@ -360,9 +357,8 @@
 }
 
 .tt-nav-icon {
-  width: 24px;
-  height: 24px;
-  stroke-width: 2.1;
+  width: 22px;
+  height: 22px;
 }
 
 .tt-nav-label {
@@ -400,6 +396,38 @@
   font: 800 9px 'Bricolage Grotesque', sans-serif;
   background: var(--color-leaf, #24844F);
   color: #f4f1ec;
+}
+
+/* Center Create (+) — TikTok-style raised pill */
+.tt-nav-item--create {
+  flex: 0 0 auto;
+  min-width: 56px;
+  padding-bottom: 4px;
+  color: #f4f1ec;
+}
+
+.tt-nav-create {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 32px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #25f4ee 0%, #25f4ee 35%, #fe2c55 65%, #fe2c55 100%);
+  color: #0a0a0a;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.tt-nav-create svg {
+  width: 18px;
+  height: 18px;
+}
+
+.tt-nav-item--create:active .tt-nav-create {
+  transform: scale(0.96);
+}
+
+.tt-nav-item--create .tt-nav-label {
+  color: rgba(244, 241, 236, 0.85);
 }
 
 /* Settings sheet */
@@ -471,7 +499,6 @@
   color: rgba(244, 241, 236, 0.55);
 }
 
-/* Desktop paper chrome */
 @media (min-width: 768px) {
   .home-feed-page,
   .home-feed-page.drops-page {
@@ -522,6 +549,16 @@
   }
 
   .tt-nav-item--active {
+    color: var(--color-ink, #1C1C1C);
+  }
+
+  .tt-nav-create {
+    background: var(--color-leaf, #24844F);
+    color: #f4f1ec;
+    box-shadow: 3px 3px 0 rgba(28, 28, 28, 0.15);
+  }
+
+  .tt-nav-item--create .tt-nav-label {
     color: var(--color-ink, #1C1C1C);
   }
 
