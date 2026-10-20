@@ -1,12 +1,12 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
-import { isStaff } from '../utils/staff';
+import { canAccessDrops } from '../utils/staff';
 import Landing from '../pages/Landing';
 
 /**
- * `/` — marketing Landing for guests and regular users.
- * Staff pilot only: redirect authenticated staff to /home feed.
+ * `/` — marketing Landing for guests and non-Drops accounts.
+ * Staff + creative: redirect to /home feed.
  */
 const LandingOrHome = () => {
   const { user, isAuthenticated, loading } = useUser();
@@ -29,8 +29,7 @@ const LandingOrHome = () => {
     );
   }
 
-  // Drops home feed is staff pilot — do not pull regular users off the landing page
-  if (isAuthenticated && isStaff(user)) {
+  if (isAuthenticated && canAccessDrops(user)) {
     return <Navigate to="/home" replace />;
   }
 
