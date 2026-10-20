@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { LuChevronDown } from 'react-icons/lu';
 import { useUser } from '../context/UserContext';
-import { isStaff } from '../utils/staff';
+import { isStaff, canAccessDrops } from '../utils/staff';
 import './Navbar.css';
 
 const Navbar = () => {
@@ -13,13 +13,14 @@ const Navbar = () => {
   const accountRef = useRef(null);
 
   const staff = isStaff(user);
+  const dropsUser = canAccessDrops(user);
   const isAdmin =
     user &&
     (['admin', 'super_admin'].includes(user.userType) ||
       user.role === 'admin' ||
       user.role === 'super_admin');
 
-  const homeTo = isAuthenticated ? '/home' : '/';
+  const homeTo = isAuthenticated && dropsUser ? '/home' : '/';
 
   const go = (path) => {
     setAccountOpen(false);
@@ -39,13 +40,15 @@ const Navbar = () => {
 
   const accountMenuItems = (
     <>
-      <button type="button" className="navbar-dropdown-item" role="menuitem" onClick={() => go('/home')}>
-        Home
-      </button>
+      {dropsUser && (
+        <button type="button" className="navbar-dropdown-item" role="menuitem" onClick={() => go('/home')}>
+          Home
+        </button>
+      )}
       <button type="button" className="navbar-dropdown-item" role="menuitem" onClick={() => go('/profile')}>
         Profile
       </button>
-      {staff && (
+      {dropsUser && (
         <>
           <button type="button" className="navbar-dropdown-item" role="menuitem" onClick={() => go('/library')}>
             Library
@@ -96,7 +99,7 @@ const Navbar = () => {
           </Link>
 
           <nav className="navbar-nav-desktop">
-            {!staff && (
+            {!dropsUser && (
               <>
                 <Link to="/gigs" className="navbar-link">
                   Browse Jobs
@@ -156,7 +159,7 @@ const Navbar = () => {
 
         {isMenuOpen && (
           <div className="navbar-mobile-menu">
-            {!staff && (
+            {!dropsUser && (
               <>
                 <Link to="/gigs" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
                   Browse Jobs
@@ -171,13 +174,15 @@ const Navbar = () => {
             </Link>
             {isAuthenticated ? (
               <>
-                <button type="button" className="mobile-nav-link mobile-nav-link--button" onClick={() => go('/home')}>
-                  Home
-                </button>
+                {dropsUser && (
+                  <button type="button" className="mobile-nav-link mobile-nav-link--button" onClick={() => go('/home')}>
+                    Home
+                  </button>
+                )}
                 <button type="button" className="mobile-nav-link mobile-nav-link--button" onClick={() => go('/profile')}>
                   Profile
                 </button>
-                {staff && (
+                {dropsUser && (
                   <>
                     <button type="button" className="mobile-nav-link mobile-nav-link--button" onClick={() => go('/library')}>
                       Library
