@@ -11,23 +11,22 @@ if (!JWT_SECRET) {
 
 const SECRET_KEY = JWT_SECRET || 'your-secret-key-change-this-in-production';
 
-// Middleware to verify JWT token
 const authenticateToken = (req, res, next) => {
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1];
 
   if (!token) {
-    return res.status(401).json({ 
-      success: false, 
-      message: 'Access token required' 
+    return res.status(401).json({
+      success: false,
+      message: 'Access token required',
     });
   }
 
   jwt.verify(token, SECRET_KEY, (err, user) => {
     if (err) {
-      return res.status(403).json({ 
-        success: false, 
-        message: 'Invalid or expired token' 
+      return res.status(403).json({
+        success: false,
+        message: 'Invalid or expired token',
       });
     }
     req.user = user;
@@ -44,23 +43,59 @@ function userIsStaff(payload) {
   return false;
 }
 
-// Middleware to check if user is staff/admin (Drops pilot + admin APIs)
+function userIsCreative(payload) {
+  if (!payload) return false;
+  return String(payload.userType || '').toLowerCase() === 'creative';
+}
+
+/** Drops product surface: staff ops + creative accounts. */
+function userCanAccessDrops(payload) {
+  return userIsStaff(payload) || userIsCreative(payload);
+}
+
+/** Strict admin/staff only (sales admin, platform tools). */
 const isAdmin = (req, res, next) => {
   if (!req.user) {
-    return res.status(401).json({ 
-      success: false, 
-      message: 'Authentication required' 
+    return res.status(401).json({
+      success: false,
+      message: 'Authentication required',
     });
   }
-  
+
   if (!userIsStaff(req.user)) {
-    return res.status(403).json({ 
-      success: false, 
-      message: 'Admin privileges required' 
+    return res.status(403).json({
+      success: false,
+      message: 'Admin privileges required',
     });
   }
-  
+
   next();
 };
 
-module.exports = { authenticateToken, isAdmin, userIsStaff };
+/** Staff or creative — Drops feed, publish, library, wallet. */
+const requireDropsAccess = (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({
+      success: false,
+      message: 'Authentication required',
+    });
+  }
+
+  if (!userCanAccessDrops(req.user)) {
+    return res.status(403).json({
+      success: false,
+      message: 'Drops is available to creative accounts and staff only',
+    });
+  }
+
+  next();
+};
+
+module.exports = {
+  authenticateToken,
+  isAdmin,
+  requireDropsAccess,
+  userIsStaff,
+  userIsCreative,
+  userCanAccessDrops,
+};
