@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const multer = require('multer');
-const { authenticateToken, isAdmin } = require('../middleware/auth');
+const { authenticateToken, requireDropsAccess } = require('../middleware/auth');
 const { uploadToR2, getSignedR2Url } = require('../services/storage');
 const {
   createDrop,
@@ -55,7 +55,7 @@ router.use((req, res, next) => {
     return next();
   }
   authenticateToken(req, res, () => {
-    isAdmin(req, res, next);
+    requireDropsAccess(req, res, next);
   });
 });
 
@@ -208,7 +208,6 @@ router.post('/:id/checkout', async (req, res) => {
   }
 });
 
-/** Free Drop → Library (₦0 purchase + entitlement) */
 router.post('/:id/claim', async (req, res) => {
   try {
     const result = await claimFreeDrop(req.prisma, {
