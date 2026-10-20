@@ -1,13 +1,13 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
-import { isStaff } from '../utils/staff';
+import { canAccessDrops } from '../utils/staff';
 import { loginPath } from '../utils/authRedirect';
 
 /**
- * Gate Drops (and other pilot features) to staff only.
+ * Gate Drops surfaces to staff + creative accounts.
  * Unauthenticated → login with next= return path.
- * Authenticated non-staff → home.
+ * Other account types → landing.
  */
 const RequireStaff = ({ children }) => {
   const { user, isAuthenticated, loading } = useUser();
@@ -35,7 +35,7 @@ const RequireStaff = ({ children }) => {
     return <Navigate to={loginPath(next)} replace />;
   }
 
-  if (!isStaff(user)) {
+  if (!canAccessDrops(user)) {
     return <Navigate to="/" replace />;
   }
 
