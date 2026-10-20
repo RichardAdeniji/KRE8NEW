@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FaLock, FaPlay, FaMusic } from 'react-icons/fa';
+import { FaLock, FaPlay, FaMusic, FaPause } from 'react-icons/fa';
 import { formatDropPrice } from '../../utils/money';
 import './DropMediaPreview.css';
 
@@ -8,8 +8,9 @@ const PREVIEW_SECONDS = 5;
 /** Paid video on feed: loop only this fraction of duration */
 const PAID_VIDEO_PREVIEW_RATIO = 0.07;
 const PAID_VIDEO_PREVIEW_MIN_SEC = 0.75;
+/** Double-tap window (ms) — second tap within this opens purchase */
+const DOUBLE_TAP_MS = 280;
 
-/** Clamp extreme ratios so the feed stays readable */
 const MIN_RATIO = 0.55;
 const MAX_RATIO = 1.95;
 const FALLBACK_RATIO = 4 / 5;
@@ -54,10 +55,9 @@ function paidVideoLimit(duration) {
  * Cover image, video, or music/audio.
  * aspect: feed | detail | card | reel (full-screen TikTok)
  *
- * Video rules:
- * - free / hasAccess: full autoplay loop
- * - paid gated: loop first 7% of duration (no static cover required)
- * Audio gated: still uses fixed PREVIEW_SECONDS (unchanged)
+ * Tap behaviour (playable media):
+ * - single tap → pause / play
+ * - double tap → onMediaClick / onUnlockClick (purchase / open Drop)
  */
 const DropMediaPreview = ({
   src,
@@ -74,28 +74,37 @@ const DropMediaPreview = ({
 }) => {
   const rootRef = useRef(null);
   const mediaRef = useRef(null);
+  const singleTapTimerRef = useRef(null);
   const [locked, setLocked] = useState(false);
   const [kind, setKind] = useState(() => detectKind(src, forceKind));
   const isReel = aspect === 'reel';
   const [inView, setInView] = useState(aspect !== 'feed' && aspect !== 'reel');
   const [soundBlocked, setSoundBlocked] = useState(false);
   const [ratio, setRatio] = useState(FALLBACK_RATIO);
+  const [userPaused, setUserPaused] = useState(false);
+  const [tapFlash, setTapFlash] = useState(null); // 'pause' | 'play'
 
   const isFree = !(Number(price) > 0);
   const fullPlayback = isFree || hasAccess || autoplayFull;
   const shouldGate = !fullPlayback;
-  /** Paid video: continuous 7% loop — never freeze on a lock screen */
   const videoPercentLoop = shouldGate && kind === 'video';
   const wantSound = fullPlayback;
-  const clickable = typeof onMediaClick === 'function';
+  const openDrop = onMediaClick || onUnlockClick;
   const isPlayable = kind === 'video' || kind === 'audio';
   const dynamicAspect = aspect === 'feed' || aspect === 'detail';
+  const tappable = isPlayable || typeof openDrop === 'function';
 
   useEffect(() => {
     setKind(detectKind(src, forceKind));
     setLocked(false);
     setSoundBlocked(false);
     setRatio(FALLBACK_RATIO);
+    setUserPaused(false);
+    setTapFlash(null);
+    if (singleTapTimerRef.current) {
+      clearTimeout(singleTapTimerRef.current);
+      singleTapTimerRef.current = null;
+    }
   }, [src, forceKind, poster]);
 
   useEffect(() => {
@@ -121,7 +130,6 @@ const DropMediaPreview = ({
     } else if (k === 'audio') {
       measureImage(poster || (isAudioUrl(src) ? '' : src));
     } else if (k === 'video') {
-      // Prefer intrinsic video dimensions; optional poster only if provided
       if (poster) measureImage(poster);
     }
 
@@ -145,14 +153,18 @@ const DropMediaPreview = ({
       return undefined;
     }
     const obs = new IntersectionObserver(
-      (entries) => setInView(!!entries[0]?.isIntersecting),
+      (entries) => {
+        const visible = !!entries[0]?.isIntersecting;
+        setInView(visible);
+        // Leaving the viewport clears manual pause so next scroll-in autoplays
+        if (!visible) setUserPaused(false);
+      },
       { threshold: isReel ? 0.55 : 0.35, rootMargin: isReel ? '0px' : '40px 0px' }
     );
     obs.observe(el);
     return () => obs.disconnect();
   }, [aspect, isPlayable, src, isReel]);
 
-  // Gated preview window: video = first 7% loop; audio = fixed seconds then lock
   useEffect(() => {
     const m = mediaRef.current;
     if (!m || !isPlayable) return undefined;
@@ -172,7 +184,6 @@ const DropMediaPreview = ({
         return;
       }
 
-      // Audio (and any non-video gated): fixed seconds then soft-lock
       if (m.currentTime >= PREVIEW_SECONDS) {
         try {
           m.currentTime = 0.05;
@@ -188,7 +199,7 @@ const DropMediaPreview = ({
       if (kind === 'video') {
         try {
           m.currentTime = 0.05;
-          m.play().catch(() => {});
+          if (!userPaused) m.play().catch(() => {});
         } catch {
           /* ignore */
         }
@@ -196,7 +207,7 @@ const DropMediaPreview = ({
       }
       try {
         m.currentTime = 0;
-        m.play().catch(() => {});
+        if (!userPaused) m.play().catch(() => {});
       } catch {
         setLocked(true);
       }
@@ -208,14 +219,13 @@ const DropMediaPreview = ({
       m.removeEventListener('timeupdate', onTimeUpdate);
       m.removeEventListener('ended', onEnded);
     };
-  }, [isPlayable, src, shouldGate, kind]);
+  }, [isPlayable, src, shouldGate, kind, userPaused]);
 
   useEffect(() => {
     const m = mediaRef.current;
     if (!m || !isPlayable) return undefined;
 
     if (kind === 'video') m.playsInline = true;
-    // Native loop only for full playback; gated video is manual 7% seek-loop
     m.loop = fullPlayback;
 
     if (locked && shouldGate && !videoPercentLoop) {
@@ -224,6 +234,11 @@ const DropMediaPreview = ({
     }
 
     if (!inView) {
+      m.pause();
+      return undefined;
+    }
+
+    if (userPaused) {
       m.pause();
       return undefined;
     }
@@ -251,7 +266,6 @@ const DropMediaPreview = ({
           }
         }
       } else {
-        // Gated video preview: muted by default (autoplay policies)
         m.muted = true;
         m.defaultMuted = true;
         try {
@@ -267,7 +281,7 @@ const DropMediaPreview = ({
     const unlockSound = () => {
       if (!wantSound || cancelled) return;
       const el = mediaRef.current;
-      if (!el || !inView) return;
+      if (!el || !inView || userPaused) return;
       el.muted = false;
       el.defaultMuted = false;
       el.play()
@@ -287,7 +301,104 @@ const DropMediaPreview = ({
       document.removeEventListener('touchstart', unlockSound);
       document.removeEventListener('keydown', unlockSound);
     };
-  }, [isPlayable, src, fullPlayback, shouldGate, locked, inView, wantSound, kind, videoPercentLoop]);
+  }, [
+    isPlayable,
+    src,
+    fullPlayback,
+    shouldGate,
+    locked,
+    inView,
+    wantSound,
+    kind,
+    videoPercentLoop,
+    userPaused,
+  ]);
+
+  useEffect(
+    () => () => {
+      if (singleTapTimerRef.current) clearTimeout(singleTapTimerRef.current);
+    },
+    []
+  );
+
+  const flashIcon = (mode) => {
+    setTapFlash(mode);
+    window.setTimeout(() => {
+      setTapFlash((cur) => (cur === mode ? null : cur));
+    }, 450);
+  };
+
+  const togglePausePlay = async () => {
+    const m = mediaRef.current;
+    if (!m || !isPlayable) return;
+
+    if (locked && shouldGate && !videoPercentLoop) {
+      // Replay preview path
+      setLocked(false);
+      setUserPaused(false);
+      try {
+        m.currentTime = 0;
+        m.muted = kind === 'video';
+        await m.play();
+        flashIcon('play');
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+
+    if (m.paused || userPaused) {
+      setUserPaused(false);
+      try {
+        if (wantSound) {
+          m.muted = false;
+        }
+        await m.play();
+        flashIcon('play');
+      } catch {
+        try {
+          m.muted = true;
+          await m.play();
+          flashIcon('play');
+        } catch {
+          /* ignore */
+        }
+      }
+    } else {
+      m.pause();
+      setUserPaused(true);
+      flashIcon('pause');
+    }
+  };
+
+  const goToPurchase = () => {
+    if (typeof openDrop === 'function') openDrop();
+  };
+
+  const handleMediaActivate = (e) => {
+    if (e.target.closest && e.target.closest('button')) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    // Images / non-playable: single tap opens when handler exists
+    if (!isPlayable) {
+      if (typeof openDrop === 'function') openDrop();
+      return;
+    }
+
+    // Double-tap → purchase / open Drop; single-tap → pause/play
+    if (singleTapTimerRef.current) {
+      clearTimeout(singleTapTimerRef.current);
+      singleTapTimerRef.current = null;
+      goToPurchase();
+      return;
+    }
+
+    singleTapTimerRef.current = setTimeout(() => {
+      singleTapTimerRef.current = null;
+      togglePausePlay();
+    }, DOUBLE_TAP_MS);
+  };
 
   const handleMediaMeta = (e) => {
     if (isReel) return;
@@ -312,6 +423,7 @@ const DropMediaPreview = ({
     const m = mediaRef.current;
     if (!m) return;
     setLocked(false);
+    setUserPaused(false);
     try {
       m.currentTime = 0;
       m.muted = kind === 'video';
@@ -331,26 +443,21 @@ const DropMediaPreview = ({
       m.defaultMuted = false;
       await m.play();
       setSoundBlocked(false);
+      setUserPaused(false);
     } catch {
       /* ignore */
     }
-  };
-
-  const handleMediaActivate = (e) => {
-    if (!clickable) return;
-    if (e.target.closest && e.target.closest('button')) return;
-    e.preventDefault();
-    onMediaClick();
   };
 
   const rootClass = [
     'drop-media',
     `drop-media--${aspect}`,
     dynamicAspect && !isReel ? 'drop-media--dynamic' : '',
-    clickable ? 'drop-media--clickable' : '',
+    tappable ? 'drop-media--clickable' : '',
     fullPlayback && isPlayable ? 'drop-media--free-play' : '',
     videoPercentLoop ? 'drop-media--paid-preview' : '',
     kind === 'audio' ? 'drop-media--audio' : '',
+    userPaused ? 'drop-media--user-paused' : '',
     className,
   ]
     .filter(Boolean)
@@ -361,19 +468,24 @@ const DropMediaPreview = ({
       ? { aspectRatio: String(ratio), maxHeight: 'min(78vh, 720px)' }
       : undefined;
 
-  const rootProps = clickable
+  const rootProps = tappable
     ? {
-        role: 'link',
+        role: 'button',
         tabIndex: 0,
         onClick: handleMediaActivate,
         onKeyDown: (e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            onMediaClick();
+            togglePausePlay();
           }
         },
         className: rootClass,
         style,
+        'aria-label': isPlayable
+          ? userPaused
+            ? 'Play. Double-tap to open Drop'
+            : 'Pause. Double-tap to open Drop'
+          : 'Open Drop',
       }
     : { className: rootClass, style };
 
@@ -429,7 +541,7 @@ const DropMediaPreview = ({
             src={src}
             loop={fullPlayback}
             preload={fullPlayback ? 'auto' : 'metadata'}
-            controls={fullPlayback && !clickable && hasAccess}
+            controls={fullPlayback && !tappable && hasAccess}
             onLoadedMetadata={() => setKind('audio')}
           />
         </>
@@ -445,12 +557,25 @@ const DropMediaPreview = ({
           autoPlay={fullPlayback || shouldGate}
           loop={fullPlayback}
           preload="auto"
-          controls={fullPlayback && !clickable && hasAccess}
+          controls={fullPlayback && !tappable && hasAccess}
           onLoadedMetadata={(e) => {
             setKind('video');
             handleMediaMeta(e);
           }}
         />
+      )}
+
+      {/* TikTok-style pause / play flash */}
+      {tapFlash && (
+        <div className={`drop-media-tap-flash drop-media-tap-flash--${tapFlash}`} aria-hidden>
+          {tapFlash === 'pause' ? <FaPause /> : <FaPlay />}
+        </div>
+      )}
+
+      {userPaused && !tapFlash && isPlayable && (
+        <div className="drop-media-paused-hint" aria-hidden>
+          <FaPlay />
+        </div>
       )}
 
       {locked && shouldGate && !videoPercentLoop && (
@@ -464,39 +589,24 @@ const DropMediaPreview = ({
             <button type="button" className="drop-media-btn drop-media-btn--ghost" onClick={handleReplayPreview}>
               <FaPlay /> Replay {PREVIEW_SECONDS}s
             </button>
-            {onUnlockClick && (
+            {openDrop && (
               <button
                 type="button"
                 className="drop-media-btn drop-media-btn--primary"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  onUnlockClick();
+                  goToPurchase();
                 }}
               >
                 Unlock
-              </button>
-            )}
-            {clickable && !onUnlockClick && (
-              <button
-                type="button"
-                className="drop-media-btn drop-media-btn--primary"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onMediaClick();
-                }}
-              >
-                Open Drop
               </button>
             )}
           </div>
         </div>
       )}
 
-      {videoPercentLoop && (
-        <div className="drop-media-badge">7% preview</div>
-      )}
+      {videoPercentLoop && <div className="drop-media-badge">7% preview</div>}
 
       {!locked && shouldGate && !videoPercentLoop && (
         <div className="drop-media-badge">{PREVIEW_SECONDS}s loop</div>
@@ -506,14 +616,14 @@ const DropMediaPreview = ({
         <div className="drop-media-badge drop-media-badge--free">Free</div>
       )}
 
-      {kind === 'audio' && fullPlayback && inView && !locked && (
+      {kind === 'audio' && fullPlayback && inView && !locked && !userPaused && (
         <div className="drop-media-now-playing" aria-hidden>
           <span className="drop-media-eq" />
           Playing
         </div>
       )}
 
-      {wantSound && soundBlocked && inView && !locked && (
+      {wantSound && soundBlocked && inView && !locked && !userPaused && (
         <button
           type="button"
           className="drop-media-sound-btn"
@@ -524,9 +634,9 @@ const DropMediaPreview = ({
         </button>
       )}
 
-      {clickable && !locked && !isReel && (
-        <div className="drop-media-tap-hint" aria-hidden>
-          Tap to open
+      {isPlayable && isReel && !userPaused && (
+        <div className="drop-media-tap-hint drop-media-tap-hint--gestures" aria-hidden>
+          Tap pause · Double-tap open
         </div>
       )}
     </div>
