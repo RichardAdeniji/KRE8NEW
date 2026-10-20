@@ -3,9 +3,12 @@
 .home-feed-page {
   min-height: 100vh;
   min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
   background: #0a0a0a;
   overflow: hidden;
   color: #f4f1ec;
+  position: relative;
 }
 
 .home-feed-page.drops-page {
@@ -15,8 +18,7 @@
 .tt-shell {
   position: relative;
   width: 100%;
-  height: 100vh;
-  height: 100dvh;
+  height: 100%;
   max-width: 520px;
   margin: 0 auto;
   display: flex;
@@ -51,7 +53,6 @@
   pointer-events: auto;
 }
 
-/* Tabs — text only, KRE8 display type, no shadow */
 .tt-tabs {
   display: flex;
   flex: 1;
@@ -154,7 +155,6 @@
   transform: rotate(180deg);
 }
 
-/* Mobile dropdown: dark glass over reel */
 .tt-account-dropdown {
   position: absolute;
   right: 0;
@@ -200,27 +200,47 @@
   color: rgba(244, 241, 236, 0.55);
 }
 
-/* Snap scroller */
+/*
+ * Snap scroller — one full post per scroll gesture.
+ * min-height: 0 is required so the flex child can scroll inside .tt-shell.
+ * Posts use 100% of the feed viewport (not 100vh) so snap aligns to the scrollport.
+ */
 .tt-feed {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
   height: 100%;
-  overflow-y: auto;
   overflow-x: hidden;
+  overflow-y: scroll;
   scroll-snap-type: y mandatory;
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior-y: contain;
+  overscroll-behavior-y: none;
+  touch-action: pan-y;
+  /* Hide scrollbar but keep snap */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.tt-feed::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .tt-post {
   position: relative;
   width: 100%;
-  height: 100vh;
-  height: 100dvh;
+  /* Match the visible feed height exactly */
+  height: 100%;
+  min-height: 100%;
+  max-height: 100%;
+  flex-shrink: 0;
   scroll-snap-align: start;
   scroll-snap-stop: always;
   background: #0a0a0a;
   overflow: hidden;
+  box-sizing: border-box;
 }
 
 .tt-post-media {
@@ -239,7 +259,6 @@
   border-radius: 0;
 }
 
-/* Bottom gradient + overlays */
 .tt-post-overlay {
   position: absolute;
   left: 0;
@@ -404,6 +423,7 @@
 
 .tt-empty {
   height: 100%;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -412,6 +432,7 @@
   padding: 2rem 1.25rem;
   color: rgba(244, 241, 236, 0.8);
   gap: 0.75rem;
+  scroll-snap-align: start;
 }
 
 .tt-empty p {
@@ -420,9 +441,13 @@
   line-height: 1.45;
 }
 
+/* Sentinel sits between posts without breaking snap — tiny, not snapped */
 .tt-sentinel {
-  height: 1px;
+  height: 0;
   width: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  scroll-snap-align: none;
 }
 
 .tt-loading-more {
@@ -430,9 +455,9 @@
   padding: 1rem;
   font-size: 0.8rem;
   color: rgba(244, 241, 236, 0.5);
+  scroll-snap-align: none;
 }
 
-/* Gate / non-staff states */
 .tt-gate {
   min-height: 100vh;
   min-height: 100dvh;
@@ -450,13 +475,13 @@
   color: var(--color-ink, #1c1c1c);
 }
 
-/* ========== Desktop: paper chrome + navbar-matching dropdown ========== */
+/* Desktop: paper page bg, feed still snaps one-by-one */
 @media (min-width: 768px) {
   .home-feed-page,
   .home-feed-page.drops-page {
     background: var(--color-paper, #F4F1EC);
     color: var(--color-ink, #1C1C1C);
-    overflow: auto;
+    overflow: hidden; /* keep page locked; only .tt-feed scrolls */
   }
 
   .tt-shell {
@@ -514,7 +539,6 @@
     color: var(--color-muted, #6B6A66);
   }
 
-  /* Same look as navbar-account-dropdown */
   .tt-account-dropdown {
     background-color: #fff;
     border: 1px solid var(--color-line, #E2DDD3);
