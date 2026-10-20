@@ -437,8 +437,8 @@ const HomeFeedPage = () => {
       <div className="home-feed-page">
         <Helmet><title>Home</title></Helmet>
         <div className="tt-gate">
-          <h1 className="drops-headline">Drops is for<br /><span className="drops-headline-highlight">creatives</span></h1>
-          <p className="drops-lead">The feed, Library, and My Drops are open to creative accounts and staff. Switch to a creative account type to join.</p>
+          <h1 className="drops-headline">Feed is in<br /><span className="drops-headline-highlight">staff pilot</span></h1>
+          <p className="drops-lead">We’re testing Drops with staff first. Creative accounts will get the feed in a later open.</p>
           <Link to="/profile" className="drops-btn drops-btn-primary">Go to profile</Link>
         </div>
       </div>
