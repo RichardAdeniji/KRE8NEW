@@ -12,6 +12,7 @@ import { fetchMyDrops, fetchDrops, fetchLibrary } from '../utils/dropsApi';
 import Navbar from '../components/Navbar';
 import EditProfileModal from '../components/EditProfileModal';
 import ProfileRoleBadges from '../components/ProfileRoleBadges';
+import ProfileRegular from './ProfileRegular';
 import './ProfileCreator.css';
 
 function initials(name = '') {
@@ -30,7 +31,6 @@ function sameUser(a, b) {
   return false;
 }
 
-/** Public profile by username or id — works with or without auth. */
 async function fetchUserProfile(identifier) {
   const token = localStorage.getItem('kre8_token');
   const headers = { 'Content-Type': 'application/json' };
@@ -51,7 +51,6 @@ function isVideoCover(url = '') {
   return /\.(mp4|webm|mov)(\?|$)/i.test(url);
 }
 
-/** Still first frame only — no playback on the profile grid. */
 function VideoFirstFrame({ src }) {
   const ref = useRef(null);
 
@@ -61,10 +60,9 @@ function VideoFirstFrame({ src }) {
 
     const pinFrame = () => {
       try {
-        // Nudge off exact 0 so browsers paint a frame
         if (el.currentTime < 0.05) el.currentTime = 0.05;
       } catch {
-        /* ignore seek errors */
+        /* ignore */
       }
       el.pause();
     };
@@ -72,7 +70,6 @@ function VideoFirstFrame({ src }) {
     el.addEventListener('loadedmetadata', pinFrame);
     el.addEventListener('loadeddata', pinFrame);
     el.addEventListener('seeked', () => el.pause());
-
     if (el.readyState >= 1) pinFrame();
 
     return () => {
@@ -81,16 +78,7 @@ function VideoFirstFrame({ src }) {
     };
   }, [src]);
 
-  return (
-    <video
-      ref={ref}
-      src={src}
-      muted
-      playsInline
-      preload="metadata"
-      // Intentionally no autoPlay / controls — static cover
-    />
-  );
+  return <video ref={ref} src={src} muted playsInline preload="metadata" />;
 }
 
 function DropCell({ drop }) {
@@ -146,6 +134,11 @@ const IconPin = () => (
   </svg>
 );
 
+/**
+ * Profile router:
+ * - Staff account (profile owner) → Drops shopfront (creator layout)
+ * - Creative / everyone else → regular marketplace profile
+ */
 const Profile = () => {
   const navigate = useNavigate();
   const { username: routeUsername } = useParams();
@@ -169,6 +162,9 @@ const Profile = () => {
   const viewerIsStaff = isStaff(currentUser);
   const viewingOther = Boolean(routeUsername);
   const showLibraryTab = isCurrentUser && dropsAccess;
+
+  // Owner is staff → new Drops profile; creatives stay on regular layout
+  const ownerIsStaff = isStaff(profileUser);
 
   useEffect(() => {
     if (!viewingOther && authLoading) return;
@@ -256,7 +252,7 @@ const Profile = () => {
   ]);
 
   const loadDrops = useCallback(async () => {
-    if (!profileUser) return;
+    if (!profileUser || !ownerIsStaff) return;
     setDropsLoading(true);
     try {
       if (isCurrentUser && dropsAccess) {
@@ -284,14 +280,14 @@ const Profile = () => {
     } finally {
       setDropsLoading(false);
     }
-  }, [profileUser, isCurrentUser, dropsAccess]);
+  }, [profileUser, isCurrentUser, dropsAccess, ownerIsStaff]);
 
   useEffect(() => {
-    if (profileUser && tab === 'drops') loadDrops();
-  }, [profileUser, tab, loadDrops]);
+    if (profileUser && ownerIsStaff && tab === 'drops') loadDrops();
+  }, [profileUser, ownerIsStaff, tab, loadDrops]);
 
   useEffect(() => {
-    if (!showLibraryTab || tab !== 'library') return;
+    if (!showLibraryTab || tab !== 'library' || !ownerIsStaff) return;
     let cancelled = false;
     setLibraryLoading(true);
     fetchLibrary({ page: 1, limit: 40 })
@@ -309,7 +305,7 @@ const Profile = () => {
     return () => {
       cancelled = true;
     };
-  }, [showLibraryTab, tab]);
+  }, [showLibraryTab, tab, ownerIsStaff]);
 
   const handleShare = async () => {
     const h = profileUser?.username || profileUser?.id;
@@ -361,6 +357,19 @@ const Profile = () => {
     );
   }
 
+  // Creatives & non-staff → regular profile (for now)
+  if (!ownerIsStaff) {
+    return (
+      <ProfileRegular
+        profileUser={profileUser}
+        currentUser={currentUser}
+        isCurrentUser={isCurrentUser}
+        onProfileUpdate={(updated) => setProfileUser((u) => ({ ...u, ...updated }))}
+      />
+    );
+  }
+
+  // Staff → Drops shopfront
   const handle = profileUser.username || profileUser.email?.split('@')[0] || 'user';
   const displayName = profileUser.fullName || handle;
   const dropCount = drops.length;
@@ -437,7 +446,6 @@ const Profile = () => {
           </div>
         </header>
 
-        {/* About lives under the username — tabs only when Library is available */}
         {showLibraryTab ? (
           <div className="cp-tabs" role="tablist" aria-label="Profile sections">
             <button
