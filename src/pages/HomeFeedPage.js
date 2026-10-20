@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { LuHouse, LuLibrary, LuUser, LuSettings, LuX } from 'react-icons/lu';
+import { FaHome, FaBook, FaCog, FaTimes } from 'react-icons/fa';
 import DropMediaPreview, { isAudioUrl, isVideoUrl } from '../components/drops/DropMediaPreview';
 import DropPhotoCarousel from '../components/drops/DropPhotoCarousel';
 import { useUser } from '../context/UserContext';
@@ -553,7 +553,6 @@ const HomeFeedPage = () => {
           {loading && !initialLoad && <div className="tt-loading-more">Loading more…</div>}
         </div>
 
-        {/* TikTok-style bottom icon nav */}
         <nav className="tt-bottom-nav" aria-label="Main">
           <button
             type="button"
@@ -563,11 +562,11 @@ const HomeFeedPage = () => {
               if (feedRef.current) feedRef.current.scrollTop = 0;
             }}
           >
-            <LuHouse className="tt-nav-icon" aria-hidden />
+            <FaHome className="tt-nav-icon" aria-hidden />
             <span className="tt-nav-label">Home</span>
           </button>
           <button type="button" className="tt-nav-item" onClick={() => go('/library')}>
-            <LuLibrary className="tt-nav-icon" aria-hidden />
+            <FaBook className="tt-nav-icon" aria-hidden />
             <span className="tt-nav-label">Library</span>
           </button>
           <button type="button" className="tt-nav-item" onClick={() => go('/profile')}>
@@ -586,7 +585,7 @@ const HomeFeedPage = () => {
             aria-expanded={settingsOpen}
             onClick={() => setSettingsOpen((o) => !o)}
           >
-            <LuSettings className="tt-nav-icon" aria-hidden />
+            <FaCog className="tt-nav-icon" aria-hidden />
             <span className="tt-nav-label">Settings</span>
           </button>
         </nav>
@@ -608,7 +607,7 @@ const HomeFeedPage = () => {
                   aria-label="Close"
                   onClick={() => setSettingsOpen(false)}
                 >
-                  <LuX />
+                  <FaTimes />
                 </button>
               </div>
               <button type="button" className="tt-settings-item" onClick={() => go('/my-drops')}>
