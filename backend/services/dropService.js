@@ -46,6 +46,13 @@ function isDropOnSale(drop) {
   return true;
 }
 
+function isImageAsset(a) {
+  if (!a) return false;
+  if (a.contentType && String(a.contentType).startsWith('image/')) return true;
+  const name = String(a.fileName || '').toLowerCase();
+  return /\.(jpe?g|png|gif|webp|avif|heic|bmp)$/i.test(name);
+}
+
 /** Prefer full content track/video over preview for free playback. */
 function pickPrimaryContentAsset(assets = []) {
   const list = Array.isArray(assets) ? assets : [];
@@ -66,6 +73,21 @@ function pickPrimaryContentAsset(assets = []) {
     accessLevel: content.accessLevel,
     mediaKind: mediaKind(content),
   };
+}
+
+function pickPhotoAssets(assets = []) {
+  const list = Array.isArray(assets) ? assets : [];
+  return list
+    .filter((a) => isImageAsset(a))
+    .map((a) => ({
+      id: a.id,
+      fileName: a.fileName,
+      contentType: a.contentType,
+      assetType: a.assetType,
+      accessLevel: a.accessLevel,
+      sortOrder: a.sortOrder,
+      mediaKind: 'image',
+    }));
 }
 
 async function createDrop(prisma, creatorId, data) {
@@ -206,7 +228,7 @@ async function publishDrop(prisma, dropId, creatorId) {
   }
 
   const hasContent = (existing.assets || []).some(
-    (a) => a.assetType === 'content' || a.accessLevel === 'private'
+    (a) => a.assetType === 'content' || a.accessLevel === 'private' || a.assetType === 'cover'
   );
   if (!hasContent) {
     return {
@@ -432,7 +454,6 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
       })
     : null;
 
-  // Library / "owned" — free stream is NOT the same as library entitlement
   const hasAccess = !!entitled || !!isOwner;
   const canStream = hasAccess || free;
 
@@ -456,6 +477,7 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
   });
 
   const primaryContent = pickPrimaryContentAsset(drop.assets);
+  const photos = pickPhotoAssets(drop.assets);
 
   return {
     success: true,
@@ -466,6 +488,7 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
       hasAccess,
       isFree: free,
       primaryContent,
+      photos,
     },
   };
 }
@@ -524,25 +547,39 @@ async function listPublicDrops(prisma, { page = 1, limit = 12, category, search 
     drops: items.map((d) => {
       const free = isFreePrice(d.price);
       const primaryContent = pickPrimaryContentAsset(d.assets);
+      const photos = pickPhotoAssets(d.assets);
       const { assets, ...rest } = d;
       return {
         ...rest,
         onSale: isDropOnSale(d),
         isFree: free,
-        // Feed autoplay for free; not library entitlement
         hasAccess: free,
-        primaryContent: free || primaryContent?.accessLevel === 'public' || primaryContent?.accessLevel === 'preview'
-          ? primaryContent
-          : primaryContent
-            ? {
-                id: primaryContent.id,
-                mediaKind: primaryContent.mediaKind,
-                assetType: primaryContent.assetType,
-                accessLevel: primaryContent.accessLevel,
-                fileName: primaryContent.fileName,
-                contentType: primaryContent.contentType,
-              }
-            : null,
+        photos,
+        assets: photos.length
+          ? photos
+          : assets.map((a) => ({
+              id: a.id,
+              fileName: a.fileName,
+              contentType: a.contentType,
+              assetType: a.assetType,
+              accessLevel: a.accessLevel,
+              sortOrder: a.sortOrder,
+            })),
+        primaryContent:
+          free ||
+          primaryContent?.accessLevel === 'public' ||
+          primaryContent?.accessLevel === 'preview'
+            ? primaryContent
+            : primaryContent
+              ? {
+                  id: primaryContent.id,
+                  mediaKind: primaryContent.mediaKind,
+                  assetType: primaryContent.assetType,
+                  accessLevel: primaryContent.accessLevel,
+                  fileName: primaryContent.fileName,
+                  contentType: primaryContent.contentType,
+                }
+              : null,
       };
     }),
     pagination: {
@@ -596,6 +633,7 @@ module.exports = {
   isFreePrice,
   isDropOnSale,
   pickPrimaryContentAsset,
+  pickPhotoAssets,
   createDrop,
   updateDrop,
   publishDrop,
