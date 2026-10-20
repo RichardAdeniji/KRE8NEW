@@ -52,7 +52,6 @@ function DropCell({ drop }) {
     <div className="ig-cell-empty">{drop.title || 'Drop'}</div>
   );
 
-  // Free: stay on profile grid feel — still open detail for manage; paid goes to buy page
   return (
     <Link to={href} className="ig-cell" title={drop.title}>
       {inner}
@@ -182,8 +181,8 @@ const Profile = () => {
   }, [isCurrentUser, tab, dropsAccess]);
 
   const handleShare = async () => {
-    const handle = profileUser?.username || profileUser?.id;
-    const url = `${window.location.origin}/p/${handle}`;
+    const h = profileUser?.username || profileUser?.id;
+    const url = `${window.location.origin}/p/${h}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: profileUser?.fullName || 'KRE8', url });
@@ -268,12 +267,7 @@ const Profile = () => {
             <div className="ig-name-bio">
               <p className="ig-display-name">{displayName}</p>
               {profileUser.bio && <p className="ig-bio">{profileUser.bio}</p>}
-              {profileUser.location && (
-                <p className="ig-location">{profileUser.location}</p>
-              )}
-              {profileUser.primarySkill && (
-                <p className="ig-skill">{profileUser.primarySkill}</p>
-              )}
+              {profileUser.location && <p className="ig-location">{profileUser.location}</p>}
               <div className="ig-badges">
                 <ProfileRoleBadges profileUser={profileUser} viewer={currentUser} />
               </div>
@@ -418,7 +412,7 @@ const Profile = () => {
           isOpen={isEditOpen}
           onClose={() => setIsEditOpen(false)}
           user={profileUser}
-          onSave={(updated) => {
+          onUpdateProfile={(updated) => {
             if (updated) setProfileUser((u) => ({ ...u, ...updated }));
             setIsEditOpen(false);
           }}
