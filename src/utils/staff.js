@@ -1,15 +1,11 @@
 /**
- * Staff (platform ops) vs Drops audience (staff + creatives).
+ * Staff (platform ops) vs future Drops audience.
  *
  * Staff:
  * - role: admin | super_admin | moderator
  * - userType: admin | super_admin
  *
- * Creative accounts on KRE8:
- * - userType: freelancer  (primary public “creative” class in signup)
- * - userType: creative    (legacy / explicit, if set in DB)
- *
- * Not included: company, professional, client, and other non-talent types.
+ * Creative / freelancer — reserved; canAccessDrops is staff-only until open.
  */
 
 export function isStaff(user) {
@@ -24,15 +20,18 @@ export function isStaff(user) {
   return false;
 }
 
-/** Talent / creator side of the marketplace. */
+/** Talent side (for later). Signup often uses freelancer. */
 export function isCreative(user) {
   if (!user) return false;
   const userType = String(user.userType || '').toLowerCase();
-  // Signup only allows freelancer (not “creative”) — map both.
   return userType === 'creative' || userType === 'freelancer';
 }
 
-/** Home feed, My Drops, Library, Wallet, create/edit Drop. */
+/**
+ * Home feed, My Drops, Library, Wallet, create/edit Drop.
+ * Staff only until creatives are opened:
+ *   return isStaff(user) || isCreative(user);
+ */
 export function canAccessDrops(user) {
-  return isStaff(user) || isCreative(user);
+  return isStaff(user);
 }
