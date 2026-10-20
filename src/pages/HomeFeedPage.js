@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { LuChevronDown } from 'react-icons/lu';
+import { LuHouse, LuLibrary, LuUser, LuSettings, LuX } from 'react-icons/lu';
 import DropMediaPreview, { isAudioUrl, isVideoUrl } from '../components/drops/DropMediaPreview';
 import DropPhotoCarousel from '../components/drops/DropPhotoCarousel';
 import { useUser } from '../context/UserContext';
@@ -257,24 +257,12 @@ const HomeFeedPage = () => {
   const [loading, setLoading] = useState(false);
   const [initialLoad, setInitialLoad] = useState(true);
   const [error, setError] = useState('');
-  const [accountOpen, setAccountOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const sentinelRef = useRef(null);
   const feedRef = useRef(null);
   const loadingRef = useRef(false);
-  const accountRef = useRef(null);
   const wheelLockRef = useRef(false);
 
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (accountRef.current && !accountRef.current.contains(e.target)) {
-        setAccountOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  // Lock document scroll while the feed is mounted so only .tt-feed moves
   useEffect(() => {
     if (!dropsUser || !isAuthenticated) return undefined;
     const prevHtml = document.documentElement.style.overflow;
@@ -287,31 +275,24 @@ const HomeFeedPage = () => {
     };
   }, [dropsUser, isAuthenticated]);
 
-  // Desktop / trackpad: one wheel gesture → one full post
   useEffect(() => {
     const el = feedRef.current;
     if (!el || !dropsUser) return undefined;
 
     const onWheel = (e) => {
-      // Let nested horizontal carousels keep their own gestures
       if (e.target.closest && e.target.closest('[data-horizontal-scroll]')) return;
-
       if (wheelLockRef.current) {
         e.preventDefault();
         return;
       }
-
       if (Math.abs(e.deltaY) < 6) return;
-
       e.preventDefault();
       wheelLockRef.current = true;
-
       const h = el.clientHeight || window.innerHeight;
       const current = Math.round(el.scrollTop / h);
       const dir = e.deltaY > 0 ? 1 : -1;
       const nextIndex = Math.max(0, current + dir);
       el.scrollTo({ top: nextIndex * h, behavior: 'smooth' });
-
       window.setTimeout(() => {
         wheelLockRef.current = false;
       }, 520);
@@ -390,75 +371,9 @@ const HomeFeedPage = () => {
   const visible = useMemo(() => filterByTab(drops, tab), [drops, tab]);
 
   const go = (path) => {
-    setAccountOpen(false);
+    setSettingsOpen(false);
     navigate(path);
   };
-
-  const accountMenu = isAuthenticated ? (
-    <div className="tt-account" ref={accountRef}>
-      <button
-        type="button"
-        className="tt-account-trigger"
-        onClick={() => setAccountOpen((o) => !o)}
-        aria-expanded={accountOpen}
-        aria-haspopup="true"
-      >
-        {user?.profilePicture ? (
-          <img src={user.profilePicture} alt="" className="tt-account-avatar" />
-        ) : (
-          <span className="tt-account-avatar tt-account-avatar--fallback">
-            {initials(user?.fullName)}
-          </span>
-        )}
-        <LuChevronDown className={`tt-account-chevron ${accountOpen ? 'open' : ''}`} aria-hidden />
-      </button>
-      {accountOpen && (
-        <div className="tt-account-dropdown" role="menu">
-          <button type="button" className="tt-account-item" role="menuitem" onClick={() => go('/home')}>
-            Home
-          </button>
-          <button type="button" className="tt-account-item" role="menuitem" onClick={() => go('/profile')}>
-            Profile
-          </button>
-          {dropsUser && (
-            <>
-              <button type="button" className="tt-account-item" role="menuitem" onClick={() => go('/library')}>
-                Library
-              </button>
-              <button type="button" className="tt-account-item" role="menuitem" onClick={() => go('/my-drops')}>
-                My Drops
-              </button>
-              <button type="button" className="tt-account-item" role="menuitem" onClick={() => go('/wallet')}>
-                Wallet
-              </button>
-            </>
-          )}
-          {isAdmin && (
-            <button
-              type="button"
-              className="tt-account-item tt-account-item--admin"
-              role="menuitem"
-              onClick={() => go('/admin/dashboard')}
-            >
-              Admin dashboard
-            </button>
-          )}
-          <button
-            type="button"
-            className="tt-account-item tt-account-item--muted"
-            role="menuitem"
-            onClick={() => {
-              setAccountOpen(false);
-              logout();
-              navigate('/');
-            }}
-          >
-            Log out
-          </button>
-        </div>
-      )}
-    </div>
-  ) : null;
 
   if (authLoading) {
     return (
@@ -474,7 +389,9 @@ const HomeFeedPage = () => {
         <div className="tt-gate">
           <h1 className="drops-headline">Sign in to open your feed</h1>
           <p className="drops-lead">Your home is where new Drops land.</p>
-          <Link to="/auth?mode=login" className="drops-btn drops-btn-primary">Log in</Link>
+          <Link to="/auth?mode=login" className="drops-btn drops-btn-primary">
+            Log in
+          </Link>
         </div>
       </div>
     );
@@ -483,11 +400,21 @@ const HomeFeedPage = () => {
   if (!dropsUser) {
     return (
       <div className="home-feed-page">
-        <Helmet><title>Home</title></Helmet>
+        <Helmet>
+          <title>Home</title>
+        </Helmet>
         <div className="tt-gate">
-          <h1 className="drops-headline">Feed is in<br /><span className="drops-headline-highlight">staff pilot</span></h1>
-          <p className="drops-lead">We’re testing Drops with staff first. Creative accounts will get the feed in a later open.</p>
-          <Link to="/profile" className="drops-btn drops-btn-primary">Go to profile</Link>
+          <h1 className="drops-headline">
+            Feed is in
+            <br />
+            <span className="drops-headline-highlight">staff pilot</span>
+          </h1>
+          <p className="drops-lead">
+            We’re testing Drops with staff first. Creative accounts will get the feed in a later open.
+          </p>
+          <Link to="/profile" className="drops-btn drops-btn-primary">
+            Go to profile
+          </Link>
         </div>
       </div>
     );
@@ -518,20 +445,23 @@ const HomeFeedPage = () => {
               </button>
             ))}
           </nav>
-          {accountMenu}
         </div>
 
         <div className="tt-feed" ref={feedRef}>
           {initialLoad && <div className="tt-empty">Loading feed…</div>}
 
           {!initialLoad && error && drops.length === 0 && (
-            <div className="tt-empty"><p style={{ color: '#f87171' }}>{error}</p></div>
+            <div className="tt-empty">
+              <p style={{ color: '#f87171' }}>{error}</p>
+            </div>
           )}
 
           {!initialLoad && !error && drops.length === 0 && (
             <div className="tt-empty">
               <p>No Drops yet.</p>
-              <Link to="/drops/create" className="tt-btn tt-btn--primary">Create the first one</Link>
+              <Link to="/drops/create" className="tt-btn tt-btn--primary">
+                Create the first one
+              </Link>
             </div>
           )}
 
@@ -544,7 +474,9 @@ const HomeFeedPage = () => {
                     ? 'No resource Drops yet.'
                     : 'Nothing to show here yet.'}
               </p>
-              <button type="button" className="tt-btn" onClick={() => setTab('for-you')}>Back to For you</button>
+              <button type="button" className="tt-btn" onClick={() => setTab('for-you')}>
+                Back to For you
+              </button>
             </div>
           )}
 
@@ -561,14 +493,12 @@ const HomeFeedPage = () => {
             const openDrop = free ? undefined : () => navigate(href);
 
             return (
-              <article key={drop.id} className={`tt-post${free ? ' tt-post--free' : ' tt-post--paid'}`}>
+              <article
+                key={drop.id}
+                className={`tt-post${free ? ' tt-post--free' : ' tt-post--paid'}`}
+              >
                 <div className="tt-post-media">
-                  <FeedMediaCard
-                    drop={drop}
-                    free={free}
-                    playFull={playFull}
-                    onOpen={openDrop}
-                  />
+                  <FeedMediaCard drop={drop} free={free} playFull={playFull} onOpen={openDrop} />
                 </div>
 
                 <div className="tt-post-overlay">
@@ -622,6 +552,94 @@ const HomeFeedPage = () => {
           <div ref={sentinelRef} className="tt-sentinel" aria-hidden />
           {loading && !initialLoad && <div className="tt-loading-more">Loading more…</div>}
         </div>
+
+        {/* TikTok-style bottom icon nav */}
+        <nav className="tt-bottom-nav" aria-label="Main">
+          <button
+            type="button"
+            className="tt-nav-item tt-nav-item--active"
+            aria-current="page"
+            onClick={() => {
+              if (feedRef.current) feedRef.current.scrollTop = 0;
+            }}
+          >
+            <LuHouse className="tt-nav-icon" aria-hidden />
+            <span className="tt-nav-label">Home</span>
+          </button>
+          <button type="button" className="tt-nav-item" onClick={() => go('/library')}>
+            <LuLibrary className="tt-nav-icon" aria-hidden />
+            <span className="tt-nav-label">Library</span>
+          </button>
+          <button type="button" className="tt-nav-item" onClick={() => go('/profile')}>
+            <span className="tt-nav-avatar" aria-hidden>
+              {user?.profilePicture ? (
+                <img src={user.profilePicture} alt="" />
+              ) : (
+                <span className="tt-nav-avatar-fallback">{initials(user?.fullName)}</span>
+              )}
+            </span>
+            <span className="tt-nav-label">Profile</span>
+          </button>
+          <button
+            type="button"
+            className={`tt-nav-item${settingsOpen ? ' tt-nav-item--active' : ''}`}
+            aria-expanded={settingsOpen}
+            onClick={() => setSettingsOpen((o) => !o)}
+          >
+            <LuSettings className="tt-nav-icon" aria-hidden />
+            <span className="tt-nav-label">Settings</span>
+          </button>
+        </nav>
+
+        {settingsOpen && (
+          <>
+            <button
+              type="button"
+              className="tt-settings-backdrop"
+              aria-label="Close settings"
+              onClick={() => setSettingsOpen(false)}
+            />
+            <div className="tt-settings-sheet" role="dialog" aria-label="Settings">
+              <div className="tt-settings-head">
+                <span>Settings</span>
+                <button
+                  type="button"
+                  className="tt-settings-close"
+                  aria-label="Close"
+                  onClick={() => setSettingsOpen(false)}
+                >
+                  <LuX />
+                </button>
+              </div>
+              <button type="button" className="tt-settings-item" onClick={() => go('/my-drops')}>
+                My Drops
+              </button>
+              <button type="button" className="tt-settings-item" onClick={() => go('/wallet')}>
+                Wallet
+              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="tt-settings-item tt-settings-item--admin"
+                  onClick={() => go('/admin/dashboard')}
+                >
+                  Admin dashboard
+                </button>
+              )}
+              <button
+                type="button"
+                className="tt-settings-item tt-settings-item--muted"
+                onClick={() => {
+                  setSettingsOpen(false);
+                  logout();
+                  navigate('/');
+                }}
+              >
+                Log out
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
