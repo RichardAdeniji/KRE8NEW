@@ -48,12 +48,14 @@ function userIsCreative(payload) {
   return String(payload.userType || '').toLowerCase() === 'creative';
 }
 
-/** Drops product surface: staff ops + creative accounts. */
+/**
+ * Drops product surface — staff only for now.
+ * When opening to creatives: return userIsStaff(payload) || userIsCreative(payload).
+ */
 function userCanAccessDrops(payload) {
-  return userIsStaff(payload) || userIsCreative(payload);
+  return userIsStaff(payload);
 }
 
-/** Strict admin/staff only (sales admin, platform tools). */
 const isAdmin = (req, res, next) => {
   if (!req.user) {
     return res.status(401).json({
@@ -72,7 +74,6 @@ const isAdmin = (req, res, next) => {
   next();
 };
 
-/** Staff or creative — Drops feed, publish, library, wallet. */
 const requireDropsAccess = (req, res, next) => {
   if (!req.user) {
     return res.status(401).json({
@@ -84,7 +85,7 @@ const requireDropsAccess = (req, res, next) => {
   if (!userCanAccessDrops(req.user)) {
     return res.status(403).json({
       success: false,
-      message: 'Drops is available to creative accounts and staff only',
+      message: 'Drops is in staff pilot — creative access coming later',
     });
   }
 
