@@ -3,6 +3,7 @@
 export const DROP_CATEGORY_PRESETS = [
   'Creative assets',
   'Video content',
+  'Photos',
   'Tutorials',
   'Courses',
   'Music',
@@ -18,6 +19,7 @@ export const DROP_CATEGORY_FILTERS = ['All', ...DROP_CATEGORY_PRESETS];
 export const DROP_CATEGORY_COLORS = {
   'Creative assets': '#EBE7E0',
   'Video content': '#31C58C',
+  Photos: '#7EB8DA',
   Tutorials: '#9ADBB9',
   Courses: '#D3C8AE',
   Music: '#E2B34A',
@@ -33,6 +35,10 @@ export const CATEGORY_EXTRA_FIELDS = {
   'Video content': [
     { key: 'runtime', label: 'Runtime', placeholder: 'e.g. 12 min' },
     { key: 'resolution', label: 'Resolution', placeholder: 'e.g. 4K, 1080p' },
+  ],
+  Photos: [
+    { key: 'shotCount', label: 'Number of photos', placeholder: 'e.g. 12' },
+    { key: 'style', label: 'Style / theme', placeholder: 'e.g. editorial, street, product' },
   ],
   Tutorials: [
     { key: 'level', label: 'Level', placeholder: 'e.g. Beginner, Intermediate' },
