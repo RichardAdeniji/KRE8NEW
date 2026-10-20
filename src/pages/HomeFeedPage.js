@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { FaHome, FaBook, FaCog, FaTimes } from 'react-icons/fa';
+import { FaHome, FaBook, FaCog, FaTimes, FaPlus } from 'react-icons/fa';
 import DropMediaPreview, { isAudioUrl, isVideoUrl } from '../components/drops/DropMediaPreview';
 import DropPhotoCarousel from '../components/drops/DropPhotoCarousel';
 import { useUser } from '../context/UserContext';
@@ -568,6 +568,17 @@ const HomeFeedPage = () => {
           <button type="button" className="tt-nav-item" onClick={() => go('/library')}>
             <FaBook className="tt-nav-icon" aria-hidden />
             <span className="tt-nav-label">Library</span>
+          </button>
+          <button
+            type="button"
+            className="tt-nav-item tt-nav-item--create"
+            aria-label="Create Drop"
+            onClick={() => go('/drops/create')}
+          >
+            <span className="tt-nav-create" aria-hidden>
+              <FaPlus />
+            </span>
+            <span className="tt-nav-label">Create</span>
           </button>
           <button type="button" className="tt-nav-item" onClick={() => go('/profile')}>
             <span className="tt-nav-avatar" aria-hidden>
