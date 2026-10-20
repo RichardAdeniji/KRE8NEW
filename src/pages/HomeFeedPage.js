@@ -610,11 +610,17 @@ const HomeFeedPage = () => {
                   <FaTimes />
                 </button>
               </div>
+              <button type="button" className="tt-settings-item" onClick={() => go('/profile')}>
+                Edit profile
+              </button>
               <button type="button" className="tt-settings-item" onClick={() => go('/my-drops')}>
                 My Drops
               </button>
               <button type="button" className="tt-settings-item" onClick={() => go('/wallet')}>
                 Wallet
+              </button>
+              <button type="button" className="tt-settings-item" onClick={() => go('/privacy')}>
+                Help
               </button>
               {isAdmin && (
                 <button
