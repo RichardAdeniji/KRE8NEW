@@ -168,6 +168,15 @@ const AuthPage = () => {
     return () => clearTimeout(usernameTimer);
   }, [formData.username, isLogin]);
 
+  const goAfterAuth = (user) => {
+    const path = resolvePostAuthPath({
+      next: nextPath,
+      profileComplete: true,
+      userType: user?.userType || 'freelancer',
+    });
+    navigate(path, { replace: true });
+  };
+
   const handleGoogleAuth = async () => {
     setIsLoading(true);
     toast.info('Logging you in.... this can take a few seconds');
@@ -191,11 +200,7 @@ const AuthPage = () => {
 
         if (result.success) {
           toast.success('Welcome back!');
-          navigate(resolvePostAuthPath({
-            next: nextPath,
-            profileComplete: result.user.profileComplete,
-            userType: result.user.userType
-          }));
+          goAfterAuth(result.user);
         } else {
           toast.error(result.message || 'Login failed');
         }
@@ -227,13 +232,9 @@ const AuthPage = () => {
         const result = await register(registrationData);
 
         if (result.success) {
-          toast.success('Account created — you\'re a Creative on KRE8');
+          toast.success("Account created — you're a Creative on KRE8");
           rememberAuthNext(nextPath);
-          navigate(resolvePostAuthPath({
-            next: nextPath,
-            profileComplete: result.user?.profileComplete,
-            userType: result.user?.userType || 'freelancer'
-          }));
+          goAfterAuth(result.user);
         } else {
           toast.error(result.message || 'Registration failed');
         }
