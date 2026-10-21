@@ -106,10 +106,9 @@ router.get('/stats', async (req, res) => {
 
     const [
       totalUsers,
-      creators,
-      companies,
-      freelancersCount,
+      creatives,
       admins,
+      superAdmins,
       totalGigs,
       activeGigs,
       completedGigs,
@@ -122,12 +121,9 @@ router.get('/stats', async (req, res) => {
       applicationsRejected
     ] = await Promise.all([
       prisma.user.count({ where: baseUserFilter }),
-      prisma.user.count({ where: { userType: 'professional', ...baseUserFilter } }),
-      prisma.user.count({ where: { userType: 'company', ...baseUserFilter } }),
-      prisma.user.count({
-        where: { userType: { in: ['freelancer', 'professional'] }, ...baseUserFilter }
-      }),
-      prisma.user.count({ where: { role: 'admin', ...baseUserFilter } }),
+      prisma.user.count({ where: { userType: 'creative', ...baseUserFilter } }),
+      prisma.user.count({ where: { userType: 'admin', ...baseUserFilter } }),
+      prisma.user.count({ where: { userType: 'super_admin', ...baseUserFilter } }),
       prisma.gig.count({ where: baseGigFilter }),
       prisma.gig.count({ where: { status: 'active', ...baseGigFilter } }),
       prisma.gig.count({ where: completedGigFilter }),
@@ -210,9 +206,9 @@ router.get('/stats', async (req, res) => {
 
     const stats = {
       totalUsers,
-      creators,
-      clients: companies,
-      freelancers: freelancersCount,
+      creatives,
+      clients: 0, // No longer a separate category
+      freelancers: creatives, // Map creatives to freelancers for compatibility
       admins,
       totalGigs,
       postedGigs: totalGigs,
@@ -601,14 +597,7 @@ router.get('/users', async (req, res) => {
 });
 
 const ADMIN_USER_TYPES = ['admin', 'super_admin'];
-const ALLOWED_ADMIN_USER_TYPES = [
-  'freelancer',
-  'company',
-  'admin',
-  'super_admin',
-  'professional',
-  'client'
-];
+const ALLOWED_ADMIN_USER_TYPES = ['creative', 'admin', 'super_admin'];
 const ALLOWED_PLATFORM_ROLES = ['user', 'admin', 'moderator'];
 
 /** Assign account type (userType) and/or platform permission role (role) */
@@ -953,16 +942,17 @@ router.put('/users/:userId/profile', authenticateToken, async (req, res) => {
       ...(availability !== undefined && { availability })
     };
 
-    // Handle company-specific updates if user is a company
-    if (currentUser.userType === 'company') {
+    // Handle company-specific updates if user has a company record
+    // This handles both legacy 'company' users and creative users with company profiles
+    if (currentUser.company || companyDescription || companyWebsite || companyIndustry || companySize || companyLocation) {
       if (currentUser.company) {
         // Update existing company record
         const companyUpdateData = {};
         if (companyDescription !== undefined) companyUpdateData.description = companyDescription;
         if (companyWebsite !== undefined) {
           // Normalize website URL - add https:// if not present
-          const normalizedWebsite = companyWebsite.startsWith('http') 
-            ? companyWebsite 
+          const normalizedWebsite = companyWebsite.startsWith('http')
+            ? companyWebsite
             : `https://${companyWebsite}`;
           companyUpdateData.website = normalizedWebsite;
         }
@@ -977,10 +967,10 @@ router.put('/users/:userId/profile', authenticateToken, async (req, res) => {
             data: companyUpdateData
           });
         }
-      } else {
-        // Create company record if it doesn't exist
+      } else if (companyDescription || companyWebsite || companyIndustry || companySize || companyLocation) {
+        // Create company record if it doesn't exist and company data is provided
         // Normalize website URL for create as well
-        const normalizedWebsite = companyWebsite 
+        const normalizedWebsite = companyWebsite
           ? (companyWebsite.startsWith('http') ? companyWebsite : `https://${companyWebsite}`)
           : null;
 

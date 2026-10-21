@@ -274,16 +274,11 @@ router.put('/profile', authenticateToken, async (req, res) => {
     const mergedUser = { ...currentUser, ...updateData };
 
     let isComplete = false;
-    
-    if (mergedUser.userType === 'freelancer') {
+
+    if (mergedUser.userType === 'creative') {
       isComplete = !!(
         mergedUser.fullName &&
         mergedUser.primarySkill
-      );
-    } else if (mergedUser.userType === 'company') {
-      isComplete = !!(
-        mergedUser.fullName &&
-        mergedUser.companyName || mergedUser.fullName
       );
     } else {
       isComplete = !!(
@@ -301,13 +296,15 @@ router.put('/profile', authenticateToken, async (req, res) => {
       data: updateData
     });
 
-    if (userType === 'company' || currentUser.userType === 'company') {
+    // Handle company profile updates (company is now a feature, not a user type)
+    // Any user can have a company profile
+    if (companyDescription || companyWebsite || companyIndustry || companySize || companyLocation || currentUser.company) {
       try {
         const companyUpdateData = {};
         if (companyDescription !== undefined) companyUpdateData.description = companyDescription;
         if (companyWebsite !== undefined) {
-          const normalizedWebsite = companyWebsite.startsWith('http') 
-            ? companyWebsite 
+          const normalizedWebsite = companyWebsite.startsWith('http')
+            ? companyWebsite
             : `https://${companyWebsite}`;
           companyUpdateData.website = normalizedWebsite;
         }
@@ -316,11 +313,11 @@ router.put('/profile', authenticateToken, async (req, res) => {
         if (companyLocation !== undefined) companyUpdateData.location = companyLocation;
         if (fullName) companyUpdateData.companyName = fullName;
 
-        const normalizedWebsite = companyWebsite 
+        const normalizedWebsite = companyWebsite
           ? (companyWebsite.startsWith('http') ? companyWebsite : `https://${companyWebsite}`)
           : null;
 
-        if (Object.keys(companyUpdateData).length > 0 || userType === 'company') {
+        if (Object.keys(companyUpdateData).length > 0 || companyDescription || companyWebsite) {
           await prisma.company.upsert({
             where: { userId: req.user.userId },
             update: companyUpdateData,
