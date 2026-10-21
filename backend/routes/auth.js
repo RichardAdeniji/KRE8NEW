@@ -19,9 +19,15 @@ if (!JWT_SECRET) {
 
 const SECRET_KEY = JWT_SECRET || 'your-secret-key-change-this-in-production';
 
-/** Public signups are always Creative (stored as freelancer). Admin stays on separate routes. */
+/**
+ * Product account classes:
+ * - Creative (stored as freelancer) — only class creatable via public signup
+ * - admin / super_admin — staff only, never via this route
+ * Legacy company / professional / client remain in the DB enum but are not assigned.
+ */
 const DEFAULT_PUBLIC_USER_TYPE = 'freelancer';
-const PUBLIC_USER_TYPES = ['freelancer', 'company', 'professional', 'client'];
+const PUBLIC_USER_TYPES = ['freelancer'];
+const STAFF_USER_TYPES = ['admin', 'super_admin'];
 const GENERIC_FORGOT_MESSAGE = 'If an account exists for that email, we sent a reset link.';
 const RESET_TTL_MS = 30 * 60 * 1000;
 const forgotAttempts = new Map();
@@ -183,10 +189,15 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    // Public registration always creates a Creative account (freelancer).
-    // Ignore client-supplied userType so admins cannot be created here.
-    const finalUserType = DEFAULT_PUBLIC_USER_TYPE;
+    // Always Creative. Never accept client-supplied userType (blocks admin elevation).
+    if (req.body.userType && !PUBLIC_USER_TYPES.includes(req.body.userType)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Invalid account type. Only Creative accounts can be created through registration.'
+      });
+    }
 
+    const finalUserType = DEFAULT_PUBLIC_USER_TYPE;
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const isComplete = !!(
@@ -461,7 +472,7 @@ router.post('/admin/login', async (req, res) => {
       });
     }
 
-    if (!['admin', 'super_admin'].includes(user.userType)) {
+    if (!STAFF_USER_TYPES.includes(user.userType)) {
       return res.status(403).json({
         success: false,
         message: 'Access denied. Admin privileges required.'
@@ -523,7 +534,7 @@ router.get('/check-admin', async (req, res) => {
       const adminCount = await prisma.user.count({
         where: {
           userType: {
-            in: ['admin', 'super_admin']
+            in: STAFF_USER_TYPES
           }
         }
       });
