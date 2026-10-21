@@ -1,5 +1,6 @@
 import React from 'react';
 import { buildApiUrl } from '../utils/api';
+import { formatUserTypeLabel } from '../utils/accountTypes';
 
 export function safeParseJSON(value, fallback = null) {
   if (value === null || value === undefined) return fallback;
@@ -12,26 +13,15 @@ export function safeParseJSON(value, fallback = null) {
   }
 }
 
-// Helper function to create a URL-friendly username
 export const createFreelancername = (name) => {
   if (!name) return '';
   return name.toLowerCase()
-    .replace(/\s+/g, '')     // Remove all whitespace
-    .replace(/[^a-z0-9]/g, ''); // Remove special characters
+    .replace(/\s+/g, '')
+    .replace(/[^a-z0-9]/g, '');
 };
 
 export function formatAccountTypeLabel(userType) {
-  if (!userType) return '';
-  const labels = {
-    freelancer: 'Freelancer',
-    company: 'Company',
-    professional: 'Professional',
-    client: 'Client',
-    admin: 'Admin',
-    super_admin: 'Super Admin'
-  };
-  return labels[userType] ||
-    String(userType).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  return formatUserTypeLabel(userType);
 }
 
 export function formatPlatformRoleLabel(role) {
@@ -41,7 +31,6 @@ export function formatPlatformRoleLabel(role) {
   return role.replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-// Helper to check if a value has meaningful content
 export const hasValue = (v) => {
   if (v == null) return false;
   if (typeof v === 'string') return v.trim().length > 0;
@@ -49,47 +38,40 @@ export const hasValue = (v) => {
   return true;
 };
 
-// Function to fetch user profile from the backend API
 export const fetchUserProfile = async (username) => {
   try {
     const token = localStorage.getItem('kre8_token');
     const headers = {
       'Content-Type': 'application/json'
     };
-    
-    // Include authentication token if available
+
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
-    
+
     const response = await fetch(buildApiUrl(`/users/${encodeURIComponent(username)}`), {
       headers
     });
     const data = await response.json();
-    
+
     if (data.success && data.user) {
       return data.user;
-    } else {
-      console.error('Failed to fetch user profile:', data.message || 'Unknown error');
-      return null;
     }
+    console.error('Failed to fetch user profile:', data.message || 'Unknown error');
+    return null;
   } catch (error) {
     console.error('Error fetching user profile:', error);
     return null;
   }
 };
 
-// Instagram Post Preview Component
 export const InstagramPostPreview = ({ url, postId, title, extractDomain }) => {
-  // Don't render if url is empty
   if (!url || !url.trim()) return null;
 
-  // Ensure url has protocol
   const href = /^https?:\/\//i.test(url) ? url : `https://${url}`;
 
   const handlePreviewClick = (e) => {
     e.preventDefault();
-    // Open directly in Instagram instead of showing preview modal
     window.open(href, '_blank', 'noopener,noreferrer');
   };
 
@@ -124,12 +106,9 @@ export const InstagramPostPreview = ({ url, postId, title, extractDomain }) => {
   );
 };
 
-// YouTube Video Preview Component
 export const YoutubeVideoPreview = ({ url, videoId, title, extractDomain }) => {
-  // Don't render if url is empty
   if (!url || !url.trim()) return null;
 
-  // Ensure url has protocol
   const href = /^https?:\/\//i.test(url) ? url : `https://${url}`;
 
   return (
@@ -164,12 +143,9 @@ export const YoutubeVideoPreview = ({ url, videoId, title, extractDomain }) => {
   );
 };
 
-// Website Link Preview Component
 export const WebsiteLinkPreview = ({ url, title, type }) => {
-  // Don't render if url is empty
   if (!url || !url.trim()) return null;
 
-  // Ensure url has protocol
   const href = /^https?:\/\//i.test(url) ? url : `https://${url}`;
 
   const getIcon = (type) => {
