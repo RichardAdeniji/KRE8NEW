@@ -41,8 +41,6 @@ export function consumeAuthNext() {
 export function hasPublicDescription(user) {
   if (!user) return false;
   const bio = String(user.bio || '').trim();
-  const company = String(user.company?.description || user.companyDescription || '').trim();
-  if (user.userType === 'company') return !!(company || bio);
   return bio.length > 0;
 }
 
@@ -50,15 +48,11 @@ export function isOnboardingExempt(user) {
   if (!user) return true;
   if (user.role === 'admin' || user.role === 'moderator') return true;
   if (user.userType === 'admin' || user.userType === 'super_admin') return true;
-  // Profile completion is optional — auth always lands on /home
   return true;
 }
 
-/** Kept for legacy routes; public accounts are Creative (freelancer). */
-export function onboardingPath(user) {
-  if (user?.userType === 'company') {
-    return '/complete-profile/company';
-  }
+/** Public accounts are Creative only. */
+export function onboardingPath() {
   return '/complete-profile/freelancer';
 }
 
@@ -78,10 +72,7 @@ export function isOnboardingRoute(pathname) {
   );
 }
 
-/**
- * After sign-in or sign-up, always go to /home (unless a safe deep-link next is set).
- * Creatives still land on home; the feed shows a Coming soon banner for them.
- */
+/** After sign-in or sign-up → /home (unless safe deep-link next). */
 export function resolvePostAuthPath({ next } = {}) {
   const safe = safeNextPath(next) || consumeAuthNext();
 
