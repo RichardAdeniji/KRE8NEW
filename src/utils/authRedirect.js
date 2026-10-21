@@ -53,7 +53,7 @@ export function isOnboardingExempt(user) {
 
 /** Public accounts are Creative only. */
 export function onboardingPath() {
-  return '/complete-profile/freelancer';
+  return '/complete-profile/creative';
 }
 
 export function isOnboardingRoute(pathname) {

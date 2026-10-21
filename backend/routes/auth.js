@@ -21,12 +21,11 @@ const SECRET_KEY = JWT_SECRET || 'your-secret-key-change-this-in-production';
 
 /**
  * Product account classes:
- * - Creative (stored as freelancer) — only class creatable via public signup
+ * - Creative — only class creatable via public signup
  * - admin / super_admin — staff only, never via this route
- * Legacy company / professional / client remain in the DB enum but are not assigned.
  */
-const DEFAULT_PUBLIC_USER_TYPE = 'freelancer';
-const PUBLIC_USER_TYPES = ['freelancer'];
+const DEFAULT_PUBLIC_USER_TYPE = 'creative';
+const PUBLIC_USER_TYPES = ['creative'];
 const STAFF_USER_TYPES = ['admin', 'super_admin'];
 const GENERIC_FORGOT_MESSAGE = 'If an account exists for that email, we sent a reset link.';
 const RESET_TTL_MS = 30 * 60 * 1000;

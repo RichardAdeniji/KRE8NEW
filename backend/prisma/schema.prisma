@@ -12,12 +12,9 @@ datasource db {
 }
 
 enum UserType {
-  freelancer
-  company
+  creative
   admin
   super_admin
-  professional
-  client
 
   @@map("UserType")
 }

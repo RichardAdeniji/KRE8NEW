@@ -38,7 +38,7 @@ async function fixUserTypeEnum() {
     await prisma.$executeRawUnsafe(`
       DO $$ BEGIN
         IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'UserType') THEN
-          CREATE TYPE "UserType" AS ENUM ('freelancer', 'company', 'admin', 'super_admin', 'professional', 'client');
+          CREATE TYPE "UserType" AS ENUM ('creative', 'admin', 'super_admin');
         END IF;
       END $$;
     `);
