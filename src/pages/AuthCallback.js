@@ -55,7 +55,7 @@ const AuthCallback = () => {
             // Always land on /home (or a safe deep-link next) — never choose-type / complete-profile.
             const nextPath = resolvePostAuthPath({
               profileComplete: true,
-              userType: userData.user.userType || 'freelancer',
+              userType: userData.user.userType || 'creative',
             });
 
             if (isNewUser) {

@@ -913,11 +913,7 @@ const AdminDashboard = () => {
             <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Target Audience</label>
             <select name="userType" value={newsletterForm.userType} onChange={handleNewsletterFormChange} style={{ width: '100%', padding: '12px', border: '1px solid #e5e7eb', borderRadius: '8px' }}>
               <option value="all">All Subscribed Users</option>
-              <option value="freelancer">Freelancers Only</option>
-              <option value="company">Companies Only</option>
-              <option value="professional">Professionals Only</option>
-              <option value="client">Clients Only</option>
-              <option value="staff">Staff only (admin + super admin)</option>
+              <option value="creative">Creatives Only</option>
             </select>
           </div>
           <div>

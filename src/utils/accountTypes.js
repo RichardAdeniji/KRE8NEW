@@ -8,7 +8,7 @@
  * Treat those as Creative in product UI; do not create them for new users.
  */
 
-export const CREATIVE_USER_TYPE = 'freelancer';
+export const CREATIVE_USER_TYPE = 'creative';
 
 export const STAFF_USER_TYPES = ['admin', 'super_admin'];
 
@@ -21,7 +21,8 @@ export const ASSIGNABLE_USER_TYPES = [
 
 /** Labels for product UI */
 export const USER_TYPE_LABELS = {
-  freelancer: 'Creative',
+  creative: 'Creative',
+  freelancer: 'Creative', // legacy
   company: 'Creative', // legacy
   professional: 'Creative', // legacy
   client: 'Creative', // legacy
@@ -36,7 +37,7 @@ export function isStaffUserType(userType) {
 export function isCreativeUserType(userType) {
   if (!userType) return true; // default product class
   if (isStaffUserType(userType)) return false;
-  return true; // freelancer + any legacy public type
+  return true; // creative + any legacy public type
 }
 
 export function formatUserTypeLabel(userType) {
