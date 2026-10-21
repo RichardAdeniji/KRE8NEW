@@ -1,19 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { buildApiUrl } from '../utils/api';
-import { onboardingPath } from '../utils/authRedirect';
-import './CompleteProfile.css';
+import { CREATIVE_USER_TYPE } from '../utils/accountTypes';
 
 /**
- * Legacy route. Public signups are auto-assigned Creative (freelancer).
- * Most users never see this — we bounce them to complete-profile.
+ * Legacy route. KRE8 only has Creative (public) + staff.
+ * Always assign Creative and send users to /home.
  */
 const ChooseAccountType = () => {
   const navigate = useNavigate();
   const { user, refreshProfile } = useUser();
-  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -21,117 +18,41 @@ const ChooseAccountType = () => {
       return;
     }
 
-    if (user.profileComplete) {
-      navigate('/home');
-      return;
-    }
+    let cancelled = false;
 
-    // Already Creative or any non-company type → skip picker
-    if (user.userType && user.userType !== 'company') {
-      navigate(onboardingPath(user));
-      return;
-    }
-
-    if (user.userType === 'company') {
-      navigate('/complete-profile/company');
-    }
-  }, [user, navigate]);
-
-  const handleTypeSelection = async (userType) => {
-    setIsLoading(true);
-
-    try {
-      const token = localStorage.getItem('kre8_token');
-
-      const response = await fetch(buildApiUrl('/users/profile'), {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ userType })
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        toast.success(`Account type set to ${userType === 'freelancer' ? 'Creative' : 'Client'}`);
-        await refreshProfile();
-        if (userType === 'freelancer') {
-          navigate('/complete-profile/freelancer');
-        } else if (userType === 'company') {
-          navigate('/complete-profile/company');
+    (async () => {
+      try {
+        if (user.userType !== CREATIVE_USER_TYPE && user.userType !== 'admin' && user.userType !== 'super_admin') {
+          const token = localStorage.getItem('kre8_token');
+          await fetch(buildApiUrl('/users/profile'), {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ userType: CREATIVE_USER_TYPE }),
+          });
+          if (!cancelled) await refreshProfile();
         }
-      } else {
-        toast.error(data.message || 'Failed to set account type');
+      } catch (e) {
+        console.error(e);
+      } finally {
+        if (!cancelled) navigate('/home', { replace: true });
       }
-    } catch (error) {
-      toast.error('An error occurred. Please try again.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, navigate, refreshProfile]);
 
   return (
     <div className="complete-profile-page">
       <div className="complete-profile-container">
         <div className="complete-profile-header">
-          <h1 className="complete-profile-heading">Choose Your Account Type</h1>
-          <p className="complete-profile-subtext">
-            Select the type of account that best describes you to get started with KRE8.
-          </p>
+          <h1 className="complete-profile-heading">Setting up your Creative account…</h1>
+          <p className="complete-profile-subtext">You will be redirected to home shortly.</p>
         </div>
-
-        <div className="account-type-cards">
-          <div
-            className={`account-type-card ${isLoading ? 'disabled' : ''}`}
-            onClick={() => !isLoading && handleTypeSelection('freelancer')}
-          >
-            <div className="account-type-icon">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                <circle cx="12" cy="7" r="4"></circle>
-              </svg>
-            </div>
-            <h3 className="account-type-title">Creative</h3>
-            <p className="account-type-description">
-              For individuals who want to showcase skills, find gigs, and work with clients.
-            </p>
-            <div className="account-type-features">
-              <span className="feature-item">✓ Showcase portfolio</span>
-              <span className="feature-item">✓ Find freelance gigs</span>
-              <span className="feature-item">✓ Connect with clients</span>
-            </div>
-          </div>
-
-          <div
-            className={`account-type-card ${isLoading ? 'disabled' : ''}`}
-            onClick={() => !isLoading && handleTypeSelection('company')}
-          >
-            <div className="account-type-icon">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
-              </svg>
-            </div>
-            <h3 className="account-type-title">Client</h3>
-            <p className="account-type-description">
-              For businesses and organizations looking to hire and post opportunities.
-            </p>
-            <div className="account-type-features">
-              <span className="feature-item">✓ Post job listings</span>
-              <span className="feature-item">✓ Hire talent</span>
-              <span className="feature-item">✓ Manage applications</span>
-            </div>
-          </div>
-        </div>
-
-        {isLoading && (
-          <div className="loading-state">
-            <div className="spinner"></div>
-            <p>Setting up your account...</p>
-          </div>
-        )}
       </div>
     </div>
   );
