@@ -55,11 +55,12 @@ export function isOnboardingExempt(user) {
   return true;
 }
 
+/** New public accounts are Creative (freelancer). Skip choose-type. */
 export function onboardingPath(user) {
-  if (user?.userType === 'freelancer' || user?.userType === 'company') {
-    return `/complete-profile/${user.userType}`;
+  if (user?.userType === 'company') {
+    return '/complete-profile/company';
   }
-  return '/choose-type';
+  return '/complete-profile/freelancer';
 }
 
 export function isOnboardingRoute(pathname) {
@@ -87,8 +88,10 @@ export function resolvePostAuthPath({ next, profileComplete, userType } = {}) {
   if (profileComplete) {
     return safe || consumeAuthNext() || '/home';
   }
-  if (userType === 'freelancer' || userType === 'company') {
-    return `/complete-profile/${userType}`;
+
+  // Public signups are Creative — never send them to choose-type.
+  if (userType === 'company') {
+    return '/complete-profile/company';
   }
-  return '/choose-type';
+  return '/complete-profile/freelancer';
 }
