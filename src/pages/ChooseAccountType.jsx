@@ -3,8 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { buildApiUrl } from '../utils/api';
+import { onboardingPath } from '../utils/authRedirect';
 import './CompleteProfile.css';
 
+/**
+ * Legacy route. Public signups are auto-assigned Creative (freelancer).
+ * Most users never see this — we bounce them to complete-profile.
+ */
 const ChooseAccountType = () => {
   const navigate = useNavigate();
   const { user, refreshProfile } = useUser();
@@ -17,16 +22,18 @@ const ChooseAccountType = () => {
     }
 
     if (user.profileComplete) {
-      navigate('/profile');
+      navigate('/home');
       return;
     }
 
-    if (user.userType) {
-      if (user.userType === 'freelancer') {
-        navigate('/complete-profile/freelancer');
-      } else if (user.userType === 'company') {
-        navigate('/complete-profile/company');
-      }
+    // Already Creative or any non-company type → skip picker
+    if (user.userType && user.userType !== 'company') {
+      navigate(onboardingPath(user));
+      return;
+    }
+
+    if (user.userType === 'company') {
+      navigate('/complete-profile/company');
     }
   }, [user, navigate]);
 
