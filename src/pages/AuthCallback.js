@@ -42,8 +42,8 @@ const AuthCallback = () => {
         try {
           const response = await fetch(buildApiUrl('/users/profile'), {
             headers: {
-              'Authorization': `Bearer ${token}`
-            }
+              Authorization: `Bearer ${token}`,
+            },
           });
 
           if (response.ok) {
@@ -51,34 +51,35 @@ const AuthCallback = () => {
             setUser(userData.user);
             setIsAuthenticated(true);
 
-            const isNewUser = !userData.user.profileComplete || !userData.user.userType;
+            const isNewUser = !userData.user.profileComplete;
+            // Always land on /home (or a safe deep-link next) — never choose-type / complete-profile.
             const nextPath = resolvePostAuthPath({
-              profileComplete: !isNewUser,
-              userType: userData.user.userType
+              profileComplete: true,
+              userType: userData.user.userType || 'freelancer',
             });
 
             if (isNewUser) {
-              toast.success('Welcome to KRE8! Let\'s set up your account to get started.');
+              toast.success("Welcome to KRE8 — you're a Creative");
               addNotification({
                 type: 'success',
-                message: 'Welcome to KRE8! Let\'s set up your account to get started.',
-                action: nextPath
+                message: "Welcome to KRE8 — you're a Creative",
+                action: nextPath,
               });
-              navigate(nextPath.startsWith('/gig/') ? '/choose-type' : nextPath);
             } else {
-              toast.success('Welcome back! Ready to explore new opportunities?');
+              toast.success('Welcome back!');
               addNotification({
                 type: 'success',
-                message: 'Welcome back! Ready to explore new opportunities?',
-                action: nextPath
+                message: 'Welcome back!',
+                action: nextPath,
               });
-              navigate(nextPath);
             }
+
+            navigate(nextPath, { replace: true });
           } else {
             throw new Error('Failed to fetch user data');
           }
-        } catch (error) {
-          console.error('Profile fetch error:', error);
+        } catch (err) {
+          console.error('Profile fetch error:', err);
           toast.error('Login successful, but failed to load user data. Please try again.');
           localStorage.removeItem('kre8_token');
           navigate('/auth');
