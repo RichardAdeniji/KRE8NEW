@@ -50,12 +50,11 @@ export function isOnboardingExempt(user) {
   if (!user) return true;
   if (user.role === 'admin' || user.role === 'moderator') return true;
   if (user.userType === 'admin' || user.userType === 'super_admin') return true;
-  if (!user.profileComplete) return false;
-  if (!hasPublicDescription(user)) return false;
+  // Profile completion is optional — auth always lands on /home
   return true;
 }
 
-/** New public accounts are Creative (freelancer). Skip choose-type. */
+/** Kept for legacy routes; public accounts are Creative (freelancer). */
 export function onboardingPath(user) {
   if (user?.userType === 'company') {
     return '/complete-profile/company';
@@ -79,19 +78,24 @@ export function isOnboardingRoute(pathname) {
   );
 }
 
-export function resolvePostAuthPath({ next, profileComplete, userType } = {}) {
-  const safe = safeNextPath(next);
-  if (safe && typeof sessionStorage !== 'undefined') {
-    sessionStorage.setItem(NEXT_STORAGE_KEY, safe);
+/**
+ * After sign-in or sign-up, always go to /home (unless a safe deep-link next is set).
+ * Creatives still land on home; the feed shows a Coming soon banner for them.
+ */
+export function resolvePostAuthPath({ next } = {}) {
+  const safe = safeNextPath(next) || consumeAuthNext();
+
+  if (
+    safe &&
+    safe !== '/choose-type' &&
+    !safe.startsWith('/complete-profile') &&
+    !safe.startsWith('/auth') &&
+    safe !== '/login' &&
+    safe !== '/signup' &&
+    safe !== '/register'
+  ) {
+    return safe;
   }
 
-  if (profileComplete) {
-    return safe || consumeAuthNext() || '/home';
-  }
-
-  // Public signups are Creative — never send them to choose-type.
-  if (userType === 'company') {
-    return '/complete-profile/company';
-  }
-  return '/complete-profile/freelancer';
+  return '/home';
 }
