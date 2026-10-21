@@ -19,6 +19,8 @@ if (!JWT_SECRET) {
 
 const SECRET_KEY = JWT_SECRET || 'your-secret-key-change-this-in-production';
 
+/** Public signups are always Creative (stored as freelancer). Admin stays on separate routes. */
+const DEFAULT_PUBLIC_USER_TYPE = 'freelancer';
 const PUBLIC_USER_TYPES = ['freelancer', 'company', 'professional', 'client'];
 const GENERIC_FORGOT_MESSAGE = 'If an account exists for that email, we sent a reset link.';
 const RESET_TTL_MS = 30 * 60 * 1000;
@@ -142,7 +144,7 @@ router.get('/check-username', async (req, res) => {
 
 router.post('/register', async (req, res) => {
   try {
-    const { fullName, username, email, phoneNumber, password, userType, primarySkill, secondarySkill, agreeToTerms } = req.body;
+    const { fullName, username, email, phoneNumber, password, primarySkill, secondarySkill, agreeToTerms } = req.body;
     const prisma = req.prisma || new PrismaClient();
 
     if (!email || !password || !username || !fullName) {
@@ -181,15 +183,11 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    if (userType && !PUBLIC_USER_TYPES.includes(userType)) {
-      return res.status(403).json({
-        success: false,
-        message: 'Invalid account type. Admin accounts cannot be created through registration.'
-      });
-    }
+    // Public registration always creates a Creative account (freelancer).
+    // Ignore client-supplied userType so admins cannot be created here.
+    const finalUserType = DEFAULT_PUBLIC_USER_TYPE;
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const finalUserType = userType || null;
 
     const isComplete = !!(
       fullName &&
