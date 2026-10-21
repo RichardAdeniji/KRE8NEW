@@ -1,0 +1,234 @@
+import React, { useEffect, useState } from 'react';
+import DropMediaPreview, { isAudioUrl, isVideoUrl } from './DropMediaPreview';
+import DropPhotoCarousel from './DropPhotoCarousel';
+import { getAssetStreamUrl, getAssetDownloadUrl } from '../../utils/dropsApi';
+import { isPhotoDrop } from '../../utils/feedClassify';
+
+function initials(name = '') {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+function isFreeDrop(drop) {
+  return drop?.isFree === true || !(Number(drop?.price) > 0);
+}
+
+function resolveImagePoster(drop) {
+  const cover = drop.coverImage || '';
+  if (cover && !isAudioUrl(cover) && !isVideoUrl(cover)) return cover;
+  return '';
+}
+
+function isVideoDrop(drop) {
+  if (isPhotoDrop(drop)) return false;
+  const primary = drop.primaryContent;
+  if (primary?.mediaKind === 'video') return true;
+  if (isVideoUrl(drop.coverImage || '')) return true;
+  if (isVideoUrl(drop.previewUrl || '')) return true;
+  return false;
+}
+
+function isAudioDrop(drop) {
+  if (isPhotoDrop(drop)) return false;
+  const primary = drop.primaryContent;
+  if (primary?.mediaKind === 'audio') return true;
+  if (isAudioUrl(drop.coverImage || '')) return true;
+  if (isAudioUrl(drop.previewUrl || '')) return true;
+  return false;
+}
+
+function resolvePublicVideoSrc(drop) {
+  const cover = drop.coverImage || '';
+  const preview = drop.previewUrl || '';
+  if (isVideoUrl(cover)) return cover;
+  if (isVideoUrl(preview)) return preview;
+  return '';
+}
+
+function photoAssetList(drop) {
+  if (Array.isArray(drop.photos) && drop.photos.length) return drop.photos;
+  return (drop.assets || []).filter(
+    (a) =>
+      (a.contentType && String(a.contentType).startsWith('image/')) ||
+      /\.(jpe?g|png|gif|webp|avif)$/i.test(a.fileName || '')
+  );
+}
+
+function PhotoFeedCard({ drop, free, playFull, onOpen }) {
+  const [urls, setUrls] = useState([]);
+  const [lockedCount, setLockedCount] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    const assets = photoAssetList(drop);
+    const canSeeAll = free || playFull;
+
+    (async () => {
+      const resolved = [];
+      if (canSeeAll && assets.length) {
+        for (const a of assets) {
+          try {
+            const dl = await getAssetDownloadUrl(drop.id, a.id);
+            if (dl?.success && dl.url) resolved.push(dl.url);
+          } catch {
+            /* skip */
+          }
+        }
+      }
+      if (!resolved.length && drop.coverImage && !isVideoUrl(drop.coverImage) && !isAudioUrl(drop.coverImage)) {
+        resolved.push(drop.coverImage);
+      }
+      if (!cancelled) {
+        setUrls(resolved);
+        setLockedCount(canSeeAll ? 0 : Math.max(0, assets.length - resolved.length));
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [drop, free, playFull]);
+
+  if (!urls.length) {
+    return <div className="tt-post-media-loading" aria-hidden />;
+  }
+
+  return (
+    <DropPhotoCarousel
+      images={urls}
+      alt={drop.title}
+      aspect="reel"
+      onOpen={onOpen}
+      lockedCount={lockedCount}
+    />
+  );
+}
+
+function FeedMediaCard({ drop, free, playFull, onOpen }) {
+  const [streamSrc, setStreamSrc] = useState('');
+  const [streamKind, setStreamKind] = useState(null);
+  const [streamTried, setStreamTried] = useState(false);
+
+  const primary = drop.primaryContent;
+  const photoDrop = isPhotoDrop(drop);
+  const videoDrop = isVideoDrop(drop);
+  const audioDrop = isAudioDrop(drop);
+  const openHandler = free ? undefined : onOpen;
+
+  const wantsStream =
+    !photoDrop &&
+    primary?.id &&
+    ((videoDrop && primary.mediaKind === 'video') ||
+      (free && audioDrop && primary.mediaKind === 'audio'));
+
+  useEffect(() => {
+    let cancelled = false;
+    setStreamSrc('');
+    setStreamKind(null);
+    setStreamTried(false);
+
+    if (!wantsStream || !primary?.id) {
+      setStreamTried(true);
+      return undefined;
+    }
+
+    getAssetStreamUrl(drop.id, primary.id)
+      .then((data) => {
+        if (cancelled) return;
+        if (data?.success && data.url) {
+          setStreamSrc(data.url);
+          setStreamKind(data.mediaKind || primary.mediaKind);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setStreamTried(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [wantsStream, drop.id, primary?.id, primary?.mediaKind]);
+
+  if (photoDrop) {
+    return <PhotoFeedCard drop={drop} free={free} playFull={playFull} onOpen={openHandler} />;
+  }
+
+  if (videoDrop) {
+    const videoSrc = streamSrc || (streamTried ? resolvePublicVideoSrc(drop) : '');
+    if (!videoSrc && !streamTried) {
+      return <div className="tt-post-media-loading" aria-hidden />;
+    }
+    if (!videoSrc) {
+      return (
+        <DropMediaPreview
+          src=""
+          poster=""
+          mediaKind="video"
+          alt={drop.title}
+          price={drop.price}
+          hasAccess={playFull}
+          aspect="reel"
+          onMediaClick={openHandler}
+          onUnlockClick={openHandler}
+        />
+      );
+    }
+
+    return (
+      <DropMediaPreview
+        src={videoSrc}
+        poster=""
+        mediaKind="video"
+        alt={drop.title}
+        price={drop.price}
+        hasAccess={playFull}
+        autoplayFull={free || playFull}
+        aspect="reel"
+        onMediaClick={openHandler}
+        onUnlockClick={openHandler}
+      />
+    );
+  }
+
+  if (streamSrc && streamKind === 'audio') {
+    return (
+      <DropMediaPreview
+        src={streamSrc}
+        poster={free ? '' : resolveImagePoster(drop)}
+        mediaKind="audio"
+        alt={drop.title}
+        price={drop.price}
+        hasAccess
+        autoplayFull
+        aspect="reel"
+        onMediaClick={openHandler}
+        onUnlockClick={openHandler}
+      />
+    );
+  }
+
+  const cover = drop.coverImage || drop.previewUrl || '';
+  let mediaKind;
+  if (isAudioUrl(cover)) mediaKind = 'audio';
+  else if (isVideoUrl(cover)) mediaKind = 'video';
+
+  return (
+    <DropMediaPreview
+      src={cover}
+      poster={mediaKind === 'video' || free ? '' : resolveImagePoster(drop)}
+      mediaKind={mediaKind}
+      alt={drop.title}
+      price={drop.price}
+      hasAccess={playFull}
+      autoplayFull={free}
+      aspect="reel"
+      onMediaClick={openHandler}
+      onUnlockClick={openHandler}
+    />
+  );
+}
+
+export { initials, isFreeDrop, FeedMediaCard };
