@@ -71,7 +71,9 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
         fullName: profile.displayName || username,
         email,
         username,
-        userType: null,
+        userType: 'freelancer',
+        role: 'user',
+        status: 'active',
         agreeToTerms: true,
         profileComplete: false
       }
