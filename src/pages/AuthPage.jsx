@@ -227,9 +227,13 @@ const AuthPage = () => {
         const result = await register(registrationData);
 
         if (result.success) {
-          toast.success('Account created successfully!');
+          toast.success('Account created — you\'re a Creative on KRE8');
           rememberAuthNext(nextPath);
-          navigate('/choose-type');
+          navigate(resolvePostAuthPath({
+            next: nextPath,
+            profileComplete: result.user?.profileComplete,
+            userType: result.user?.userType || 'freelancer'
+          }));
         } else {
           toast.error(result.message || 'Registration failed');
         }
