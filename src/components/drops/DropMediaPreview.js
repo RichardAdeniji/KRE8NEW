@@ -59,20 +59,6 @@ function paidVideoLimit(duration) {
   return Math.max(PAID_VIDEO_PREVIEW_MIN_SEC, duration * PAID_VIDEO_PREVIEW_RATIO);
 }
 
-/**
- * Cover image, video, or music/audio.
- * aspect: feed | detail | card | reel (full-screen feed slot)
- *
- * Adaptive sizing:
- * - Measures intrinsic width/height when metadata loads
- * - Scales with object-fit: contain so no crop / no stretch
- * - Centres media in the available area
- * - Optional blurred poster backdrop for letterboxed landscape/square
- *
- * Tap behaviour (playable media):
- * - single tap → pause / play
- * - double tap → onMediaClick / onUnlockClick (purchase / open Drop)
- */
 const DropMediaPreview = React.memo(({
   src,
   poster = '',
@@ -492,6 +478,9 @@ const DropMediaPreview = React.memo(({
         ) : (
           <span className="drop-media-empty-label">KRE8 Drop</span>
         )}
+        {!isFree && (aspect === 'feed' || isReel) && (
+          <div className="drop-media-badge drop-media-badge--paid">Paid</div>
+        )}
       </div>
     );
   }
@@ -599,8 +588,9 @@ const DropMediaPreview = React.memo(({
         <div className="drop-media-badge">{PREVIEW_SECONDS}s loop</div>
       )}
 
-      {fullPlayback && isFree && (aspect === 'feed' || isReel) && (
-        <div className="drop-media-badge drop-media-badge--free">Free</div>
+      {/* Only label paid content — free content has no price badge */}
+      {!isFree && (aspect === 'feed' || isReel) && (
+        <div className="drop-media-badge drop-media-badge--paid">Paid</div>
       )}
 
       {kind === 'audio' && fullPlayback && inView && !locked && !userPaused && (
