@@ -1,17 +1,29 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import './VideoCard.css';
 
 const VideoCard = () => {
+  const containerRef = useRef(null);
+
+  const handleMeta = (e) => {
+    const v = e.currentTarget;
+    if (!v?.videoWidth || !v?.videoHeight || !containerRef.current) return;
+    const r = v.videoWidth / v.videoHeight;
+    if (Number.isFinite(r) && r > 0.2 && r < 5) {
+      containerRef.current.style.aspectRatio = String(r);
+    }
+  };
+
   return (
     <div className="video-card">
-      <div className="video-container">
+      <div className="video-container" ref={containerRef}>
         <video
           className="hero-video"
           autoPlay
           loop
           muted
           playsInline
-          preload="auto"
+          preload="metadata"
+          onLoadedMetadata={handleMeta}
         >
           <source src="/hero-demo.mp4" type="video/mp4" />
           Your browser does not support the video tag.
