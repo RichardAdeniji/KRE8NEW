@@ -3,31 +3,29 @@ import { FaLock, FaPlay, FaMusic, FaPause } from 'react-icons/fa';
 import { formatDropPrice } from '../../utils/money';
 import './DropMediaPreview.css';
 
-/** Legacy audio / non-video gated preview length */
 const PREVIEW_SECONDS = 5;
-/** Paid video on feed: loop only this fraction of duration */
 const PAID_VIDEO_PREVIEW_RATIO = 0.07;
 const PAID_VIDEO_PREVIEW_MIN_SEC = 0.75;
-/** Double-tap window (ms) — second tap within this opens purchase */
 const DOUBLE_TAP_MS = 280;
+const TIMEUPDATE_THROTTLE_MS = 250;
 
-const MIN_RATIO = 0.25; // ultrawide floor (~4:1)
-const MAX_RATIO = 4.0; // very tall ceiling (~1:4)
+const MIN_RATIO = 0.25;
+const MAX_RATIO = 4.0;
 const FALLBACK_RATIO = 9 / 16;
 
-function isVideoUrl(url = '') {
+function isVideoUrl(url) {
   if (!url) return false;
-  const clean = String(url).split('?')[0].toLowerCase();
-  return /\.(mp4|webm|mov|m4v|mkv|avi)$/i.test(clean) || clean.includes('/video');
+  var clean = String(url).split('?')[0].toLowerCase();
+  return /\.(mp4|webm|mov|m4v|mkv|avi)$/i.test(clean) || clean.indexOf('/video') !== -1;
 }
 
-function isAudioUrl(url = '') {
+function isAudioUrl(url) {
   if (!url) return false;
-  const clean = String(url).split('?')[0].toLowerCase();
+  var clean = String(url).split('?')[0].toLowerCase();
   return (
     /\.(mp3|wav|m4a|aac|flac|ogg|opus)$/i.test(clean) ||
-    clean.includes('/audio') ||
-    clean.includes('/music')
+    clean.indexOf('/audio') !== -1 ||
+    clean.indexOf('/music') !== -1
   );
 }
 
@@ -40,13 +38,12 @@ function detectKind(src, forceKind) {
 
 function clampRatio(w, h) {
   if (!w || !h) return FALLBACK_RATIO;
-  const r = w / h;
+  var r = w / h;
   if (r < MIN_RATIO) return MIN_RATIO;
   if (r > MAX_RATIO) return MAX_RATIO;
   return r;
 }
 
-/** landscape | square | portrait — used for backdrop + layout classes */
 function orientationFromRatio(r) {
   if (!r || !Number.isFinite(r)) return 'portrait';
   if (r > 1.15) return 'landscape';
@@ -59,256 +56,317 @@ function paidVideoLimit(duration) {
   return Math.max(PAID_VIDEO_PREVIEW_MIN_SEC, duration * PAID_VIDEO_PREVIEW_RATIO);
 }
 
-const DropMediaPreview = React.memo(({
+const DropMediaPreview = React.memo(function DropMediaPreview({
   src,
-  poster = '',
-  alt = '',
-  price = 0,
-  hasAccess = false,
-  className = '',
-  aspect = 'feed',
+  poster,
+  alt,
+  price,
+  hasAccess,
+  className,
+  aspect,
   onUnlockClick,
   onMediaClick,
-  autoplayFull = false,
+  autoplayFull,
   mediaKind: forceKind,
-}) => {
-  const rootRef = useRef(null);
-  const mediaRef = useRef(null);
-  const singleTapTimerRef = useRef(null);
-  const [locked, setLocked] = useState(false);
-  const [kind, setKind] = useState(() => detectKind(src, forceKind));
-  const isReel = aspect === 'reel';
-  const [inView, setInView] = useState(aspect !== 'feed' && aspect !== 'reel');
-  const [ratio, setRatio] = useState(FALLBACK_RATIO);
-  const [ratioKnown, setRatioKnown] = useState(false);
-  const [userPaused, setUserPaused] = useState(false);
-  const [tapFlash, setTapFlash] = useState(null);
+}) {
+  poster = poster || '';
+  alt = alt || '';
+  price = price || 0;
+  hasAccess = !!hasAccess;
+  className = className || '';
+  aspect = aspect || 'feed';
+  autoplayFull = !!autoplayFull;
 
-  const isFree = !(Number(price) > 0);
-  const fullPlayback = isFree || hasAccess || autoplayFull;
-  const shouldGate = !fullPlayback;
-  const videoPercentLoop = shouldGate && kind === 'video';
-  const wantSound = fullPlayback;
-  const openDrop = onMediaClick || onUnlockClick;
-  const isPlayable = kind === 'video' || kind === 'audio';
-  const dynamicAspect = aspect === 'feed' || aspect === 'detail';
-  const tappable = isPlayable || typeof openDrop === 'function';
-  const orientation = orientationFromRatio(ratio);
-  const showBlurBackdrop =
+  var rootRef = useRef(null);
+  var mediaRef = useRef(null);
+  var singleTapTimerRef = useRef(null);
+  var lastTimeUpdateRef = useRef(0);
+  var [locked, setLocked] = useState(false);
+  var [kind, setKind] = useState(function () {
+    return detectKind(src, forceKind);
+  });
+  var isReel = aspect === 'reel';
+  var [inView, setInView] = useState(aspect !== 'feed' && aspect !== 'reel');
+  var [ratio, setRatio] = useState(FALLBACK_RATIO);
+  var [ratioKnown, setRatioKnown] = useState(false);
+  var [userPaused, setUserPaused] = useState(false);
+  var [tapFlash, setTapFlash] = useState(null);
+
+  var isFree = !(Number(price) > 0);
+  var fullPlayback = isFree || hasAccess || autoplayFull;
+  var shouldGate = !fullPlayback;
+  var videoPercentLoop = shouldGate && kind === 'video';
+  var wantSound = fullPlayback;
+  var openDrop = onMediaClick || onUnlockClick;
+  var isPlayable = kind === 'video' || kind === 'audio';
+  var dynamicAspect = aspect === 'feed' || aspect === 'detail';
+  var tappable = isPlayable || typeof openDrop === 'function';
+  var orientation = orientationFromRatio(ratio);
+  var showBlurBackdrop =
     (isReel || dynamicAspect) &&
     kind === 'video' &&
     ratioKnown &&
     orientation !== 'portrait' &&
     !!poster;
 
-  useEffect(() => {
-    setKind(detectKind(src, forceKind));
-    setLocked(false);
-    setRatio(FALLBACK_RATIO);
-    setRatioKnown(false);
-    setUserPaused(false);
-    setTapFlash(null);
-    if (singleTapTimerRef.current) {
-      clearTimeout(singleTapTimerRef.current);
-      singleTapTimerRef.current = null;
-    }
-  }, [src, forceKind, poster]);
+  // Only attach a real media src while in view (or non-feed layouts)
+  var mediaSrc = isPlayable && (inView || !isReel) ? src : '';
 
-  useEffect(() => {
-    let cancelled = false;
+  useEffect(
+    function () {
+      setKind(detectKind(src, forceKind));
+      setLocked(false);
+      setRatio(FALLBACK_RATIO);
+      setRatioKnown(false);
+      setUserPaused(false);
+      setTapFlash(null);
+      if (singleTapTimerRef.current) {
+        clearTimeout(singleTapTimerRef.current);
+        singleTapTimerRef.current = null;
+      }
+    },
+    [src, forceKind, poster]
+  );
 
-    const apply = (w, h) => {
-      if (cancelled || !w || !h) return;
-      setRatio(clampRatio(w, h));
-      setRatioKnown(true);
-    };
+  useEffect(
+    function () {
+      var cancelled = false;
 
-    const measureImage = (url) => {
-      if (!url) return;
-      const img = new Image();
-      img.onload = () => apply(img.naturalWidth, img.naturalHeight);
-      img.src = url;
-    };
+      var apply = function (w, h) {
+        if (cancelled || !w || !h) return;
+        setRatio(clampRatio(w, h));
+        setRatioKnown(true);
+      };
 
-    const k = detectKind(src, forceKind);
-    if (k === 'image') {
-      measureImage(poster || src);
-    } else if (k === 'audio') {
-      measureImage(poster || (isAudioUrl(src) ? '' : src));
-    } else if (k === 'video') {
-      if (poster) measureImage(poster);
-    }
+      var measureImage = function (url) {
+        if (!url) return;
+        var img = new Image();
+        img.onload = function () {
+          apply(img.naturalWidth, img.naturalHeight);
+        };
+        img.src = url;
+      };
 
-    return () => {
-      cancelled = true;
-    };
-  }, [src, poster, forceKind]);
-
-  useEffect(() => {
-    if (aspect !== 'feed' && aspect !== 'reel') {
-      setInView(true);
-      return undefined;
-    }
-    if (!isPlayable) {
-      setInView(true);
-      return undefined;
-    }
-    const el = rootRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setInView(true);
-      return undefined;
-    }
-    const obs = new IntersectionObserver(
-      (entries) => {
-        const visible = !!entries[0]?.isIntersecting;
-        setInView(visible);
-        if (!visible) setUserPaused(false);
-      },
-      { threshold: isReel ? 0.55 : 0.25, rootMargin: isReel ? '0px' : '200px 0px' }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [aspect, isPlayable, src, isReel]);
-
-  useEffect(() => {
-    const m = mediaRef.current;
-    if (!m || !isPlayable) return undefined;
-
-    const onTimeUpdate = () => {
-      if (!shouldGate) return;
-
-      if (kind === 'video') {
-        const limit = paidVideoLimit(m.duration);
-        if (m.currentTime >= limit) {
-          try {
-            m.currentTime = 0.05;
-          } catch {
-            /* ignore */
-          }
-        }
-        return;
+      var k = detectKind(src, forceKind);
+      if (k === 'image') {
+        measureImage(poster || src);
+      } else if (k === 'audio') {
+        measureImage(poster || (isAudioUrl(src) ? '' : src));
+      } else if (k === 'video') {
+        if (poster) measureImage(poster);
       }
 
-      if (m.currentTime >= PREVIEW_SECONDS) {
-        try {
-          m.currentTime = 0.05;
-        } catch {
-          /* ignore */
-        }
-        setLocked(true);
+      return function () {
+        cancelled = true;
+      };
+    },
+    [src, poster, forceKind]
+  );
+
+  useEffect(
+    function () {
+      if (aspect !== 'feed' && aspect !== 'reel') {
+        setInView(true);
+        return undefined;
       }
-    };
-
-    const onEnded = () => {
-      if (!shouldGate) return;
-      if (kind === 'video') {
-        try {
-          m.currentTime = 0.05;
-          if (!userPaused) m.play().catch(() => {});
-        } catch {
-          /* ignore */
-        }
-        return;
+      if (!isPlayable) {
+        setInView(true);
+        return undefined;
       }
-      try {
-        m.currentTime = 0;
-        if (!userPaused) m.play().catch(() => {});
-      } catch {
-        setLocked(true);
+      var el = rootRef.current;
+      if (!el || typeof IntersectionObserver === 'undefined') {
+        setInView(true);
+        return undefined;
       }
-    };
+      var obs = new IntersectionObserver(
+        function (entries) {
+          var visible = !!(entries[0] && entries[0].isIntersecting);
+          setInView(visible);
+          if (!visible) setUserPaused(false);
+        },
+        { threshold: isReel ? 0.55 : 0.25, rootMargin: isReel ? '0px' : '120px 0px' }
+      );
+      obs.observe(el);
+      return function () {
+        obs.disconnect();
+      };
+    },
+    [aspect, isPlayable, src, isReel]
+  );
 
-    m.addEventListener('timeupdate', onTimeUpdate);
-    m.addEventListener('ended', onEnded);
-    return () => {
-      m.removeEventListener('timeupdate', onTimeUpdate);
-      m.removeEventListener('ended', onEnded);
-    };
-  }, [isPlayable, src, shouldGate, kind, userPaused]);
+  useEffect(
+    function () {
+      var m = mediaRef.current;
+      if (!m || !isPlayable || !mediaSrc) return undefined;
 
-  useEffect(() => {
-    const m = mediaRef.current;
-    if (!m || !isPlayable) return undefined;
+      var onTimeUpdate = function () {
+        if (!shouldGate) return;
+        var now = Date.now();
+        if (now - lastTimeUpdateRef.current < TIMEUPDATE_THROTTLE_MS) return;
+        lastTimeUpdateRef.current = now;
 
-    if (kind === 'video') m.playsInline = true;
-    m.loop = fullPlayback;
-
-    if (locked && shouldGate && !videoPercentLoop) {
-      m.pause();
-      return undefined;
-    }
-
-    if (!inView) {
-      m.pause();
-      return undefined;
-    }
-
-    if (userPaused) {
-      m.pause();
-      return undefined;
-    }
-
-    const playWithPreference = async () => {
-      if (wantSound) {
-        m.muted = false;
-        m.defaultMuted = false;
-        m.removeAttribute('muted');
-        try {
-          await m.play();
-          return;
-        } catch {
-          if (kind === 'video') {
+        if (kind === 'video') {
+          var limit = paidVideoLimit(m.duration);
+          if (m.currentTime >= limit) {
             try {
-              m.muted = true;
-              await m.play();
-            } catch {
+              m.currentTime = 0.05;
+            } catch (e) {
               /* ignore */
             }
           }
+          return;
         }
-      } else {
-        m.muted = true;
-        m.defaultMuted = true;
+
+        if (m.currentTime >= PREVIEW_SECONDS) {
+          try {
+            m.currentTime = 0.05;
+          } catch (e2) {
+            /* ignore */
+          }
+          setLocked(true);
+        }
+      };
+
+      var onEnded = function () {
+        if (!shouldGate) return;
+        if (kind === 'video') {
+          try {
+            m.currentTime = 0.05;
+            if (!userPaused) m.play().catch(function () {});
+          } catch (e3) {
+            /* ignore */
+          }
+          return;
+        }
         try {
-          await m.play();
-        } catch {
-          /* ignore */
+          m.currentTime = 0;
+          if (!userPaused) m.play().catch(function () {});
+        } catch (e4) {
+          setLocked(true);
         }
-      }
-    };
+      };
 
-    playWithPreference();
-
-    return () => {};
-  }, [
-    isPlayable,
-    src,
-    fullPlayback,
-    shouldGate,
-    locked,
-    inView,
-    wantSound,
-    kind,
-    videoPercentLoop,
-    userPaused,
-  ]);
+      m.addEventListener('timeupdate', onTimeUpdate);
+      m.addEventListener('ended', onEnded);
+      return function () {
+        m.removeEventListener('timeupdate', onTimeUpdate);
+        m.removeEventListener('ended', onEnded);
+      };
+    },
+    [isPlayable, mediaSrc, shouldGate, kind, userPaused]
+  );
 
   useEffect(
-    () => () => {
-      if (singleTapTimerRef.current) clearTimeout(singleTapTimerRef.current);
+    function () {
+      var m = mediaRef.current;
+      if (!m || !isPlayable) return undefined;
+
+      if (!mediaSrc) {
+        m.pause();
+        try {
+          m.removeAttribute('src');
+          m.load();
+        } catch (e) {
+          /* ignore */
+        }
+        return undefined;
+      }
+
+      if (kind === 'video') m.playsInline = true;
+      m.loop = fullPlayback;
+
+      if (locked && shouldGate && !videoPercentLoop) {
+        m.pause();
+        return undefined;
+      }
+
+      if (!inView) {
+        m.pause();
+        return undefined;
+      }
+
+      if (userPaused) {
+        m.pause();
+        return undefined;
+      }
+
+      var playWithPreference = async function () {
+        if (wantSound) {
+          m.muted = false;
+          m.defaultMuted = false;
+          m.removeAttribute('muted');
+          try {
+            await m.play();
+            return;
+          } catch (err) {
+            if (kind === 'video') {
+              try {
+                m.muted = true;
+                await m.play();
+              } catch (err2) {
+                /* ignore */
+              }
+            }
+          }
+        } else {
+          m.muted = true;
+          m.defaultMuted = true;
+          try {
+            await m.play();
+          } catch (err3) {
+            /* ignore */
+          }
+        }
+      };
+
+      playWithPreference();
+
+      return function () {};
+    },
+    [
+      isPlayable,
+      mediaSrc,
+      fullPlayback,
+      shouldGate,
+      locked,
+      inView,
+      wantSound,
+      kind,
+      videoPercentLoop,
+      userPaused,
+    ]
+  );
+
+  useEffect(
+    function () {
+      return function () {
+        if (singleTapTimerRef.current) clearTimeout(singleTapTimerRef.current);
+        var m = mediaRef.current;
+        if (m) {
+          try {
+            m.pause();
+            m.removeAttribute('src');
+            m.load();
+          } catch (e) {
+            /* ignore */
+          }
+        }
+      };
     },
     []
   );
 
-  const flashIcon = (mode) => {
+  var flashIcon = function (mode) {
     setTapFlash(mode);
-    window.setTimeout(() => {
-      setTapFlash((cur) => (cur === mode ? null : cur));
+    window.setTimeout(function () {
+      setTapFlash(function (cur) {
+        return cur === mode ? null : cur;
+      });
     }, 450);
   };
 
-  const togglePausePlay = async () => {
-    const m = mediaRef.current;
+  var togglePausePlay = async function () {
+    var m = mediaRef.current;
     if (!m || !isPlayable) return;
 
     if (locked && shouldGate && !videoPercentLoop) {
@@ -319,7 +377,7 @@ const DropMediaPreview = React.memo(({
         m.muted = kind === 'video';
         await m.play();
         flashIcon('play');
-      } catch {
+      } catch (e) {
         /* ignore */
       }
       return;
@@ -328,17 +386,15 @@ const DropMediaPreview = React.memo(({
     if (m.paused || userPaused) {
       setUserPaused(false);
       try {
-        if (wantSound) {
-          m.muted = false;
-        }
+        if (wantSound) m.muted = false;
         await m.play();
         flashIcon('play');
-      } catch {
+      } catch (e2) {
         try {
           m.muted = true;
           await m.play();
           flashIcon('play');
-        } catch {
+        } catch (e3) {
           /* ignore */
         }
       }
@@ -349,11 +405,11 @@ const DropMediaPreview = React.memo(({
     }
   };
 
-  const goToPurchase = () => {
+  var goToPurchase = function () {
     if (typeof openDrop === 'function') openDrop();
   };
 
-  const handleMediaActivate = (e) => {
+  var handleMediaActivate = function (e) {
     if (e.target.closest && e.target.closest('button')) return;
     e.preventDefault();
     e.stopPropagation();
@@ -370,14 +426,14 @@ const DropMediaPreview = React.memo(({
       return;
     }
 
-    singleTapTimerRef.current = setTimeout(() => {
+    singleTapTimerRef.current = setTimeout(function () {
       singleTapTimerRef.current = null;
       togglePausePlay();
     }, DOUBLE_TAP_MS);
   };
 
-  const handleMediaMeta = (e) => {
-    const el = e?.currentTarget || mediaRef.current;
+  var handleMediaMeta = function (e) {
+    var el = (e && e.currentTarget) || mediaRef.current;
     if (!el) return;
     if (kind === 'video' && el.videoWidth && el.videoHeight) {
       setRatio(clampRatio(el.videoWidth, el.videoHeight));
@@ -385,18 +441,18 @@ const DropMediaPreview = React.memo(({
     }
   };
 
-  const handleImageLoad = (e) => {
-    const el = e.currentTarget;
-    if (el?.naturalWidth && el?.naturalHeight) {
+  var handleImageLoad = function (e) {
+    var el = e.currentTarget;
+    if (el && el.naturalWidth && el.naturalHeight) {
       setRatio(clampRatio(el.naturalWidth, el.naturalHeight));
       setRatioKnown(true);
     }
   };
 
-  const handleReplayPreview = async (e) => {
+  var handleReplayPreview = async function (e) {
     e.preventDefault();
     e.stopPropagation();
-    const m = mediaRef.current;
+    var m = mediaRef.current;
     if (!m) return;
     setLocked(false);
     setUserPaused(false);
@@ -404,17 +460,17 @@ const DropMediaPreview = React.memo(({
       m.currentTime = 0;
       m.muted = kind === 'video';
       await m.play();
-    } catch {
+    } catch (err) {
       /* ignore */
     }
   };
 
-  const rootClass = [
+  var rootClass = [
     'drop-media',
-    `drop-media--${aspect}`,
+    'drop-media--' + aspect,
     dynamicAspect ? 'drop-media--dynamic' : '',
     isReel ? 'drop-media--adaptive-reel' : '',
-    ratioKnown ? `drop-media--${orientation}` : 'drop-media--ratio-pending',
+    ratioKnown ? 'drop-media--' + orientation : 'drop-media--ratio-pending',
     tappable ? 'drop-media--clickable' : '',
     fullPlayback && isPlayable ? 'drop-media--free-play' : '',
     videoPercentLoop ? 'drop-media--paid-preview' : '',
@@ -425,7 +481,7 @@ const DropMediaPreview = React.memo(({
     .filter(Boolean)
     .join(' ');
 
-  const style =
+  var style =
     dynamicAspect && ratio
       ? {
           aspectRatio: String(ratio),
@@ -434,26 +490,26 @@ const DropMediaPreview = React.memo(({
         }
       : undefined;
 
-  const rootProps = tappable
+  var rootProps = tappable
     ? {
         role: 'button',
         tabIndex: 0,
         onClick: handleMediaActivate,
-        onKeyDown: (e) => {
+        onKeyDown: function (e) {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             togglePausePlay();
           }
         },
         className: rootClass,
-        style,
+        style: style,
         'aria-label': isPlayable
           ? userPaused
             ? 'Play. Double-tap to open Drop'
             : 'Pause. Double-tap to open Drop'
           : 'Open Drop',
       }
-    : { className: rootClass, style };
+    : { className: rootClass, style: style };
 
   if (!src && !poster) {
     return (
@@ -464,7 +520,7 @@ const DropMediaPreview = React.memo(({
   }
 
   if (kind === 'image' || (!isPlayable && !isAudioUrl(src) && !isVideoUrl(src))) {
-    const imgSrc = poster || src;
+    var imgSrc = poster || src;
     return (
       <div ref={rootRef} {...rootProps}>
         {imgSrc ? (
@@ -473,6 +529,7 @@ const DropMediaPreview = React.memo(({
             alt={alt}
             className="drop-media-img drop-media-img--natural"
             loading="lazy"
+            decoding="async"
             onLoad={handleImageLoad}
           />
         ) : (
@@ -485,14 +542,14 @@ const DropMediaPreview = React.memo(({
     );
   }
 
-  const lockLabel = kind === 'audio' ? 'Unlock full track' : 'Unlock full video';
+  var lockLabel = kind === 'audio' ? 'Unlock full track' : 'Unlock full video';
 
   return (
     <div ref={rootRef} {...rootProps} data-orientation={orientation}>
       {showBlurBackdrop && (
         <div
           className="drop-media-backdrop"
-          style={{ backgroundImage: `url(${poster})` }}
+          style={{ backgroundImage: 'url(' + poster + ')' }}
           aria-hidden
         />
       )}
@@ -505,6 +562,7 @@ const DropMediaPreview = React.memo(({
               alt={alt}
               className="drop-media-img drop-media-img--natural"
               loading="lazy"
+              decoding="async"
               onLoad={handleImageLoad}
             />
           ) : (
@@ -512,38 +570,56 @@ const DropMediaPreview = React.memo(({
               <FaMusic className="drop-media-audio-icon" />
             </div>
           )}
-          <audio
-            ref={mediaRef}
-            className="drop-media-audio"
-            src={src}
-            loop={fullPlayback}
-            preload={fullPlayback ? 'auto' : 'metadata'}
-            controls={fullPlayback && !tappable && hasAccess}
-            onLoadedMetadata={() => setKind('audio')}
-          />
+          {mediaSrc ? (
+            <audio
+              ref={mediaRef}
+              className="drop-media-audio"
+              src={mediaSrc}
+              loop={fullPlayback}
+              preload="metadata"
+              controls={fullPlayback && !tappable && hasAccess}
+              onLoadedMetadata={function () {
+                setKind('audio');
+              }}
+            />
+          ) : null}
         </>
       )}
 
       {kind === 'video' && (
-        <video
-          ref={mediaRef}
-          className="drop-media-video drop-media-video--natural"
-          src={src}
-          playsInline
-          muted={!wantSound}
-          autoPlay={fullPlayback || shouldGate}
-          loop={fullPlayback}
-          preload={isReel ? 'metadata' : (inView ? 'auto' : 'metadata')}
-          controls={fullPlayback && !tappable && hasAccess}
-          onLoadedMetadata={(e) => {
-            setKind('video');
-            handleMediaMeta(e);
-          }}
-        />
+        <>
+          {!mediaSrc && poster ? (
+            <img
+              src={poster}
+              alt=""
+              className="drop-media-img drop-media-img--natural"
+              loading="lazy"
+              decoding="async"
+              aria-hidden
+            />
+          ) : null}
+          {mediaSrc ? (
+            <video
+              ref={mediaRef}
+              className="drop-media-video drop-media-video--natural"
+              src={mediaSrc}
+              playsInline
+              muted={!wantSound}
+              autoPlay={fullPlayback || shouldGate}
+              loop={fullPlayback}
+              preload={inView ? 'auto' : 'none'}
+              controls={fullPlayback && !tappable && hasAccess}
+              onLoadedMetadata={function (e) {
+                setKind('video');
+                handleMediaMeta(e);
+              }}
+            />
+          ) : null}
+        </>
       )}
 
       {tapFlash && (
-        <div className={`drop-media-tap-flash drop-media-tap-flash--${tapFlash}`} aria-hidden>
+        <div className={'drop-media-tap-flash drop-media-tap-flash--' + tapFlash} aria-hidden>
           {tapFlash === 'pause' ? <FaPause /> : <FaPlay />}
         </div>
       )}
@@ -569,7 +645,7 @@ const DropMediaPreview = React.memo(({
               <button
                 type="button"
                 className="drop-media-btn drop-media-btn--primary"
-                onClick={(e) => {
+                onClick={function (e) {
                   e.preventDefault();
                   e.stopPropagation();
                   goToPurchase();
@@ -588,7 +664,6 @@ const DropMediaPreview = React.memo(({
         <div className="drop-media-badge">{PREVIEW_SECONDS}s loop</div>
       )}
 
-      {/* Only label paid content — free content has no price badge */}
       {!isFree && (aspect === 'feed' || isReel) && (
         <div className="drop-media-badge drop-media-badge--paid">Paid</div>
       )}
