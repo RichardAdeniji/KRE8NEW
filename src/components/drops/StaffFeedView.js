@@ -153,13 +153,11 @@ const StaffFeedView = React.memo(({
         </button>
         <button
           type="button"
-          className="tt-nav-item tt-nav-item--create"
+          className="tt-nav-item"
           onClick={() => go('/drops/create')}
           aria-label="Create Drop"
         >
-          <span className="tt-nav-create" aria-hidden>
-            <FaPlus />
-          </span>
+          <FaPlus className="tt-nav-icon" aria-hidden />
           <span className="tt-nav-label">Create</span>
         </button>
         <button type="button" className="tt-nav-item" onClick={() => go('/profile')}>
