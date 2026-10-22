@@ -17,18 +17,24 @@
 .video-container {
   position: relative;
   width: 100%;
-  padding-bottom: 56.25%; /* 16:9 aspect ratio */
-  background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+  aspect-ratio: 16 / 9;
+  max-height: min(70dvh, 70vh, 640px);
+  background: #0a0a0a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .hero-video {
-  position: absolute;
-  top: 0;
-  left: 0;
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center center;
   border-radius: 16px;
+  background: #0a0a0a;
 }
 
 .video-overlay {
@@ -39,6 +45,8 @@
   padding: 24px;
   background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.4) 70%, transparent 100%);
   border-radius: 0 0 16px 16px;
+  z-index: 2;
+  pointer-events: none;
 }
 
 .video-badge {
@@ -75,26 +83,22 @@
   max-width: 90%;
 }
 
-/* Mobile responsiveness */
 @media (max-width: 768px) {
   .video-card {
     width: 100%;
     margin: 0 0 20px 0;
     border-radius: 12px;
-    left: 0;
-    right: 0;
   }
-  
+
   .video-container {
     border-radius: 12px;
-    padding-bottom: 60%; /* Slightly taller on mobile */
+    max-height: min(55dvh, 55vh, 480px);
   }
-  
+
   .hero-video {
     border-radius: 12px;
   }
-  
-  /* Hide text overlay on mobile */
+
   .video-overlay {
     display: none;
   }
@@ -104,11 +108,9 @@
   .video-card {
     width: 100%;
     margin: 0 0 16px 0;
-    left: 0;
-    right: 0;
   }
-  
+
   .video-container {
-    padding-bottom: 65%; /* Even taller on very small screens */
+    max-height: min(50dvh, 50vh, 420px);
   }
 }
