@@ -15,6 +15,11 @@ import ProfileRoleBadges from '../components/ProfileRoleBadges';
 import ProfileRegular from './ProfileRegular';
 import './ProfileCreator.css';
 
+/** Display username without a leading @ (does not change stored value). */
+function displayUsername(value) {
+  return String(value || '').replace(/^@+/, '').trim() || 'user';
+}
+
 function initials(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return '?';
@@ -134,11 +139,6 @@ const IconPin = () => (
   </svg>
 );
 
-/**
- * Profile router:
- * - Staff account (profile owner) → Drops shopfront (creator layout)
- * - Creative / everyone else → regular marketplace profile
- */
 const Profile = () => {
   const navigate = useNavigate();
   const { username: routeUsername } = useParams();
@@ -163,7 +163,6 @@ const Profile = () => {
   const viewingOther = Boolean(routeUsername);
   const showLibraryTab = isCurrentUser && dropsAccess;
 
-  // Owner is staff → new Drops profile; creatives stay on regular layout
   const ownerIsStaff = isStaff(profileUser);
 
   useEffect(() => {
@@ -308,7 +307,7 @@ const Profile = () => {
   }, [showLibraryTab, tab, ownerIsStaff]);
 
   const handleShare = async () => {
-    const h = profileUser?.username || profileUser?.id;
+    const h = displayUsername(profileUser?.username || profileUser?.id);
     const url = `${window.location.origin}/p/${h}`;
     try {
       if (navigator.share) {
@@ -357,7 +356,6 @@ const Profile = () => {
     );
   }
 
-  // Creatives & non-staff → regular profile (for now)
   if (!ownerIsStaff) {
     return (
       <ProfileRegular
@@ -369,8 +367,9 @@ const Profile = () => {
     );
   }
 
-  // Staff → Drops shopfront
-  const handle = profileUser.username || profileUser.email?.split('@')[0] || 'user';
+  const handle = displayUsername(
+    profileUser.username || (profileUser.email ? profileUser.email.split('@')[0] : '') || 'user'
+  );
   const displayName = profileUser.fullName || handle;
   const dropCount = drops.length;
   const craft = profileUser.primarySkill || '';
@@ -392,7 +391,7 @@ const Profile = () => {
             )}
           </div>
 
-          <h1 className="cp-un">@{handle}</h1>
+          <h1 className="cp-un">{handle}</h1>
 
           <div className="cp-act">
             {isCurrentUser ? (
