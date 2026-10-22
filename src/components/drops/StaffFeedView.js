@@ -1,10 +1,95 @@
-import React from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FaHome, FaBars, FaPlus } from 'react-icons/fa';
 import { FEED_TABS } from '../../utils/feedClassify';
 import { initials, isFreeDrop, FeedMediaCard } from './HomeFeedMedia';
 
-const StaffFeedView = React.memo(({
+/** Keep media mounted for the focused post and one neighbour each side */
+const MEDIA_WINDOW = 1;
+
+const FeedPost = React.memo(function FeedPost({
+  drop,
+  navigate,
+  mediaActive,
+}) {
+  const href = '/drops/' + (drop.slug || drop.id);
+  const creator = drop.creator || {};
+  const profileTo = creator.username
+    ? '/profile/' + creator.username
+    : creator.id
+      ? '/profile/' + creator.id
+      : null;
+  const free = isFreeDrop(drop);
+  const playFull = free || !!drop.hasAccess;
+  const openDrop = free
+    ? undefined
+    : function () {
+        navigate(href);
+      };
+
+  return (
+    <article className={'tt-post' + (free ? ' tt-post--free' : ' tt-post--paid')} data-drop-id={drop.id}>
+      <div className="tt-post-media">
+        {mediaActive ? (
+          <FeedMediaCard drop={drop} free={free} playFull={playFull} onOpen={openDrop} />
+        ) : (
+          <div className="tt-post-media-placeholder" aria-hidden>
+            {drop.coverImage && !/\.(mp4|webm|mov)(\?|$)/i.test(drop.coverImage) ? (
+              <img src={drop.coverImage} alt="" loading="lazy" decoding="async" className="tt-post-poster" />
+            ) : null}
+          </div>
+        )}
+      </div>
+
+      <div className="tt-post-overlay">
+        {profileTo ? (
+          <Link to={profileTo} className="tt-creator">
+            {creator.profilePicture ? (
+              <img src={creator.profilePicture} alt="" className="tt-creator-avatar" loading="lazy" decoding="async" />
+            ) : (
+              <span className="tt-creator-avatar tt-creator-avatar--fallback">
+                {initials(creator.fullName)}
+              </span>
+            )}
+            <div className="tt-creator-meta">
+              <span className="tt-creator-name">
+                {creator.username ? creator.username : creator.fullName || 'Creator'}
+              </span>
+              <span className="tt-creator-cat">{drop.category}</span>
+            </div>
+          </Link>
+        ) : (
+          <div className="tt-creator">
+            <span className="tt-creator-avatar tt-creator-avatar--fallback">?</span>
+            <div className="tt-creator-meta">
+              <span className="tt-creator-name">Creator</span>
+              <span className="tt-creator-cat">{drop.category}</span>
+            </div>
+          </div>
+        )}
+
+        <div className="tt-caption">
+          {free ? (
+            <span className="tt-caption-title">{drop.title}</span>
+          ) : (
+            <Link to={href} className="tt-caption-title">
+              {drop.title}
+            </Link>
+          )}
+          {drop.description && (
+            <p className="tt-caption-body">
+              {drop.description.length > 110
+                ? drop.description.slice(0, 110).trim() + '…'
+                : drop.description}
+            </p>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+});
+
+const StaffFeedView = React.memo(function StaffFeedView({
   user,
   isAdmin,
   tab,
@@ -21,25 +106,81 @@ const StaffFeedView = React.memo(({
   go,
   navigate,
   logout,
-}) => {
+}) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const postRefs = useRef([]);
+  const activeIndexRef = useRef(0);
+
+  const setPostRef = useCallback(function (index) {
+    return function (el) {
+      postRefs.current[index] = el;
+    };
+  }, []);
+
+  useEffect(function () {
+    activeIndexRef.current = 0;
+    setActiveIndex(0);
+    postRefs.current = [];
+  }, [tab]);
+
+  useEffect(function () {
+    var root = feedRef && feedRef.current;
+    if (!root || !visible.length) return undefined;
+
+    var ratios = {};
+    var obs = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          var idx = Number(entry.target.getAttribute('data-index'));
+          if (!Number.isFinite(idx)) return;
+          ratios[idx] = entry.isIntersecting ? entry.intersectionRatio : 0;
+        });
+        var best = activeIndexRef.current;
+        var bestRatio = ratios[best] || 0;
+        Object.keys(ratios).forEach(function (k) {
+          var i = Number(k);
+          if (ratios[i] > bestRatio) {
+            bestRatio = ratios[i];
+            best = i;
+          }
+        });
+        if (best !== activeIndexRef.current && bestRatio >= 0.4) {
+          activeIndexRef.current = best;
+          setActiveIndex(best);
+        }
+      },
+      { root: root, threshold: [0.4, 0.55, 0.7, 0.85] }
+    );
+
+    postRefs.current.forEach(function (el) {
+      if (el) obs.observe(el);
+    });
+
+    return function () {
+      obs.disconnect();
+    };
+  }, [visible, feedRef, tab]);
+
   return (
     <div className="tt-shell">
       <div className="tt-topbar">
         <nav className="tt-tabs" aria-label="Home sections">
-          {FEED_TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className={`tt-tab ${tab === t.id ? 'tt-tab--active' : ''}`}
-              aria-current={tab === t.id ? 'page' : undefined}
-              onClick={() => {
-                setTab(t.id);
-                if (feedRef.current) feedRef.current.scrollTop = 0;
-              }}
-            >
-              {t.label}
-            </button>
-          ))}
+          {FEED_TABS.map(function (t) {
+            return (
+              <button
+                key={t.id}
+                type="button"
+                className={'tt-tab' + (tab === t.id ? ' tt-tab--active' : '')}
+                aria-current={tab === t.id ? 'page' : undefined}
+                onClick={function () {
+                  setTab(t.id);
+                  if (feedRef.current) feedRef.current.scrollTop = 0;
+                }}
+              >
+                {t.label}
+              </button>
+            );
+          })}
         </nav>
       </div>
 
@@ -70,75 +211,23 @@ const StaffFeedView = React.memo(({
                   ? 'No resource Drops yet.'
                   : 'Nothing to show here yet.'}
             </p>
-            <button type="button" className="tt-btn" onClick={() => setTab('for-you')}>
+            <button type="button" className="tt-btn" onClick={function () { setTab('for-you'); }}>
               Back to For you
             </button>
           </div>
         )}
 
-        {visible.map((drop) => {
-          const href = `/drops/${drop.slug || drop.id}`;
-          const creator = drop.creator || {};
-          const profileTo = creator.username
-            ? `/profile/${creator.username}`
-            : creator.id
-              ? `/profile/${creator.id}`
-              : null;
-          const free = isFreeDrop(drop);
-          const playFull = free || !!drop.hasAccess;
-          const openDrop = free ? undefined : () => navigate(href);
-
+        {visible.map(function (drop, index) {
+          var mediaActive = Math.abs(index - activeIndex) <= MEDIA_WINDOW;
           return (
-            <article key={drop.id} className={`tt-post${free ? ' tt-post--free' : ' tt-post--paid'}`}>
-              <div className="tt-post-media">
-                <FeedMediaCard drop={drop} free={free} playFull={playFull} onOpen={openDrop} />
-              </div>
-
-              <div className="tt-post-overlay">
-                {profileTo ? (
-                  <Link to={profileTo} className="tt-creator">
-                    {creator.profilePicture ? (
-                      <img src={creator.profilePicture} alt="" className="tt-creator-avatar" />
-                    ) : (
-                      <span className="tt-creator-avatar tt-creator-avatar--fallback">
-                        {initials(creator.fullName)}
-                      </span>
-                    )}
-                    <div className="tt-creator-meta">
-                      <span className="tt-creator-name">
-                        {creator.username ? creator.username : creator.fullName || 'Creator'}
-                      </span>
-                      <span className="tt-creator-cat">{drop.category}</span>
-                    </div>
-                  </Link>
-                ) : (
-                  <div className="tt-creator">
-                    <span className="tt-creator-avatar tt-creator-avatar--fallback">?</span>
-                    <div className="tt-creator-meta">
-                      <span className="tt-creator-name">Creator</span>
-                      <span className="tt-creator-cat">{drop.category}</span>
-                    </div>
-                  </div>
-                )}
-
-                <div className="tt-caption">
-                  {free ? (
-                    <span className="tt-caption-title">{drop.title}</span>
-                  ) : (
-                    <Link to={href} className="tt-caption-title">
-                      {drop.title}
-                    </Link>
-                  )}
-                  {drop.description && (
-                    <p className="tt-caption-body">
-                      {drop.description.length > 110
-                        ? `${drop.description.slice(0, 110).trim()}…`
-                        : drop.description}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </article>
+            <div
+              key={drop.id}
+              ref={setPostRef(index)}
+              data-index={index}
+              className="tt-post-wrap"
+            >
+              <FeedPost drop={drop} navigate={navigate} mediaActive={mediaActive} />
+            </div>
           );
         })}
 
@@ -154,26 +243,26 @@ const StaffFeedView = React.memo(({
         <button
           type="button"
           className="tt-nav-item"
-          onClick={() => go('/drops/create')}
+          onClick={function () { go('/drops/create'); }}
           aria-label="Create Drop"
         >
           <FaPlus className="tt-nav-icon" aria-hidden />
           <span className="tt-nav-label">Create</span>
         </button>
-        <button type="button" className="tt-nav-item" onClick={() => go('/profile')}>
+        <button type="button" className="tt-nav-item" onClick={function () { go('/profile'); }}>
           <span className="tt-nav-avatar" aria-hidden>
-            {user?.profilePicture ? (
+            {user && user.profilePicture ? (
               <img src={user.profilePicture} alt="" />
             ) : (
-              <span className="tt-nav-avatar-fallback">{initials(user?.fullName)}</span>
+              <span className="tt-nav-avatar-fallback">{initials(user && user.fullName)}</span>
             )}
           </span>
           <span className="tt-nav-label">Profile</span>
         </button>
         <button
           type="button"
-          className={`tt-nav-item${settingsOpen ? ' tt-nav-item--active' : ''}`}
-          onClick={() => setSettingsOpen((o) => !o)}
+          className={'tt-nav-item' + (settingsOpen ? ' tt-nav-item--active' : '')}
+          onClick={function () { setSettingsOpen(function (o) { return !o; }); }}
           aria-label="Menu"
           aria-expanded={settingsOpen}
         >
@@ -188,7 +277,7 @@ const StaffFeedView = React.memo(({
             type="button"
             className="tt-settings-backdrop"
             aria-label="Close menu"
-            onClick={() => setSettingsOpen(false)}
+            onClick={function () { setSettingsOpen(false); }}
           />
           <div className="tt-settings-sheet" role="dialog" aria-label="Menu">
             <div className="tt-settings-head">
@@ -197,29 +286,29 @@ const StaffFeedView = React.memo(({
                 type="button"
                 className="tt-settings-close"
                 aria-label="Close"
-                onClick={() => setSettingsOpen(false)}
+                onClick={function () { setSettingsOpen(false); }}
               >
                 ×
               </button>
             </div>
-            <button type="button" className="tt-settings-item" onClick={() => go('/profile')}>
+            <button type="button" className="tt-settings-item" onClick={function () { go('/profile'); }}>
               Edit profile
             </button>
-            <button type="button" className="tt-settings-item" onClick={() => go('/wallet')}>
+            <button type="button" className="tt-settings-item" onClick={function () { go('/wallet'); }}>
               Wallet
             </button>
             {isAdmin && (
-              <button type="button" className="tt-settings-item" onClick={() => go('/admin/dashboard')}>
+              <button type="button" className="tt-settings-item" onClick={function () { go('/admin/dashboard'); }}>
                 Admin dashboard
               </button>
             )}
-            <button type="button" className="tt-settings-item" onClick={() => go('/privacy')}>
+            <button type="button" className="tt-settings-item" onClick={function () { go('/privacy'); }}>
               Help
             </button>
             <button
               type="button"
               className="tt-settings-item tt-settings-item--muted"
-              onClick={() => {
+              onClick={function () {
                 setSettingsOpen(false);
                 logout();
                 navigate('/');
