@@ -48,14 +48,9 @@ const Navbar = () => {
         Profile
       </button>
       {dropsUser && (
-        <>
-          <button type="button" className="navbar-dropdown-item" role="menuitem" onClick={() => go('/library')}>
-            Library
-          </button>
-          <button type="button" className="navbar-dropdown-item" role="menuitem" onClick={() => go('/wallet')}>
-            Wallet
-          </button>
-        </>
+        <button type="button" className="navbar-dropdown-item" role="menuitem" onClick={() => go('/wallet')}>
+          Wallet
+        </button>
       )}
       {isAdmin && (
         <button
@@ -104,12 +99,8 @@ const Navbar = () => {
                 <Link to="/browse-creatives" className="navbar-link">
                   Browse Creatives
                 </Link>
-                <span className="navbar-separator">·</span>
               </>
             )}
-            <Link to="/blog" className="navbar-link">
-              Blog
-            </Link>
 
             {isAuthenticated ? (
               <div className="navbar-actions-auth" ref={accountRef}>
@@ -165,9 +156,6 @@ const Navbar = () => {
                 </Link>
               </>
             )}
-            <Link to="/blog" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
-              Blog
-            </Link>
             {isAuthenticated ? (
               <>
                 {dropsUser && (
@@ -179,14 +167,9 @@ const Navbar = () => {
                   Profile
                 </button>
                 {dropsUser && (
-                  <>
-                    <button type="button" className="mobile-nav-link mobile-nav-link--button" onClick={() => go('/library')}>
-                      Library
-                    </button>
-                    <button type="button" className="mobile-nav-link mobile-nav-link--button" onClick={() => go('/wallet')}>
-                      Wallet
-                    </button>
-                  </>
+                  <button type="button" className="mobile-nav-link mobile-nav-link--button" onClick={() => go('/wallet')}>
+                    Wallet
+                  </button>
                 )}
                 {isAdmin && (
                   <button
