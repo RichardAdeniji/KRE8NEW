@@ -168,10 +168,7 @@ function App() {
               pauseOnFocusLoss
               draggable
               pauseOnHover
-              theme="colored"
-              toastClassName="kre8-toast"
-              bodyClassName="kre8-toast-body"
-              progressClassName="kre8-toast-progress"
+              theme="light"
             />
           </Router>
         </NotificationProvider>
