@@ -52,9 +52,6 @@ const Navbar = () => {
           <button type="button" className="navbar-dropdown-item" role="menuitem" onClick={() => go('/library')}>
             Library
           </button>
-          <button type="button" className="navbar-dropdown-item" role="menuitem" onClick={() => go('/my-drops')}>
-            My Drops
-          </button>
           <button type="button" className="navbar-dropdown-item" role="menuitem" onClick={() => go('/wallet')}>
             Wallet
           </button>
@@ -185,9 +182,6 @@ const Navbar = () => {
                   <>
                     <button type="button" className="mobile-nav-link mobile-nav-link--button" onClick={() => go('/library')}>
                       Library
-                    </button>
-                    <button type="button" className="mobile-nav-link mobile-nav-link--button" onClick={() => go('/my-drops')}>
-                      My Drops
                     </button>
                     <button type="button" className="mobile-nav-link mobile-nav-link--button" onClick={() => go('/wallet')}>
                       Wallet
