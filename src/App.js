@@ -4,6 +4,7 @@ import { ToastContainer } from 'react-toastify';
 import { Helmet, HelmetProvider } from 'react-helmet-async';
 import 'react-toastify/dist/ReactToastify.css';
 import './styles/design-system.css';
+import './styles/toast.css';
 import './App.css';
 import { UserProvider } from './context/UserContext';
 import { NotificationProvider } from './context/NotificationContext';
@@ -161,13 +162,16 @@ function App() {
               position="top-right"
               autoClose={2500}
               hideProgressBar={false}
-              newestOnTop={false}
+              newestOnTop
               closeOnClick
               rtl={false}
               pauseOnFocusLoss
               draggable
               pauseOnHover
-              theme="dark"
+              theme="colored"
+              toastClassName="kre8-toast"
+              bodyClassName="kre8-toast-body"
+              progressClassName="kre8-toast-progress"
             />
           </Router>
         </NotificationProvider>
