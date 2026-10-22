@@ -19,6 +19,22 @@ function initials(name = '') {
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
+async function copyText(text) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  document.body.removeChild(ta);
+}
+
 const ProfileRegular = ({
   profileUser,
   currentUser,
@@ -51,14 +67,10 @@ const ProfileRegular = ({
   const handleShare = async () => {
     const url = `${window.location.origin}/p/${handle}`;
     try {
-      if (navigator.share) {
-        await navigator.share({ title: displayName, url });
-      } else {
-        await navigator.clipboard.writeText(url);
-        toast.success('Profile link copied');
-      }
+      await copyText(url);
+      toast.success('Profile link copied');
     } catch {
-      /* cancelled */
+      toast.error('Could not copy link');
     }
   };
 
