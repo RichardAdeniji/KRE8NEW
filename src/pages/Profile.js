@@ -97,7 +97,7 @@ function DropCell({ drop }) {
     <Link
       to={href}
       className="cp-ce"
-      aria-label={`Open drop, ${free ? 'Free' : formatDropPrice(drop.price)}`}
+      aria-label={free ? `Open drop` : `Open drop, ${formatDropPrice(drop.price)}`}
     >
       {videoSrc ? (
         <VideoFirstFrame src={videoSrc} />
@@ -106,9 +106,9 @@ function DropCell({ drop }) {
       ) : (
         <div className="cp-ce-empty">{drop.title || 'Drop'}</div>
       )}
-      <span className={`cp-bd ${free ? 'cp-bd--f' : 'cp-bd--pr'}`}>
-        {free ? 'Free' : formatDropPrice(drop.price)}
-      </span>
+      {!free && (
+        <span className="cp-bd cp-bd--pr">{formatDropPrice(drop.price)}</span>
+      )}
       {isVid && (
         <span className="cp-bd cp-bd--v" aria-hidden>
           <svg viewBox="0 0 10 10">
