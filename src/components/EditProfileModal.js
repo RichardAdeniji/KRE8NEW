@@ -19,8 +19,6 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
     facebook: '',
     linkedin: '',
     tiktok: '',
-    portfolio: '',
-    portfolioLinks: [],
     companyDescription: '',
     companyWebsite: '',
     companyIndustry: '',
@@ -29,11 +27,8 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [hoveredVideo, setHoveredVideo] = useState(null);
   const [avatarPreview, setAvatarPreview] = useState(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
-  const [portfolioFileName, setPortfolioFileName] = useState('');
-  const [isUploadingPortfolio, setIsUploadingPortfolio] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -49,8 +44,6 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
         facebook: user.facebook || '',
         linkedin: user.linkedin || '',
         tiktok: user.tiktok || '',
-        portfolio: user.portfolio || '',
-        portfolioLinks: user.portfolioLinks || [],
         companyDescription: companyDescription,
         companyWebsite: user.company?.website || user.companyWebsite || '',
         companyIndustry: user.company?.industry || user.companyIndustry || '',
@@ -62,10 +55,6 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
         setAvatarPreview(user.profilePicture.startsWith('http') ? user.profilePicture : buildApiUrl(user.profilePicture));
       } else {
         setAvatarPreview(null);
-      }
-
-      if (user.portfolioFileUrl) {
-        setPortfolioFileName(user.portfolioFileUrl.split('/').pop());
       }
     }
   }, [user]);
@@ -168,99 +157,6 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
     }
   };
 
-  const handlePortfolioFileChange = async (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (file.size > 10 * 1024 * 1024) {
-        toast.error('File size must be less than 10MB');
-        return;
-      }
-
-      const allowedTypes = [
-        'application/pdf',
-        'application/msword',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'image/jpeg',
-        'image/jpg',
-        'image/png',
-        'image/gif',
-        'image/webp'
-      ];
-
-      if (!allowedTypes.includes(file.type)) {
-        toast.error('Only PDF, Word documents, and image files are allowed');
-        return;
-      }
-
-      setIsUploadingPortfolio(true);
-      const loadingToast = toast.loading('Uploading portfolio file...');
-
-      try {
-        const uploadData = new FormData();
-        uploadData.append('portfolioFile', file);
-
-        const token = localStorage.getItem('kre8_token');
-        const response = await fetch(buildApiUrl('/users/portfolio-file'), {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`
-          },
-          body: uploadData
-        });
-
-        const data = await response.json();
-        toast.dismiss(loadingToast);
-
-        if (data.success) {
-          toast.success('Portfolio file uploaded successfully!');
-          setPortfolioFileName(file.name);
-          if (onUpdateProfile) {
-            await onUpdateProfile({ portfolioFileUrl: data.portfolioFileUrl });
-          }
-        } else {
-          toast.error(data.message || 'Failed to upload portfolio file');
-        }
-      } catch (error) {
-        console.error('Portfolio file upload error:', error);
-        toast.dismiss(loadingToast);
-        toast.error('Network error. Failed to upload portfolio file.');
-      } finally {
-        setIsUploadingPortfolio(false);
-      }
-    }
-  };
-
-  const handlePortfolioFileDelete = async () => {
-    const loadingToast = toast.loading('Removing portfolio file...');
-
-    try {
-      const token = localStorage.getItem('kre8_token');
-      const response = await fetch(buildApiUrl('/users/portfolio-file'), {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      const data = await response.json();
-      toast.dismiss(loadingToast);
-
-      if (data.success) {
-        toast.success('Portfolio file removed successfully!');
-        setPortfolioFileName('');
-        if (onUpdateProfile) {
-          await onUpdateProfile({ portfolioFileUrl: null });
-        }
-      } else {
-        toast.error(data.message || 'Failed to remove portfolio file');
-      }
-    } catch (error) {
-      console.error('Portfolio file deletion error:', error);
-      toast.dismiss(loadingToast);
-      toast.error('Network error. Failed to remove portfolio file.');
-    }
-  };
-
   if (!isOpen) {
     return null;
   }
@@ -274,52 +170,6 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
       }
       return { ...prev, ...updates };
     });
-  };
-
-  const addPortfolioLink = () => {
-    setFormData(prev => ({
-      ...prev,
-      portfolioLinks: [...prev.portfolioLinks, {
-        id: Date.now().toString(),
-        title: '',
-        url: '',
-        description: '',
-        type: 'website'
-      }]
-    }));
-  };
-
-  const updatePortfolioLink = (index, field, value) => {
-    setFormData(prev => ({
-      ...prev,
-      portfolioLinks: prev.portfolioLinks.map((link, i) =>
-        i === index ? { ...link, [field]: value } : link
-      )
-    }));
-  };
-
-  const removePortfolioLink = (index) => {
-    setFormData(prev => ({
-      ...prev,
-      portfolioLinks: prev.portfolioLinks.filter((_, i) => i !== index)
-    }));
-  };
-
-  const getYouTubeVideoId = (url) => {
-    if (!url) return null;
-    const patterns = [
-      /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,
-      /youtube\.com\/watch\?.*v=([^&\n?#]+)/
-    ];
-    for (const pattern of patterns) {
-      const match = url.match(pattern);
-      if (match) return match[1];
-    }
-    return null;
-  };
-
-  const getYouTubeThumbnail = (videoId) => {
-    return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
   };
 
   const handleSubmit = async (e) => {
@@ -359,9 +209,7 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
           twitter: normalizedTwitter,
           facebook: formData.facebook,
           linkedin: formData.linkedin,
-          tiktok: normalizedTikTok,
-          portfolio: formData.portfolio,
-          portfolioLinks: formData.portfolioLinks
+          tiktok: normalizedTikTok
         };
       }
 
@@ -463,7 +311,14 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
                 <label htmlFor={user?.userType === 'company' ? 'companyDescription' : 'bio'}>
                   {user?.userType === 'company' ? 'Company Description' : 'Bio'}
                 </label>
-                <textarea id={user?.userType === 'company' ? 'companyDescription' : 'bio'} name={user?.userType === 'company' ? 'companyDescription' : 'bio'} value={user?.userType === 'company' ? formData.companyDescription : formData.bio} onChange={handleChange} rows="4" placeholder={user?.userType === 'company' ? 'Tell us about your company and what makes you unique...' : 'Tell us about yourself...'} />
+                <textarea
+                  id={user?.userType === 'company' ? 'companyDescription' : 'bio'}
+                  name={user?.userType === 'company' ? 'companyDescription' : 'bio'}
+                  value={user?.userType === 'company' ? formData.companyDescription : formData.bio}
+                  onChange={handleChange}
+                  rows="4"
+                  placeholder={user?.userType === 'company' ? 'Tell us about your company and what makes you unique...' : 'Tell us about yourself...'}
+                />
               </div>
             </div>
 
@@ -486,26 +341,26 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
                     <option value="Corporate">Corporate</option>
                     <option value="E-commerce">E-commerce</option>
                     <option value="Education">Education</option>
-                    <option value="Finance">Finance</option>
                     <option value="Healthcare">Healthcare</option>
-                    <option value="Manufacturing">Manufacturing</option>
-                    <option value="Real Estate">Real Estate</option>
-                    <option value="Retail">Retail</option>
-                    <option value="Telecommunications">Telecommunications</option>
+                    <option value="Finance">Finance</option>
                     <option value="Other">Other</option>
                   </select>
                 </div>
                 <div className="form-group">
-                  <label htmlFor="companySize">Company Size *</label>
-                  <select id="companySize" name="companySize" value={formData.companySize} onChange={handleChange} required>
-                    <option value="">Select company size</option>
-                    <option value="1-10">1-10 employees</option>
-                    <option value="11-50">11-50 employees</option>
-                    <option value="51-200">51-200 employees</option>
-                    <option value="200+">200+ employees</option>
+                  <label htmlFor="companySize">Company Size</label>
+                  <select id="companySize" name="companySize" value={formData.companySize} onChange={handleChange}>
+                    <option value="">Select size</option>
+                    <option value="1-10">1-10</option>
+                    <option value="11-50">11-50</option>
+                    <option value="51-200">51-200</option>
+                    <option value="201-500">201-500</option>
+                    <option value="500+">500+</option>
                   </select>
                 </div>
-                <LocationDropdown name="companyLocation" label="Company Location" value={formData.companyLocation} onChange={handleChange} placeholder="Select company state" required />
+                <div className="form-group">
+                  <label htmlFor="companyLocation">Company Location</label>
+                  <input type="text" id="companyLocation" name="companyLocation" value={formData.companyLocation} onChange={handleChange} placeholder="City, Country" />
+                </div>
               </div>
             )}
 
@@ -541,87 +396,6 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
                 <input type="url" id="linkedin" name="linkedin" value={formData.linkedin} onChange={handleChange} placeholder="linkedin.com/in/username or full URL" />
               </div>
             </div>
-
-            {user?.userType !== 'company' && (
-              <div className="form-section">
-                <h3 className="section-title">Portfolio Links</h3>
-                <div className="form-group">
-                  <label htmlFor="portfolio">Portfolio</label>
-                  <input type="url" id="portfolio" name="portfolio" value={formData.portfolio} onChange={handleChange} placeholder="https://yourportfolio.com" />
-                </div>
-                
-                <div className="form-group">
-                  <label>Portfolio File</label>
-                  <div className="file-upload-section">
-                    <input 
-                      type="file" 
-                      id="portfolio-file-upload" 
-                      accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif,.webp" 
-                      onChange={handlePortfolioFileChange} 
-                      disabled={isUploadingPortfolio} 
-                      style={{ display: 'none' }} 
-                    />
-                    <div className="file-upload-actions">
-                      {portfolioFileName ? (
-                        <div className="file-info">
-                          <span className="file-name">{portfolioFileName}</span>
-                          {!isUploadingPortfolio && (
-                            <button 
-                              type="button" 
-                              onClick={handlePortfolioFileDelete} 
-                              className="btn-remove-file"
-                              style={{ marginLeft: '8px', padding: '0.25rem 0.5rem', background: 'transparent', color: '#ef4444', border: '1px solid #ef4444', borderRadius: '4px', fontSize: '0.75rem', cursor: 'pointer' }}
-                            >
-                              Remove
-                            </button>
-                          )}
-                        </div>
-                      ) : (
-                        <label 
-                          htmlFor="portfolio-file-upload" 
-                          className="btn-upload-file"
-                          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0.5rem 1rem', background: 'var(--color-primary, #00ff88)', color: 'var(--color-black, #000000)', border: 'none', borderRadius: 'var(--radius-base, 6px)', fontSize: '0.85rem', fontWeight: 600, cursor: isUploadingPortfolio ? 'not-allowed' : 'pointer', opacity: isUploadingPortfolio ? 0.6 : 1 }}
-                        >
-                          {isUploadingPortfolio ? 'Uploading...' : 'Upload Portfolio File'}
-                        </label>
-                      )}
-                    </div>
-                    <small style={{ color: 'var(--text-muted, #6b7280)', fontSize: '0.75rem', marginTop: '0.5rem', display: 'block' }}>
-                      Accepted formats: PDF, Word documents, Images (JPG, PNG, GIF, WebP). Max size: 10MB
-                    </small>
-                  </div>
-                </div>
-                <div className="portfolio-links-manager">
-                  <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem'}}>
-                    <label style={{margin: 0, fontWeight: 600, color: '#111827'}}>Additional Portfolio Items</label>
-                    <button type="button" onClick={addPortfolioLink} className="btn-add-link" style={{ background: 'var(--color-primary, #00ff88)', color: 'var(--color-black, #000000)', border: 'none', padding: '0.5rem 1rem', borderRadius: 'var(--radius-base, 6px)', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}>+ Add Link</button>
-                  </div>
-                  {formData.portfolioLinks.map((link, index) => (
-                    <div key={link.id || index} className="portfolio-link-item" style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1rem', marginBottom: '0.75rem' }}>
-                      <div style={{display: 'flex', gap: '0.75rem', marginBottom: '0.75rem'}}>
-                        <input type="text" placeholder="Title" value={link.title} onChange={(e) => updatePortfolioLink(index, 'title', e.target.value)} style={{ width: '100%', padding: '0.5rem' }} />
-                        <input type="url" placeholder="URL" value={link.url} onChange={(e) => updatePortfolioLink(index, 'url', e.target.value)} onMouseEnter={() => { if (link.type === 'youtube' && getYouTubeVideoId(link.url)) setHoveredVideo(getYouTubeVideoId(link.url)); }} onMouseLeave={() => setHoveredVideo(null)} style={{ width: '100%', padding: '0.5rem' }} />
-                      </div>
-                      {hoveredVideo === getYouTubeVideoId(link.url) && link.type === 'youtube' && (
-                        <img src={getYouTubeThumbnail(hoveredVideo)} alt="YouTube preview" style={{ width: '100%', borderRadius: '8px', marginBottom: '0.75rem' }} />
-                      )}
-                      <textarea placeholder="Description (max 100 characters)" value={link.description || ''} maxLength={100} onChange={(e) => { if (e.target.value.length <= 100) updatePortfolioLink(index, 'description', e.target.value); }} style={{ width: '100%', padding: '0.5rem', minHeight: '60px' }} />
-                      <div style={{display: 'flex', gap: '0.5rem', alignItems: 'center', marginTop: '0.5rem'}}>
-                        <select value={link.type} onChange={(e) => updatePortfolioLink(index, 'type', e.target.value)} style={{ padding: '0.5rem', flex: 1 }}>
-                          <option value="website">Website</option>
-                          <option value="behance">Behance</option>
-                          <option value="dribbble">Dribbble</option>
-                          <option value="github">GitHub</option>
-                          <option value="instagram">Instagram Post</option>
-                          <option value="youtube">YouTube Video</option>
-                        </select>
-                        <button type="button" onClick={() => removePortfolioLink(index)} className="btn-remove-link">Remove</button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
 
           <div className="modal-footer">
