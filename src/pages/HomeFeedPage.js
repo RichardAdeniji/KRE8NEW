@@ -10,38 +10,41 @@ import StaffFeedView from '../components/drops/StaffFeedView';
 import './drops/drops-shared.css';
 import './HomeFeedPage.css';
 
-const PAGE_SIZE = 24;
-/** Prefetch next page when this many items remain in the loaded list */
-const PREFETCH_REMAINING = 8;
-/** Cap buffered pages to avoid unbounded memory growth */
-const MAX_BUFFERED_ITEMS = 120;
+const PAGE_SIZE = 12;
+const PREFETCH_REMAINING = 5;
+const MAX_BUFFERED_ITEMS = 48;
 
-function initials(name = '') {
-  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+function initials(name) {
+  var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return '?';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
 function prefersReducedData() {
   try {
     if (typeof navigator !== 'undefined' && navigator.connection) {
       if (navigator.connection.saveData) return true;
-      const t = navigator.connection.effectiveType;
+      var t = navigator.connection.effectiveType;
       if (t === 'slow-2g' || t === '2g') return true;
     }
-  } catch {
+  } catch (e) {
     /* ignore */
   }
   return false;
 }
 
 function mergeUniqueById(prev, batch) {
-  if (!batch?.length) return prev;
-  const seen = new Set(prev.map((d) => String(d.id)));
-  const next = [...prev];
-  for (const item of batch) {
-    const id = String(item.id);
+  if (!batch || !batch.length) return prev;
+  var seen = new Set(
+    prev.map(function (d) {
+      return String(d.id);
+    })
+  );
+  var next = prev.slice();
+  for (var i = 0; i < batch.length; i++) {
+    var item = batch[i];
+    var id = String(item.id);
     if (seen.has(id)) continue;
     seen.add(id);
     next.push(item);
@@ -52,90 +55,127 @@ function mergeUniqueById(prev, batch) {
   return next;
 }
 
-const HomeFeedPage = () => {
-  const navigate = useNavigate();
-  const { user, isAuthenticated, loading: authLoading, logout } = useUser();
-  const dropsUser = canAccessDrops(user);
-  const isAdmin =
+const HomeFeedPage = function HomeFeedPage() {
+  var navigate = useNavigate();
+  var userCtx = useUser();
+  var user = userCtx.user;
+  var isAuthenticated = userCtx.isAuthenticated;
+  var authLoading = userCtx.loading;
+  var logout = userCtx.logout;
+  var dropsUser = canAccessDrops(user);
+  var isAdmin =
     user &&
-    (['admin', 'super_admin'].includes(user.userType) ||
+    (['admin', 'super_admin'].indexOf(user.userType) !== -1 ||
       user.role === 'admin' ||
       user.role === 'super_admin');
 
-  const [tab, setTab] = useState('for-you');
-  const [drops, setDrops] = useState([]);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
-  const [loading, setLoading] = useState(false);
-  const [initialLoad, setInitialLoad] = useState(true);
-  const [error, setError] = useState('');
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const sentinelRef = useRef(null);
-  const feedRef = useRef(null);
-  const loadingRef = useRef(false);
-  const wheelLockRef = useRef(false);
-  const requestedPagesRef = useRef(new Set());
-  const hasMoreRef = useRef(true);
-  const pageRef = useRef(1);
+  var tabState = useState('for-you');
+  var tab = tabState[0];
+  var setTab = tabState[1];
+  var dropsState = useState([]);
+  var drops = dropsState[0];
+  var setDrops = dropsState[1];
+  var pageState = useState(1);
+  var page = pageState[0];
+  var setPage = pageState[1];
+  var hasMoreState = useState(true);
+  var hasMore = hasMoreState[0];
+  var setHasMore = hasMoreState[1];
+  var loadingState = useState(false);
+  var loading = loadingState[0];
+  var setLoading = loadingState[1];
+  var initialLoadState = useState(true);
+  var initialLoad = initialLoadState[0];
+  var setInitialLoad = initialLoadState[1];
+  var errorState = useState('');
+  var error = errorState[0];
+  var setError = errorState[1];
+  var settingsOpenState = useState(false);
+  var settingsOpen = settingsOpenState[0];
+  var setSettingsOpen = settingsOpenState[1];
+  var sentinelRef = useRef(null);
+  var feedRef = useRef(null);
+  var loadingRef = useRef(false);
+  var wheelLockRef = useRef(false);
+  var requestedPagesRef = useRef(new Set());
+  var hasMoreRef = useRef(true);
+  var pageRef = useRef(1);
 
-  const go = (path) => {
-    setSettingsOpen(false);
-    navigate(path);
-  };
+  var go = useCallback(
+    function (path) {
+      setSettingsOpen(false);
+      navigate(path);
+    },
+    [navigate]
+  );
 
-  useEffect(() => {
-    hasMoreRef.current = hasMore;
-  }, [hasMore]);
+  useEffect(
+    function () {
+      hasMoreRef.current = hasMore;
+    },
+    [hasMore]
+  );
 
-  useEffect(() => {
-    pageRef.current = page;
-  }, [page]);
+  useEffect(
+    function () {
+      pageRef.current = page;
+    },
+    [page]
+  );
 
-  useEffect(() => {
-    if (!dropsUser || !isAuthenticated) return undefined;
-    const prevHtml = document.documentElement.style.overflow;
-    const prevBody = document.body.style.overflow;
-    document.documentElement.style.overflow = 'hidden';
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.documentElement.style.overflow = prevHtml;
-      document.body.style.overflow = prevBody;
-    };
-  }, [dropsUser, isAuthenticated]);
+  useEffect(
+    function () {
+      if (!dropsUser || !isAuthenticated) return undefined;
+      var prevHtml = document.documentElement.style.overflow;
+      var prevBody = document.body.style.overflow;
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+      return function () {
+        document.documentElement.style.overflow = prevHtml;
+        document.body.style.overflow = prevBody;
+      };
+    },
+    [dropsUser, isAuthenticated]
+  );
 
-  useEffect(() => {
-    const el = feedRef.current;
-    if (!el || !dropsUser) return undefined;
+  useEffect(
+    function () {
+      var el = feedRef.current;
+      if (!el || !dropsUser) return undefined;
 
-    const onWheel = (e) => {
-      if (e.target.closest && e.target.closest('[data-horizontal-scroll]')) return;
+      var onWheel = function (e) {
+        if (e.target.closest && e.target.closest('[data-horizontal-scroll]')) return;
 
-      if (wheelLockRef.current) {
+        if (wheelLockRef.current) {
+          e.preventDefault();
+          return;
+        }
+
+        if (Math.abs(e.deltaY) < 6) return;
+
         e.preventDefault();
-        return;
-      }
+        wheelLockRef.current = true;
 
-      if (Math.abs(e.deltaY) < 6) return;
+        var h = el.clientHeight || window.innerHeight;
+        var current = Math.round(el.scrollTop / h);
+        var dir = e.deltaY > 0 ? 1 : -1;
+        var nextIndex = Math.max(0, current + dir);
+        el.scrollTo({ top: nextIndex * h, behavior: 'smooth' });
 
-      e.preventDefault();
-      wheelLockRef.current = true;
+        window.setTimeout(function () {
+          wheelLockRef.current = false;
+        }, 420);
+      };
 
-      const h = el.clientHeight || window.innerHeight;
-      const current = Math.round(el.scrollTop / h);
-      const dir = e.deltaY > 0 ? 1 : -1;
-      const nextIndex = Math.max(0, current + dir);
-      el.scrollTo({ top: nextIndex * h, behavior: 'smooth' });
+      el.addEventListener('wheel', onWheel, { passive: false });
+      return function () {
+        el.removeEventListener('wheel', onWheel);
+      };
+    },
+    [dropsUser, drops.length, tab]
+  );
 
-      window.setTimeout(() => {
-        wheelLockRef.current = false;
-      }, 520);
-    };
-
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
-  }, [dropsUser, drops.length, tab]);
-
-  const loadPage = useCallback(async (pageNum, append) => {
+  var loadPage = useCallback(async function (pageNum, append) {
     if (loadingRef.current) return;
     if (requestedPagesRef.current.has(pageNum) && append) return;
 
@@ -144,7 +184,7 @@ const HomeFeedPage = () => {
     setLoading(true);
     setError('');
     try {
-      const data = await fetchDrops({ page: pageNum, limit: PAGE_SIZE });
+      var data = await fetchDrops({ page: pageNum, limit: PAGE_SIZE });
       if (!data.success) {
         setError(data.message || 'Could not load feed');
         setHasMore(false);
@@ -152,12 +192,14 @@ const HomeFeedPage = () => {
         requestedPagesRef.current.delete(pageNum);
         return;
       }
-      const batch = data.drops || [];
-      setDrops((prev) => (append ? mergeUniqueById(prev, batch) : batch));
+      var batch = data.drops || [];
+      setDrops(function (prev) {
+        return append ? mergeUniqueById(prev, batch) : batch;
+      });
 
-      const more =
+      var more =
         batch.length >= PAGE_SIZE &&
-        (data.pagination?.totalPages
+        (data.pagination && data.pagination.totalPages
           ? pageNum < data.pagination.totalPages
           : data.totalPages
             ? pageNum < data.totalPages
@@ -179,65 +221,86 @@ const HomeFeedPage = () => {
     }
   }, []);
 
-  useEffect(() => {
-    if (authLoading) return;
-    if (!isAuthenticated || !dropsUser) {
-      setInitialLoad(false);
-      return;
-    }
-    setDrops([]);
-    setPage(1);
-    pageRef.current = 1;
-    setHasMore(true);
-    hasMoreRef.current = true;
-    requestedPagesRef.current = new Set();
-    loadPage(1, false);
-  }, [authLoading, isAuthenticated, dropsUser, loadPage]);
-
-  useEffect(() => {
-    if (initialLoad || !dropsUser || !hasMore) return;
-    if (prefersReducedData()) return;
-    if (requestedPagesRef.current.has(2)) return;
-    const t = window.setTimeout(() => {
-      if (hasMoreRef.current && !loadingRef.current) {
-        loadPage(2, true);
+  useEffect(
+    function () {
+      if (authLoading) return;
+      if (!isAuthenticated || !dropsUser) {
+        setInitialLoad(false);
+        return;
       }
-    }, 400);
-    return () => window.clearTimeout(t);
-  }, [initialLoad, dropsUser, hasMore, loadPage]);
+      setDrops([]);
+      setPage(1);
+      pageRef.current = 1;
+      setHasMore(true);
+      hasMoreRef.current = true;
+      requestedPagesRef.current = new Set();
+      loadPage(1, false);
+    },
+    [authLoading, isAuthenticated, dropsUser, loadPage]
+  );
 
-  useEffect(() => {
-    if (initialLoad || !dropsUser || !hasMore) return;
-    if (drops.length < PREFETCH_REMAINING) return;
-    const next = pageRef.current + 1;
-    if (requestedPagesRef.current.has(next)) return;
-    if (loadingRef.current) return;
-    loadPage(next, true);
-  }, [drops.length, initialLoad, dropsUser, hasMore, loadPage]);
-
-  useEffect(() => {
-    if (!dropsUser || !hasMore || initialLoad) return;
-    const el = sentinelRef.current;
-    if (!el) return;
-
-    const root = feedRef.current;
-    const margin = prefersReducedData() ? '200px' : '800px';
-    const obs = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting && hasMoreRef.current && !loadingRef.current) {
-          const next = pageRef.current + 1;
-          if (!requestedPagesRef.current.has(next)) {
-            loadPage(next, true);
-          }
+  useEffect(
+    function () {
+      if (initialLoad || !dropsUser || !hasMore) return;
+      if (prefersReducedData()) return;
+      if (requestedPagesRef.current.has(2)) return;
+      var t = window.setTimeout(function () {
+        if (hasMoreRef.current && !loadingRef.current) {
+          loadPage(2, true);
         }
-      },
-      { root: root || null, rootMargin: margin }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [dropsUser, hasMore, page, initialLoad, loadPage, drops.length]);
+      }, 600);
+      return function () {
+        window.clearTimeout(t);
+      };
+    },
+    [initialLoad, dropsUser, hasMore, loadPage]
+  );
 
-  const visible = useMemo(() => filterByTab(drops, tab), [drops, tab]);
+  useEffect(
+    function () {
+      if (initialLoad || !dropsUser || !hasMore) return;
+      if (drops.length < PREFETCH_REMAINING) return;
+      var next = pageRef.current + 1;
+      if (requestedPagesRef.current.has(next)) return;
+      if (loadingRef.current) return;
+      loadPage(next, true);
+    },
+    [drops.length, initialLoad, dropsUser, hasMore, loadPage]
+  );
+
+  useEffect(
+    function () {
+      if (!dropsUser || !hasMore || initialLoad) return;
+      var el = sentinelRef.current;
+      if (!el) return;
+
+      var root = feedRef.current;
+      var margin = prefersReducedData() ? '120px' : '400px';
+      var obs = new IntersectionObserver(
+        function (entries) {
+          if (entries[0] && entries[0].isIntersecting && hasMoreRef.current && !loadingRef.current) {
+            var next = pageRef.current + 1;
+            if (!requestedPagesRef.current.has(next)) {
+              loadPage(next, true);
+            }
+          }
+        },
+        { root: root || null, rootMargin: margin }
+      );
+      obs.observe(el);
+      return function () {
+        obs.disconnect();
+      };
+    },
+    [dropsUser, hasMore, page, initialLoad, loadPage, drops.length]
+  );
+
+  var visible = useMemo(
+    function () {
+      return filterByTab(drops, tab);
+    },
+    [drops, tab]
+  );
 
   if (authLoading) {
     return (
@@ -276,7 +339,7 @@ const HomeFeedPage = () => {
               next.
             </p>
             <div className="tt-coming-soon-actions">
-              <button type="button" className="tt-btn tt-btn--primary" onClick={() => go('/profile')}>
+              <button type="button" className="tt-btn tt-btn--primary" onClick={function () { go('/profile'); }}>
                 Open profile
               </button>
             </div>
@@ -287,20 +350,24 @@ const HomeFeedPage = () => {
               <FaHome className="tt-nav-icon" aria-hidden />
               <span className="tt-nav-label">Home</span>
             </button>
-            <button type="button" className="tt-nav-item" onClick={() => go('/profile')}>
+            <button type="button" className="tt-nav-item" onClick={function () { go('/profile'); }}>
               <span className="tt-nav-avatar" aria-hidden>
-                {user?.profilePicture ? (
+                {user && user.profilePicture ? (
                   <img src={user.profilePicture} alt="" />
                 ) : (
-                  <span className="tt-nav-avatar-fallback">{initials(user?.fullName)}</span>
+                  <span className="tt-nav-avatar-fallback">{initials(user && user.fullName)}</span>
                 )}
               </span>
               <span className="tt-nav-label">Profile</span>
             </button>
             <button
               type="button"
-              className={`tt-nav-item${settingsOpen ? ' tt-nav-item--active' : ''}`}
-              onClick={() => setSettingsOpen((o) => !o)}
+              className={'tt-nav-item' + (settingsOpen ? ' tt-nav-item--active' : '')}
+              onClick={function () {
+                setSettingsOpen(function (o) {
+                  return !o;
+                });
+              }}
               aria-label="Menu"
               aria-expanded={settingsOpen}
             >
@@ -315,7 +382,9 @@ const HomeFeedPage = () => {
                 type="button"
                 className="tt-settings-backdrop"
                 aria-label="Close menu"
-                onClick={() => setSettingsOpen(false)}
+                onClick={function () {
+                  setSettingsOpen(false);
+                }}
               />
               <div className="tt-settings-sheet" role="dialog" aria-label="Menu">
                 <div className="tt-settings-head">
@@ -324,24 +393,26 @@ const HomeFeedPage = () => {
                     type="button"
                     className="tt-settings-close"
                     aria-label="Close"
-                    onClick={() => setSettingsOpen(false)}
+                    onClick={function () {
+                      setSettingsOpen(false);
+                    }}
                   >
                     ×
                   </button>
                 </div>
-                <button type="button" className="tt-settings-item" onClick={() => go('/profile')}>
+                <button type="button" className="tt-settings-item" onClick={function () { go('/profile'); }}>
                   Edit profile
                 </button>
-                <button type="button" className="tt-settings-item" onClick={() => go('/wallet')}>
+                <button type="button" className="tt-settings-item" onClick={function () { go('/wallet'); }}>
                   Wallet
                 </button>
-                <button type="button" className="tt-settings-item" onClick={() => go('/privacy')}>
+                <button type="button" className="tt-settings-item" onClick={function () { go('/privacy'); }}>
                   Help
                 </button>
                 <button
                   type="button"
                   className="tt-settings-item tt-settings-item--muted"
-                  onClick={() => {
+                  onClick={function () {
                     setSettingsOpen(false);
                     logout();
                     navigate('/');
