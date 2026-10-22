@@ -56,7 +56,7 @@ function photoAssetList(drop) {
   );
 }
 
-function PhotoFeedCard({ drop, free, playFull, onOpen }) {
+const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, onOpen }) {
   const [urls, setUrls] = useState([]);
   const [lockedCount, setLockedCount] = useState(0);
 
@@ -104,9 +104,9 @@ function PhotoFeedCard({ drop, free, playFull, onOpen }) {
       lockedCount={lockedCount}
     />
   );
-}
+});
 
-function FeedMediaCard({ drop, free, playFull, onOpen }) {
+const FeedMediaCard = React.memo(function FeedMediaCard({ drop, free, playFull, onOpen }) {
   const [streamSrc, setStreamSrc] = useState('');
   const [streamKind, setStreamKind] = useState(null);
   const [streamTried, setStreamTried] = useState(false);
@@ -229,6 +229,6 @@ function FeedMediaCard({ drop, free, playFull, onOpen }) {
       onUnlockClick={openHandler}
     />
   );
-}
+});
 
 export { initials, isFreeDrop, FeedMediaCard };

@@ -7,6 +7,8 @@
   color: var(--color-ink, #1C1C1C);
   font-family: 'Figtree', 'DM Sans', system-ui, sans-serif;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .drops-container {
@@ -271,4 +273,22 @@
   text-align: center;
   padding: 2.5rem 1rem;
   color: var(--color-muted, #6B6A66);
+}
+
+/* Performance optimizations for mobile scrolling */
+.tt-feed {
+  -webkit-overflow-scrolling: touch;
+  will-change: scroll-position;
+}
+
+.tt-post {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* Optimize video rendering */
+.drop-media-video {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-transform: translateZ(0);
 }

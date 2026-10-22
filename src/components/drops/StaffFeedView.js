@@ -1,11 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { LuChevronDown } from 'react-icons/lu';
 import { FaHome, FaBook, FaCog } from 'react-icons/fa';
 import { FEED_TABS } from '../../utils/feedClassify';
 import { initials, isFreeDrop, FeedMediaCard } from './HomeFeedMedia';
 
-const StaffFeedView = ({
+const StaffFeedView = React.memo(({
   user,
   isAdmin,
   tab,
@@ -23,81 +22,6 @@ const StaffFeedView = ({
   navigate,
   logout,
 }) => {
-  const [accountOpen, setAccountOpen] = React.useState(false);
-  const accountRef = React.useRef(null);
-
-  React.useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (accountRef.current && !accountRef.current.contains(e.target)) {
-        setAccountOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const accountMenu = (
-    <div className="tt-account" ref={accountRef}>
-      <button
-        type="button"
-        className="tt-account-trigger"
-        onClick={() => setAccountOpen((o) => !o)}
-        aria-expanded={accountOpen}
-        aria-haspopup="true"
-      >
-        {user?.profilePicture ? (
-          <img src={user.profilePicture} alt="" className="tt-account-avatar" />
-        ) : (
-          <span className="tt-account-avatar tt-account-avatar--fallback">
-            {initials(user?.fullName)}
-          </span>
-        )}
-        <LuChevronDown className={`tt-account-chevron ${accountOpen ? 'open' : ''}`} aria-hidden />
-      </button>
-      {accountOpen && (
-        <div className="tt-account-dropdown" role="menu">
-          <button type="button" className="tt-account-item" role="menuitem" onClick={() => go('/home')}>
-            Home
-          </button>
-          <button type="button" className="tt-account-item" role="menuitem" onClick={() => go('/profile')}>
-            Profile
-          </button>
-          <button type="button" className="tt-account-item" role="menuitem" onClick={() => go('/library')}>
-            Library
-          </button>
-          <button type="button" className="tt-account-item" role="menuitem" onClick={() => go('/my-drops')}>
-            My Drops
-          </button>
-          <button type="button" className="tt-account-item" role="menuitem" onClick={() => go('/wallet')}>
-            Wallet
-          </button>
-          {isAdmin && (
-            <button
-              type="button"
-              className="tt-account-item tt-account-item--admin"
-              role="menuitem"
-              onClick={() => go('/admin/dashboard')}
-            >
-              Admin dashboard
-            </button>
-          )}
-          <button
-            type="button"
-            className="tt-account-item tt-account-item--muted"
-            role="menuitem"
-            onClick={() => {
-              setAccountOpen(false);
-              logout();
-              navigate('/');
-            }}
-          >
-            Log out
-          </button>
-        </div>
-      )}
-    </div>
-  );
-
   return (
     <div className="tt-shell">
       <div className="tt-topbar">
@@ -117,7 +41,6 @@ const StaffFeedView = ({
             </button>
           ))}
         </nav>
-        {accountMenu}
       </div>
 
       <div className="tt-feed" ref={feedRef}>
@@ -297,6 +220,6 @@ const StaffFeedView = ({
       )}
     </div>
   );
-};
+});
 
 export default StaffFeedView;

@@ -11,9 +11,9 @@ const PAID_VIDEO_PREVIEW_MIN_SEC = 0.75;
 /** Double-tap window (ms) — second tap within this opens purchase */
 const DOUBLE_TAP_MS = 280;
 
-const MIN_RATIO = 0.55;
-const MAX_RATIO = 1.95;
-const FALLBACK_RATIO = 4 / 5;
+const MIN_RATIO = 0.25; // Allow ultrawide (4:1)
+const MAX_RATIO = 4.0; // Allow very tall (1:4)
+const FALLBACK_RATIO = 9 / 16;
 
 function isVideoUrl(url = '') {
   if (!url) return false;
@@ -59,7 +59,7 @@ function paidVideoLimit(duration) {
  * - single tap → pause / play
  * - double tap → onMediaClick / onUnlockClick (purchase / open Drop)
  */
-const DropMediaPreview = ({
+const DropMediaPreview = React.memo(({
   src,
   poster = '',
   alt = '',
@@ -79,7 +79,6 @@ const DropMediaPreview = ({
   const [kind, setKind] = useState(() => detectKind(src, forceKind));
   const isReel = aspect === 'reel';
   const [inView, setInView] = useState(aspect !== 'feed' && aspect !== 'reel');
-  const [soundBlocked, setSoundBlocked] = useState(false);
   const [ratio, setRatio] = useState(FALLBACK_RATIO);
   const [userPaused, setUserPaused] = useState(false);
   const [tapFlash, setTapFlash] = useState(null); // 'pause' | 'play'
@@ -97,7 +96,6 @@ const DropMediaPreview = ({
   useEffect(() => {
     setKind(detectKind(src, forceKind));
     setLocked(false);
-    setSoundBlocked(false);
     setRatio(FALLBACK_RATIO);
     setUserPaused(false);
     setTapFlash(null);
@@ -159,7 +157,7 @@ const DropMediaPreview = ({
         // Leaving the viewport clears manual pause so next scroll-in autoplays
         if (!visible) setUserPaused(false);
       },
-      { threshold: isReel ? 0.55 : 0.35, rootMargin: isReel ? '0px' : '40px 0px' }
+      { threshold: isReel ? 0.55 : 0.25, rootMargin: isReel ? '0px' : '200px 0px' }
     );
     obs.observe(el);
     return () => obs.disconnect();
@@ -243,8 +241,6 @@ const DropMediaPreview = ({
       return undefined;
     }
 
-    let cancelled = false;
-
     const playWithPreference = async () => {
       if (wantSound) {
         m.muted = false;
@@ -252,10 +248,8 @@ const DropMediaPreview = ({
         m.removeAttribute('muted');
         try {
           await m.play();
-          if (!cancelled) setSoundBlocked(false);
           return;
         } catch {
-          if (!cancelled) setSoundBlocked(true);
           if (kind === 'video') {
             try {
               m.muted = true;
@@ -278,29 +272,7 @@ const DropMediaPreview = ({
 
     playWithPreference();
 
-    const unlockSound = () => {
-      if (!wantSound || cancelled) return;
-      const el = mediaRef.current;
-      if (!el || !inView || userPaused) return;
-      el.muted = false;
-      el.defaultMuted = false;
-      el.play()
-        .then(() => setSoundBlocked(false))
-        .catch(() => {});
-    };
-
-    if (wantSound) {
-      document.addEventListener('pointerdown', unlockSound, { once: true, passive: true });
-      document.addEventListener('touchstart', unlockSound, { once: true, passive: true });
-      document.addEventListener('keydown', unlockSound, { once: true });
-    }
-
-    return () => {
-      cancelled = true;
-      document.removeEventListener('pointerdown', unlockSound);
-      document.removeEventListener('touchstart', unlockSound);
-      document.removeEventListener('keydown', unlockSound);
-    };
+    return () => {};
   }, [
     isPlayable,
     src,
@@ -433,22 +405,6 @@ const DropMediaPreview = ({
     }
   };
 
-  const handleEnableSound = async (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const m = mediaRef.current;
-    if (!m) return;
-    try {
-      m.muted = false;
-      m.defaultMuted = false;
-      await m.play();
-      setSoundBlocked(false);
-      setUserPaused(false);
-    } catch {
-      /* ignore */
-    }
-  };
-
   const rootClass = [
     'drop-media',
     `drop-media--${aspect}`,
@@ -465,7 +421,7 @@ const DropMediaPreview = ({
 
   const style =
     dynamicAspect && !isReel && ratio
-      ? { aspectRatio: String(ratio), maxHeight: 'min(78vh, 720px)' }
+      ? { aspectRatio: String(ratio), maxHeight: 'min(85vh, 800px)' }
       : undefined;
 
   const rootProps = tappable
@@ -556,7 +512,7 @@ const DropMediaPreview = ({
           muted={!wantSound}
           autoPlay={fullPlayback || shouldGate}
           loop={fullPlayback}
-          preload="auto"
+          preload={isReel ? 'metadata' : (inView ? 'auto' : 'metadata')}
           controls={fullPlayback && !tappable && hasAccess}
           onLoadedMetadata={(e) => {
             setKind('video');
@@ -623,16 +579,7 @@ const DropMediaPreview = ({
         </div>
       )}
 
-      {wantSound && soundBlocked && inView && !locked && !userPaused && (
-        <button
-          type="button"
-          className="drop-media-sound-btn"
-          onClick={handleEnableSound}
-          aria-label="Turn sound on"
-        >
-          Tap for sound
-        </button>
-      )}
+
 
       {isPlayable && isReel && !userPaused && (
         <div className="drop-media-tap-hint drop-media-tap-hint--gestures" aria-hidden>
@@ -641,7 +588,7 @@ const DropMediaPreview = ({
       )}
     </div>
   );
-};
+});
 
 export default DropMediaPreview;
 export { isVideoUrl, isAudioUrl, PREVIEW_SECONDS, PAID_VIDEO_PREVIEW_RATIO };

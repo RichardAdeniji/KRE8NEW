@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { LuChevronDown } from 'react-icons/lu';
 import { useUser } from '../context/UserContext';
-import { isStaff, canAccessDrops } from '../utils/staff';
+import { canAccessDrops } from '../utils/staff';
 import './Navbar.css';
 
 const Navbar = () => {
@@ -12,7 +12,6 @@ const Navbar = () => {
   const [accountOpen, setAccountOpen] = useState(false);
   const accountRef = useRef(null);
 
-  const staff = isStaff(user);
   const dropsUser = canAccessDrops(user);
   const isAdmin =
     user &&

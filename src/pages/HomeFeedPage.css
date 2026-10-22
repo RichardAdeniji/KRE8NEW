@@ -197,6 +197,10 @@
   /* Hide scrollbar but keep snap */
   scrollbar-width: none;
   -ms-overflow-style: none;
+  /* Performance optimizations */
+  will-change: scroll-position;
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
 }
 
 .tt-feed::-webkit-scrollbar {
@@ -242,6 +246,7 @@
   max-height: none;
   aspect-ratio: auto;
   border-radius: 0;
+  background: #0a0a0a;
 }
 
 .tt-post-overlay {

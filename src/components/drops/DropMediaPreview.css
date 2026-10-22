@@ -17,8 +17,11 @@
 
 .drop-media--feed {
   height: auto;
-  aspect-ratio: 4 / 5;
   max-height: min(78vh, 720px);
+}
+
+.drop-media--feed:not(.drop-media--dynamic) {
+  aspect-ratio: 4 / 5;
 }
 
 .drop-media--reel {
@@ -36,7 +39,11 @@
 .drop-media--reel .drop-media-video,
 .drop-media--reel .drop-media-img--natural,
 .drop-media--reel .drop-media-video--natural {
-  object-fit: cover;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
   background: #0a0a0a;
 }
 

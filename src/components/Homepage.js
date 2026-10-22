@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import './Homepage.css';
 
-const Homepage = () => {
+const Homepage = React.memo(() => {
   const [currentVideo, setCurrentVideo] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
   const videoRefs = useRef([]);
@@ -123,6 +123,7 @@ const Homepage = () => {
                         playsInline
                         controls={index === currentVideo}
                         poster={video.poster}
+                        preload={index === currentVideo ? 'auto' : 'metadata'}
                         aria-label={video.alt}
                         onEnded={index === currentVideo ? handleVideoEnd : undefined}
                       >
@@ -151,6 +152,6 @@ const Homepage = () => {
       </section>
     </div>
   );
-};
+});
 
 export default Homepage;

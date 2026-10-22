@@ -154,7 +154,7 @@ const HomeFeedPage = () => {
           loadPage(next, true);
         }
       },
-      { root: root || null, rootMargin: '200px' }
+      { root: root || null, rootMargin: '400px' }
     );
     obs.observe(el);
     return () => obs.disconnect();

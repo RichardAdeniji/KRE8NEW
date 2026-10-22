@@ -4,8 +4,6 @@ import { useUser } from '../context/UserContext';
 import { buildApiUrl } from '../utils/api';
 import { normalizeSocialHandle } from '../utils/helpers';
 import LocationDropdown from './LocationDropdown';
-import SkillsDropdown from './SkillsDropdown';
-import AdditionalSkillsInputs, { parseAdditionalSkills, joinAdditionalSkills } from './AdditionalSkillsInputs';
 import './EditProfileModal.css';
 
 const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
@@ -16,9 +14,6 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
     phoneNumber: '',
     location: 'Lagos, Nigeria',
     bio: '',
-    primarySkill: '',
-    secondarySkill: '',
-    additionalSkills: ['', '', ''],
     instagram: '',
     twitter: '',
     facebook: '',
@@ -37,7 +32,6 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
   const [hoveredVideo, setHoveredVideo] = useState(null);
   const [avatarPreview, setAvatarPreview] = useState(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
-  const [portfolioFile, setPortfolioFile] = useState(null);
   const [portfolioFileName, setPortfolioFileName] = useState('');
   const [isUploadingPortfolio, setIsUploadingPortfolio] = useState(false);
 
@@ -50,9 +44,6 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
         phoneNumber: user.phoneNumber || '',
         location: user.location || 'Lagos, Nigeria',
         bio: user.userType === 'company' ? companyDescription : (user.bio || ''),
-        primarySkill: user.primarySkill || '',
-        secondarySkill: user.secondarySkill || '',
-        additionalSkills: parseAdditionalSkills(user.additionalSkills),
         instagram: user.instagram || '',
         twitter: user.twitter || '',
         facebook: user.facebook || '',
@@ -364,9 +355,6 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
           phoneNumber: formData.phoneNumber,
           location: formData.location,
           bio: formData.bio,
-          primarySkill: formData.primarySkill,
-          secondarySkill: formData.secondarySkill,
-          additionalSkills: joinAdditionalSkills(formData.additionalSkills),
           instagram: normalizedInstagram,
           twitter: normalizedTwitter,
           facebook: formData.facebook,
@@ -518,18 +506,6 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
                   </select>
                 </div>
                 <LocationDropdown name="companyLocation" label="Company Location" value={formData.companyLocation} onChange={handleChange} placeholder="Select company state" required />
-              </div>
-            )}
-
-            {user?.userType !== 'company' && (
-              <div className="form-section">
-                <h3 className="section-title">Skills</h3>
-                <SkillsDropdown name="primarySkill" label="Primary Skill" value={formData.primarySkill} onChange={handleChange} placeholder="Select your primary skill" required />
-                <SkillsDropdown name="secondarySkill" label="Secondary Skill" value={formData.secondarySkill} onChange={handleChange} placeholder="Select your secondary skill" required />
-                <AdditionalSkillsInputs
-                  values={formData.additionalSkills}
-                  onChange={(skills) => setFormData(prev => ({ ...prev, additionalSkills: skills }))}
-                />
               </div>
             )}
 
