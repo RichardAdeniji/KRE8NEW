@@ -237,9 +237,10 @@
   pointer-events: none;
 }
 
-.drop-media-badge--free {
-  background: rgba(36, 132, 79, 0.92);
+.drop-media-badge--paid {
+  background: rgba(28, 28, 28, 0.82);
   color: #F4F1EC;
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .drop-media-sound-btn {
