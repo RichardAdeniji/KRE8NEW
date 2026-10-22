@@ -15,7 +15,6 @@ import ProfileRoleBadges from '../components/ProfileRoleBadges';
 import ProfileRegular from './ProfileRegular';
 import './ProfileCreator.css';
 
-/** Display username without a leading @ (does not change stored value). */
 function displayUsername(value) {
   return String(value || '').replace(/^@+/, '').trim() || 'user';
 }
@@ -39,9 +38,9 @@ function sameUser(a, b) {
 async function fetchUserProfile(identifier) {
   const token = localStorage.getItem('kre8_token');
   const headers = { 'Content-Type': 'application/json' };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  if (token) headers.Authorization = 'Bearer ' + token;
 
-  const res = await fetch(buildApiUrl(`/users/${encodeURIComponent(identifier)}`), { headers });
+  const res = await fetch(buildApiUrl('/users/' + encodeURIComponent(identifier)), { headers });
   const data = await res.json().catch(() => ({}));
 
   if (res.ok && data.success && data.user) return { ok: true, user: data.user };
@@ -52,87 +51,90 @@ async function fetchUserProfile(identifier) {
   };
 }
 
-function isVideoUrl(url = '') {
-  return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(url)) || /\/video\//i.test(String(url));
+function isVideoUrl(url) {
+  var s = String(url || '');
+  return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(s) || /\/video\//i.test(s);
 }
 
-/** Prefer a playable video URL so the grid can pin the first frame. */
 function resolveDropVideoSrc(drop) {
-  const candidates = [
+  var candidates = [
     drop.coverImage,
-    drop.primaryContent?.url,
-    drop.primaryContent?.fileUrl,
-    drop.primaryContent?.mediaUrl,
-    drop.primaryContent?.storageUrl,
-    drop.primaryContent?.src,
+    drop.primaryContent && drop.primaryContent.url,
+    drop.primaryContent && drop.primaryContent.fileUrl,
+    drop.primaryContent && drop.primaryContent.mediaUrl,
+    drop.primaryContent && drop.primaryContent.storageUrl,
+    drop.primaryContent && drop.primaryContent.src,
     drop.videoUrl,
     drop.mediaUrl,
   ].filter(Boolean);
 
-  for (const c of candidates) {
-    if (isVideoUrl(c)) return c;
+  for (var i = 0; i < candidates.length; i++) {
+    if (isVideoUrl(candidates[i])) return candidates[i];
   }
-  if (drop.primaryContent?.mediaKind === 'video') {
+  if (drop.primaryContent && drop.primaryContent.mediaKind === 'video') {
     return candidates[0] || '';
   }
   return '';
 }
 
-function VideoFirstFrame({ src }) {
-  const ref = useRef(null);
+function VideoFirstFrame(props) {
+  var src = props.src;
+  var ref = useRef(null);
 
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return undefined;
+  useEffect(
+    function () {
+      var el = ref.current;
+      if (!el) return undefined;
 
-    const pinFrame = () => {
-      try {
-        if (el.currentTime < 0.08) el.currentTime = 0.08;
-      } catch {
-        /* ignore */
-      }
-      el.pause();
-    };
+      var pinFrame = function () {
+        try {
+          if (el.currentTime < 0.08) el.currentTime = 0.08;
+        } catch (e) {
+          /* ignore */
+        }
+        el.pause();
+      };
 
-    el.addEventListener('loadedmetadata', pinFrame);
-    el.addEventListener('loadeddata', pinFrame);
-    el.addEventListener('seeked', () => el.pause());
-    if (el.readyState >= 1) pinFrame();
+      el.addEventListener('loadedmetadata', pinFrame);
+      el.addEventListener('loadeddata', pinFrame);
+      el.addEventListener('seeked', function () {
+        el.pause();
+      });
+      if (el.readyState >= 1) pinFrame();
 
-    return () => {
-      el.removeEventListener('loadedmetadata', pinFrame);
-      el.removeEventListener('loadeddata', pinFrame);
-    };
-  }, [src]);
-
-  return (
-    <video
-      ref={ref}
-      src={src}
-      muted
-      playsInline
-      preload="metadata"
-      aria-hidden
-    />
+      return function () {
+        el.removeEventListener('loadedmetadata', pinFrame);
+        el.removeEventListener('loadeddata', pinFrame);
+      };
+    },
+    [src]
   );
+
+  return React.createElement('video', {
+    ref: ref,
+    src: src,
+    muted: true,
+    playsInline: true,
+    preload: 'metadata',
+    'aria-hidden': true,
+  });
 }
 
-function DropCell({ drop }) {
-  const href = `/drops/${drop.slug || drop.id}`;
-  const free = drop.isFree === true || !(Number(drop.price) > 0);
-  const cover = drop.coverImage || '';
-  const videoSrc = resolveDropVideoSrc(drop);
-  const isVid =
+function DropCell(props) {
+  var drop = props.drop;
+  var href = '/drops/' + (drop.slug || drop.id);
+  var free = drop.isFree === true || !(Number(drop.price) > 0);
+  var cover = drop.coverImage || '';
+  var videoSrc = resolveDropVideoSrc(drop);
+  var isVid =
     Boolean(videoSrc) ||
-    drop.primaryContent?.mediaKind === 'video' ||
+    (drop.primaryContent && drop.primaryContent.mediaKind === 'video') ||
     isVideoUrl(cover);
 
+  var label = free ? 'Open drop' : 'Open drop, ' + formatDropPrice(drop.price);
+
   return (
-    <Link
-      to={href}
-      className="cp-ce"
-      aria-label={free ? `Open drop` : `Open drop, ${formatDropPrice(drop.price)}`}
-    >
+    <Link to={href} className="cp-ce" aria-label={label}>
       {videoSrc ? (
         <VideoFirstFrame src={videoSrc} />
       ) : cover ? (
@@ -140,9 +142,7 @@ function DropCell({ drop }) {
       ) : (
         <div className="cp-ce-empty">{drop.title || 'Drop'}</div>
       )}
-      {!free && (
-        <span className="cp-bd cp-bd--pr">{formatDropPrice(drop.price)}</span>
-      )}
+      {!free && <span className="cp-bd cp-bd--pr">{formatDropPrice(drop.price)}</span>}
       {isVid && (
         <span className="cp-bd cp-bd--v" aria-hidden>
           <svg viewBox="0 0 10 10">
@@ -154,24 +154,30 @@ function DropCell({ drop }) {
   );
 }
 
-const IconPlus = () => (
-  <svg viewBox="0 0 24 24">
-    <path d="M12 5v14M5 12h14" />
-  </svg>
-);
+function IconPlus() {
+  return (
+    <svg viewBox="0 0 24 24">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
 
-const IconShare = () => (
-  <svg viewBox="0 0 24 24">
-    <path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
-  </svg>
-);
+function IconShare() {
+  return (
+    <svg viewBox="0 0 24 24">
+      <path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
+    </svg>
+  );
+}
 
-const IconPin = () => (
-  <svg viewBox="0 0 24 24">
-    <path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" />
-    <circle cx="12" cy="9" r="2.5" />
-  </svg>
-);
+function IconPin() {
+  return (
+    <svg viewBox="0 0 24 24">
+      <path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" />
+      <circle cx="12" cy="9" r="2.5" />
+    </svg>
+  );
+}
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -213,7 +219,7 @@ const Profile = () => {
       setIsLoading(false);
     };
 
-    const fail = (message, hard = false) => {
+    const fail = (message, hard) => {
       if (cancelled || reqId !== requestIdRef.current) return;
       setProfileUser(null);
       setIsCurrentUser(false);
@@ -264,12 +270,12 @@ const Profile = () => {
       finish(result.user, mine);
     };
 
-    load().catch((err) => {
+    load().catch(function (err) {
       console.error(err);
       fail('Network error loading profile');
     });
 
-    return () => {
+    return function () {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -278,8 +284,8 @@ const Profile = () => {
     viewingOther,
     authLoading,
     isAuthenticated,
-    currentUser?.id,
-    currentUser?.username,
+    currentUser && currentUser.id,
+    currentUser && currentUser.username,
     navigate,
     location.pathname,
   ]);
@@ -290,18 +296,23 @@ const Profile = () => {
     try {
       if (isCurrentUser && dropsAccess) {
         const data = await fetchMyDrops({ page: 1, limit: 60 });
-        setDrops((data.drops || []).filter((d) => d.status !== 'removed' && d.status !== 'draft'));
+        setDrops(
+          (data.drops || []).filter(function (d) {
+            return d.status !== 'removed' && d.status !== 'draft';
+          })
+        );
         return;
       }
 
       if (dropsAccess) {
         const data = await fetchDrops({ page: 1, limit: 50 });
         setDrops(
-          (data.drops || []).filter(
-            (d) =>
+          (data.drops || []).filter(function (d) {
+            return (
               String(d.creatorId) === String(profileUser.id) ||
-              String(d.creator?.id) === String(profileUser.id)
-          )
+              String(d.creator && d.creator.id) === String(profileUser.id)
+            );
+          })
         );
         return;
       }
@@ -324,27 +335,27 @@ const Profile = () => {
     let cancelled = false;
     setLibraryLoading(true);
     fetchLibrary({ page: 1, limit: 40 })
-      .then((data) => {
+      .then(function (data) {
         if (cancelled) return;
         const items = data.entitlements || data.items || data.library || [];
         setLibraryItems(Array.isArray(items) ? items : []);
       })
-      .catch(() => {
+      .catch(function () {
         if (!cancelled) setLibraryItems([]);
       })
-      .finally(() => {
+      .finally(function () {
         if (!cancelled) setLibraryLoading(false);
       });
-    return () => {
+    return function () {
       cancelled = true;
     };
   }, [showLibraryTab, tab, ownerIsStaff]);
 
   const handleShare = async () => {
-    const h = displayUsername(profileUser?.username || profileUser?.id);
-    const url = `${window.location.origin}/p/${h}`;
+    const h = displayUsername((profileUser && profileUser.username) || (profileUser && profileUser.id));
+    const url = window.location.origin + '/p/' + h;
     try {
-      if (navigator.clipboard?.writeText) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(url);
       } else {
         const ta = document.createElement('textarea');
@@ -358,7 +369,7 @@ const Profile = () => {
         document.body.removeChild(ta);
       }
       toast.success('Profile link copied');
-    } catch {
+    } catch (e) {
       toast.error('Could not copy link');
     }
   };
@@ -367,7 +378,7 @@ const Profile = () => {
     return (
       <div className="cp-page">
         <Navbar />
-        <div className="cp-loading">Loading profile…</div>
+        <div className="cp-loading">Loading profile...</div>
       </div>
     );
   }
@@ -376,7 +387,7 @@ const Profile = () => {
     return (
       <div className="cp-page">
         <Navbar />
-        <div className="cp-loading">Loading profile…</div>
+        <div className="cp-loading">Loading profile...</div>
       </div>
     );
   }
@@ -404,20 +415,26 @@ const Profile = () => {
         profileUser={profileUser}
         currentUser={currentUser}
         isCurrentUser={isCurrentUser}
-        onProfileUpdate={(updated) => setProfileUser((u) => ({ ...u, ...updated }))}
+        onProfileUpdate={function (updated) {
+          setProfileUser(function (u) {
+            return Object.assign({}, u, updated);
+          });
+        }}
       />
     );
   }
 
   const handle = displayUsername(
-    profileUser.username || (profileUser.email ? profileUser.email.split('@')[0] : '') || 'user'
+    profileUser.username ||
+      (profileUser.email ? profileUser.email.split('@')[0] : '') ||
+      'user'
   );
   const displayName = profileUser.fullName || handle;
 
   return (
     <div className="cp-page">
       <Helmet>
-        <title>{displayName} · KRE8</title>
+        <title>{displayName + ' · KRE8'}</title>
       </Helmet>
       <Navbar />
 
@@ -436,7 +453,7 @@ const Profile = () => {
           <div className="cp-act">
             {isCurrentUser ? (
               <>
-                <button type="button" className="cp-bt" onClick={() => setIsEditOpen(true)}>
+                <button type="button" className="cp-bt" onClick={function () { setIsEditOpen(true); }}>
                   Edit profile
                 </button>
                 {dropsAccess && (
@@ -484,7 +501,7 @@ const Profile = () => {
               className="cp-tab"
               role="tab"
               aria-selected={tab === 'drops'}
-              onClick={() => setTab('drops')}
+              onClick={function () { setTab('drops'); }}
             >
               Drops
             </button>
@@ -493,7 +510,7 @@ const Profile = () => {
               className="cp-tab"
               role="tab"
               aria-selected={tab === 'library'}
-              onClick={() => setTab('library')}
+              onClick={function () { setTab('library'); }}
             >
               Library
             </button>
@@ -509,7 +526,7 @@ const Profile = () => {
         <div role="tabpanel">
           {tab === 'drops' && (
             <>
-              {dropsLoading && <div className="cp-loading">Loading drops…</div>}
+              {dropsLoading && <div className="cp-loading">Loading drops...</div>}
               {!dropsLoading && drops.length === 0 && (
                 <div className="cp-em">
                   <h3>No drops yet</h3>
@@ -527,9 +544,9 @@ const Profile = () => {
               )}
               {!dropsLoading && drops.length > 0 && (
                 <div className="cp-gr" role="list">
-                  {drops.map((d) => (
-                    <DropCell key={d.id} drop={d} />
-                  ))}
+                  {drops.map(function (d) {
+                    return <DropCell key={d.id} drop={d} />;
+                  })}
                 </div>
               )}
             </>
@@ -538,7 +555,7 @@ const Profile = () => {
           {tab === 'library' && showLibraryTab && (
             <>
               <p className="cp-lh">Claimed and purchased · only you can see this</p>
-              {libraryLoading && <div className="cp-loading">Loading library…</div>}
+              {libraryLoading && <div className="cp-loading">Loading library...</div>}
               {!libraryLoading && libraryItems.length === 0 && (
                 <div className="cp-em">
                   <h3>Library is empty</h3>
@@ -549,17 +566,15 @@ const Profile = () => {
                 </div>
               )}
               {!libraryLoading &&
-                libraryItems.map((item) => {
-                  const drop = item.drop || item;
-                  const id = drop.id || item.dropId;
-                  const purchased = item.source === 'purchase' || item.type === 'purchase';
-                  const libVideo = resolveDropVideoSrc(drop);
+                libraryItems.map(function (item) {
+                  var drop = item.drop || item;
+                  var id = drop.id || item.dropId;
+                  var purchased = item.source === 'purchase' || item.type === 'purchase';
+                  var libVideo = resolveDropVideoSrc(drop);
+                  var linkTo = drop.slug ? '/drops/' + drop.slug : '/library';
+                  var sxClass = purchased ? 'cp-sx cp-sx--pu' : 'cp-sx';
                   return (
-                    <Link
-                      key={item.id || id}
-                      to={drop.slug ? `/drops/${drop.slug}` : '/library'}
-                      className="cp-rw"
-                    >
+                    <Link key={item.id || id} to={linkTo} className="cp-rw">
                       <div className="cp-th">
                         {libVideo ? (
                           <VideoFirstFrame src={libVideo} />
@@ -570,9 +585,7 @@ const Profile = () => {
                       <div className="cp-ri">
                         <b>{drop.title || 'Drop'}</b>
                         <span>
-                          <span className={`cp-sx${purchased ? ' cp-sx--pu' : ''`}>
-                            {purchased ? 'Purchased' : 'Claimed'}
-                          </span>
+                          <span className={sxClass}>{purchased ? 'Purchased' : 'Claimed'}</span>
                           {drop.category || 'In your library'}
                         </span>
                       </div>
@@ -587,10 +600,14 @@ const Profile = () => {
       {isEditOpen && (
         <EditProfileModal
           isOpen={isEditOpen}
-          onClose={() => setIsEditOpen(false)}
+          onClose={function () { setIsEditOpen(false); }}
           user={profileUser}
-          onUpdateProfile={(updated) => {
-            if (updated) setProfileUser((u) => ({ ...u, ...updated }));
+          onUpdateProfile={function (updated) {
+            if (updated) {
+              setProfileUser(function (u) {
+                return Object.assign({}, u, updated);
+              });
+            }
             setIsEditOpen(false);
           }}
         />
