@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { FaHome, FaBook, FaCog } from 'react-icons/fa';
+import { FaHome, FaBars } from 'react-icons/fa';
 import { useUser } from '../context/UserContext';
 import { canAccessDrops } from '../utils/staff';
 import { fetchDrops } from '../utils/dropsApi';
@@ -91,7 +91,6 @@ const HomeFeedPage = () => {
     pageRef.current = page;
   }, [page]);
 
-  // Lock document scroll while the feed is mounted so only .tt-feed moves
   useEffect(() => {
     if (!dropsUser || !isAuthenticated) return undefined;
     const prevHtml = document.documentElement.style.overflow;
@@ -104,7 +103,6 @@ const HomeFeedPage = () => {
     };
   }, [dropsUser, isAuthenticated]);
 
-  // Desktop / trackpad: one wheel gesture → one full post
   useEffect(() => {
     const el = feedRef.current;
     if (!el || !dropsUser) return undefined;
@@ -196,7 +194,6 @@ const HomeFeedPage = () => {
     loadPage(1, false);
   }, [authLoading, isAuthenticated, dropsUser, loadPage]);
 
-  // After first page lands, prefetch page 2 in the background (skip on Save-Data / 2g)
   useEffect(() => {
     if (initialLoad || !dropsUser || !hasMore) return;
     if (prefersReducedData()) return;
@@ -209,7 +206,6 @@ const HomeFeedPage = () => {
     return () => window.clearTimeout(t);
   }, [initialLoad, dropsUser, hasMore, loadPage]);
 
-  // When remaining buffer is low, fetch next page early
   useEffect(() => {
     if (initialLoad || !dropsUser || !hasMore) return;
     if (drops.length < PREFETCH_REMAINING) return;
@@ -219,7 +215,6 @@ const HomeFeedPage = () => {
     loadPage(next, true);
   }, [drops.length, initialLoad, dropsUser, hasMore, loadPage]);
 
-  // Sentinel still covers deep scroll / tab switches
   useEffect(() => {
     if (!dropsUser || !hasMore || initialLoad) return;
     const el = sentinelRef.current;
@@ -284,9 +279,6 @@ const HomeFeedPage = () => {
               <button type="button" className="tt-btn tt-btn--primary" onClick={() => go('/profile')}>
                 Open profile
               </button>
-              <button type="button" className="tt-btn" onClick={() => go('/library')}>
-                Library
-              </button>
             </div>
           </div>
 
@@ -294,10 +286,6 @@ const HomeFeedPage = () => {
             <button type="button" className="tt-nav-item tt-nav-item--active" aria-current="page">
               <FaHome className="tt-nav-icon" aria-hidden />
               <span className="tt-nav-label">Home</span>
-            </button>
-            <button type="button" className="tt-nav-item" onClick={() => go('/library')}>
-              <FaBook className="tt-nav-icon" aria-hidden />
-              <span className="tt-nav-label">Library</span>
             </button>
             <button type="button" className="tt-nav-item" onClick={() => go('/profile')}>
               <span className="tt-nav-avatar" aria-hidden>
@@ -313,9 +301,11 @@ const HomeFeedPage = () => {
               type="button"
               className={`tt-nav-item${settingsOpen ? ' tt-nav-item--active' : ''}`}
               onClick={() => setSettingsOpen((o) => !o)}
+              aria-label="Menu"
+              aria-expanded={settingsOpen}
             >
-              <FaCog className="tt-nav-icon" aria-hidden />
-              <span className="tt-nav-label">Settings</span>
+              <FaBars className="tt-nav-icon" aria-hidden />
+              <span className="tt-nav-label">Menu</span>
             </button>
           </nav>
 
@@ -324,12 +314,12 @@ const HomeFeedPage = () => {
               <button
                 type="button"
                 className="tt-settings-backdrop"
-                aria-label="Close settings"
+                aria-label="Close menu"
                 onClick={() => setSettingsOpen(false)}
               />
-              <div className="tt-settings-sheet" role="dialog" aria-label="Settings">
+              <div className="tt-settings-sheet" role="dialog" aria-label="Menu">
                 <div className="tt-settings-head">
-                  <span>Settings</span>
+                  <span>Menu</span>
                   <button
                     type="button"
                     className="tt-settings-close"
