@@ -9,6 +9,7 @@ import { filterByTab } from '../utils/feedClassify';
 import StaffFeedView from '../components/drops/StaffFeedView';
 import './drops/drops-shared.css';
 import './HomeFeedPage.css';
+import './feed-perf.css';
 
 const PAGE_SIZE = 12;
 const PREFETCH_REMAINING = 5;
