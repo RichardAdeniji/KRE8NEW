@@ -310,14 +310,22 @@ const Profile = () => {
     const h = displayUsername(profileUser?.username || profileUser?.id);
     const url = `${window.location.origin}/p/${h}`;
     try {
-      if (navigator.share) {
-        await navigator.share({ title: profileUser?.fullName || 'KRE8', url });
-      } else {
+      if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(url);
-        toast.success('Profile link copied');
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
       }
+      toast.success('Profile link copied');
     } catch {
-      /* cancelled */
+      toast.error('Could not copy link');
     }
   };
 
