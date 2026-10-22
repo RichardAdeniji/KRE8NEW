@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FaHome, FaBook, FaCog } from 'react-icons/fa';
+import { FaHome, FaBars } from 'react-icons/fa';
 import { FEED_TABS } from '../../utils/feedClassify';
 import { initials, isFreeDrop, FeedMediaCard } from './HomeFeedMedia';
 
@@ -106,7 +106,7 @@ const StaffFeedView = React.memo(({
                     )}
                     <div className="tt-creator-meta">
                       <span className="tt-creator-name">
-                        {creator.username ? `@${creator.username}` : creator.fullName || 'Creator'}
+                        {creator.username ? creator.username : creator.fullName || 'Creator'}
                       </span>
                       <span className="tt-creator-cat">{drop.category}</span>
                     </div>
@@ -151,10 +151,6 @@ const StaffFeedView = React.memo(({
           <FaHome className="tt-nav-icon" aria-hidden />
           <span className="tt-nav-label">Home</span>
         </button>
-        <button type="button" className="tt-nav-item" onClick={() => go('/library')}>
-          <FaBook className="tt-nav-icon" aria-hidden />
-          <span className="tt-nav-label">Library</span>
-        </button>
         <button type="button" className="tt-nav-item" onClick={() => go('/profile')}>
           <span className="tt-nav-avatar" aria-hidden>
             {user?.profilePicture ? (
@@ -169,9 +165,11 @@ const StaffFeedView = React.memo(({
           type="button"
           className={`tt-nav-item${settingsOpen ? ' tt-nav-item--active' : ''}`}
           onClick={() => setSettingsOpen((o) => !o)}
+          aria-label="Menu"
+          aria-expanded={settingsOpen}
         >
-          <FaCog className="tt-nav-icon" aria-hidden />
-          <span className="tt-nav-label">Settings</span>
+          <FaBars className="tt-nav-icon" aria-hidden />
+          <span className="tt-nav-label">Menu</span>
         </button>
       </nav>
 
@@ -180,12 +178,12 @@ const StaffFeedView = React.memo(({
           <button
             type="button"
             className="tt-settings-backdrop"
-            aria-label="Close settings"
+            aria-label="Close menu"
             onClick={() => setSettingsOpen(false)}
           />
-          <div className="tt-settings-sheet" role="dialog" aria-label="Settings">
+          <div className="tt-settings-sheet" role="dialog" aria-label="Menu">
             <div className="tt-settings-head">
-              <span>Settings</span>
+              <span>Menu</span>
               <button
                 type="button"
                 className="tt-settings-close"
@@ -201,6 +199,11 @@ const StaffFeedView = React.memo(({
             <button type="button" className="tt-settings-item" onClick={() => go('/wallet')}>
               Wallet
             </button>
+            {isAdmin && (
+              <button type="button" className="tt-settings-item" onClick={() => go('/admin/dashboard')}>
+                Admin dashboard
+              </button>
+            )}
             <button type="button" className="tt-settings-item" onClick={() => go('/privacy')}>
               Help
             </button>
