@@ -116,6 +116,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({ drop, free, playFull, 
   const videoDrop = isVideoDrop(drop);
   const audioDrop = isAudioDrop(drop);
   const openHandler = free ? undefined : onOpen;
+  const imagePoster = resolveImagePoster(drop);
 
   const wantsStream =
     !photoDrop &&
@@ -165,7 +166,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({ drop, free, playFull, 
       return (
         <DropMediaPreview
           src=""
-          poster=""
+          poster={imagePoster}
           mediaKind="video"
           alt={drop.title}
           price={drop.price}
@@ -180,7 +181,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({ drop, free, playFull, 
     return (
       <DropMediaPreview
         src={videoSrc}
-        poster=""
+        poster={imagePoster}
         mediaKind="video"
         alt={drop.title}
         price={drop.price}
@@ -197,7 +198,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({ drop, free, playFull, 
     return (
       <DropMediaPreview
         src={streamSrc}
-        poster={free ? '' : resolveImagePoster(drop)}
+        poster={free ? '' : imagePoster}
         mediaKind="audio"
         alt={drop.title}
         price={drop.price}
@@ -218,7 +219,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({ drop, free, playFull, 
   return (
     <DropMediaPreview
       src={cover}
-      poster={mediaKind === 'video' || free ? '' : resolveImagePoster(drop)}
+      poster={mediaKind === 'video' ? imagePoster : free ? '' : imagePoster}
       mediaKind={mediaKind}
       alt={drop.title}
       price={drop.price}
