@@ -413,7 +413,6 @@ const Profile = () => {
     profileUser.username || (profileUser.email ? profileUser.email.split('@')[0] : '') || 'user'
   );
   const displayName = profileUser.fullName || handle;
-  const dropCount = drops.length;
 
   return (
     <div className="cp-page">
@@ -459,13 +458,6 @@ const Profile = () => {
                 <IconShare /> Share
               </button>
             )}
-          </div>
-
-          <div className="cp-st">
-            <span>
-              <span className="n">{dropCount}</span>
-              <span className="l">drops</span>
-            </span>
           </div>
 
           <div className="cp-id">
@@ -578,7 +570,7 @@ const Profile = () => {
                       <div className="cp-ri">
                         <b>{drop.title || 'Drop'}</b>
                         <span>
-                          <span className={`cp-sx${purchased ? ' cp-sx--pu' : ''}`}>
+                          <span className={`cp-sx${purchased ? ' cp-sx--pu' : ''`}>
                             {purchased ? 'Purchased' : 'Claimed'}
                           </span>
                           {drop.category || 'In your library'}
