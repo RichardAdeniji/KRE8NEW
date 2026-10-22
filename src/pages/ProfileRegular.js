@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
 import Navbar from '../components/Navbar';
@@ -17,7 +16,7 @@ function initials(name = '') {
 
 /**
  * Classic / marketplace-style profile for creatives and other non-staff accounts.
- * Staff use ProfileCreator (Drops shopfront) instead.
+ * Staff use the Drops shopfront profile instead.
  */
 const ProfileRegular = ({
   profileUser,
@@ -60,13 +59,15 @@ const ProfileRegular = ({
     }
   };
 
+  // Social / website links only — no portfolio gallery section
   const socials = [
     { key: 'instagram', value: profileUser.instagram },
     { key: 'twitter', value: profileUser.twitter },
     { key: 'tiktok', value: profileUser.tiktok },
     { key: 'linkedin', value: profileUser.linkedin },
     { key: 'facebook', value: profileUser.facebook },
-    { key: 'portfolio', value: profileUser.portfolio },
+    // Legacy portfolio URL field treated as an external website link if present
+    { key: 'website', value: profileUser.portfolio },
   ].filter((s) => s.value);
 
   return (
@@ -122,7 +123,7 @@ const ProfileRegular = ({
                   initials(displayName)
                 )}
               </div>
-              <h2 className="profile-user-fullname">{displayName}</h2>
+              <h2 className="profile-user-name">{displayName}</h2>
               <p className="profile-user-handle">@{handle}</p>
               <ProfileRoleBadges profileUser={profileUser} viewer={currentUser} />
               {profileUser.location ? (
@@ -134,7 +135,14 @@ const ProfileRegular = ({
               <div className="profile-connect-card mobile-order-3">
                 <h3 className="sidebar-card-title">Connect</h3>
                 {socials.map((s) => {
-                  const href = buildSocialLink(s.key, s.value) || s.value;
+                  const href =
+                    s.key === 'website'
+                      ? (String(s.value).startsWith('http') ? s.value : `https://${s.value}`)
+                      : buildSocialLink(s.key, s.value) || s.value;
+                  const label =
+                    s.key === 'website'
+                      ? 'Website'
+                      : socialDisplayLabel(s.key, s.value);
                   return (
                     <a
                       key={s.key}
@@ -143,7 +151,7 @@ const ProfileRegular = ({
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      {socialDisplayLabel(s.key, s.value)}
+                      {label}
                     </a>
                   );
                 })}
@@ -189,22 +197,6 @@ const ProfileRegular = ({
                 </div>
               </div>
             ) : null}
-
-            <div className="content-card mobile-order-5">
-              <h3 className="content-card-title">Portfolio</h3>
-              <p className="about-me-text" style={{ marginBottom: 0 }}>
-                {isCurrentUser
-                  ? 'Your public work stays here. Drops shopfront is rolling out to staff first — creatives keep this profile for now.'
-                  : 'This creator is on the standard KRE8 profile.'}
-              </p>
-              {isCurrentUser ? (
-                <p style={{ marginTop: 12, marginBottom: 0 }}>
-                  <Link to="/home" style={{ color: 'var(--color-leaf, #24844F)', fontWeight: 600 }}>
-                    Browse the feed
-                  </Link>
-                </p>
-              ) : null}
-            </div>
           </div>
         </div>
       </div>
