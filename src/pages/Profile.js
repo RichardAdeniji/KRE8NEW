@@ -52,8 +52,30 @@ async function fetchUserProfile(identifier) {
   };
 }
 
-function isVideoCover(url = '') {
-  return /\.(mp4|webm|mov)(\?|$)/i.test(url);
+function isVideoUrl(url = '') {
+  return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(url)) || /\/video\//i.test(String(url));
+}
+
+/** Prefer a playable video URL so the grid can pin the first frame. */
+function resolveDropVideoSrc(drop) {
+  const candidates = [
+    drop.coverImage,
+    drop.primaryContent?.url,
+    drop.primaryContent?.fileUrl,
+    drop.primaryContent?.mediaUrl,
+    drop.primaryContent?.storageUrl,
+    drop.primaryContent?.src,
+    drop.videoUrl,
+    drop.mediaUrl,
+  ].filter(Boolean);
+
+  for (const c of candidates) {
+    if (isVideoUrl(c)) return c;
+  }
+  if (drop.primaryContent?.mediaKind === 'video') {
+    return candidates[0] || '';
+  }
+  return '';
 }
 
 function VideoFirstFrame({ src }) {
@@ -65,7 +87,7 @@ function VideoFirstFrame({ src }) {
 
     const pinFrame = () => {
       try {
-        if (el.currentTime < 0.05) el.currentTime = 0.05;
+        if (el.currentTime < 0.08) el.currentTime = 0.08;
       } catch {
         /* ignore */
       }
@@ -83,15 +105,27 @@ function VideoFirstFrame({ src }) {
     };
   }, [src]);
 
-  return <video ref={ref} src={src} muted playsInline preload="metadata" />;
+  return (
+    <video
+      ref={ref}
+      src={src}
+      muted
+      playsInline
+      preload="metadata"
+      aria-hidden
+    />
+  );
 }
 
 function DropCell({ drop }) {
   const href = `/drops/${drop.slug || drop.id}`;
   const free = drop.isFree === true || !(Number(drop.price) > 0);
   const cover = drop.coverImage || '';
-  const isVid = isVideoCover(cover) || drop.primaryContent?.mediaKind === 'video';
-  const videoSrc = isVideoCover(cover) ? cover : '';
+  const videoSrc = resolveDropVideoSrc(drop);
+  const isVid =
+    Boolean(videoSrc) ||
+    drop.primaryContent?.mediaKind === 'video' ||
+    isVideoUrl(cover);
 
   return (
     <Link
@@ -380,7 +414,6 @@ const Profile = () => {
   );
   const displayName = profileUser.fullName || handle;
   const dropCount = drops.length;
-  const craft = profileUser.primarySkill || '';
 
   return (
     <div className="cp-page">
@@ -433,7 +466,6 @@ const Profile = () => {
               <span className="n">{dropCount}</span>
               <span className="l">drops</span>
             </span>
-            {craft ? <span className="c">{craft}</span> : null}
           </div>
 
           <div className="cp-id">
@@ -529,6 +561,7 @@ const Profile = () => {
                   const drop = item.drop || item;
                   const id = drop.id || item.dropId;
                   const purchased = item.source === 'purchase' || item.type === 'purchase';
+                  const libVideo = resolveDropVideoSrc(drop);
                   return (
                     <Link
                       key={item.id || id}
@@ -536,10 +569,10 @@ const Profile = () => {
                       className="cp-rw"
                     >
                       <div className="cp-th">
-                        {drop.coverImage && !isVideoCover(drop.coverImage) ? (
+                        {libVideo ? (
+                          <VideoFirstFrame src={libVideo} />
+                        ) : drop.coverImage ? (
                           <img src={drop.coverImage} alt="" />
-                        ) : drop.coverImage && isVideoCover(drop.coverImage) ? (
-                          <VideoFirstFrame src={drop.coverImage} />
                         ) : null}
                       </div>
                       <div className="cp-ri">
