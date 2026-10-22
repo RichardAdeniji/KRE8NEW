@@ -47,22 +47,6 @@ const ProfileRegular = ({
     profileUser.username || (profileUser.email ? profileUser.email.split('@')[0] : '') || 'user'
   );
   const displayName = profileUser.fullName || handle;
-  const skills = [profileUser.primarySkill, profileUser.secondarySkill].filter(Boolean);
-  let extraSkills = [];
-  try {
-    if (profileUser.additionalSkills) {
-      const parsed =
-        typeof profileUser.additionalSkills === 'string'
-          ? JSON.parse(profileUser.additionalSkills)
-          : profileUser.additionalSkills;
-      if (Array.isArray(parsed)) extraSkills = parsed.filter(Boolean);
-    }
-  } catch {
-    /* ignore */
-  }
-  const allSkills = [...skills, ...extraSkills].filter(
-    (s, i, arr) => arr.indexOf(s) === i
-  );
 
   const handleShare = async () => {
     const url = `${window.location.origin}/p/${handle}`;
@@ -102,11 +86,7 @@ const ProfileRegular = ({
                 <span className="title-green">{handle}</span>
               )}
             </h1>
-            <p className="profile-page-subtitle">
-              {profileUser.primarySkill
-                ? profileUser.primarySkill
-                : 'Creator on KRE8'}
-            </p>
+            <p className="profile-page-subtitle">Creator on KRE8</p>
           </div>
           <div className="profile-title-bar-actions">
             {isCurrentUser ? (
@@ -195,19 +175,6 @@ const ProfileRegular = ({
                 </div>
               )}
             </div>
-
-            {allSkills.length > 0 ? (
-              <div className="content-card mobile-order-4">
-                <h3 className="content-card-title">Skills</h3>
-                <div className="skills-tags">
-                  {allSkills.map((s) => (
-                    <span key={s} className="skill-tag">
-                      {s}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ) : null}
           </div>
         </div>
       </div>
