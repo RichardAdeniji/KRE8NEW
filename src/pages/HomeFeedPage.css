@@ -582,6 +582,32 @@
   color: #f4f1ec;
 }
 
+/* Create Drop — elevated leaf plus */
+.tt-nav-item--create {
+  color: #ffffff;
+}
+
+.tt-nav-create {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--color-leaf, #24844F);
+  color: #fff;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 2px 10px rgba(36, 132, 79, 0.45);
+}
+
+.tt-nav-create svg {
+  width: 16px;
+  height: 16px;
+}
+
+.tt-nav-item--create .tt-nav-label {
+  color: rgba(244, 241, 236, 0.85);
+}
+
 .tt-settings-backdrop {
   position: absolute;
   inset: 0;
@@ -764,6 +790,16 @@
   }
 
   .tt-nav-item--active {
+    color: var(--color-ink, #1C1C1C);
+  }
+
+  .tt-nav-create {
+    background: var(--color-leaf, #24844F);
+    border-color: rgba(28, 28, 28, 0.15);
+    box-shadow: 0 2px 8px rgba(36, 132, 79, 0.35);
+  }
+
+  .tt-nav-item--create .tt-nav-label {
     color: var(--color-ink, #1C1C1C);
   }
 
