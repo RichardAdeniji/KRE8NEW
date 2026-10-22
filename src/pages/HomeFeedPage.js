@@ -11,12 +11,45 @@ import './drops/drops-shared.css';
 import './HomeFeedPage.css';
 
 const PAGE_SIZE = 24;
+/** Prefetch next page when this many items remain in the loaded list */
+const PREFETCH_REMAINING = 8;
+/** Cap buffered pages to avoid unbounded memory growth */
+const MAX_BUFFERED_ITEMS = 120;
 
 function initials(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return '?';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+function prefersReducedData() {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.connection) {
+      if (navigator.connection.saveData) return true;
+      const t = navigator.connection.effectiveType;
+      if (t === 'slow-2g' || t === '2g') return true;
+    }
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
+function mergeUniqueById(prev, batch) {
+  if (!batch?.length) return prev;
+  const seen = new Set(prev.map((d) => String(d.id)));
+  const next = [...prev];
+  for (const item of batch) {
+    const id = String(item.id);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    next.push(item);
+  }
+  if (next.length > MAX_BUFFERED_ITEMS) {
+    return next.slice(next.length - MAX_BUFFERED_ITEMS);
+  }
+  return next;
 }
 
 const HomeFeedPage = () => {
@@ -41,11 +74,22 @@ const HomeFeedPage = () => {
   const feedRef = useRef(null);
   const loadingRef = useRef(false);
   const wheelLockRef = useRef(false);
+  const requestedPagesRef = useRef(new Set());
+  const hasMoreRef = useRef(true);
+  const pageRef = useRef(1);
 
   const go = (path) => {
     setSettingsOpen(false);
     navigate(path);
   };
+
+  useEffect(() => {
+    hasMoreRef.current = hasMore;
+  }, [hasMore]);
+
+  useEffect(() => {
+    pageRef.current = page;
+  }, [page]);
 
   // Lock document scroll while the feed is mounted so only .tt-feed moves
   useEffect(() => {
@@ -66,7 +110,6 @@ const HomeFeedPage = () => {
     if (!el || !dropsUser) return undefined;
 
     const onWheel = (e) => {
-      // Let nested horizontal carousels keep their own gestures
       if (e.target.closest && e.target.closest('[data-horizontal-scroll]')) return;
 
       if (wheelLockRef.current) {
@@ -96,7 +139,10 @@ const HomeFeedPage = () => {
 
   const loadPage = useCallback(async (pageNum, append) => {
     if (loadingRef.current) return;
+    if (requestedPagesRef.current.has(pageNum) && append) return;
+
     loadingRef.current = true;
+    requestedPagesRef.current.add(pageNum);
     setLoading(true);
     setError('');
     try {
@@ -104,10 +150,12 @@ const HomeFeedPage = () => {
       if (!data.success) {
         setError(data.message || 'Could not load feed');
         setHasMore(false);
+        hasMoreRef.current = false;
+        requestedPagesRef.current.delete(pageNum);
         return;
       }
       const batch = data.drops || [];
-      setDrops((prev) => (append ? [...prev, ...batch] : batch));
+      setDrops((prev) => (append ? mergeUniqueById(prev, batch) : batch));
 
       const more =
         batch.length >= PAGE_SIZE &&
@@ -117,10 +165,15 @@ const HomeFeedPage = () => {
             ? pageNum < data.totalPages
             : batch.length === PAGE_SIZE);
       setHasMore(more);
+      hasMoreRef.current = more;
+      setPage(pageNum);
+      pageRef.current = pageNum;
     } catch (e) {
       console.error(e);
       setError('Network error loading feed');
       setHasMore(false);
+      hasMoreRef.current = false;
+      requestedPagesRef.current.delete(pageNum);
     } finally {
       loadingRef.current = false;
       setLoading(false);
@@ -136,29 +189,58 @@ const HomeFeedPage = () => {
     }
     setDrops([]);
     setPage(1);
+    pageRef.current = 1;
     setHasMore(true);
+    hasMoreRef.current = true;
+    requestedPagesRef.current = new Set();
     loadPage(1, false);
   }, [authLoading, isAuthenticated, dropsUser, loadPage]);
 
+  // After first page lands, prefetch page 2 in the background (skip on Save-Data / 2g)
+  useEffect(() => {
+    if (initialLoad || !dropsUser || !hasMore) return;
+    if (prefersReducedData()) return;
+    if (requestedPagesRef.current.has(2)) return;
+    const t = window.setTimeout(() => {
+      if (hasMoreRef.current && !loadingRef.current) {
+        loadPage(2, true);
+      }
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [initialLoad, dropsUser, hasMore, loadPage]);
+
+  // When remaining buffer is low, fetch next page early
+  useEffect(() => {
+    if (initialLoad || !dropsUser || !hasMore) return;
+    if (drops.length < PREFETCH_REMAINING) return;
+    const next = pageRef.current + 1;
+    if (requestedPagesRef.current.has(next)) return;
+    if (loadingRef.current) return;
+    loadPage(next, true);
+  }, [drops.length, initialLoad, dropsUser, hasMore, loadPage]);
+
+  // Sentinel still covers deep scroll / tab switches
   useEffect(() => {
     if (!dropsUser || !hasMore || initialLoad) return;
     const el = sentinelRef.current;
     if (!el) return;
 
     const root = feedRef.current;
+    const margin = prefersReducedData() ? '200px' : '800px';
     const obs = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting && hasMore && !loadingRef.current) {
-          const next = page + 1;
-          setPage(next);
-          loadPage(next, true);
+        if (entries[0]?.isIntersecting && hasMoreRef.current && !loadingRef.current) {
+          const next = pageRef.current + 1;
+          if (!requestedPagesRef.current.has(next)) {
+            loadPage(next, true);
+          }
         }
       },
-      { root: root || null, rootMargin: '400px' }
+      { root: root || null, rootMargin: margin }
     );
     obs.observe(el);
     return () => obs.disconnect();
-  }, [dropsUser, hasMore, page, initialLoad, loadPage]);
+  }, [dropsUser, hasMore, page, initialLoad, loadPage, drops.length]);
 
   const visible = useMemo(() => filterByTab(drops, tab), [drops, tab]);
 
