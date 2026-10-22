@@ -19,7 +19,6 @@
   grid-template-columns: 150px 1fr auto;
   grid-template-areas:
     'av user act'
-    'av stats stats'
     'av ident ident';
   column-gap: 40px;
   row-gap: 14px;
@@ -110,23 +109,6 @@
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.cp-st {
-  grid-area: stats;
-  display: flex;
-  align-items: baseline;
-  gap: 18px;
-  flex-wrap: wrap;
-}
-
-.cp-st .n {
-  font: 800 22px 'Bricolage Grotesque', sans-serif;
-  letter-spacing: -0.02em;
-}
-
-.cp-st .l {
-  margin-left: 4px;
 }
 
 .cp-id {
@@ -450,7 +432,6 @@
     grid-template-columns: 86px 1fr;
     grid-template-areas:
       'av user'
-      'av stats'
       'ident ident'
       'act act';
     column-gap: 20px;
@@ -466,14 +447,6 @@
 
   .cp-un {
     font-size: 24px;
-  }
-
-  .cp-st {
-    gap: 4px 14px;
-  }
-
-  .cp-st .n {
-    font-size: 20px;
   }
 
   .cp-act {
