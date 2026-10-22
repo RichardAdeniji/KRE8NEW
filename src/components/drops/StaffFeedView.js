@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FaHome, FaBars } from 'react-icons/fa';
+import { FaHome, FaBars, FaPlus } from 'react-icons/fa';
 import { FEED_TABS } from '../../utils/feedClassify';
 import { initials, isFreeDrop, FeedMediaCard } from './HomeFeedMedia';
 
@@ -150,6 +150,17 @@ const StaffFeedView = React.memo(({
         <button type="button" className="tt-nav-item tt-nav-item--active" aria-current="page">
           <FaHome className="tt-nav-icon" aria-hidden />
           <span className="tt-nav-label">Home</span>
+        </button>
+        <button
+          type="button"
+          className="tt-nav-item tt-nav-item--create"
+          onClick={() => go('/drops/create')}
+          aria-label="Create Drop"
+        >
+          <span className="tt-nav-create" aria-hidden>
+            <FaPlus />
+          </span>
+          <span className="tt-nav-label">Create</span>
         </button>
         <button type="button" className="tt-nav-item" onClick={() => go('/profile')}>
           <span className="tt-nav-avatar" aria-hidden>
