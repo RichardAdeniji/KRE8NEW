@@ -7,6 +7,11 @@ import ProfileRoleBadges from '../components/ProfileRoleBadges';
 import { buildSocialLink, socialDisplayLabel, hasAnySocial } from '../utils/helpers';
 import './ProfileNew.css';
 
+/** Display username without a leading @ (does not change stored value). */
+function displayUsername(value) {
+  return String(value || '').replace(/^@+/, '').trim() || 'user';
+}
+
 function initials(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return '?';
@@ -14,10 +19,6 @@ function initials(name = '') {
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
-/**
- * Classic / marketplace-style profile for creatives and other non-staff accounts.
- * Staff use the Drops shopfront profile instead.
- */
 const ProfileRegular = ({
   profileUser,
   currentUser,
@@ -26,7 +27,9 @@ const ProfileRegular = ({
 }) => {
   const [isEditOpen, setIsEditOpen] = useState(false);
 
-  const handle = profileUser.username || profileUser.email?.split('@')[0] || 'user';
+  const handle = displayUsername(
+    profileUser.username || (profileUser.email ? profileUser.email.split('@')[0] : '') || 'user'
+  );
   const displayName = profileUser.fullName || handle;
   const skills = [profileUser.primarySkill, profileUser.secondarySkill].filter(Boolean);
   let extraSkills = [];
@@ -59,14 +62,12 @@ const ProfileRegular = ({
     }
   };
 
-  // Social / website links only — no portfolio gallery section
   const socials = [
     { key: 'instagram', value: profileUser.instagram },
     { key: 'twitter', value: profileUser.twitter },
     { key: 'tiktok', value: profileUser.tiktok },
     { key: 'linkedin', value: profileUser.linkedin },
     { key: 'facebook', value: profileUser.facebook },
-    // Legacy portfolio URL field treated as an external website link if present
     { key: 'website', value: profileUser.portfolio },
   ].filter((s) => s.value);
 
@@ -86,9 +87,7 @@ const ProfileRegular = ({
                   Your <span className="title-green">profile</span>
                 </>
               ) : (
-                <>
-                  <span className="title-green">@{handle}</span>
-                </>
+                <span className="title-green">{handle}</span>
               )}
             </h1>
             <p className="profile-page-subtitle">
@@ -124,7 +123,7 @@ const ProfileRegular = ({
                 )}
               </div>
               <h2 className="profile-user-name">{displayName}</h2>
-              <p className="profile-user-handle">@{handle}</p>
+              <p className="profile-user-handle">{handle}</p>
               <ProfileRoleBadges profileUser={profileUser} viewer={currentUser} />
               {profileUser.location ? (
                 <p className="profile-user-location">{profileUser.location}</p>
