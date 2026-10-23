@@ -1,4 +1,5 @@
 import { buildApiUrl } from './api';
+import { getCachedStream, setCachedStream } from './feedPreload';
 
 function authHeaders() {
   const token = localStorage.getItem('kre8_token');
@@ -15,6 +16,9 @@ async function parseJson(res) {
   }
 }
 
+/** In-flight dedupe for identical list requests */
+const inflightDrops = new Map();
+
 export async function fetchDrop(idOrSlug) {
   const res = await fetch(buildApiUrl(`/drops/${encodeURIComponent(idOrSlug)}`), {
     headers: authHeaders(),
@@ -22,12 +26,36 @@ export async function fetchDrop(idOrSlug) {
   return parseJson(res);
 }
 
-export async function fetchDrops({ page = 1, limit = 12, category, search } = {}) {
+/**
+ * List public drops. Supports AbortSignal and dedupes concurrent identical calls.
+ * @param {{ page?: number, limit?: number, category?: string, search?: string, signal?: AbortSignal }} opts
+ */
+export async function fetchDrops({ page = 1, limit = 12, category, search, signal } = {}) {
   const params = new URLSearchParams({ page, limit });
   if (category) params.set('category', category);
   if (search) params.set('search', search);
-  const res = await fetch(buildApiUrl(`/drops?${params}`), { headers: authHeaders() });
-  return parseJson(res);
+  const key = params.toString();
+
+  if (inflightDrops.has(key) && !signal) {
+    return inflightDrops.get(key);
+  }
+
+  const promise = (async () => {
+    try {
+      const res = await fetch(buildApiUrl(`/drops?${params}`), {
+        headers: authHeaders(),
+        signal,
+      });
+      return parseJson(res);
+    } finally {
+      inflightDrops.delete(key);
+    }
+  })();
+
+  if (!signal) {
+    inflightDrops.set(key, promise);
+  }
+  return promise;
 }
 
 export async function canPurchase(dropId) {
@@ -80,13 +108,21 @@ export async function getAssetDownloadUrl(dropId, assetId) {
   return parseJson(res);
 }
 
-/** Stream URL for video/audio (on-site only — no download). */
-export async function getAssetStreamUrl(dropId, assetId) {
+/** Stream URL for video/audio (on-site only — no download). Uses short client cache. */
+export async function getAssetStreamUrl(dropId, assetId, { signal, skipCache } = {}) {
+  if (!skipCache) {
+    const cached = getCachedStream(dropId, assetId);
+    if (cached) return { ...cached, fromCache: true };
+  }
   const res = await fetch(
     buildApiUrl(`/drops/${dropId}/assets/${assetId}/stream`),
-    { headers: authHeaders() }
+    { headers: authHeaders(), signal }
   );
-  return parseJson(res);
+  const data = await parseJson(res);
+  if (data?.success && data.url) {
+    setCachedStream(dropId, assetId, data);
+  }
+  return data;
 }
 
 export async function fetchMyDrops({ page = 1, limit = 20, status } = {}) {
