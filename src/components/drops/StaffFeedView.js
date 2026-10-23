@@ -3,14 +3,14 @@ import { Link } from 'react-router-dom';
 import { FaHome, FaBars, FaPlus } from 'react-icons/fa';
 import { FEED_TABS } from '../../utils/feedClassify';
 import { initials, isFreeDrop, FeedMediaCard } from './HomeFeedMedia';
-
-/** Keep media mounted for the focused post and one neighbour each side */
-const MEDIA_WINDOW = 1;
+import { mediaWindowSize, prefersReducedData } from '../../utils/feedPreload';
+import { getAssetStreamUrl } from '../../utils/dropsApi';
 
 const FeedPost = React.memo(function FeedPost({
   drop,
   navigate,
   mediaActive,
+  prefetchMedia,
 }) {
   const href = '/drops/' + (drop.slug || drop.id);
   const creator = drop.creator || {};
@@ -35,8 +35,16 @@ const FeedPost = React.memo(function FeedPost({
         ) : (
           <div className="tt-post-media-placeholder" aria-hidden>
             {drop.coverImage && !/\.(mp4|webm|mov)(\?|$)/i.test(drop.coverImage) ? (
-              <img src={drop.coverImage} alt="" loading="lazy" decoding="async" className="tt-post-poster" />
+              <img
+                src={drop.coverImage}
+                alt=""
+                loading={prefetchMedia ? 'eager' : 'lazy'}
+                decoding="async"
+                className="tt-post-poster"
+              />
             ) : null}
+            {/* Warm stream URL for the next item without mounting full video */}
+            {prefetchMedia ? <StreamWarmer drop={drop} free={free} playFull={playFull} /> : null}
           </div>
         )}
       </div>
@@ -89,6 +97,33 @@ const FeedPost = React.memo(function FeedPost({
   );
 });
 
+/** Resolves stream URL into cache without mounting a video element */
+function StreamWarmer({ drop, free, playFull }) {
+  useEffect(
+    function () {
+      if (prefersReducedData()) return undefined;
+      var primary = drop && drop.primaryContent;
+      if (!primary || !primary.id) return undefined;
+      if (primary.mediaKind !== 'video' && primary.mediaKind !== 'audio') return undefined;
+      // Only warm when user can play (free / entitled) or for public preview paths
+      if (!(free || playFull || primary.mediaKind === 'video')) return undefined;
+
+      var cancelled = false;
+      getAssetStreamUrl(drop.id, primary.id)
+        .then(function () {
+          /* cached in dropsApi */
+        })
+        .catch(function () {});
+
+      return function () {
+        cancelled = true;
+      };
+    },
+    [drop, free, playFull]
+  );
+  return null;
+}
+
 const StaffFeedView = React.memo(function StaffFeedView({
   user,
   isAdmin,
@@ -108,8 +143,15 @@ const StaffFeedView = React.memo(function StaffFeedView({
   logout,
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [windowSize, setWindowSize] = useState(function () {
+    return mediaWindowSize();
+  });
   const postRefs = useRef([]);
   const activeIndexRef = useRef(0);
+
+  useEffect(function () {
+    setWindowSize(mediaWindowSize());
+  }, [visible.length]);
 
   const setPostRef = useCallback(function (index) {
     return function (el) {
@@ -218,7 +260,10 @@ const StaffFeedView = React.memo(function StaffFeedView({
         )}
 
         {visible.map(function (drop, index) {
-          var mediaActive = Math.abs(index - activeIndex) <= MEDIA_WINDOW;
+          var mediaActive = Math.abs(index - activeIndex) <= windowSize;
+          // Prefetch stream for the immediate next item (one ahead only)
+          var prefetchMedia =
+            !mediaActive && index === activeIndex + 1 && !prefersReducedData();
           return (
             <div
               key={drop.id}
@@ -226,7 +271,12 @@ const StaffFeedView = React.memo(function StaffFeedView({
               data-index={index}
               className="tt-post-wrap"
             >
-              <FeedPost drop={drop} navigate={navigate} mediaActive={mediaActive} />
+              <FeedPost
+                drop={drop}
+                navigate={navigate}
+                mediaActive={mediaActive}
+                prefetchMedia={prefetchMedia}
+              />
             </div>
           );
         })}
