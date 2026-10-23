@@ -6,33 +6,25 @@ import { useUser } from '../context/UserContext';
 import { canAccessDrops } from '../utils/staff';
 import { fetchDrops } from '../utils/dropsApi';
 import { filterByTab } from '../utils/feedClassify';
+import { prefersReducedData } from '../utils/feedPreload';
 import StaffFeedView from '../components/drops/StaffFeedView';
 import './drops/drops-shared.css';
 import './HomeFeedPage.css';
 import './feed-perf.css';
 
 const PAGE_SIZE = 12;
+/** Prefetch when this many items remain before the end of the buffer */
 const PREFETCH_REMAINING = 5;
+/** Hard cap so we never load the entire catalogue into memory */
 const MAX_BUFFERED_ITEMS = 48;
+const MAX_RETRIES = 2;
+const RETRY_BASE_MS = 700;
 
 function initials(name) {
   var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return '?';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[1][0]).toUpperCase();
-}
-
-function prefersReducedData() {
-  try {
-    if (typeof navigator !== 'undefined' && navigator.connection) {
-      if (navigator.connection.saveData) return true;
-      var t = navigator.connection.effectiveType;
-      if (t === 'slow-2g' || t === '2g') return true;
-    }
-  } catch (e) {
-    /* ignore */
-  }
-  return false;
 }
 
 function mergeUniqueById(prev, batch) {
@@ -54,6 +46,15 @@ function mergeUniqueById(prev, batch) {
     return next.slice(next.length - MAX_BUFFERED_ITEMS);
   }
   return next;
+}
+
+function isAbortError(err) {
+  return (
+    err &&
+    (err.name === 'AbortError' ||
+      err.code === 20 ||
+      (typeof DOMException !== 'undefined' && err instanceof DOMException && err.name === 'AbortError'))
+  );
 }
 
 const HomeFeedPage = function HomeFeedPage() {
@@ -101,6 +102,8 @@ const HomeFeedPage = function HomeFeedPage() {
   var requestedPagesRef = useRef(new Set());
   var hasMoreRef = useRef(true);
   var pageRef = useRef(1);
+  var abortRef = useRef(null);
+  var retryCountRef = useRef({});
 
   var go = useCallback(
     function (path) {
@@ -180,46 +183,88 @@ const HomeFeedPage = function HomeFeedPage() {
     if (loadingRef.current) return;
     if (requestedPagesRef.current.has(pageNum) && append) return;
 
+    if (abortRef.current) {
+      try {
+        abortRef.current.abort();
+      } catch (e) {
+        /* ignore */
+      }
+    }
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    abortRef.current = controller;
+
     loadingRef.current = true;
     requestedPagesRef.current.add(pageNum);
     setLoading(true);
     setError('');
-    try {
-      var data = await fetchDrops({ page: pageNum, limit: PAGE_SIZE });
-      if (!data.success) {
-        setError(data.message || 'Could not load feed');
+
+    var attempt = 0;
+    var maxAttempts = MAX_RETRIES + 1;
+
+    while (attempt < maxAttempts) {
+      attempt += 1;
+      try {
+        var data = await fetchDrops({
+          page: pageNum,
+          limit: PAGE_SIZE,
+          signal: controller ? controller.signal : undefined,
+        });
+
+        if (controller && controller.signal.aborted) return;
+
+        if (!data.success) {
+          setError(data.message || 'Could not load feed');
+          setHasMore(false);
+          hasMoreRef.current = false;
+          requestedPagesRef.current.delete(pageNum);
+          break;
+        }
+
+        var batch = data.drops || [];
+        setDrops(function (prev) {
+          return append ? mergeUniqueById(prev, batch) : batch;
+        });
+
+        var more =
+          batch.length >= PAGE_SIZE &&
+          (data.pagination && data.pagination.totalPages
+            ? pageNum < data.pagination.totalPages
+            : data.totalPages
+              ? pageNum < data.totalPages
+              : batch.length === PAGE_SIZE);
+        setHasMore(more);
+        hasMoreRef.current = more;
+        setPage(pageNum);
+        pageRef.current = pageNum;
+        retryCountRef.current[pageNum] = 0;
+        break;
+      } catch (e) {
+        if (isAbortError(e)) {
+          requestedPagesRef.current.delete(pageNum);
+          return;
+        }
+        console.error(e);
+        if (attempt < maxAttempts) {
+          var delay = RETRY_BASE_MS * attempt;
+          await new Promise(function (r) {
+            window.setTimeout(r, delay);
+          });
+          if (controller && controller.signal.aborted) {
+            requestedPagesRef.current.delete(pageNum);
+            return;
+          }
+          continue;
+        }
+        setError('Network error loading feed');
         setHasMore(false);
         hasMoreRef.current = false;
         requestedPagesRef.current.delete(pageNum);
-        return;
       }
-      var batch = data.drops || [];
-      setDrops(function (prev) {
-        return append ? mergeUniqueById(prev, batch) : batch;
-      });
-
-      var more =
-        batch.length >= PAGE_SIZE &&
-        (data.pagination && data.pagination.totalPages
-          ? pageNum < data.pagination.totalPages
-          : data.totalPages
-            ? pageNum < data.totalPages
-            : batch.length === PAGE_SIZE);
-      setHasMore(more);
-      hasMoreRef.current = more;
-      setPage(pageNum);
-      pageRef.current = pageNum;
-    } catch (e) {
-      console.error(e);
-      setError('Network error loading feed');
-      setHasMore(false);
-      hasMoreRef.current = false;
-      requestedPagesRef.current.delete(pageNum);
-    } finally {
-      loadingRef.current = false;
-      setLoading(false);
-      setInitialLoad(false);
     }
+
+    loadingRef.current = false;
+    setLoading(false);
+    setInitialLoad(false);
   }, []);
 
   useEffect(
@@ -235,11 +280,23 @@ const HomeFeedPage = function HomeFeedPage() {
       setHasMore(true);
       hasMoreRef.current = true;
       requestedPagesRef.current = new Set();
+      retryCountRef.current = {};
       loadPage(1, false);
+
+      return function () {
+        if (abortRef.current) {
+          try {
+            abortRef.current.abort();
+          } catch (e) {
+            /* ignore */
+          }
+        }
+      };
     },
     [authLoading, isAuthenticated, dropsUser, loadPage]
   );
 
+  // Eager page-2 prefetch after first paint (skipped on constrained networks)
   useEffect(
     function () {
       if (initialLoad || !dropsUser || !hasMore) return;
@@ -249,7 +306,7 @@ const HomeFeedPage = function HomeFeedPage() {
         if (hasMoreRef.current && !loadingRef.current) {
           loadPage(2, true);
         }
-      }, 600);
+      }, 500);
       return function () {
         window.clearTimeout(t);
       };
@@ -257,6 +314,7 @@ const HomeFeedPage = function HomeFeedPage() {
     [initialLoad, dropsUser, hasMore, loadPage]
   );
 
+  // Prefetch next page when buffer is running low
   useEffect(
     function () {
       if (initialLoad || !dropsUser || !hasMore) return;
@@ -269,6 +327,7 @@ const HomeFeedPage = function HomeFeedPage() {
     [drops.length, initialLoad, dropsUser, hasMore, loadPage]
   );
 
+  // IntersectionObserver sentinel — load early enough that the next page is ready
   useEffect(
     function () {
       if (!dropsUser || !hasMore || initialLoad) return;
@@ -276,7 +335,7 @@ const HomeFeedPage = function HomeFeedPage() {
       if (!el) return;
 
       var root = feedRef.current;
-      var margin = prefersReducedData() ? '120px' : '400px';
+      var margin = prefersReducedData() ? '160px' : '520px';
       var obs = new IntersectionObserver(
         function (entries) {
           if (entries[0] && entries[0].isIntersecting && hasMoreRef.current && !loadingRef.current) {
