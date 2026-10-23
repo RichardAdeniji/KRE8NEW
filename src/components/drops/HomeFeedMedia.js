@@ -3,6 +3,7 @@ import DropMediaPreview, { isAudioUrl, isVideoUrl } from './DropMediaPreview';
 import DropPhotoCarousel from './DropPhotoCarousel';
 import { getAssetStreamUrl, getAssetDownloadUrl } from '../../utils/dropsApi';
 import { isPhotoDrop } from '../../utils/feedClassify';
+import { getCachedStream } from '../../utils/feedPreload';
 
 function initials(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
@@ -107,10 +108,6 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, 
 });
 
 const FeedMediaCard = React.memo(function FeedMediaCard({ drop, free, playFull, onOpen }) {
-  const [streamSrc, setStreamSrc] = useState('');
-  const [streamKind, setStreamKind] = useState(null);
-  const [streamTried, setStreamTried] = useState(false);
-
   const primary = drop.primaryContent;
   const photoDrop = isPhotoDrop(drop);
   const videoDrop = isVideoDrop(drop);
@@ -124,16 +121,38 @@ const FeedMediaCard = React.memo(function FeedMediaCard({ drop, free, playFull, 
     ((videoDrop && primary.mediaKind === 'video') ||
       (free && audioDrop && primary.mediaKind === 'audio'));
 
+  // Seed from preload cache so the next swipe starts without waiting on stream API
+  const cached =
+    wantsStream && primary?.id ? getCachedStream(drop.id, primary.id) : null;
+
+  const [streamSrc, setStreamSrc] = useState(() => (cached && cached.url) || '');
+  const [streamKind, setStreamKind] = useState(
+    () => (cached && (cached.mediaKind || primary?.mediaKind)) || null
+  );
+  const [streamTried, setStreamTried] = useState(() => !!cached);
+
   useEffect(() => {
     let cancelled = false;
-    setStreamSrc('');
-    setStreamKind(null);
-    setStreamTried(false);
 
     if (!wantsStream || !primary?.id) {
+      setStreamSrc('');
+      setStreamKind(null);
       setStreamTried(true);
       return undefined;
     }
+
+    // Already warm from StreamWarmer / prior visit
+    const hit = getCachedStream(drop.id, primary.id);
+    if (hit && hit.url) {
+      setStreamSrc(hit.url);
+      setStreamKind(hit.mediaKind || primary.mediaKind);
+      setStreamTried(true);
+      return undefined;
+    }
+
+    setStreamSrc('');
+    setStreamKind(null);
+    setStreamTried(false);
 
     getAssetStreamUrl(drop.id, primary.id)
       .then((data) => {
