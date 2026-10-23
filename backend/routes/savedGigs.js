@@ -1,55 +1,60 @@
 const express = require('express');
 const router = express.Router();
-const { PrismaClient } = require('@prisma/client');
 const { authenticateToken } = require('../middleware/auth');
-const prisma = new PrismaClient();
+const { prisma } = require('../lib/prisma');
+const { withRlsContext, contextFromReq } = require('../lib/rls');
 
 // Save or unsave a gig
 router.post('/:gigId', authenticateToken, async (req, res) => {
   try {
     const { gigId } = req.params;
-    const userId = req.user.id;
+    const userId = req.user.id || req.user.userId;
+    const ctx = contextFromReq(req);
 
-    // Check if the gig exists
-    const gig = await prisma.gig.findUnique({
-      where: { id: gigId }
-    });
+    const result = await withRlsContext(prisma, ctx, async (tx) => {
+      const gig = await tx.gig.findUnique({
+        where: { id: gigId },
+      });
 
-    if (!gig) {
-      return res.status(404).json({ success: false, message: 'Gig not found' });
-    }
-
-    // Check if already saved
-    const existingSave = await prisma.savedGig.findUnique({
-      where: {
-        userId_gigId: {
-          userId,
-          gigId
-        }
+      if (!gig) {
+        return { notFound: true };
       }
-    });
 
-    if (existingSave) {
-      // Unsave the gig
-      await prisma.savedGig.delete({
+      const existingSave = await tx.savedGig.findUnique({
         where: {
           userId_gigId: {
             userId,
-            gigId
-          }
-        }
+            gigId,
+          },
+        },
       });
-      return res.json({ success: true, saved: false });
-    } else {
-      // Save the gig
-      await prisma.savedGig.create({
+
+      if (existingSave) {
+        await tx.savedGig.delete({
+          where: {
+            userId_gigId: {
+              userId,
+              gigId,
+            },
+          },
+        });
+        return { saved: false };
+      }
+
+      await tx.savedGig.create({
         data: {
           userId,
-          gigId
-        }
+          gigId,
+        },
       });
-      return res.json({ success: true, saved: true });
+      return { saved: true };
+    });
+
+    if (result.notFound) {
+      return res.status(404).json({ success: false, message: 'Gig not found' });
     }
+
+    return res.json({ success: true, saved: result.saved });
   } catch (error) {
     console.error('Error saving gig:', error);
     res.status(500).json({ success: false, message: 'Failed to save gig' });
@@ -59,27 +64,30 @@ router.post('/:gigId', authenticateToken, async (req, res) => {
 // Get user's saved gigs
 router.get('/', authenticateToken, async (req, res) => {
   try {
-    const userId = req.user.id;
-    
-    const savedGigs = await prisma.savedGig.findMany({
-      where: { userId },
-      include: {
-        gig: {
-          include: {
-            createdBy: {
-              select: {
-                id: true,
-                fullName: true,
-                avatar: true
-              }
-            }
-          }
-        }
-      },
-      orderBy: {
-        createdAt: 'desc'
-      }
-    });
+    const userId = req.user.id || req.user.userId;
+    const ctx = contextFromReq(req);
+
+    const savedGigs = await withRlsContext(prisma, ctx, (tx) =>
+      tx.savedGig.findMany({
+        where: { userId },
+        include: {
+          gig: {
+            include: {
+              createdBy: {
+                select: {
+                  id: true,
+                  fullName: true,
+                  profilePicture: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy: {
+          createdAt: 'desc',
+        },
+      })
+    );
 
     res.json({ success: true, savedGigs });
   } catch (error) {
