@@ -1,1 +1,436 @@
-CONTENT_FROM_FILE
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
+import { toast } from 'react-toastify';
+import { useUser } from '../context/UserContext';
+import { useErrorNavigation } from '../utils/errorHandler';
+import { loginPath } from '../utils/authRedirect';
+import { canAccessDrops, isStaff } from '../utils/staff';
+import { fetchMyDrops, fetchDrops, fetchLibrary } from '../utils/dropsApi';
+import EditProfileModal from '../components/EditProfileModal';
+import ProfileRoleBadges from '../components/ProfileRoleBadges';
+import ProfileRegular from './ProfileRegular';
+import {
+  DropCell,
+  displayUsername,
+  IconPlus,
+  IconShare,
+  IconPin,
+  fetchUserProfile,
+  sameUser,
+} from './ProfileHelpers';
+import './ProfileCreator.css';
+
+const Profile = function Profile() {
+  var navigate = useNavigate();
+  var params = useParams();
+  var routeUsername = params.username;
+  var location = useLocation();
+  var userCtx = useUser();
+  var currentUser = userCtx.user;
+  var isAuthenticated = userCtx.isAuthenticated;
+  var authLoading = userCtx.loading;
+  var navigateToError = useErrorNavigation();
+
+  var profileUserState = useState(null);
+  var profileUser = profileUserState[0];
+  var setProfileUser = profileUserState[1];
+  var isLoadingState = useState(true);
+  var isLoading = isLoadingState[0];
+  var setIsLoading = isLoadingState[1];
+  var loadErrorState = useState('');
+  var loadError = loadErrorState[0];
+  var setLoadError = loadErrorState[1];
+  var isCurrentUserState = useState(false);
+  var isCurrentUser = isCurrentUserState[0];
+  var setIsCurrentUser = isCurrentUserState[1];
+  var isEditOpenState = useState(false);
+  var isEditOpen = isEditOpenState[0];
+  var setIsEditOpen = isEditOpenState[1];
+  var tabState = useState('drops');
+  var tab = tabState[0];
+  var setTab = tabState[1];
+  var dropsState = useState([]);
+  var drops = dropsState[0];
+  var setDrops = dropsState[1];
+  var dropsLoadingState = useState(false);
+  var dropsLoading = dropsLoadingState[0];
+  var setDropsLoading = dropsLoadingState[1];
+  var libraryItemsState = useState([]);
+  var libraryItems = libraryItemsState[0];
+  var setLibraryItems = libraryItemsState[1];
+  var libraryLoadingState = useState(false);
+  var libraryLoading = libraryLoadingState[0];
+  var setLibraryLoading = libraryLoadingState[1];
+
+  var requestIdRef = useRef(0);
+  var dropsAccess = canAccessDrops(currentUser);
+  var viewerIsStaff = isStaff(currentUser);
+  var viewingOther = Boolean(routeUsername);
+  var showLibraryTab = isCurrentUser && dropsAccess;
+  var ownerIsStaff = isStaff(profileUser);
+
+  useEffect(
+    function () {
+      if (!viewingOther && authLoading) return;
+
+      var reqId = ++requestIdRef.current;
+      var cancelled = false;
+
+      var finish = function (user, mine) {
+        if (cancelled || reqId !== requestIdRef.current) return;
+        setProfileUser(user);
+        setIsCurrentUser(!!mine);
+        setLoadError('');
+        setIsLoading(false);
+      };
+
+      var fail = function (message, hard) {
+        if (cancelled || reqId !== requestIdRef.current) return;
+        setProfileUser(null);
+        setIsCurrentUser(false);
+        setLoadError(message || 'Failed to load profile');
+        setIsLoading(false);
+        if (hard) navigateToError(new Error(message || 'Profile not found'));
+      };
+
+      var load = async function () {
+        setIsLoading(true);
+        setLoadError('');
+        setDrops([]);
+        setTab('drops');
+
+        if (!viewingOther) {
+          if (!isAuthenticated) {
+            navigate(loginPath('/profile'), { replace: true });
+            return;
+          }
+          if (!currentUser) {
+            setIsLoading(true);
+            return;
+          }
+
+          finish(currentUser, true);
+
+          var handle = currentUser.username;
+          if (handle && handle !== currentUser.email) {
+            var result = await fetchUserProfile(handle);
+            if (cancelled || reqId !== requestIdRef.current) return;
+            if (result.ok) {
+              setProfileUser(result.user);
+              setIsCurrentUser(true);
+            }
+          }
+          return;
+        }
+
+        var result2 = await fetchUserProfile(routeUsername);
+        if (cancelled || reqId !== requestIdRef.current) return;
+
+        if (!result2.ok) {
+          fail(result2.message, result2.status === 404);
+          return;
+        }
+
+        var mine = isAuthenticated && sameUser(currentUser, result2.user);
+        finish(result2.user, mine);
+      };
+
+      load().catch(function (err) {
+        console.error(err);
+        fail('Network error loading profile');
+      });
+
+      return function () {
+        cancelled = true;
+      };
+    },
+    [
+      routeUsername,
+      viewingOther,
+      authLoading,
+      isAuthenticated,
+      currentUser && currentUser.id,
+      currentUser && currentUser.username,
+      navigate,
+      location.pathname,
+    ]
+  );
+
+  var loadDrops = useCallback(
+    async function () {
+      if (!profileUser || !ownerIsStaff) return;
+      setDropsLoading(true);
+      try {
+        if (isCurrentUser && dropsAccess) {
+          var data = await fetchMyDrops({ page: 1, limit: 60 });
+          setDrops(
+            (data.drops || []).filter(function (d) {
+              return d.status !== 'removed' && d.status !== 'draft';
+            })
+          );
+          return;
+        }
+
+        if (dropsAccess) {
+          var data2 = await fetchDrops({ page: 1, limit: 50 });
+          setDrops(
+            (data2.drops || []).filter(function (d) {
+              return (
+                String(d.creatorId) === String(profileUser.id) ||
+                String(d.creator && d.creator.id) === String(profileUser.id)
+              );
+            })
+          );
+          return;
+        }
+
+        setDrops([]);
+      } catch (e) {
+        console.error(e);
+        setDrops([]);
+      } finally {
+        setDropsLoading(false);
+      }
+    },
+    [profileUser, isCurrentUser, dropsAccess, ownerIsStaff]
+  );
+
+  useEffect(
+    function () {
+      if (profileUser && ownerIsStaff && tab === 'drops') loadDrops();
+    },
+    [profileUser, ownerIsStaff, tab, loadDrops]
+  );
+
+  useEffect(
+    function () {
+      if (!showLibraryTab || tab !== 'library' || !ownerIsStaff) return;
+      var cancelled = false;
+      setLibraryLoading(true);
+      fetchLibrary({ page: 1, limit: 40 })
+        .then(function (data) {
+          if (cancelled) return;
+          var items = data.entitlements || data.items || data.library || [];
+          setLibraryItems(Array.isArray(items) ? items : []);
+        })
+        .catch(function () {
+          if (!cancelled) setLibraryItems([]);
+        })
+        .finally(function () {
+          if (!cancelled) setLibraryLoading(false);
+        });
+      return function () {
+        cancelled = true;
+      };
+    },
+    [showLibraryTab, tab, ownerIsStaff]
+  );
+
+  var handleShare = async function () {
+    var h = displayUsername((profileUser && profileUser.username) || (profileUser && profileUser.id));
+    var url = window.location.origin + '/p/' + h;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = url;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      toast.success('Profile link copied');
+    } catch (e) {
+      toast.error('Could not copy link');
+    }
+  };
+
+  if (authLoading && !viewingOther) {
+    return (
+      <div className="cp-page">
+        <div className="cp-loading">Loading profile...</div>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="cp-page">
+        <div className="cp-loading">Loading profile...</div>
+      </div>
+    );
+  }
+
+  if (loadError || !profileUser) {
+    return (
+      <div className="cp-page">
+        <div className="cp-main">
+          <div className="cp-em">
+            <h3>Profile not found</h3>
+            <p>{loadError || 'This profile may have been removed or the username changed.'}</p>
+            <Link to="/home" className="cp-bt">
+              Back to home
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!ownerIsStaff) {
+    return (
+      <ProfileRegular
+        profileUser={profileUser}
+        currentUser={currentUser}
+        isCurrentUser={isCurrentUser}
+        onProfileUpdate={function (updated) {
+          setProfileUser(function (u) {
+            return Object.assign({}, u, updated);
+          });
+        }}
+      />
+    );
+  }
+
+  var handle = displayUsername(
+    profileUser.username ||
+      (profileUser.email ? profileUser.email.split('@')[0] : '') ||
+      'user'
+  );
+  var displayName = profileUser.fullName || handle;
+
+  return (
+    <div className="cp-page">
+      <Helmet>
+        <title>{displayName + ' · KRE8'}</title>
+      </Helmet>
+
+      <div className="cp-main">
+        <header className="cp-hd">
+          <div className="cp-av" aria-hidden={!profileUser.profilePicture}>
+            {profileUser.profilePicture ? (
+              <img src={profileUser.profilePicture} alt="" />
+            ) : (
+              <span>{(displayName || '?')[0].toUpperCase()}</span>
+            )}
+          </div>
+          <div className="cp-id">
+            <h1 className="cp-un">{displayName}</h1>
+            <p className="cp-lh">@{handle}</p>
+            <ProfileRoleBadges user={profileUser} />
+            {profileUser.bio ? <p className="cp-bio">{profileUser.bio}</p> : null}
+            {profileUser.location ? (
+              <p className="cp-lc">
+                <IconPin /> {profileUser.location}
+              </p>
+            ) : null}
+          </div>
+          <div className="cp-act">
+            {isCurrentUser ? (
+              <button type="button" className="cp-bt" onClick={function () { setIsEditOpen(true); }}>
+                Edit profile
+              </button>
+            ) : null}
+            <button type="button" className="cp-bt cp-bt--ic" onClick={handleShare} aria-label="Share profile">
+              <IconShare />
+            </button>
+            {isCurrentUser && dropsAccess ? (
+              <Link to="/drops/create" className="cp-bt cp-bt--p">
+                <IconPlus /> New Drop
+              </Link>
+            ) : null}
+          </div>
+        </header>
+
+        <div className="cp-tabs">
+          <button
+            type="button"
+            className={'cp-tab' + (tab === 'drops' ? ' active' : '')}
+            onClick={function () { setTab('drops'); }}
+          >
+            Drops
+          </button>
+          {showLibraryTab ? (
+            <button
+              type="button"
+              className={'cp-tab' + (tab === 'library' ? ' active' : '')}
+              onClick={function () { setTab('library'); }}
+            >
+              Library
+            </button>
+          ) : null}
+        </div>
+
+        {tab === 'drops' ? (
+          <div className="cp-sf">
+            {dropsLoading ? (
+              <div className="cp-loading">Loading drops...</div>
+            ) : drops.length === 0 ? (
+              <div className="cp-em">
+                <h3>No drops yet</h3>
+                {isCurrentUser ? (
+                  <Link to="/drops/create" className="cp-bt cp-bt--p">
+                    Create a Drop
+                  </Link>
+                ) : null}
+              </div>
+            ) : (
+              <div className="cp-gr">
+                {drops.map(function (d) {
+                  return <DropCell key={d.id} drop={d} />;
+                })}
+              </div>
+            )}
+          </div>
+        ) : null}
+
+        {tab === 'library' && showLibraryTab ? (
+          <div className="cp-sf">
+            {libraryLoading ? (
+              <div className="cp-loading">Loading library...</div>
+            ) : libraryItems.length === 0 ? (
+              <div className="cp-em">
+                <h3>Library is empty</h3>
+                <Link to="/drops" className="cp-bt">
+                  Browse Drops
+                </Link>
+              </div>
+            ) : (
+              <div className="cp-gr">
+                {libraryItems.map(function (item) {
+                  var drop = item.drop || item;
+                  return <DropCell key={item.id || drop.id} drop={drop} />;
+                })}
+              </div>
+            )}
+          </div>
+        ) : null}
+      </div>
+
+      {isEditOpen ? (
+        <EditProfileModal
+          isOpen={isEditOpen}
+          onClose={function () {
+            setIsEditOpen(false);
+          }}
+          user={profileUser}
+          onUpdateProfile={function (updated) {
+            if (updated) {
+              setProfileUser(function (u) {
+                return Object.assign({}, u, updated);
+              });
+            }
+            setIsEditOpen(false);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+};
+
+export default Profile;
