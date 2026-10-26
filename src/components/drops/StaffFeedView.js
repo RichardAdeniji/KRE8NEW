@@ -46,6 +46,26 @@ const FeedPost = React.memo(function FeedPost({
         : 0
   );
   const [likeBusy, setLikeBusy] = useState(false);
+  const [likePop, setLikePop] = useState(false);
+  const popTimerRef = useRef(null);
+
+  useEffect(function () {
+    return function () {
+      if (popTimerRef.current) window.clearTimeout(popTimerRef.current);
+    };
+  }, []);
+
+  const triggerLikePop = useCallback(function () {
+    setLikePop(false);
+    // reflow so class can re-trigger
+    window.requestAnimationFrame(function () {
+      setLikePop(true);
+      if (popTimerRef.current) window.clearTimeout(popTimerRef.current);
+      popTimerRef.current = window.setTimeout(function () {
+        setLikePop(false);
+      }, 700);
+    });
+  }, []);
 
   const onToggleLike = useCallback(
     async function (e) {
@@ -58,6 +78,7 @@ const FeedPost = React.memo(function FeedPost({
       setLikeCount(function (c) {
         return Math.max(0, c + (wasLiked ? -1 : 1));
       });
+      if (!wasLiked) triggerLikePop();
       try {
         var res = wasLiked ? await unlikeDrop(drop.id) : await likeDrop(drop.id);
         if (res && res.success) {
@@ -77,7 +98,7 @@ const FeedPost = React.memo(function FeedPost({
       }
       setLikeBusy(false);
     },
-    [drop.id, liked, likeBusy]
+    [drop.id, liked, likeBusy, triggerLikePop]
   );
 
   const onProfileClick = useCallback(
@@ -113,11 +134,20 @@ const FeedPost = React.memo(function FeedPost({
         )}
       </div>
 
-      {/* Right-side action rail — sits above bottom nav */}
+      {likePop && (
+        <div className="tt-like-burst" aria-hidden>
+          <FaHeart className="tt-like-burst-icon" />
+        </div>
+      )}
+
       <div className="tt-side-actions">
         <button
           type="button"
-          className={'tt-like-btn' + (liked ? ' tt-like-btn--on' : '')}
+          className={
+            'tt-like-btn' +
+            (liked ? ' tt-like-btn--on' : '') +
+            (likePop ? ' tt-like-btn--pop' : '')
+          }
           aria-label={liked ? 'Unlike' : 'Like'}
           aria-pressed={liked}
           disabled={likeBusy}
