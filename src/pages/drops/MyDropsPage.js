@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import Navbar from '../../components/Navbar';
 import MyDrops from '../../components/MyDrops';
 import { useUser } from '../../context/UserContext';
 import { loginPath } from '../../utils/authRedirect';
@@ -19,7 +18,6 @@ const MyDropsPage = () => {
   if (loading) {
     return (
       <div className="drops-page">
-        <Navbar />
         <div className="drops-container drops-empty">Loading…</div>
       </div>
     );
@@ -30,7 +28,6 @@ const MyDropsPage = () => {
       <Helmet>
         <title>My Drops</title>
       </Helmet>
-      <Navbar />
       <div className="drops-container" style={{ maxWidth: 800 }}>
         <Link to="/profile" className="drops-back">
           ← Profile

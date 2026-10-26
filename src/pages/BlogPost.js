@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import Navbar from '../components/Navbar';
 import { useUser } from '../context/UserContext';
 import { buildApiUrl } from '../utils/api';
 import './Blog.css';
@@ -102,8 +101,6 @@ const BlogPost = () => {
           </>
         )}
       </Helmet>
-
-      <Navbar />
 
       <div className="blog-wrap blog-article-wrap">
         <Link to="/blog" className="blog-back">
