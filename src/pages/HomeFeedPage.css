@@ -270,6 +270,45 @@
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
 }
 
+.tt-post-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.tt-like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(0, 0, 0, 0.35);
+  color: #f4f1ec;
+  cursor: pointer;
+  font: 700 13px Figtree, system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.tt-like-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.tt-like-btn--on {
+  color: #ff5a7a;
+  border-color: rgba(255, 90, 122, 0.55);
+  background: rgba(255, 90, 122, 0.18);
+}
+
+.tt-like-count {
+  font-variant-numeric: tabular-nums;
+  min-width: 0.75em;
+}
+
 .tt-sentinel {
   height: 0;
   width: 100%;
