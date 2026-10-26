@@ -1,0 +1,177 @@
+/* Bottom nav — same design language as home feed tt-bottom-nav,
+   fixed for scrolling outer pages (paper chrome). */
+
+.bn-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1030;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 0;
+  padding: 4px 2px calc(6px + env(safe-area-inset-bottom, 0px));
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--color-line, #E2DDD3);
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+@media (min-width: 521px) {
+  .bn-bar {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 520px;
+    border-left: 1px solid var(--color-line, #E2DDD3);
+    border-right: 1px solid var(--color-line, #E2DDD3);
+  }
+}
+
+.bn-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px 2px;
+  border: none;
+  background: transparent;
+  color: var(--color-muted, #6B6A66);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bn-item--active {
+  color: var(--color-ink, #1C1C1C);
+}
+
+.bn-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.bn-label {
+  font: 600 10px Figtree, system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.bn-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1.5px solid rgba(28, 28, 28, 0.2);
+  display: grid;
+  place-items: center;
+}
+
+.bn-item--active .bn-avatar {
+  border-color: var(--color-ink, #1C1C1C);
+}
+
+.bn-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.bn-avatar-fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font: 800 9px 'Bricolage Grotesque', sans-serif;
+  background: var(--color-leaf, #24844F);
+  color: #f4f1ec;
+}
+
+.bn-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1040;
+  border: none;
+  background: rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.bn-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1050;
+  max-width: 520px;
+  margin: 0 auto;
+  background: #fff;
+  border-top: 1px solid var(--color-line, #E2DDD3);
+  border-radius: 16px 16px 0 0;
+  padding: 8px 0 calc(12px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.12);
+}
+
+@media (min-width: 521px) {
+  .bn-sheet {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: 100%;
+  }
+}
+
+.bn-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px 12px;
+  font: 800 15px 'Bricolage Grotesque', sans-serif;
+  color: var(--color-ink, #1C1C1C);
+}
+
+.bn-sheet-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: #f3f1eb;
+  color: var(--color-ink, #1C1C1C);
+  cursor: pointer;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.bn-sheet-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 14px 18px;
+  border: none;
+  background: transparent;
+  color: var(--color-ink, #1C1C1C);
+  font: 600 15px Figtree, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.bn-sheet-item:hover,
+.bn-sheet-item:active {
+  background: rgba(28, 28, 28, 0.04);
+}
+
+.bn-sheet-item--muted {
+  color: var(--color-muted, #6B6A66);
+}
+
+/* Reserve space so page content is not hidden under the bar */
+body.has-bottom-nav {
+  padding-bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+}
