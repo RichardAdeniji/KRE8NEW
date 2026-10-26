@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { FaCheckCircle, FaTimesCircle, FaSpinner } from 'react-icons/fa';
-import Navbar from '../../components/Navbar';
 import { useUser } from '../../context/UserContext';
 import { verifyPurchase } from '../../utils/dropsApi';
 import { loginPath } from '../../utils/authRedirect';
@@ -66,7 +65,6 @@ const DropSuccessPage = () => {
 
   return (
     <div className="drops-page">
-      <Navbar />
       <div className="drops-container" style={{ maxWidth: 480, textAlign: 'center', paddingTop: '3rem' }}>
         {status === 'checking' && (
           <>
@@ -81,7 +79,7 @@ const DropSuccessPage = () => {
           <>
             <FaCheckCircle style={{ fontSize: '2.5rem', color: 'var(--color-leaf)' }} />
             <h1 className="drops-headline" style={{ marginTop: '1rem', fontSize: '1.75rem' }}>
-              You’re <span className="drops-headline-highlight">in</span>
+              You're <span className="drops-headline-highlight">in</span>
             </h1>
             <p className="drops-muted">{message}</p>
             <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', marginTop: '1.5rem', flexWrap: 'wrap' }}>
