@@ -29,6 +29,7 @@ import MeetTheTeam from './pages/Founders';
 import Blog from './pages/Blog';
 import BlogPost from './pages/BlogPost';
 import Footer from './components/Footer';
+import Navbar from './components/Navbar';
 import RequireProfile from './components/RequireProfile';
 import RequireStaff from './components/RequireStaff';
 import AuthPage from './pages/AuthPage';
@@ -59,6 +60,31 @@ const ScrollToTop = () => {
 const AuthModeRedirect = ({ mode }) => {
   const [params] = useSearchParams();
   return <Navigate to={loginPath(params.get('next'), mode)} replace />;
+};
+
+/**
+ * Single universal Navbar for the public app.
+ * Hidden on auth flows, admin login, and the staff home feed (which has its own chrome).
+ */
+const ConditionalNavbar = () => {
+  const { pathname } = useLocation();
+  const noNavbarPrefixes = [
+    '/auth',
+    '/login',
+    '/signup',
+    '/register',
+    '/forgot-password',
+    '/reset-password',
+    '/complete-profile',
+    '/choose-type',
+    '/admin/login',
+    '/admin/signup',
+    '/home',
+  ];
+  if (noNavbarPrefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
+    return null;
+  }
+  return <Navbar />;
 };
 
 const ConditionalFooter = () => {
@@ -110,6 +136,7 @@ function App() {
           <Router>
             <div className="App">
               <ScrollToTop />
+              <ConditionalNavbar />
               <RequireProfile>
               <Routes>
                 <Route path="/" element={<LandingOrHome />} />

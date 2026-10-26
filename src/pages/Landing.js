@@ -1,5 +1,4 @@
 import React from 'react';
-import Navbar from '../components/Navbar';
 import Homepage from '../components/Homepage';
 import SkillsMarquee from '../components/SkillsMarquee';
 import HomepageHowItWorks from '../components/HomepageHowItWorks';
@@ -11,7 +10,6 @@ import './Landing.css';
 const Landing = () => {
   return (
     <div>
-      <Navbar />
       <div className="landing-desktop">
         <Homepage />
         <SkillsMarquee />
