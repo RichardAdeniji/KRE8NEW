@@ -31,6 +31,8 @@ const {
   getSalesSummaryByDrop,
 } = require('../services/creatorEarningsService');
 const { isStreamOnlyAsset, mediaKind } = require('../utils/mediaKind');
+const { getRankedFeed } = require('../services/recommendation/feedService');
+const { recordInteraction } = require('../services/recommendation/interactionService');
 const walletRoutes = require('./walletRoutes');
 
 const upload = multer({
@@ -66,11 +68,101 @@ router.get('/', async (req, res) => {
     const page = parseInt(req.query.page, 10) || 1;
     const limit = Math.min(parseInt(req.query.limit, 10) || 12, 50);
     const { category, search } = req.query;
+    // ranked=1 enables Creative Highlights personalized ordering
+    if (req.query.ranked === '1' || req.query.ranked === 'true') {
+      const user = await req.prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: {
+          id: true,
+          primarySkill: true,
+          secondarySkill: true,
+        },
+      });
+      const excludeIds = String(req.query.exclude || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const result = await getRankedFeed(req.prisma, {
+        user,
+        page,
+        limit,
+        excludeIds,
+      });
+      return res.json(result);
+    }
     const result = await listPublicDrops(req.prisma, { page, limit, category, search });
     res.json(result);
   } catch (error) {
     console.error('List public drops error:', error);
     res.status(500).json({ success: false, message: 'Failed to list drops' });
+  }
+});
+
+/** POST /drops/interactions — track impression, watch, skip, hire, etc. */
+router.post('/interactions', async (req, res) => {
+  try {
+    const {
+      dropId,
+      eventType,
+      idempotencyKey,
+      watchSeconds,
+      contentDurationSeconds,
+      metadata,
+    } = req.body || {};
+    const result = await recordInteraction(req.prisma, {
+      userId: req.user.userId,
+      dropId,
+      eventType,
+      idempotencyKey,
+      watchSeconds,
+      contentDurationSeconds,
+      metadata,
+    });
+    if (!result.success) {
+      return res.status(result.status || 400).json(result);
+    }
+    res.json(result);
+  } catch (error) {
+    console.error('Interaction error:', error);
+    res.status(500).json({ success: false, message: 'Failed to record interaction' });
+  }
+});
+
+/** POST /drops/:id/like — like */
+router.post('/:id/like', async (req, res) => {
+  try {
+    const result = await recordInteraction(req.prisma, {
+      userId: req.user.userId,
+      dropId: req.params.id,
+      eventType: 'like',
+      idempotencyKey: req.body?.idempotencyKey,
+    });
+    if (!result.success) {
+      return res.status(result.status || 400).json(result);
+    }
+    res.json(result);
+  } catch (error) {
+    console.error('Like error:', error);
+    res.status(500).json({ success: false, message: 'Failed to like' });
+  }
+});
+
+/** DELETE /drops/:id/like — unlike */
+router.delete('/:id/like', async (req, res) => {
+  try {
+    const result = await recordInteraction(req.prisma, {
+      userId: req.user.userId,
+      dropId: req.params.id,
+      eventType: 'unlike',
+      idempotencyKey: req.body?.idempotencyKey,
+    });
+    if (!result.success) {
+      return res.status(result.status || 400).json(result);
+    }
+    res.json(result);
+  } catch (error) {
+    console.error('Unlike error:', error);
+    res.status(500).json({ success: false, message: 'Failed to unlike' });
   }
 });
 
@@ -191,6 +283,17 @@ router.post('/:id/checkout', async (req, res) => {
         success: false,
         message: 'A valid email on your account is required to checkout',
       });
+    }
+    // Commercial intent signal for ranking
+    try {
+      await recordInteraction(req.prisma, {
+        userId: buyerId,
+        dropId,
+        eventType: 'hire_click',
+        idempotencyKey: `hire-${buyerId}-${dropId}-${Date.now()}`,
+      });
+    } catch (_) {
+      /* non-fatal */
     }
     const result = await initiateCheckout(req.prisma, {
       dropId,
