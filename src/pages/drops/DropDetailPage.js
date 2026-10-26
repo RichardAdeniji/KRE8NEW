@@ -3,7 +3,6 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
 import { FaArrowLeft, FaLock, FaCheckCircle, FaClock } from 'react-icons/fa';
-import Navbar from '../../components/Navbar';
 import DropMediaPreview, { isAudioUrl, isVideoUrl } from '../../components/drops/DropMediaPreview';
 import DropPhotoCarousel from '../../components/drops/DropPhotoCarousel';
 import { useUser } from '../../context/UserContext';
@@ -196,7 +195,6 @@ const DropDetailPage = () => {
   if (loading || authLoading) {
     return (
       <div className="drops-page drop-detail-page">
-        <Navbar />
         <div className="drop-detail-shell drops-empty">Loading Drop…</div>
       </div>
     );
@@ -255,7 +253,6 @@ const DropDetailPage = () => {
         <title>{drop.title}</title>
         <meta name="description" content={drop.description?.slice(0, 160)} />
       </Helmet>
-      <Navbar />
 
       <div className="drop-detail-shell">
         <button type="button" className="drops-back drop-detail-back" onClick={() => navigate(-1)}>
