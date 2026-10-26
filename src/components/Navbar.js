@@ -52,6 +52,9 @@ const Navbar = () => {
           Wallet
         </button>
       )}
+      <button type="button" className="navbar-dropdown-item" role="menuitem" onClick={() => go('/blog')}>
+        Blog
+      </button>
       {isAdmin && (
         <button
           type="button"
@@ -101,6 +104,9 @@ const Navbar = () => {
                 </Link>
               </>
             )}
+            <Link to="/blog" className="navbar-link">
+              Blog
+            </Link>
 
             {isAuthenticated ? (
               <div className="navbar-actions-auth" ref={accountRef}>
@@ -156,6 +162,9 @@ const Navbar = () => {
                 </Link>
               </>
             )}
+            <Link to="/blog" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+              Blog
+            </Link>
             {isAuthenticated ? (
               <>
                 {dropsUser && (
@@ -171,6 +180,9 @@ const Navbar = () => {
                     Wallet
                   </button>
                 )}
+                <button type="button" className="mobile-nav-link mobile-nav-link--button" onClick={() => go('/blog')}>
+                  Blog
+                </button>
                 {isAdmin && (
                   <button
                     type="button"

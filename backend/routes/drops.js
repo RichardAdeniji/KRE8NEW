@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const multer = require('multer');
+const { randomUUID } = require('crypto');
 const { authenticateToken, requireDropsAccess } = require('../middleware/auth');
 const { uploadToR2, getSignedR2Url } = require('../services/storage');
 const {
@@ -33,6 +34,11 @@ const {
 const { isStreamOnlyAsset, mediaKind } = require('../utils/mediaKind');
 const { getRankedFeed } = require('../services/recommendation/feedService');
 const { recordInteraction } = require('../services/recommendation/interactionService');
+const {
+  isVideoContentType,
+  generateThumbnail,
+  generateThumbnailKey,
+} = require('../services/thumbnailService');
 const walletRoutes = require('./walletRoutes');
 
 const upload = multer({
@@ -450,6 +456,23 @@ router.post('/:id/assets', upload.single('file'), async (req, res) => {
     const safeName = req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
     const storageKey = `${keyPrefix}/${Date.now()}-${safeName}`;
     const publicUrl = await uploadToR2(req.file.buffer, storageKey, req.file.mimetype);
+
+    // Generate thumbnail for video or image assets
+    let thumbnailUrl = null;
+    try {
+      if (isVideoContentType(req.file.mimetype) || req.file.mimetype.startsWith('image/')) {
+        const thumbnailBuffer = await generateThumbnail(req.file.buffer, req.file.mimetype);
+        if (thumbnailBuffer) {
+          const assetId = randomUUID();
+          const thumbnailKey = generateThumbnailKey(dropId, assetId);
+          thumbnailUrl = await uploadToR2(thumbnailBuffer, thumbnailKey, 'image/jpeg');
+        }
+      }
+    } catch (thumbError) {
+      console.error('Thumbnail generation failed (non-fatal):', thumbError);
+      // Continue without thumbnail - frontend will handle fallback
+    }
+
     const asset = await req.prisma.dropAsset.create({
       data: {
         dropId,
@@ -459,6 +482,7 @@ router.post('/:id/assets', upload.single('file'), async (req, res) => {
         fileSize: req.file.size,
         assetType,
         accessLevel: resolvedAccess,
+        thumbnailUrl,
       },
     });
     if (assetType === 'cover' && !drop.coverImage && resolvedAccess !== 'private') {

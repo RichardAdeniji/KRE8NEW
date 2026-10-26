@@ -22,7 +22,7 @@ export async function fetchUserProfile(identifier) {
   if (token) headers.Authorization = 'Bearer ' + token;
   const res = await fetch(buildApiUrl('/users/' + encodeURIComponent(identifier)), { headers });
   const data = await res.json().catch(() => ({}));
-  if (res.ok && data.success && data.user) return { ok: true, user: data.user };
+  if (res.ok && data.success && data.user) return { ok: true, user: data.user, stats: data.stats || null };
   return {
     ok: false,
     status: res.status,
@@ -45,9 +45,10 @@ function isImageUrl(url) {
 
 function resolveImageThumb(drop) {
   const list = [
+    drop.primaryContent && drop.primaryContent.thumbnailUrl,
+    drop.primaryContent && drop.primaryContent.thumbnail,
     drop.thumbnail, drop.thumbUrl, drop.poster, drop.coverImage,
     drop.primaryContent && drop.primaryContent.poster,
-    drop.primaryContent && drop.primaryContent.thumbnail,
     drop.primaryContent && drop.primaryContent.coverUrl,
     drop.previewUrl,
   ].filter(Boolean);
@@ -88,8 +89,9 @@ function DropThumb({ drop }) {
   const [frameUrl, setFrameUrl] = useState('');
   const [streamSrc, setStreamSrc] = useState('');
   const [failed, setFailed] = useState(false);
+  const [useStoredThumb, setUseStoredThumb] = useState(true);
   const capturingRef = useRef(false);
-  const needsVideoFrame = !imageThumb && isVideoDrop(drop);
+  const needsVideoFrame = !imageThumb || (!useStoredThumb && isVideoDrop(drop));
 
   useEffect(() => {
     if (!needsVideoFrame) return undefined;
@@ -183,13 +185,21 @@ function DropThumb({ drop }) {
     };
   }, [streamSrc, frameUrl]);
 
-  const showImg = imageThumb || frameUrl;
+  const showImg = imageThumb && useStoredThumb;
+  const showVideoFrame = frameUrl || (needsVideoFrame && streamSrc && !failed);
+
   return (
     <div className="cp-ce-media" ref={cellRef}>
       {showImg ? (
-        <img src={showImg} alt="" loading="lazy" decoding="async" />
-      ) : needsVideoFrame && streamSrc && !failed ? (
-        <video ref={videoRef} src={streamSrc} muted playsInline preload="metadata" crossOrigin="anonymous" aria-hidden />
+        <img src={imageThumb} alt="" loading="lazy" decoding="async" onError={() => setUseStoredThumb(false)} />
+      ) : showVideoFrame ? (
+        <>
+          {frameUrl ? (
+            <img src={frameUrl} alt="" loading="lazy" decoding="async" />
+          ) : (
+            <video ref={videoRef} src={streamSrc} muted playsInline preload="metadata" crossOrigin="anonymous" aria-hidden />
+          )}
+        </>
       ) : (
         <div className="cp-ce-empty">{drop.title || 'Drop'}</div>
       )}
@@ -214,6 +224,8 @@ export function DropCell({ drop }) {
     </Link>
   );
 }
+
+export { DropThumb };
 
 export function IconPlus() {
   return (

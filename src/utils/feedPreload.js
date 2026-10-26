@@ -70,3 +70,63 @@ export function setCachedStream(dropId, assetId, data) {
 export function clearStreamCache() {
   streamCache.clear();
 }
+
+/**
+ * Preload video element to populate browser cache
+ * Uses browser's native caching; respects storage limits
+ */
+export function preloadVideo(url) {
+  if (!url || typeof document === 'undefined') return;
+
+  try {
+    var video = document.createElement('video');
+    video.muted = true;
+    video.preload = 'auto';
+    video.playsInline = true;
+    video.style.position = 'absolute';
+    video.style.visibility = 'hidden';
+    video.style.width = '1px';
+    video.style.height = '1px';
+    video.src = url;
+
+    // Remove after load to free memory
+    video.addEventListener('canplay', function () {
+      setTimeout(function () {
+        if (video.parentNode) {
+          video.parentNode.removeChild(video);
+        }
+        video.removeAttribute('src');
+        video.load();
+      }, 1000);
+    }, { once: true });
+
+    video.addEventListener('error', function () {
+      if (video.parentNode) {
+        video.parentNode.removeChild(video);
+      }
+    }, { once: true });
+
+    document.body.appendChild(video);
+  } catch (e) {
+    /* ignore preload failures */
+  }
+}
+
+/**
+ * Check if URL is likely cached by browser
+ * Heuristic based on recently visited URLs
+ */
+const recentlyVisited = new Set();
+const VISIT_TTL_MS = 5 * 60 * 1000;
+
+export function markUrlVisited(url) {
+  if (!url) return;
+  recentlyVisited.add(url);
+  setTimeout(function () {
+    recentlyVisited.delete(url);
+  }, VISIT_TTL_MS);
+}
+
+export function isUrlLikelyCached(url) {
+  return recentlyVisited.has(url);
+}

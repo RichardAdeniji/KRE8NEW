@@ -440,12 +440,57 @@ router.get('/:username', async (req, res) => {
       });
     }
 
+    // Fetch creator statistics (drops, views, likes)
+    let stats = { drops: 0, views: 0, likes: 0 };
+    try {
+      const userId = user.id;
+
+      // Count published drops (excluding draft, removed, suspended)
+      const dropsCount = await prisma.drop.count({
+        where: {
+          creatorId: userId,
+          status: { in: ['live', 'closed', 'scheduled'] }
+        }
+      });
+
+      // Sum qualified views from DropEngagementStats
+      const viewsAgg = await prisma.dropEngagementStats.aggregate({
+        where: {
+          drop: {
+            creatorId: userId
+          }
+        },
+        _sum: {
+          qualifiedViews: true
+        }
+      });
+
+      // Count total likes from DropLike
+      const likesCount = await prisma.dropLike.count({
+        where: {
+          drop: {
+            creatorId: userId
+          }
+        }
+      });
+
+      stats = {
+        drops: dropsCount,
+        views: viewsAgg._sum.qualifiedViews || 0,
+        likes: likesCount
+      };
+    } catch (statsError) {
+      console.error('Error fetching profile stats:', statsError);
+      // Continue without stats if query fails
+    }
+
     // Do not expose internal status field
     const { status, ...publicUser } = user;
 
     res.json({
       success: true,
-      user: sanitizeUser(publicUser)
+      user: sanitizeUser(publicUser),
+      stats: stats
     });
   } catch (error) {
     console.error('Get user by username error:', error);

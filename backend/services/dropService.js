@@ -468,6 +468,7 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
         accessLevel: asset.accessLevel,
         sortOrder: asset.sortOrder,
         mediaKind: mediaKind(asset),
+        thumbnailUrl: asset.thumbnailUrl,
       };
     }
     return {
@@ -531,6 +532,7 @@ async function listPublicDrops(prisma, { page = 1, limit = 12, category, search 
             assetType: true,
             accessLevel: true,
             sortOrder: true,
+            thumbnailUrl: true,
           },
         },
         _count: { select: { purchases: true } },
@@ -564,6 +566,7 @@ async function listPublicDrops(prisma, { page = 1, limit = 12, category, search 
               assetType: a.assetType,
               accessLevel: a.accessLevel,
               sortOrder: a.sortOrder,
+              thumbnailUrl: a.thumbnailUrl,
             })),
         primaryContent:
           free ||

@@ -96,7 +96,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
   var fullPlayback = isFree || hasAccess || autoplayFull;
   var shouldGate = !fullPlayback;
   var videoPercentLoop = shouldGate && kind === 'video';
-  var wantSound = fullPlayback;
+  var wantSound = fullPlayback || kind === 'audio';
   var openDrop = onMediaClick || onUnlockClick;
   var isPlayable = kind === 'video' || kind === 'audio';
   var dynamicAspect = aspect === 'feed' || aspect === 'detail';
@@ -577,7 +577,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
               src={mediaSrc}
               loop={fullPlayback}
               preload="metadata"
-              controls={fullPlayback && !tappable && hasAccess}
+              controls={kind === 'audio' && !tappable}
               onLoadedMetadata={function () {
                 setKind('audio');
               }}

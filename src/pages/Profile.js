@@ -12,6 +12,7 @@ import ProfileRoleBadges from '../components/ProfileRoleBadges';
 import ProfileRegular from './ProfileRegular';
 import {
   DropCell,
+  DropThumb,
   displayUsername,
   IconPlus,
   IconShare,
@@ -62,6 +63,9 @@ const Profile = function Profile() {
   var libraryLoadingState = useState(false);
   var libraryLoading = libraryLoadingState[0];
   var setLibraryLoading = libraryLoadingState[1];
+  var profileStatsState = useState({ drops: 0, views: 0, likes: 0 });
+  var profileStats = profileStatsState[0];
+  var setProfileStats = profileStatsState[1];
 
   var requestIdRef = useRef(0);
   var dropsAccess = canAccessDrops(currentUser);
@@ -118,6 +122,7 @@ const Profile = function Profile() {
             if (result.ok) {
               setProfileUser(result.user);
               setIsCurrentUser(true);
+              if (result.stats) setProfileStats(result.stats);
             }
           }
           return;
@@ -133,6 +138,7 @@ const Profile = function Profile() {
 
         var mine = isAuthenticated && sameUser(currentUser, result2.user);
         finish(result2.user, mine);
+        if (result2.stats) setProfileStats(result2.stats);
       };
 
       load().catch(function (err) {
@@ -230,8 +236,20 @@ const Profile = function Profile() {
     var h = displayUsername((profileUser && profileUser.username) || (profileUser && profileUser.id));
     var url = window.location.origin + '/p/' + h;
     try {
+      if (navigator.share) {
+        await navigator.share({
+          title: displayName + ' on KRE8',
+          url: url
+        });
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+    try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(url);
+        toast.success('Profile link copied');
       } else {
         var ta = document.createElement('textarea');
         ta.value = url;
@@ -242,8 +260,8 @@ const Profile = function Profile() {
         ta.select();
         document.execCommand('copy');
         document.body.removeChild(ta);
+        toast.success('Profile link copied');
       }
-      toast.success('Profile link copied');
     } catch (e) {
       toast.error('Could not copy link');
     }
@@ -318,9 +336,40 @@ const Profile = function Profile() {
               <span>{(displayName || '?')[0].toUpperCase()}</span>
             )}
           </div>
-          <div className="cp-id">
+          <div className="cp-nm">
             <h1 className="cp-un">{displayName}</h1>
-            <p className="cp-lh">@{handle}</p>
+            <p className="cp-hu">@{handle}</p>
+          </div>
+          <div className="cp-act">
+            {isCurrentUser ? (
+              <button type="button" className="cp-bt" onClick={function () { setIsEditOpen(true); }}>
+                Edit profile
+              </button>
+            ) : null}
+            {isCurrentUser && dropsAccess ? (
+              <Link to="/drops/create" className="cp-bt cp-bt--p">
+                <IconPlus /> Create Drop
+              </Link>
+            ) : null}
+            <button type="button" className={'cp-bt' + (isCurrentUser ? ' cp-bt--ic' : '')} onClick={handleShare} aria-label="Share profile">
+              <IconShare /> {!isCurrentUser && 'Share'}
+            </button>
+          </div>
+          <div className="cp-stats" role="list" aria-label="Profile stats">
+            <div className="cp-stat" role="listitem">
+              <b>{profileStats.drops}</b>
+              <span className="cp-stat-label">Drops</span>
+            </div>
+            <div className="cp-stat" role="listitem">
+              <b>{profileStats.views}</b>
+              <span className="cp-stat-label">Views</span>
+            </div>
+            <div className="cp-stat" role="listitem">
+              <b>{profileStats.likes}</b>
+              <span className="cp-stat-label">Likes</span>
+            </div>
+          </div>
+          <div className="cp-id">
             <ProfileRoleBadges profileUser={profileUser} viewer={currentUser} />
             {profileUser.bio ? <p className="cp-bio">{profileUser.bio}</p> : null}
             {profileUser.location ? (
@@ -329,27 +378,14 @@ const Profile = function Profile() {
               </p>
             ) : null}
           </div>
-          <div className="cp-act">
-            {isCurrentUser ? (
-              <button type="button" className="cp-bt" onClick={function () { setIsEditOpen(true); }}>
-                Edit profile
-              </button>
-            ) : null}
-            <button type="button" className="cp-bt cp-bt--ic" onClick={handleShare} aria-label="Share profile">
-              <IconShare />
-            </button>
-            {isCurrentUser && dropsAccess ? (
-              <Link to="/drops/create" className="cp-bt cp-bt--p">
-                <IconPlus /> New Drop
-              </Link>
-            ) : null}
-          </div>
         </header>
 
-        <div className="cp-tabs">
+        <div className="cp-tabs" role="tablist">
           <button
             type="button"
-            className={'cp-tab' + (tab === 'drops' ? ' active' : '')}
+            className="cp-tab"
+            role="tab"
+            aria-selected={tab === 'drops'}
             onClick={function () { setTab('drops'); }}
           >
             Drops
@@ -357,7 +393,9 @@ const Profile = function Profile() {
           {showLibraryTab ? (
             <button
               type="button"
-              className={'cp-tab' + (tab === 'library' ? ' active' : '')}
+              className="cp-tab"
+              role="tab"
+              aria-selected={tab === 'library'}
               onClick={function () { setTab('library'); }}
             >
               Library
@@ -372,9 +410,10 @@ const Profile = function Profile() {
             ) : drops.length === 0 ? (
               <div className="cp-em">
                 <h3>No drops yet</h3>
+                <p>{isCurrentUser ? "Your first Drop will show up here. Share a video, a design pack or a sound." : "Nothing is live right now. Check back soon."}</p>
                 {isCurrentUser ? (
                   <Link to="/drops/create" className="cp-bt cp-bt--p">
-                    Create a Drop
+                    <IconPlus /> Create Drop
                   </Link>
                 ) : null}
               </div>
@@ -390,6 +429,7 @@ const Profile = function Profile() {
 
         {tab === 'library' && showLibraryTab ? (
           <div className="cp-sf">
+            <p className="cp-lh">Claimed and purchased · only you can see this</p>
             {libraryLoading ? (
               <div className="cp-loading">Loading library...</div>
             ) : libraryItems.length === 0 ? (
@@ -400,12 +440,27 @@ const Profile = function Profile() {
                 </Link>
               </div>
             ) : (
-              <div className="cp-gr">
-                {libraryItems.map(function (item) {
-                  var drop = item.drop || item;
-                  return <DropCell key={item.id || drop.id} drop={drop} />;
-                })}
-              </div>
+              libraryItems.map(function (item) {
+                var drop = item.drop || item;
+                var status = item.status || (item.isPurchased ? 'Purchased' : 'Claimed');
+                var date = drop.createdAt ? new Date(drop.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : '';
+                var handle = displayUsername((drop.creator && drop.creator.username) || (profileUser && profileUser.username));
+                return (
+                  <Link key={item.id || drop.id} to={'/drops/' + (drop.slug || drop.id)} className="cp-rw">
+                    <div className="cp-th">
+                      <DropThumb drop={drop} />
+                    </div>
+                    <div className="cp-ri">
+                      <b>{drop.title || 'Drop'}</b>
+                      <span>
+                        <span className={'cp-sx' + (status === 'Purchased' ? ' cp-sx--pu' : '')}>{status}</span>
+                        @{handle} · {date}
+                      </span>
+                    </div>
+                    <button type="button" className="cp-bt">Open</button>
+                  </Link>
+                );
+              })
             )}
           </div>
         ) : null}

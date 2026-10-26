@@ -19,6 +19,29 @@
   -webkit-backdrop-filter: none !important;
 }
 
+.tt-share-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 6px 4px;
+  border: none !important;
+  border-radius: 0;
+  background: transparent !important;
+  color: #ffffff;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.tt-share-btn svg {
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
+}
+
 .tt-like-btn svg {
   width: 28px;
   height: 28px;

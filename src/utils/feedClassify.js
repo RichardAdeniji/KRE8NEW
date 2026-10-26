@@ -121,14 +121,12 @@ export function rankForYou(drops) {
 
 export function filterByTab(drops, tab) {
   const list = drops || [];
-  if (tab === 'content') return list.filter(isMediaContent);
   if (tab === 'resources') return list.filter(isResourceContent);
-  // for-you: keep backend ranking order
+  // for-you: keep backend ranking order (includes all content now that Content tab is removed)
   return list;
 }
 
 export const FEED_TABS = [
   { id: 'for-you', label: 'For you', blurb: '' },
-  { id: 'content', label: 'Content', blurb: '' },
   { id: 'resources', label: 'Resources', blurb: '' },
 ];

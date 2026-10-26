@@ -70,6 +70,8 @@ async function getSignedR2Url(key, expiresIn = 3600) {
     const command = new GetObjectCommand({
       Bucket: BUCKET_NAME,
       Key: key,
+      ResponseCacheControl: 'public, max-age=300, s-maxage=600',
+      ResponseExpires: new Date(Date.now() + expiresIn * 1000).toISOString(),
     });
 
     const signedUrl = await getSignedUrl(r2Client, command, { expiresIn });

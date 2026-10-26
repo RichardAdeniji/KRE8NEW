@@ -364,6 +364,7 @@ model DropAsset {
   assetType   String
   accessLevel DropAssetAccessLevel @default(private)
   sortOrder   Int                  @default(0)
+  thumbnailUrl String?
   createdAt   DateTime             @default(now())
   updatedAt   DateTime             @updatedAt
   drop Drop @relation(fields: [dropId], references: [id], onDelete: Cascade)

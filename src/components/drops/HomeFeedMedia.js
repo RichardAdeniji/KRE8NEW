@@ -3,7 +3,7 @@ import DropMediaPreview, { isAudioUrl, isVideoUrl } from './DropMediaPreview';
 import DropPhotoCarousel from './DropPhotoCarousel';
 import { getAssetStreamUrl, getAssetDownloadUrl } from '../../utils/dropsApi';
 import { isPhotoDrop } from '../../utils/feedClassify';
-import { getCachedStream } from '../../utils/feedPreload';
+import { getCachedStream, markUrlVisited } from '../../utils/feedPreload';
 
 function initials(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
@@ -147,6 +147,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({ drop, free, playFull, 
       setStreamSrc(hit.url);
       setStreamKind(hit.mediaKind || primary.mediaKind);
       setStreamTried(true);
+      markUrlVisited(hit.url);
       return undefined;
     }
 
@@ -160,6 +161,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({ drop, free, playFull, 
         if (data?.success && data.url) {
           setStreamSrc(data.url);
           setStreamKind(data.mediaKind || primary.mediaKind);
+          markUrlVisited(data.url);
         }
       })
       .catch(() => {})

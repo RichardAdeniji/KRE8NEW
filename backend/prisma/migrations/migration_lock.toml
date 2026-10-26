@@ -1,1 +1,5 @@
 provider = "postgresql"
+
+[[migrations]]
+name = "20261026150000_add_asset_thumbnail"
+

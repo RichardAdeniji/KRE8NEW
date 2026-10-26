@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FaHome, FaBars, FaPlus, FaHeart, FaRegHeart } from 'react-icons/fa';
+import { FaHome, FaBars, FaPlus, FaHeart, FaRegHeart, FaShare } from 'react-icons/fa';
+import { toast } from 'react-toastify';
 import { FEED_TABS } from '../../utils/feedClassify';
 import { initials, isFreeDrop, FeedMediaCard } from './HomeFeedMedia';
-import { mediaWindowSize, prefersReducedData } from '../../utils/feedPreload';
+import { mediaWindowSize, prefersReducedData, preloadVideo } from '../../utils/feedPreload';
 import {
   getAssetStreamUrl,
   trackDropInteraction,
@@ -113,6 +114,47 @@ const FeedPost = React.memo(function FeedPost({
     [drop.id]
   );
 
+  const onShare = useCallback(
+    async function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!drop.id) return;
+      const url = window.location.origin + '/drops/' + (drop.slug || drop.id);
+      const title = drop.title || 'KRE8 Drop';
+      const shareData = {
+        title: title,
+        url: url,
+      };
+
+      try {
+        if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
+          await navigator.share(shareData);
+        } else {
+          await navigator.clipboard.writeText(url);
+          toast.success('Link copied to clipboard');
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = url;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            toast.success('Link copied to clipboard');
+          } catch (fallbackErr) {
+            toast.error('Could not copy link');
+          }
+        }
+      }
+    },
+    [drop.id, drop.slug, drop.title]
+  );
+
   return (
     <article className={'tt-post' + (free ? ' tt-post--free' : ' tt-post--paid')} data-drop-id={drop.id}>
       <div className="tt-post-media">
@@ -155,6 +197,14 @@ const FeedPost = React.memo(function FeedPost({
         >
           {liked ? <FaHeart aria-hidden /> : <FaRegHeart aria-hidden />}
           <span className="tt-like-count">{likeCount > 0 ? likeCount : 'Like'}</span>
+        </button>
+        <button
+          type="button"
+          className="tt-share-btn"
+          aria-label="Share"
+          onClick={onShare}
+        >
+          <FaShare aria-hidden />
         </button>
       </div>
 
@@ -216,7 +266,11 @@ function StreamWarmer({ drop, free, playFull }) {
       if (!(free || playFull || primary.mediaKind === 'video')) return undefined;
 
       getAssetStreamUrl(drop.id, primary.id)
-        .then(function () {})
+        .then(function (data) {
+          if (data && data.success && data.url && primary.mediaKind === 'video') {
+            preloadVideo(data.url);
+          }
+        })
         .catch(function () {});
 
       return function () {};
@@ -399,11 +453,9 @@ const StaffFeedView = React.memo(function StaffFeedView({
         {!initialLoad && drops.length > 0 && visible.length === 0 && (
           <div className="tt-empty">
             <p>
-              {tab === 'content'
-                ? 'No content Drops yet.'
-                : tab === 'resources'
-                  ? 'No resource Drops yet.'
-                  : 'Nothing to show here yet.'}
+              {tab === 'resources'
+                ? 'No resource Drops yet.'
+                : 'Nothing to show here yet.'}
             </p>
             <button type="button" className="tt-btn" onClick={function () { setTab('for-you'); }}>
               Back to For you
