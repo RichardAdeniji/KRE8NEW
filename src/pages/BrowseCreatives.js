@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import Navbar from '../components/Navbar';
 import { buildApiUrl } from '../utils/api';
 import './BrowseCreatives.css';
 import { CreatorsGridSkeleton } from '../components/Skeleton';
@@ -123,8 +122,6 @@ const BrowseCreatives = () => {
 
   return (
     <div className="browse-creatives-page">
-      <Navbar />
-
       <main className="browse-creatives-container">
         <div className="browse-creatives-header">
           <div className="browse-creatives-header-content">
