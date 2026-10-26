@@ -205,6 +205,7 @@ const HomeFeedPage = function HomeFeedPage() {
         var data = await fetchDrops({
           page: pageNum,
           limit: PAGE_SIZE,
+          ranked: true,
           signal: controller ? controller.signal : undefined,
         });
 
