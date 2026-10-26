@@ -4,7 +4,6 @@ import { buildApiUrl } from '../utils/api';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
-import Navbar from '../components/Navbar';
 import '../styles/GigsPage.css';
 import GigCard from '../components/gigs/GigCard';
 import { GigsGridSkeleton } from '../components/Skeleton';
@@ -186,7 +185,6 @@ const GigsPage = () => {
         <title>Find Jobs & Gigs - KRE8 Marketplace</title>
         <meta name="description" content="Browse and find job opportunities on KRE8. Find creative gigs, remote jobs, and full-time positions across various categories like design, development, writing, and more." />
       </Helmet>
-      <Navbar />
       <div className="gigs-page">
         <div className="gigs-header">
           <h1>Browse <span className="highlight">Jobs</span></h1>
