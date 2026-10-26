@@ -132,6 +132,13 @@
   height: 0;
 }
 
+.tt-post-wrap {
+  height: 100%;
+  min-height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
 .tt-post {
   position: relative;
   width: 100%;
@@ -139,8 +146,6 @@
   min-height: 100%;
   max-height: 100%;
   flex-shrink: 0;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
   background: #0a0a0a;
   overflow: hidden;
   box-sizing: border-box;
@@ -174,10 +179,11 @@
 .tt-post-overlay {
   position: absolute;
   left: 0;
-  right: 0;
+  right: 72px;
   bottom: 0;
   z-index: 10;
-  padding: 0 14px calc(18px + env(safe-area-inset-bottom, 0px));
+  /* Clear bottom nav (~56px) + safe area */
+  padding: 0 14px calc(72px + env(safe-area-inset-bottom, 0px));
   background: linear-gradient(
     0deg,
     rgba(0, 0, 0, 0.72) 0%,
@@ -193,6 +199,68 @@
 
 .tt-post-overlay > * {
   pointer-events: auto;
+}
+
+/* Like rail — right side, above bottom nav */
+.tt-side-actions {
+  position: absolute;
+  right: 10px;
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  z-index: 28;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+.tt-like-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 52px;
+  padding: 10px 8px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background: rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+  cursor: pointer;
+  font: 700 12px Figtree, system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.tt-like-btn svg {
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+
+.tt-like-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.tt-like-btn--on {
+  color: #ff5a7a;
+  border-color: rgba(255, 90, 122, 0.65);
+  background: rgba(40, 8, 16, 0.72);
+}
+
+.tt-like-count {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  color: #ffffff;
+}
+
+.tt-like-btn--on .tt-like-count {
+  color: #ffc0cb;
 }
 
 .tt-creator {
@@ -246,7 +314,7 @@
 }
 
 .tt-caption {
-  max-width: 85%;
+  max-width: 100%;
 }
 
 .tt-caption-title {
@@ -268,45 +336,6 @@
   line-height: 1.4;
   color: rgba(244, 241, 236, 0.88);
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
-}
-
-.tt-post-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 2px;
-}
-
-.tt-like-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(0, 0, 0, 0.35);
-  color: #f4f1ec;
-  cursor: pointer;
-  font: 700 13px Figtree, system-ui, sans-serif;
-  -webkit-tap-highlight-color: transparent;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-.tt-like-btn:disabled {
-  opacity: 0.7;
-  cursor: wait;
-}
-
-.tt-like-btn--on {
-  color: #ff5a7a;
-  border-color: rgba(255, 90, 122, 0.55);
-  background: rgba(255, 90, 122, 0.18);
-}
-
-.tt-like-count {
-  font-variant-numeric: tabular-nums;
-  min-width: 0.75em;
 }
 
 .tt-sentinel {
@@ -526,7 +555,6 @@
   color: #f4f1ec;
 }
 
-/* Create Drop — elevated leaf plus */
 .tt-nav-item--create {
   color: #ffffff;
 }
