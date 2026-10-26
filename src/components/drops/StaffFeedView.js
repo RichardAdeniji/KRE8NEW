@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FaHome, FaBars, FaPlus } from 'react-icons/fa';
 import { FEED_TABS } from '../../utils/feedClassify';
 import { initials, isFreeDrop, FeedMediaCard } from './HomeFeedMedia';
 import { mediaWindowSize, prefersReducedData } from '../../utils/feedPreload';
@@ -43,7 +42,6 @@ const FeedPost = React.memo(function FeedPost({
                 className="tt-post-poster"
               />
             ) : null}
-            {/* Warm stream URL for the next item without mounting full video */}
             {prefetchMedia ? <StreamWarmer drop={drop} free={free} playFull={playFull} /> : null}
           </div>
         )}
@@ -97,7 +95,6 @@ const FeedPost = React.memo(function FeedPost({
   );
 });
 
-/** Resolves stream URL into cache without mounting a video element */
 function StreamWarmer({ drop, free, playFull }) {
   useEffect(
     function () {
@@ -105,19 +102,13 @@ function StreamWarmer({ drop, free, playFull }) {
       var primary = drop && drop.primaryContent;
       if (!primary || !primary.id) return undefined;
       if (primary.mediaKind !== 'video' && primary.mediaKind !== 'audio') return undefined;
-      // Only warm when user can play (free / entitled) or for public preview paths
       if (!(free || playFull || primary.mediaKind === 'video')) return undefined;
 
-      var cancelled = false;
       getAssetStreamUrl(drop.id, primary.id)
-        .then(function () {
-          /* cached in dropsApi */
-        })
+        .then(function () {})
         .catch(function () {});
 
-      return function () {
-        cancelled = true;
-      };
+      return function () {};
     },
     [drop, free, playFull]
   );
@@ -125,8 +116,6 @@ function StreamWarmer({ drop, free, playFull }) {
 }
 
 const StaffFeedView = React.memo(function StaffFeedView({
-  user,
-  isAdmin,
   tab,
   setTab,
   visible,
@@ -136,11 +125,7 @@ const StaffFeedView = React.memo(function StaffFeedView({
   loading,
   feedRef,
   sentinelRef,
-  settingsOpen,
-  setSettingsOpen,
-  go,
   navigate,
-  logout,
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [windowSize, setWindowSize] = useState(function () {
@@ -261,7 +246,6 @@ const StaffFeedView = React.memo(function StaffFeedView({
 
         {visible.map(function (drop, index) {
           var mediaActive = Math.abs(index - activeIndex) <= windowSize;
-          // Prefetch stream for the immediate next item (one ahead only)
           var prefetchMedia =
             !mediaActive && index === activeIndex + 1 && !prefersReducedData();
           return (
@@ -284,91 +268,6 @@ const StaffFeedView = React.memo(function StaffFeedView({
         <div ref={sentinelRef} className="tt-sentinel" aria-hidden />
         {loading && !initialLoad && <div className="tt-loading-more">Loading more…</div>}
       </div>
-
-      <nav className="tt-bottom-nav" aria-label="Main">
-        <button type="button" className="tt-nav-item tt-nav-item--active" aria-current="page">
-          <FaHome className="tt-nav-icon" aria-hidden />
-          <span className="tt-nav-label">Home</span>
-        </button>
-        <button
-          type="button"
-          className="tt-nav-item"
-          onClick={function () { go('/drops/create'); }}
-          aria-label="Create Drop"
-        >
-          <FaPlus className="tt-nav-icon" aria-hidden />
-          <span className="tt-nav-label">Create</span>
-        </button>
-        <button type="button" className="tt-nav-item" onClick={function () { go('/profile'); }}>
-          <span className="tt-nav-avatar" aria-hidden>
-            {user && user.profilePicture ? (
-              <img src={user.profilePicture} alt="" />
-            ) : (
-              <span className="tt-nav-avatar-fallback">{initials(user && user.fullName)}</span>
-            )}
-          </span>
-          <span className="tt-nav-label">Profile</span>
-        </button>
-        <button
-          type="button"
-          className={'tt-nav-item' + (settingsOpen ? ' tt-nav-item--active' : '')}
-          onClick={function () { setSettingsOpen(function (o) { return !o; }); }}
-          aria-label="Menu"
-          aria-expanded={settingsOpen}
-        >
-          <FaBars className="tt-nav-icon" aria-hidden />
-          <span className="tt-nav-label">Menu</span>
-        </button>
-      </nav>
-
-      {settingsOpen && (
-        <>
-          <button
-            type="button"
-            className="tt-settings-backdrop"
-            aria-label="Close menu"
-            onClick={function () { setSettingsOpen(false); }}
-          />
-          <div className="tt-settings-sheet" role="dialog" aria-label="Menu">
-            <div className="tt-settings-head">
-              <span>Menu</span>
-              <button
-                type="button"
-                className="tt-settings-close"
-                aria-label="Close"
-                onClick={function () { setSettingsOpen(false); }}
-              >
-                ×
-              </button>
-            </div>
-            <button type="button" className="tt-settings-item" onClick={function () { go('/profile'); }}>
-              Edit profile
-            </button>
-            <button type="button" className="tt-settings-item" onClick={function () { go('/wallet'); }}>
-              Wallet
-            </button>
-            {isAdmin && (
-              <button type="button" className="tt-settings-item" onClick={function () { go('/admin/dashboard'); }}>
-                Admin dashboard
-              </button>
-            )}
-            <button type="button" className="tt-settings-item" onClick={function () { go('/privacy'); }}>
-              Help
-            </button>
-            <button
-              type="button"
-              className="tt-settings-item tt-settings-item--muted"
-              onClick={function () {
-                setSettingsOpen(false);
-                logout();
-                navigate('/');
-              }}
-            >
-              Log out
-            </button>
-          </div>
-        </>
-      )}
     </div>
   );
 });
