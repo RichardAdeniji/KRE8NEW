@@ -10,6 +10,7 @@ import {
   likeDrop,
   unlikeDrop,
 } from '../../utils/dropsApi';
+import './HomeFeedLike.css';
 
 /** Fire-and-forget interaction; never blocks UI. */
 function trackQuiet(payload) {
@@ -57,7 +58,6 @@ const FeedPost = React.memo(function FeedPost({
 
   const triggerLikePop = useCallback(function () {
     setLikePop(false);
-    // reflow so class can re-trigger
     window.requestAnimationFrame(function () {
       setLikePop(true);
       if (popTimerRef.current) window.clearTimeout(popTimerRef.current);
