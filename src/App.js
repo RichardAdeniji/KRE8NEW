@@ -29,7 +29,7 @@ import MeetTheTeam from './pages/Founders';
 import Blog from './pages/Blog';
 import BlogPost from './pages/BlogPost';
 import Footer from './components/Footer';
-import BottomNav from './components/BottomNav';
+import Navbar from './components/Navbar';
 import RequireProfile from './components/RequireProfile';
 import RequireStaff from './components/RequireStaff';
 import AuthPage from './pages/AuthPage';
@@ -63,13 +63,13 @@ const AuthModeRedirect = ({ mode }) => {
 };
 
 /**
- * Universal bottom nav (home-feed style) for the whole app.
- * Hidden on landing, auth flows, and admin login.
+ * Single universal Navbar for the public app.
+ * Hidden on: landing (/), auth flows, admin login, and the staff home feed.
  */
-const ConditionalBottomNav = () => {
+const ConditionalNavbar = () => {
   const { pathname } = useLocation();
   if (pathname === '/') return null;
-  const noNavPrefixes = [
+  const noNavbarPrefixes = [
     '/auth',
     '/login',
     '/signup',
@@ -80,34 +80,12 @@ const ConditionalBottomNav = () => {
     '/choose-type',
     '/admin/login',
     '/admin/signup',
+    '/home',
   ];
-  if (noNavPrefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
+  if (noNavbarPrefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
     return null;
   }
-  return <BottomNav />;
-};
-
-const AppShell = ({ children }) => {
-  const { pathname } = useLocation();
-  const hideBottom =
-    pathname === '/' ||
-    [
-      '/auth',
-      '/login',
-      '/signup',
-      '/register',
-      '/forgot-password',
-      '/reset-password',
-      '/complete-profile',
-      '/choose-type',
-      '/admin/login',
-      '/admin/signup',
-    ].some((p) => pathname === p || pathname.startsWith(p + '/'));
-  return (
-    <div className={'App' + (hideBottom ? '' : ' has-bottom-nav')}>
-      {children}
-    </div>
-  );
+  return <Navbar />;
 };
 
 const ConditionalFooter = () => {
@@ -157,8 +135,9 @@ function App() {
       <UserProvider>
         <NotificationProvider>
           <Router>
-            <AppShell>
+            <div className="App">
               <ScrollToTop />
+              <ConditionalNavbar />
               <RequireProfile>
               <Routes>
                 <Route path="/" element={<LandingOrHome />} />
@@ -205,8 +184,7 @@ function App() {
                 <Route path="*" element={<ErrorPage />} />
               </Routes>
               </RequireProfile>
-              <ConditionalBottomNav />
-            </AppShell>
+            </div>
             <ConditionalFooter />
             <ToastContainer
               position="top-right"
