@@ -1,10 +1,20 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FaHome, FaBars, FaPlus } from 'react-icons/fa';
+import { FaHome, FaBars, FaPlus, FaHeart, FaRegHeart } from 'react-icons/fa';
 import { FEED_TABS } from '../../utils/feedClassify';
 import { initials, isFreeDrop, FeedMediaCard } from './HomeFeedMedia';
 import { mediaWindowSize, prefersReducedData } from '../../utils/feedPreload';
-import { getAssetStreamUrl } from '../../utils/dropsApi';
+import {
+  getAssetStreamUrl,
+  trackDropInteraction,
+  likeDrop,
+  unlikeDrop,
+} from '../../utils/dropsApi';
+
+/** Fire-and-forget interaction; never blocks UI. */
+function trackQuiet(payload) {
+  trackDropInteraction(payload).catch(function () {});
+}
 
 const FeedPost = React.memo(function FeedPost({
   drop,
@@ -26,6 +36,57 @@ const FeedPost = React.memo(function FeedPost({
     : function () {
         navigate(href);
       };
+
+  const [liked, setLiked] = useState(!!drop.likedByMe);
+  const [likeCount, setLikeCount] = useState(
+    typeof drop.likeCount === 'number' ? drop.likeCount : drop._count && drop._count.likes ? drop._count.likes : 0
+  );
+  const [likeBusy, setLikeBusy] = useState(false);
+
+  const onToggleLike = useCallback(
+    async function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (likeBusy || !drop.id) return;
+      setLikeBusy(true);
+      var wasLiked = liked;
+      setLiked(!wasLiked);
+      setLikeCount(function (c) {
+        return Math.max(0, c + (wasLiked ? -1 : 1));
+      });
+      try {
+        var res = wasLiked ? await unlikeDrop(drop.id) : await likeDrop(drop.id);
+        if (res && res.success) {
+          if (typeof res.likeCount === 'number') setLikeCount(res.likeCount);
+          if (typeof res.liked === 'boolean') setLiked(res.liked);
+        } else {
+          setLiked(wasLiked);
+          setLikeCount(function (c) {
+            return Math.max(0, c + (wasLiked ? 1 : -1));
+          });
+        }
+      } catch (err) {
+        setLiked(wasLiked);
+        setLikeCount(function (c) {
+          return Math.max(0, c + (wasLiked ? 1 : -1));
+        });
+      }
+      setLikeBusy(false);
+    },
+    [drop.id, liked, likeBusy]
+  );
+
+  const onProfileClick = useCallback(
+    function () {
+      if (!drop.id) return;
+      trackQuiet({
+        dropId: drop.id,
+        eventType: 'profile_visit',
+        idempotencyKey: 'pv-' + drop.id + '-' + Math.floor(Date.now() / 60000),
+      });
+    },
+    [drop.id]
+  );
 
   return (
     <article className={'tt-post' + (free ? ' tt-post--free' : ' tt-post--paid')} data-drop-id={drop.id}>
@@ -50,7 +111,7 @@ const FeedPost = React.memo(function FeedPost({
 
       <div className="tt-post-overlay">
         {profileTo ? (
-          <Link to={profileTo} className="tt-creator">
+          <Link to={profileTo} className="tt-creator" onClick={onProfileClick}>
             {creator.profilePicture ? (
               <img src={creator.profilePicture} alt="" className="tt-creator-avatar" loading="lazy" decoding="async" />
             ) : (
@@ -90,6 +151,20 @@ const FeedPost = React.memo(function FeedPost({
                 : drop.description}
             </p>
           )}
+        </div>
+
+        <div className="tt-post-actions">
+          <button
+            type="button"
+            className={'tt-like-btn' + (liked ? ' tt-like-btn--on' : '')}
+            aria-label={liked ? 'Unlike' : 'Like'}
+            aria-pressed={liked}
+            disabled={likeBusy}
+            onClick={onToggleLike}
+          >
+            {liked ? <FaHeart aria-hidden /> : <FaRegHeart aria-hidden />}
+            {likeCount > 0 ? <span className="tt-like-count">{likeCount}</span> : null}
+          </button>
         </div>
       </div>
     </article>
@@ -140,6 +215,9 @@ const StaffFeedView = React.memo(function StaffFeedView({
   });
   const postRefs = useRef([]);
   const activeIndexRef = useRef(0);
+  const impressedRef = useRef(new Set());
+  const qualifiedRef = useRef(new Set());
+  const dwellTimerRef = useRef(null);
 
   useEffect(function () {
     setWindowSize(mediaWindowSize());
@@ -156,6 +234,46 @@ const StaffFeedView = React.memo(function StaffFeedView({
     setActiveIndex(0);
     postRefs.current = [];
   }, [tab]);
+
+  // Track impression + qualified view after short dwell on active post
+  useEffect(
+    function () {
+      var drop = visible[activeIndex];
+      if (!drop || !drop.id) return undefined;
+
+      if (!impressedRef.current.has(drop.id)) {
+        impressedRef.current.add(drop.id);
+        trackQuiet({
+          dropId: drop.id,
+          eventType: 'impression',
+          idempotencyKey: 'imp-' + drop.id,
+        });
+      }
+
+      if (dwellTimerRef.current) {
+        window.clearTimeout(dwellTimerRef.current);
+      }
+      dwellTimerRef.current = window.setTimeout(function () {
+        if (qualifiedRef.current.has(drop.id)) return;
+        if (activeIndexRef.current !== activeIndex) return;
+        qualifiedRef.current.add(drop.id);
+        trackQuiet({
+          dropId: drop.id,
+          eventType: 'qualified_view',
+          watchSeconds: 3,
+          idempotencyKey: 'qv-' + drop.id,
+        });
+      }, 3000);
+
+      return function () {
+        if (dwellTimerRef.current) {
+          window.clearTimeout(dwellTimerRef.current);
+          dwellTimerRef.current = null;
+        }
+      };
+    },
+    [activeIndex, visible]
+  );
 
   useEffect(function () {
     var root = feedRef && feedRef.current;
@@ -179,6 +297,15 @@ const StaffFeedView = React.memo(function StaffFeedView({
           }
         });
         if (best !== activeIndexRef.current && bestRatio >= 0.4) {
+          // Quick skip of previous post (left before qualified dwell)
+          var prev = visible[activeIndexRef.current];
+          if (prev && prev.id && !qualifiedRef.current.has(prev.id)) {
+            trackQuiet({
+              dropId: prev.id,
+              eventType: 'skip',
+              idempotencyKey: 'skip-' + prev.id,
+            });
+          }
           activeIndexRef.current = best;
           setActiveIndex(best);
         }
