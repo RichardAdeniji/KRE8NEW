@@ -130,6 +130,8 @@ model User {
   creatorPayouts     CreatorPayout[]
   creatorBankAccount CreatorBankAccount?
   dropEvents         DropEvent[]          @relation("DropEventActor")
+  dropLikes          DropLike[]
+  dropInteractions   DropInteraction[]
 
   @@map("users")
 }
@@ -342,6 +344,9 @@ model Drop {
   purchases    DropPurchase[]
   entitlements DropEntitlement[]
   events       DropEvent[]
+  likes        DropLike[]
+  interactions DropInteraction[]
+  engagementStats DropEngagementStats?
   @@index([creatorId])
   @@index([status])
   @@index([saleEndsAt])
@@ -485,4 +490,56 @@ model DropEvent {
   @@index([eventType])
   @@index([createdAt])
   @@map("drop_events")
+}
+
+/// Unique like per user×drop — preference signal + engagement
+model DropLike {
+  id        String   @id @default(uuid())
+  userId    String
+  dropId    String
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  drop Drop @relation(fields: [dropId], references: [id], onDelete: Cascade)
+  @@unique([userId, dropId])
+  @@index([dropId])
+  @@index([userId])
+  @@map("drop_likes")
+}
+
+/// Immutable-ish interaction log for ranking (idempotent via userId+idempotencyKey)
+model DropInteraction {
+  id             String   @id @default(uuid())
+  userId         String
+  dropId         String
+  creatorId      String?
+  category       String?
+  eventType      String
+  idempotencyKey String?
+  metadata       String?
+  createdAt      DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  drop Drop @relation(fields: [dropId], references: [id], onDelete: Cascade)
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([dropId, eventType])
+  @@index([eventType, createdAt])
+  @@map("drop_interactions")
+}
+
+/// Per-drop engagement aggregates for Factor B
+model DropEngagementStats {
+  dropId          String   @id
+  likes           Int      @default(0)
+  saves           Int      @default(0)
+  shares          Int      @default(0)
+  qualifiedViews  Int      @default(0)
+  impressions     Int      @default(0)
+  profileVisits   Int      @default(0)
+  hireClicks      Int      @default(0)
+  skips           Int      @default(0)
+  completions     Int      @default(0)
+  updatedAt       DateTime @updatedAt
+  createdAt       DateTime @default(now())
+  drop Drop @relation(fields: [dropId], references: [id], onDelete: Cascade)
+  @@map("drop_engagement_stats")
 }
