@@ -1,0 +1,239 @@
+/**
+ * Creative Highlights feed orchestration.
+ */
+
+const {
+  isFreePrice,
+  isDropOnSale,
+  pickPrimaryContentAsset,
+  pickPhotoAssets,
+  autoCloseExpiredDrops,
+  autoPublishScheduledDrops,
+} = require('../dropService');
+const { CANDIDATE } = require('./rankingConfig');
+const { scoreCandidate } = require('./scoringService');
+const { applyDiversity, filterRecentExposures } = require('./diversityService');
+const { getUserRecommendationContext } = require('./interestService');
+
+function mapPublicDrop(d) {
+  const free = isFreePrice(d.price);
+  const primaryContent = pickPrimaryContentAsset(d.assets);
+  const photos = pickPhotoAssets(d.assets);
+  const { assets, ...rest } = d;
+  return {
+    ...rest,
+    onSale: isDropOnSale(d),
+    isFree: free,
+    hasAccess: free,
+    photos,
+    assets: photos.length
+      ? photos
+      : (assets || []).map((a) => ({
+          id: a.id,
+          fileName: a.fileName,
+          contentType: a.contentType,
+          assetType: a.assetType,
+          accessLevel: a.accessLevel,
+          sortOrder: a.sortOrder,
+        })),
+    primaryContent:
+      free ||
+      primaryContent?.accessLevel === 'public' ||
+      primaryContent?.accessLevel === 'preview'
+        ? primaryContent
+        : primaryContent
+          ? {
+              id: primaryContent.id,
+              mediaKind: primaryContent.mediaKind,
+              assetType: primaryContent.assetType,
+              accessLevel: primaryContent.accessLevel,
+              fileName: primaryContent.fileName,
+              contentType: primaryContent.contentType,
+            }
+          : null,
+  };
+}
+
+async function loadEngagementMap(prisma, dropIds) {
+  const map = Object.create(null);
+  if (!dropIds.length) return map;
+  if (prisma.dropEngagementStats) {
+    try {
+      const rows = await prisma.dropEngagementStats.findMany({
+        where: { dropId: { in: dropIds } },
+      });
+      for (const r of rows) {
+        map[r.dropId] = {
+          likes: r.likes,
+          qualifiedViews: r.qualifiedViews,
+          saves: r.saves,
+          shares: r.shares,
+          profileVisits: r.profileVisits,
+          hireClicks: r.hireClicks,
+        };
+      }
+    } catch (_) {
+      /* missing table */
+    }
+  }
+  // Fallback: purchase counts already on drop._count
+  return map;
+}
+
+async function loadCreatorMeta(prisma, creatorIds) {
+  const meta = Object.create(null);
+  if (!creatorIds.length) return meta;
+  for (const id of creatorIds) {
+    meta[id] = { exposureCount: 0, isNew: false };
+  }
+  try {
+    const drops = await prisma.drop.groupBy({
+      by: ['creatorId'],
+      where: { creatorId: { in: creatorIds }, status: { in: ['live', 'closed'] } },
+      _count: { _all: true },
+      _min: { publishAt: true, createdAt: true },
+    });
+    const now = Date.now();
+    for (const row of drops) {
+      const first = row._min.publishAt || row._min.createdAt;
+      const ageDays = first ? (now - new Date(first).getTime()) / 86400000 : 999;
+      meta[row.creatorId] = {
+        exposureCount: row._count._all,
+        isNew: ageDays <= 21 && row._count._all <= 3,
+      };
+    }
+  } catch (_) {
+    /* ignore */
+  }
+  return meta;
+}
+
+async function fetchCandidateDrops(prisma, { limit = CANDIDATE.poolSize } = {}) {
+  await Promise.all([autoCloseExpiredDrops(prisma), autoPublishScheduledDrops(prisma)]);
+
+  return prisma.drop.findMany({
+    where: { status: { in: ['live', 'closed'] } },
+    include: {
+      creator: {
+        select: {
+          id: true,
+          fullName: true,
+          username: true,
+          profilePicture: true,
+        },
+      },
+      assets: {
+        orderBy: { sortOrder: 'asc' },
+        select: {
+          id: true,
+          fileName: true,
+          contentType: true,
+          assetType: true,
+          accessLevel: true,
+          sortOrder: true,
+        },
+      },
+      _count: { select: { purchases: true } },
+    },
+    orderBy: [{ publishAt: 'desc' }, { createdAt: 'desc' }],
+    take: Math.min(limit, 200),
+  });
+}
+
+/**
+ * Ranked feed page for a user (or cold-start anonymous-style when user null).
+ */
+async function getRankedFeed(prisma, {
+  user = null,
+  page = 1,
+  limit = 12,
+  excludeIds = [],
+} = {}) {
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const pageSize = Math.min(Math.max(1, parseInt(limit, 10) || 12), 50);
+
+  const candidates = await fetchCandidateDrops(prisma);
+  const dropIds = candidates.map((d) => d.id);
+  const creatorIds = [...new Set(candidates.map((d) => d.creatorId))];
+
+  const [ctx, engagementMap, creatorMeta] = await Promise.all([
+    user ? getUserRecommendationContext(prisma, user) : Promise.resolve({
+      interests: {},
+      hiringByCategory: {},
+      affinityByCreator: {},
+    }),
+    loadEngagementMap(prisma, dropIds),
+    loadCreatorMeta(prisma, creatorIds),
+  ]);
+
+  // Seed engagement from purchases when stats empty
+  for (const d of candidates) {
+    if (!engagementMap[d.id]) {
+      engagementMap[d.id] = {
+        likes: 0,
+        qualifiedViews: 0,
+        saves: 0,
+        shares: 0,
+        profileVisits: 0,
+        hireClicks: 0,
+      };
+    }
+    // Purchases as weak engagement proxy until likes/views accumulate
+    const purchases = (d._count && d._count.purchases) || 0;
+    if (purchases > 0) {
+      engagementMap[d.id].hireClicks = Math.max(
+        engagementMap[d.id].hireClicks,
+        purchases
+      );
+      engagementMap[d.id].qualifiedViews = Math.max(
+        engagementMap[d.id].qualifiedViews,
+        purchases * 3
+      );
+    }
+  }
+
+  let scored = candidates.map((drop) => {
+    const { score, factors } = scoreCandidate({
+      drop,
+      userInterests: ctx.interests,
+      userHiringByCategory: ctx.hiringByCategory,
+      affinity: ctx.affinityByCreator[drop.creatorId],
+      engagementStats: engagementMap[drop.id],
+      creatorMeta: creatorMeta[drop.creatorId],
+    });
+    return { drop, score, factors };
+  });
+
+  scored.sort((a, b) => b.score - a.score || String(b.drop.id).localeCompare(String(a.drop.id)));
+
+  if (excludeIds && excludeIds.length) {
+    scored = filterRecentExposures(scored, excludeIds);
+  }
+
+  scored = applyDiversity(scored);
+
+  const total = scored.length;
+  const start = (pageNum - 1) * pageSize;
+  const pageItems = scored.slice(start, start + pageSize);
+
+  return {
+    success: true,
+    drops: pageItems.map((item) => ({
+      ...mapPublicDrop(item.drop),
+      // Do not expose internal factors to clients in production payloads
+    })),
+    pagination: {
+      total,
+      page: pageNum,
+      limit: pageSize,
+      totalPages: Math.ceil(total / pageSize) || 1,
+    },
+    ranking: 'personalized_v1',
+  };
+}
+
+module.exports = {
+  getRankedFeed,
+  fetchCandidateDrops,
+  mapPublicDrop,
+};
