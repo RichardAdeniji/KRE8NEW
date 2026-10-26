@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
-import Navbar from '../components/Navbar';
 import EditProfileModal from '../components/EditProfileModal';
 import ProfileRoleBadges from '../components/ProfileRoleBadges';
 import { buildSocialLink, socialDisplayLabel, hasAnySocial } from '../utils/helpers';
@@ -72,7 +71,6 @@ const ProfileRegular = ({
       <Helmet>
         <title>{displayName} · KRE8</title>
       </Helmet>
-      <Navbar />
 
       <div className="profile-main-wrapper">
         <div className="profile-title-bar">

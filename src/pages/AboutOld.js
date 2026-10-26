@@ -1,11 +1,9 @@
 import React from 'react';
-import Navbar from '../components/Navbar';
 import './About.css';
 
 const About = () => {
   return (
     <div>
-      <Navbar />
       <div className="about-us-page">
       {/* Our Mission Section */}
       <section className="mission-section">
