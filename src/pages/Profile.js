@@ -65,7 +65,6 @@ const Profile = function Profile() {
 
   var requestIdRef = useRef(0);
   var dropsAccess = canAccessDrops(currentUser);
-  var viewerIsStaff = isStaff(currentUser);
   var viewingOther = Boolean(routeUsername);
   var showLibraryTab = isCurrentUser && dropsAccess;
   var ownerIsStaff = isStaff(profileUser);
@@ -322,7 +321,7 @@ const Profile = function Profile() {
           <div className="cp-id">
             <h1 className="cp-un">{displayName}</h1>
             <p className="cp-lh">@{handle}</p>
-            <ProfileRoleBadges user={profileUser} />
+            <ProfileRoleBadges profileUser={profileUser} viewer={currentUser} />
             {profileUser.bio ? <p className="cp-bio">{profileUser.bio}</p> : null}
             {profileUser.location ? (
               <p className="cp-lc">
