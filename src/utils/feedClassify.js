@@ -1,6 +1,7 @@
 /**
  * Home feed classification for Drops.
  * Content = watch/listen/photo media · Resources = packs, courses, assets, etc.
+ * For you = server ranked order (do not re-sort client-side).
  */
 
 const MEDIA_CATEGORIES = new Set(['Video content', 'Music', 'Tutorials', 'Photos']);
@@ -113,6 +114,7 @@ export function popularityScore(drop) {
   return sales * 10 + liveBoost + recencyBoost;
 }
 
+/** Legacy client ranking — prefer server ranked feed. */
 export function rankForYou(drops) {
   return [...drops].sort((a, b) => popularityScore(b) - popularityScore(a));
 }
@@ -121,7 +123,8 @@ export function filterByTab(drops, tab) {
   const list = drops || [];
   if (tab === 'content') return list.filter(isMediaContent);
   if (tab === 'resources') return list.filter(isResourceContent);
-  return rankForYou(list);
+  // for-you: keep backend ranking order
+  return list;
 }
 
 export const FEED_TABS = [
