@@ -159,15 +159,6 @@ const BottomNav = () => {
                 ×
               </button>
             </div>
-            <button
-              type="button"
-              className="bn-sheet-item"
-              onClick={function () {
-                go('/profile');
-              }}
-            >
-              Edit profile
-            </button>
             {dropsUser && (
               <button
                 type="button"
@@ -179,6 +170,15 @@ const BottomNav = () => {
                 Wallet
               </button>
             )}
+            <button
+              type="button"
+              className="bn-sheet-item"
+              onClick={function () {
+                go('/blog');
+              }}
+            >
+              Blog
+            </button>
             {isAdmin && (
               <button
                 type="button"

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
@@ -13,11 +13,12 @@ import {
   resolveDropCategory,
   appendCategoryExtras,
 } from '../../constants/dropCategories';
+import { fetchBanks, getSavedBank, saveBank, resolveBankAccount } from '../../utils/walletApi';
 import './drops-shared.css';
 
 const CreateDropPage = () => {
   const navigate = useNavigate();
-  const { isAuthenticated, loading: authLoading } = useUser();
+  const { isAuthenticated, loading: authLoading, user } = useUser();
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [createdId, setCreatedId] = useState(null);
@@ -34,11 +35,52 @@ const CreateDropPage = () => {
   const [contentFile, setContentFile] = useState(null);
   const [photoFiles, setPhotoFiles] = useState([]);
   const [coverFile, setCoverFile] = useState(null);
+  
+  // Bank account modal state
+  const [showBankModal, setShowBankModal] = useState(false);
+  const [banks, setBanks] = useState([]);
+  const [savedBank, setSavedBank] = useState(null);
+  const [bankForm, setBankForm] = useState({
+    bankCode: '',
+    bankName: '',
+    accountNumber: '',
+    accountName: '',
+  });
+  const [bankLoading, setBankLoading] = useState(false);
+  const [hasBankAccount, setHasBankAccount] = useState(false);
 
   React.useEffect(() => {
     if (authLoading) return;
     if (!isAuthenticated) navigate(loginPath('/drops/create'));
   }, [authLoading, isAuthenticated, navigate]);
+
+  // Load banks and check for saved bank account
+  useEffect(() => {
+    const loadBankInfo = async () => {
+      try {
+        const [banksRes, bankRes] = await Promise.all([
+          fetchBanks(),
+          getSavedBank(),
+        ]);
+        if (banksRes.success) setBanks(banksRes.banks || []);
+        if (bankRes.success) {
+          setSavedBank(bankRes.bank);
+          setHasBankAccount(!!bankRes.bank);
+          if (bankRes.bank) {
+            setBankForm({
+              bankCode: bankRes.bank.bankCode || '',
+              bankName: bankRes.bank.bankName || '',
+              accountNumber: bankRes.bank.accountNumber || '',
+              accountName: bankRes.bank.accountName || '',
+            });
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load bank info:', err);
+      }
+    };
+    loadBankInfo();
+  }, []);
 
   const update = (key, val) => setForm((f) => ({ ...f, [key]: val }));
   const updateExtra = (key, val) => setExtras((e) => ({ ...e, [key]: val }));
@@ -122,6 +164,12 @@ const CreateDropPage = () => {
   };
 
   const handleSubmit = async (publishAfter) => {
+    // Check if user has bank account before publishing first drop
+    if (publishAfter && !hasBankAccount) {
+      setShowBankModal(true);
+      return;
+    }
+
     setSubmitting(true);
     try {
       let dropId = createdId;
@@ -209,6 +257,48 @@ const CreateDropPage = () => {
     } finally {
       setSubmitting(false);
       setUploading(false);
+    }
+  };
+
+  const handleResolveBank = async () => {
+    if (!bankForm.bankCode || !bankForm.accountNumber) {
+      toast.error('Select a bank and enter account number');
+      return;
+    }
+    setBankLoading(true);
+    try {
+      const data = await resolveBankAccount(bankForm.accountNumber, bankForm.bankCode);
+      if (data.success) {
+        setBankForm((f) => ({
+          ...f,
+          accountNumber: data.accountNumber || f.accountNumber,
+          accountName: data.accountName || f.accountName,
+        }));
+        toast.success(`Account name: ${data.accountName}`);
+      } else toast.error(data.error || data.message || 'Could not resolve account');
+    } catch {
+      toast.error('Resolve failed');
+    } finally {
+      setBankLoading(false);
+    }
+  };
+
+  const handleSaveBank = async () => {
+    setBankLoading(true);
+    try {
+      const data = await saveBank(bankForm);
+      if (data.success) {
+        setSavedBank(data.bank);
+        setHasBankAccount(true);
+        toast.success('Bank account saved');
+        setShowBankModal(false);
+        // Continue with publishing
+        handleSubmit(true);
+      } else toast.error(data.error || data.message || 'Could not save bank');
+    } catch {
+      toast.error('Save failed');
+    } finally {
+      setBankLoading(false);
     }
   };
 
@@ -413,6 +503,92 @@ const CreateDropPage = () => {
           </div>
         </div>
       </div>
+
+      {/* Bank Account Modal */}
+      {showBankModal && (
+        <div className="modal-overlay" onClick={() => setShowBankModal(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>Add Bank Account</h2>
+              <button
+                type="button"
+                className="modal-close"
+                onClick={() => setShowBankModal(false)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="modal-body">
+              <p className="modal-description">
+                To receive payments for your Drops, you need to add a Nigerian bank account. Your earnings (90% of each sale) will be sent here.
+              </p>
+              <div className="bank-form">
+                <label>
+                  Bank
+                  <select
+                    value={bankForm.bankCode}
+                    onChange={(e) => {
+                      const found = banks.find((b) => b.code === e.target.value);
+                      setBankForm((f) => ({
+                        ...f,
+                        bankCode: e.target.value,
+                        bankName: found?.name || f.bankName,
+                      }));
+                    }}
+                  >
+                    <option value="">Select bank</option>
+                    {banks.map((b) => (
+                      <option key={b.code} value={b.code}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Account number
+                  <input
+                    value={bankForm.accountNumber}
+                    onChange={(e) =>
+                      setBankForm((f) => ({
+                        ...f,
+                        accountNumber: e.target.value.replace(/\D/g, '').slice(0, 10),
+                      }))
+                    }
+                    placeholder="0123456789"
+                    inputMode="numeric"
+                  />
+                </label>
+                <label>
+                  Account name
+                  <input
+                    value={bankForm.accountName}
+                    onChange={(e) => setBankForm((f) => ({ ...f, accountName: e.target.value }))}
+                    placeholder="Click 'Verify name' to confirm"
+                    readOnly
+                  />
+                </label>
+                <div className="bank-form-actions">
+                  <button
+                    type="button"
+                    onClick={handleResolveBank}
+                    disabled={bankLoading}
+                  >
+                    Verify name
+                  </button>
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={handleSaveBank}
+                    disabled={bankLoading || !bankForm.accountName}
+                  >
+                    Save & Publish
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

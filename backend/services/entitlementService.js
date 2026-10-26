@@ -6,6 +6,60 @@
 
 const COMMISSION_RATE = 0.10; // 10% — frozen per transaction at purchase time
 
+// Minimum auto-payout amount in kobo (₦1,000)
+const MIN_AUTO_PAYOUT_KOBO = 100000;
+
+/**
+ * Trigger automatic payout to creator's bank account
+ */
+async function triggerAutoPayout(prisma, creatorId, amountKobo) {
+  try {
+    // Check if creator has a bank account
+    const bank = await prisma.creatorBankAccount.findUnique({
+      where: { creatorId },
+    });
+
+    if (!bank || !bank.paystackRecipientCode) {
+      console.log(`Auto-payout skipped: creator ${creatorId} has no bank account`);
+      return { success: false, reason: 'no_bank_account' };
+    }
+
+    // Check minimum payout amount
+    if (amountKobo < MIN_AUTO_PAYOUT_KOBO) {
+      console.log(`Auto-payout skipped: amount ${amountKobo} below minimum ${MIN_AUTO_PAYOUT_KOBO}`);
+      return { success: false, reason: 'below_minimum' };
+    }
+
+    // Check for existing pending payout
+    const existingPayout = await prisma.creatorPayout.findFirst({
+      where: {
+        creatorId,
+        status: { in: ['pending', 'processing'] },
+      },
+    });
+
+    if (existingPayout) {
+      console.log(`Auto-payout skipped: creator ${creatorId} has payout in progress`);
+      return { success: false, reason: 'payout_in_progress' };
+    }
+
+    // Import and use payout service
+    const { requestPayout } = require('./walletService');
+    const payoutResult = await requestPayout(prisma, creatorId, { amountKobo });
+
+    if (payoutResult.success) {
+      console.log(`Auto-payout successful: ₦${amountKobo / 100} sent to creator ${creatorId}`);
+    } else {
+      console.error(`Auto-payout failed for creator ${creatorId}:`, payoutResult.error);
+    }
+
+    return payoutResult;
+  } catch (error) {
+    console.error('Auto-payout error:', error);
+    return { success: false, reason: 'error', error: error.message };
+  }
+}
+
 async function hasEntitlement(prisma, userId, dropId) {
   if (!userId || !dropId) return false;
 
@@ -441,6 +495,9 @@ async function fulfillSuccessfulPayment(prisma, {
           availableBalance: { increment: creatorNet },
         },
       });
+
+      // Trigger auto-payout after transaction commits
+      // We'll do this outside the transaction to avoid rollback if payout fails
     }
 
     await tx.dropEvent.create({
@@ -483,6 +540,24 @@ async function fulfillSuccessfulPayment(prisma, {
     }
   }
 
+  // Trigger auto-payout after transaction commits
+  if (!result.alreadyProcessed && result.purchase && creatorNet > 0) {
+    try {
+      const drop = await prisma.drop.findUnique({
+        where: { id: dropId },
+        select: { creatorId: true },
+      });
+      if (drop) {
+        // Fire and forget - don't block the response
+        triggerAutoPayout(prisma, drop.creatorId, creatorNet).catch((err) => {
+          console.error('Auto-payout failed (non-blocking):', err);
+        });
+      }
+    } catch (err) {
+      console.error('Error preparing auto-payout:', err);
+    }
+  }
+
   return result;
 }
 
@@ -495,4 +570,5 @@ module.exports = {
   revokeEntitlement,
   claimFreeDrop,
   fulfillSuccessfulPayment,
+  triggerAutoPayout,
 };

@@ -180,9 +180,6 @@ const Navbar = () => {
                     Wallet
                   </button>
                 )}
-                <button type="button" className="mobile-nav-link mobile-nav-link--button" onClick={() => go('/blog')}>
-                  Blog
-                </button>
                 {isAdmin && (
                   <button
                     type="button"
