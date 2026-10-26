@@ -39,7 +39,11 @@ const FeedPost = React.memo(function FeedPost({
 
   const [liked, setLiked] = useState(!!drop.likedByMe);
   const [likeCount, setLikeCount] = useState(
-    typeof drop.likeCount === 'number' ? drop.likeCount : drop._count && drop._count.likes ? drop._count.likes : 0
+    typeof drop.likeCount === 'number'
+      ? drop.likeCount
+      : drop._count && drop._count.likes
+        ? drop._count.likes
+        : 0
   );
   const [likeBusy, setLikeBusy] = useState(false);
 
@@ -109,6 +113,21 @@ const FeedPost = React.memo(function FeedPost({
         )}
       </div>
 
+      {/* Right-side action rail — sits above bottom nav */}
+      <div className="tt-side-actions">
+        <button
+          type="button"
+          className={'tt-like-btn' + (liked ? ' tt-like-btn--on' : '')}
+          aria-label={liked ? 'Unlike' : 'Like'}
+          aria-pressed={liked}
+          disabled={likeBusy}
+          onClick={onToggleLike}
+        >
+          {liked ? <FaHeart aria-hidden /> : <FaRegHeart aria-hidden />}
+          <span className="tt-like-count">{likeCount > 0 ? likeCount : 'Like'}</span>
+        </button>
+      </div>
+
       <div className="tt-post-overlay">
         {profileTo ? (
           <Link to={profileTo} className="tt-creator" onClick={onProfileClick}>
@@ -151,20 +170,6 @@ const FeedPost = React.memo(function FeedPost({
                 : drop.description}
             </p>
           )}
-        </div>
-
-        <div className="tt-post-actions">
-          <button
-            type="button"
-            className={'tt-like-btn' + (liked ? ' tt-like-btn--on' : '')}
-            aria-label={liked ? 'Unlike' : 'Like'}
-            aria-pressed={liked}
-            disabled={likeBusy}
-            onClick={onToggleLike}
-          >
-            {liked ? <FaHeart aria-hidden /> : <FaRegHeart aria-hidden />}
-            {likeCount > 0 ? <span className="tt-like-count">{likeCount}</span> : null}
-          </button>
         </div>
       </div>
     </article>
@@ -235,7 +240,6 @@ const StaffFeedView = React.memo(function StaffFeedView({
     postRefs.current = [];
   }, [tab]);
 
-  // Track impression + qualified view after short dwell on active post
   useEffect(
     function () {
       var drop = visible[activeIndex];
@@ -297,7 +301,6 @@ const StaffFeedView = React.memo(function StaffFeedView({
           }
         });
         if (best !== activeIndexRef.current && bestRatio >= 0.4) {
-          // Quick skip of previous post (left before qualified dwell)
           var prev = visible[activeIndexRef.current];
           if (prev && prev.id && !qualifiedRef.current.has(prev.id)) {
             trackQuiet({
