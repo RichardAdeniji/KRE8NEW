@@ -1,6 +1,5 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
-import Navbar from '../components/Navbar';
 import './Founders.css';
 import { LuUsers, LuGlobe, LuHeart, LuSparkles } from 'react-icons/lu';
 
@@ -74,7 +73,6 @@ const MeetTheTeam = () => {
         <meta name="twitter:title" content="Meet the Team - KRE8" />
         <meta name="twitter:description" content="Meet the team behind KRE8 - Richard Adeniji (Founder & CTO), Tobore Ebiai (Co-Founder & CEO), Okoroukwu Peter (Chief Marketing Officer), David Umoren (COO), and Ese (Public Relations)." />
       </Helmet>
-      <Navbar />
       <main className="founders-main">
         <div className="founders-container">
           {/* Header Section */}

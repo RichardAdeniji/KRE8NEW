@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
-import Navbar from '../components/Navbar';
 import { LuMail, LuMapPin, LuSend, LuPhone } from 'react-icons/lu';
 import { buildApiUrl } from '../utils/api';
 import './Contact.css';
@@ -59,7 +58,6 @@ const Contact = () => {
         <title>Contact KRE8</title>
         <meta name="description" content="Get in touch with the KRE8 team in Abuja. Questions, feedback, or partnerships — send a message." />
       </Helmet>
-      <Navbar />
       <main className="contact-main">
         <div className="contact-container">
           <div className="contact-grid">

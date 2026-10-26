@@ -1,6 +1,5 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
-import Navbar from '../components/Navbar';
 import HomepageCTA from '../components/HomepageCTA';
 import { LuTarget, LuUsers, LuRocket, LuZap, LuStar, LuMail, LuMapPin, LuPhone } from 'react-icons/lu';
 import './Contact.css';
@@ -17,7 +16,6 @@ const About = () => {
         <meta name="twitter:title" content="About KRE8 - Creator Marketplace" />
         <meta name="twitter:description" content="Learn about KRE8 - the dynamic career ecosystem connecting skilled individuals, freelancers, and job seekers with companies in Nigeria and worldwide." />
       </Helmet>
-      <Navbar />
       <main className="contact-main">
         <div className="contact-container">
           <div className="contact-grid">

@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import Navbar from '../components/Navbar';
 import './ErrorPage.css';
 
 const DEFAULTS = {
@@ -52,7 +51,6 @@ const ErrorPage = () => {
         <title>{code === 404 ? 'Page not found' : `Error ${code}`}</title>
         <meta name="robots" content="noindex" />
       </Helmet>
-      <Navbar />
 
       <main className="error-main">
         <div className="error-container">
