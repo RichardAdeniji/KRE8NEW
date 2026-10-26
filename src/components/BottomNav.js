@@ -12,15 +12,20 @@ function initials(name) {
   return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
+function isMobileViewport() {
+  return typeof window !== 'undefined' && window.innerWidth < 768;
+}
+
 /**
  * Site-wide bottom nav — same chrome as the home feed.
- * Used on outer pages only (home keeps its local copy).
+ * Mobile only. Used on outer pages (home keeps its local copy).
  */
 const BottomNav = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { user, logout } = useUser();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(isMobileViewport);
 
   const dropsUser = canAccessDrops(user);
   const isAdmin =
@@ -30,11 +35,32 @@ const BottomNav = () => {
       user.role === 'super_admin');
 
   useEffect(function () {
-    document.body.classList.add('has-bottom-nav');
+    function onResize() {
+      var mobile = isMobileViewport();
+      setIsMobile(mobile);
+      if (!mobile) setSettingsOpen(false);
+    }
+    window.addEventListener('resize', onResize);
     return function () {
-      document.body.classList.remove('has-bottom-nav');
+      window.removeEventListener('resize', onResize);
     };
   }, []);
+
+  useEffect(
+    function () {
+      if (!isMobile) {
+        document.body.classList.remove('has-bottom-nav');
+        return undefined;
+      }
+      document.body.classList.add('has-bottom-nav');
+      return function () {
+        document.body.classList.remove('has-bottom-nav');
+      };
+    },
+    [isMobile]
+  );
+
+  if (!isMobile) return null;
 
   const go = function (path) {
     setSettingsOpen(false);
