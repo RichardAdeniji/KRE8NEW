@@ -64,10 +64,12 @@ const AuthModeRedirect = ({ mode }) => {
 
 /**
  * Single universal Navbar for the public app.
- * Hidden on auth flows, admin login, and the staff home feed (which has its own chrome).
+ * Hidden on: landing (/), auth flows, admin login, and the staff home feed.
  */
 const ConditionalNavbar = () => {
   const { pathname } = useLocation();
+  // Exact paths with no navbar
+  if (pathname === '/') return null;
   const noNavbarPrefixes = [
     '/auth',
     '/login',
