@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
-import Navbar from '../../components/Navbar';
 import { useUser } from '../../context/UserContext';
 import { buildApiUrl } from '../../utils/api';
 import { loginPath } from '../../utils/authRedirect';
@@ -57,7 +56,6 @@ const CreateDropPage = () => {
   const isPhotos = form.categoryPreset === 'Photos';
   const isVideoOrMusic =
     form.categoryPreset === 'Video content' || form.categoryPreset === 'Music';
-  // Free playable media: no cover photo — platform autoplays the real file
   const showCoverField = !isFree && !isPhotos;
 
   const createDraft = async () => {
@@ -144,8 +142,6 @@ const CreateDropPage = () => {
         }
         for (let i = 0; i < files.length; i += 1) {
           const file = files[i];
-          // Free: public so the feed carousel can load without checkout
-          // Paid: first image as public cover; rest private content
           if (isFree) {
             const up = await uploadAsset(dropId, file, i === 0 ? 'cover' : 'content', 'public');
             if (!up.success) {
@@ -158,7 +154,6 @@ const CreateDropPage = () => {
               toast.error(up.message || 'Cover photo upload failed');
               return;
             }
-            // Also store as content so buyers get the full set
             const up2 = await uploadAsset(dropId, file, 'content', 'private');
             if (!up2.success) toast.warn(up2.message || 'Could not add first photo to content set');
           } else {
@@ -170,7 +165,6 @@ const CreateDropPage = () => {
           }
         }
       } else {
-        // Paid only: optional cover. Free video/audio autoplays the content file — no cover.
         if (showCoverField && coverFile) {
           const up = await uploadAsset(dropId, coverFile, 'cover');
           if (!up.success) toast.warn(up.message || 'Cover upload failed');
@@ -221,7 +215,6 @@ const CreateDropPage = () => {
   if (authLoading) {
     return (
       <div className="drops-page">
-        <Navbar />
         <div className="drops-container drops-empty">Loading…</div>
       </div>
     );
@@ -234,7 +227,6 @@ const CreateDropPage = () => {
       <Helmet>
         <title>Create Drop</title>
       </Helmet>
-      <Navbar />
       <div className="drops-container drops-container--form">
         <Link to="/my-drops" className="drops-back">
           ← My Drops
