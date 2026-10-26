@@ -1,5 +1,5 @@
-/* Bottom nav — same design language as home feed tt-bottom-nav,
-   fixed for scrolling outer pages (paper chrome). */
+/* Bottom nav — same design language as home feed tt-bottom-nav.
+   Mobile only (hidden from 768px up). */
 
 .bn-bar {
   position: fixed;
@@ -16,20 +16,6 @@
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-top: 1px solid var(--color-line, #E2DDD3);
-  max-width: 520px;
-  margin: 0 auto;
-}
-
-@media (min-width: 521px) {
-  .bn-bar {
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-    width: 100%;
-    max-width: 520px;
-    border-left: 1px solid var(--color-line, #E2DDD3);
-    border-right: 1px solid var(--color-line, #E2DDD3);
-  }
 }
 
 .bn-item {
@@ -109,22 +95,11 @@
   right: 0;
   bottom: 0;
   z-index: 1050;
-  max-width: 520px;
-  margin: 0 auto;
   background: #fff;
   border-top: 1px solid var(--color-line, #E2DDD3);
   border-radius: 16px 16px 0 0;
   padding: 8px 0 calc(12px + env(safe-area-inset-bottom, 0px));
   box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.12);
-}
-
-@media (min-width: 521px) {
-  .bn-sheet {
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-    width: 100%;
-  }
 }
 
 .bn-sheet-head {
@@ -171,7 +146,20 @@
   color: var(--color-muted, #6B6A66);
 }
 
-/* Reserve space so page content is not hidden under the bar */
+/* Reserve space so page content is not hidden under the bar (mobile only) */
 body.has-bottom-nav {
   padding-bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Desktop: hide bottom nav entirely */
+@media (min-width: 768px) {
+  .bn-bar,
+  .bn-backdrop,
+  .bn-sheet {
+    display: none !important;
+  }
+
+  body.has-bottom-nav {
+    padding-bottom: 0;
+  }
 }
