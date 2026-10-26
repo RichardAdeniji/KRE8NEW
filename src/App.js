@@ -64,11 +64,23 @@ const AuthModeRedirect = ({ mode }) => {
 };
 
 /**
- * Single universal Navbar for the public app.
- * Hidden on: landing (/), auth flows, admin login, and the staff home feed.
+ * Top Navbar — desktop always (except landing/auth/home).
+ * On mobile, hidden when user is signed in (bottom nav handles that).
+ * Guests still get the top bar on mobile for login/signup.
  */
 const ConditionalNavbar = () => {
   const { pathname } = useLocation();
+  const { isAuthenticated, loading } = useUser();
+  const [isMobile, setIsMobile] = React.useState(
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  React.useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
   if (pathname === '/') return null;
   const noNavbarPrefixes = [
     '/auth',
@@ -86,12 +98,15 @@ const ConditionalNavbar = () => {
   if (noNavbarPrefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
     return null;
   }
+  // Mobile + signed in → bottom nav only
+  if (!loading && isAuthenticated && isMobile) return null;
   return <Navbar />;
 };
 
 /**
  * Shared bottom nav (home-feed design) on outer pages only.
  * Home keeps its local tt-bottom-nav. Hidden on landing, auth, home, admin login.
+ * Mobile only (BottomNav itself gates on viewport).
  */
 const ConditionalBottomNav = () => {
   const { pathname } = useLocation();
