@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
-import Navbar from '../../components/Navbar';
 import { useUser } from '../../context/UserContext';
 import { buildApiUrl } from '../../utils/api';
 import { fetchDrop } from '../../utils/dropsApi';
@@ -136,7 +135,6 @@ const EditDropPage = () => {
   if (authLoading || loading) {
     return (
       <div className="drops-page">
-        <Navbar />
         <div className="drops-container drops-empty">Loading…</div>
       </div>
     );
@@ -147,7 +145,6 @@ const EditDropPage = () => {
       <Helmet>
         <title>Edit Drop</title>
       </Helmet>
-      <Navbar />
       <div className="drops-container drops-container--form">
         <Link to="/my-drops" className="drops-back">
           ← My Drops
