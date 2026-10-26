@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
-import Navbar from '../../components/Navbar';
 import { useUser } from '../../context/UserContext';
 import { fetchEarnings } from '../../utils/dropsApi';
 import {
@@ -167,7 +166,6 @@ const WalletPage = () => {
   if (authLoading || loading) {
     return (
       <div className="drops-page">
-        <Navbar />
         <div className="drops-container drops-empty">Loading wallet…</div>
       </div>
     );
@@ -178,7 +176,6 @@ const WalletPage = () => {
       <Helmet>
         <title>Wallet</title>
       </Helmet>
-      <Navbar />
       <div className="drops-container" style={{ maxWidth: 720 }}>
         <h1 className="drops-headline">
           Your <span className="drops-headline-highlight">Wallet</span>
