@@ -658,12 +658,6 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
         </div>
       )}
 
-      {videoPercentLoop && <div className="drop-media-badge">7% preview</div>}
-
-      {!locked && shouldGate && !videoPercentLoop && (
-        <div className="drop-media-badge">{PREVIEW_SECONDS}s loop</div>
-      )}
-
       {!isFree && (aspect === 'feed' || isReel) && (
         <div className="drop-media-badge drop-media-badge--paid">Paid</div>
       )}
