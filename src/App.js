@@ -6,7 +6,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import './styles/design-system.css';
 import './styles/toast.css';
 import './App.css';
-import { UserProvider } from './context/UserContext';
+import { UserProvider, useUser } from './context/UserContext';
 import { NotificationProvider } from './context/NotificationContext';
 import LandingOrHome from './components/LandingOrHome';
 import HomeFeedPage from './pages/HomeFeedPage';
@@ -30,6 +30,7 @@ import Blog from './pages/Blog';
 import BlogPost from './pages/BlogPost';
 import Footer from './components/Footer';
 import Navbar from './components/Navbar';
+import BottomNav from './components/BottomNav';
 import RequireProfile from './components/RequireProfile';
 import RequireStaff from './components/RequireStaff';
 import AuthPage from './pages/AuthPage';
@@ -86,6 +87,34 @@ const ConditionalNavbar = () => {
     return null;
   }
   return <Navbar />;
+};
+
+/**
+ * Shared bottom nav (home-feed design) on outer pages only.
+ * Home keeps its local tt-bottom-nav. Hidden on landing, auth, home, admin login.
+ */
+const ConditionalBottomNav = () => {
+  const { pathname } = useLocation();
+  const { isAuthenticated, loading } = useUser();
+  if (loading || !isAuthenticated) return null;
+  if (pathname === '/') return null;
+  const noBottomNavPrefixes = [
+    '/home',
+    '/auth',
+    '/login',
+    '/signup',
+    '/register',
+    '/forgot-password',
+    '/reset-password',
+    '/complete-profile',
+    '/choose-type',
+    '/admin/login',
+    '/admin/signup',
+  ];
+  if (noBottomNavPrefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
+    return null;
+  }
+  return <BottomNav />;
 };
 
 const ConditionalFooter = () => {
@@ -184,6 +213,7 @@ function App() {
                 <Route path="*" element={<ErrorPage />} />
               </Routes>
               </RequireProfile>
+              <ConditionalBottomNav />
             </div>
             <ConditionalFooter />
             <ToastContainer
