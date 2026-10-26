@@ -28,12 +28,23 @@ export async function fetchDrop(idOrSlug) {
 
 /**
  * List public drops. Supports AbortSignal and dedupes concurrent identical calls.
- * @param {{ page?: number, limit?: number, category?: string, search?: string, signal?: AbortSignal }} opts
+ * Pass ranked: true for Creative Highlights personalized ordering.
+ * @param {{ page?: number, limit?: number, category?: string, search?: string, ranked?: boolean, exclude?: string[], signal?: AbortSignal }} opts
  */
-export async function fetchDrops({ page = 1, limit = 12, category, search, signal } = {}) {
+export async function fetchDrops({
+  page = 1,
+  limit = 12,
+  category,
+  search,
+  ranked = false,
+  exclude,
+  signal,
+} = {}) {
   const params = new URLSearchParams({ page, limit });
   if (category) params.set('category', category);
   if (search) params.set('search', search);
+  if (ranked) params.set('ranked', '1');
+  if (exclude && exclude.length) params.set('exclude', exclude.slice(0, 50).join(','));
   const key = params.toString();
 
   if (inflightDrops.has(key) && !signal) {
@@ -56,6 +67,48 @@ export async function fetchDrops({ page = 1, limit = 12, category, search, signa
     inflightDrops.set(key, promise);
   }
   return promise;
+}
+
+/** Record a feed interaction (impression, watch, skip, hire_click, …). */
+export async function trackDropInteraction({
+  dropId,
+  eventType,
+  idempotencyKey,
+  watchSeconds,
+  contentDurationSeconds,
+  metadata,
+} = {}) {
+  const res = await fetch(buildApiUrl('/drops/interactions'), {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({
+      dropId,
+      eventType,
+      idempotencyKey,
+      watchSeconds,
+      contentDurationSeconds,
+      metadata,
+    }),
+  });
+  return parseJson(res);
+}
+
+export async function likeDrop(dropId, idempotencyKey) {
+  const res = await fetch(buildApiUrl(`/drops/${encodeURIComponent(dropId)}/like`), {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({ idempotencyKey }),
+  });
+  return parseJson(res);
+}
+
+export async function unlikeDrop(dropId, idempotencyKey) {
+  const res = await fetch(buildApiUrl(`/drops/${encodeURIComponent(dropId)}/like`), {
+    method: 'DELETE',
+    headers: authHeaders(),
+    body: JSON.stringify({ idempotencyKey }),
+  });
+  return parseJson(res);
 }
 
 export async function canPurchase(dropId) {
