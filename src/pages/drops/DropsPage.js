@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import Navbar from '../../components/Navbar';
 import { fetchDrops } from '../../utils/dropsApi';
 import { formatNaira } from '../../utils/money';
 import { DROP_CATEGORY_FILTERS, DROP_CATEGORY_COLORS } from '../../constants/dropCategories';
@@ -46,7 +45,6 @@ const DropsPage = () => {
           content="Limited-time digital products from Nigerian creatives on KRE8."
         />
       </Helmet>
-      <Navbar />
 
       <div className="drops-container">
         <h1 className="drops-headline">
