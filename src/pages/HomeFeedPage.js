@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { FaHome, FaBars } from 'react-icons/fa';
 import { useUser } from '../context/UserContext';
 import { canAccessDrops } from '../utils/staff';
 import { fetchDrops } from '../utils/dropsApi';
@@ -16,6 +17,13 @@ const PREFETCH_REMAINING = 5;
 const MAX_BUFFERED_ITEMS = 48;
 const MAX_RETRIES = 2;
 const RETRY_BASE_MS = 700;
+
+function initials(name) {
+  var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
 
 function mergeUniqueById(prev, batch) {
   if (!batch || !batch.length) return prev;
@@ -53,7 +61,13 @@ const HomeFeedPage = function HomeFeedPage() {
   var user = userCtx.user;
   var isAuthenticated = userCtx.isAuthenticated;
   var authLoading = userCtx.loading;
+  var logout = userCtx.logout;
   var dropsUser = canAccessDrops(user);
+  var isAdmin =
+    user &&
+    (['admin', 'super_admin'].indexOf(user.userType) !== -1 ||
+      user.role === 'admin' ||
+      user.role === 'super_admin');
 
   var tabState = useState('for-you');
   var tab = tabState[0];
@@ -76,6 +90,9 @@ const HomeFeedPage = function HomeFeedPage() {
   var errorState = useState('');
   var error = errorState[0];
   var setError = errorState[1];
+  var settingsOpenState = useState(false);
+  var settingsOpen = settingsOpenState[0];
+  var setSettingsOpen = settingsOpenState[1];
   var sentinelRef = useRef(null);
   var feedRef = useRef(null);
   var loadingRef = useRef(false);
@@ -88,6 +105,7 @@ const HomeFeedPage = function HomeFeedPage() {
 
   var go = useCallback(
     function (path) {
+      setSettingsOpen(false);
       navigate(path);
     },
     [navigate]
@@ -381,6 +399,85 @@ const HomeFeedPage = function HomeFeedPage() {
               </button>
             </div>
           </div>
+
+          <nav className="tt-bottom-nav" aria-label="Main">
+            <button type="button" className="tt-nav-item tt-nav-item--active" aria-current="page">
+              <FaHome className="tt-nav-icon" aria-hidden />
+              <span className="tt-nav-label">Home</span>
+            </button>
+            <button type="button" className="tt-nav-item" onClick={function () { go('/profile'); }}>
+              <span className="tt-nav-avatar" aria-hidden>
+                {user && user.profilePicture ? (
+                  <img src={user.profilePicture} alt="" />
+                ) : (
+                  <span className="tt-nav-avatar-fallback">{initials(user && user.fullName)}</span>
+                )}
+              </span>
+              <span className="tt-nav-label">Profile</span>
+            </button>
+            <button
+              type="button"
+              className={'tt-nav-item' + (settingsOpen ? ' tt-nav-item--active' : '')}
+              onClick={function () {
+                setSettingsOpen(function (o) {
+                  return !o;
+                });
+              }}
+              aria-label="Menu"
+              aria-expanded={settingsOpen}
+            >
+              <FaBars className="tt-nav-icon" aria-hidden />
+              <span className="tt-nav-label">Menu</span>
+            </button>
+          </nav>
+
+          {settingsOpen && (
+            <>
+              <button
+                type="button"
+                className="tt-settings-backdrop"
+                aria-label="Close menu"
+                onClick={function () {
+                  setSettingsOpen(false);
+                }}
+              />
+              <div className="tt-settings-sheet" role="dialog" aria-label="Menu">
+                <div className="tt-settings-head">
+                  <span>Menu</span>
+                  <button
+                    type="button"
+                    className="tt-settings-close"
+                    aria-label="Close"
+                    onClick={function () {
+                      setSettingsOpen(false);
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+                <button type="button" className="tt-settings-item" onClick={function () { go('/profile'); }}>
+                  Edit profile
+                </button>
+                <button type="button" className="tt-settings-item" onClick={function () { go('/wallet'); }}>
+                  Wallet
+                </button>
+                <button type="button" className="tt-settings-item" onClick={function () { go('/privacy'); }}>
+                  Help
+                </button>
+                <button
+                  type="button"
+                  className="tt-settings-item tt-settings-item--muted"
+                  onClick={function () {
+                    setSettingsOpen(false);
+                    logout();
+                    navigate('/');
+                  }}
+                >
+                  Log out
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     );
@@ -393,6 +490,8 @@ const HomeFeedPage = function HomeFeedPage() {
         <meta name="description" content="Your KRE8 feed — For you, Content, and Resources." />
       </Helmet>
       <StaffFeedView
+        user={user}
+        isAdmin={isAdmin}
         tab={tab}
         setTab={setTab}
         visible={visible}
@@ -402,7 +501,11 @@ const HomeFeedPage = function HomeFeedPage() {
         loading={loading}
         feedRef={feedRef}
         sentinelRef={sentinelRef}
+        settingsOpen={settingsOpen}
+        setSettingsOpen={setSettingsOpen}
+        go={go}
         navigate={navigate}
+        logout={logout}
       />
     </div>
   );
