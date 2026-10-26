@@ -184,12 +184,7 @@
   z-index: 10;
   /* Clear bottom nav (~56px) + safe area */
   padding: 0 14px calc(72px + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(
-    0deg,
-    rgba(0, 0, 0, 0.72) 0%,
-    rgba(0, 0, 0, 0.35) 45%,
-    transparent 100%
-  );
+  background: transparent;
   pointer-events: none;
   display: flex;
   flex-direction: column;
