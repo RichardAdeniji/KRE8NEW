@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
 import { FaDownload, FaExternalLinkAlt, FaPlay, FaTimes } from 'react-icons/fa';
-import Navbar from '../../components/Navbar';
 import { useUser } from '../../context/UserContext';
 import {
   fetchLibrary,
@@ -127,14 +126,13 @@ const LibraryPage = () => {
       <Helmet>
         <title>My Library</title>
       </Helmet>
-      <Navbar />
 
       <div className="drops-container">
         <h1 className="drops-headline">
           My <span className="drops-headline-highlight">Library</span>
         </h1>
         <p className="drops-lead">
-          Video &amp; audio stream on KRE8 only. Packs, PDFs, and other files can be downloaded.
+          Video & audio stream on KRE8 only. Packs, PDFs, and other files can be downloaded.
         </p>
 
         {loading && <div className="drops-empty">Loading…</div>}
