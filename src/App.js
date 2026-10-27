@@ -1,11 +1,10 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom';
-import { ToastContainer, toast } from 'react-toastify';
+import { toast } from 'react-toastify';
 import { Helmet, HelmetProvider } from 'react-helmet-async';
-import 'react-toastify/dist/ReactToastify.css';
 import './styles/design-system.css';
-import './styles/toast.css';
 import './styles/kre8-toast.css';
+import './styles/toast.css';
 import './App.css';
 import { bindKre8ToToastify } from './utils/kre8Toast';
 import { UserProvider, useUser } from './context/UserContext';
@@ -52,6 +51,7 @@ import { useEffect } from 'react';
 import { wakeBackend } from './utils/wakeBackend';
 import { loginPath } from './utils/authRedirect';
 
+// All toast.success / toast.error / etc. site-wide use KRE8 notification design
 bindKre8ToToastify(toast);
 
 const ScrollToTop = () => {
@@ -67,11 +67,6 @@ const AuthModeRedirect = ({ mode }) => {
   return <Navigate to={loginPath(params.get('next'), mode)} replace />;
 };
 
-/**
- * Top Navbar — desktop always (except landing/auth/home).
- * On mobile, hidden when user is signed in (bottom nav handles that).
- * Guests still get the top bar on mobile for login/signup.
- */
 const ConditionalNavbar = () => {
   const { pathname } = useLocation();
   const { isAuthenticated, loading } = useUser();
@@ -102,16 +97,10 @@ const ConditionalNavbar = () => {
   if (noNavbarPrefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
     return null;
   }
-  // Mobile + signed in → bottom nav only
   if (!loading && isAuthenticated && isMobile) return null;
   return <Navbar />;
 };
 
-/**
- * Shared bottom nav (home-feed design) on outer pages only.
- * Home keeps its local tt-bottom-nav. Hidden on landing, auth, home, admin login.
- * Mobile only (BottomNav itself gates on viewport).
- */
 const ConditionalBottomNav = () => {
   const { pathname } = useLocation();
   const { isAuthenticated, loading } = useUser();
@@ -235,8 +224,6 @@ function App() {
               <ConditionalBottomNav />
             </div>
             <ConditionalFooter />
-            {/* Hidden: KRE8 toasts replace react-toastify UI */}
-            <ToastContainer style={{ display: 'none' }} />
           </Router>
         </NotificationProvider>
       </UserProvider>
