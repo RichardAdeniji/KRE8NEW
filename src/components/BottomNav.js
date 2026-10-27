@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { FaHome, FaBars, FaPlus } from 'react-icons/fa';
+import { FaHome, FaPlus, FaWallet } from 'react-icons/fa';
 import { useUser } from '../context/UserContext';
 import { canAccessDrops } from '../utils/staff';
 import './BottomNav.css';
@@ -18,27 +18,19 @@ function isMobileViewport() {
 
 /**
  * Site-wide bottom nav — same chrome as the home feed.
- * Mobile only. Used on outer pages (home keeps its local copy).
+ * Mobile only. Order: Home · Create · Wallet · Profile
  */
 const BottomNav = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { user, logout } = useUser();
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const { user } = useUser();
   const [isMobile, setIsMobile] = useState(isMobileViewport);
 
   const dropsUser = canAccessDrops(user);
-  const isAdmin =
-    user &&
-    (['admin', 'super_admin'].indexOf(user.userType) !== -1 ||
-      user.role === 'admin' ||
-      user.role === 'super_admin');
 
   useEffect(function () {
     function onResize() {
-      var mobile = isMobileViewport();
-      setIsMobile(mobile);
-      if (!mobile) setSettingsOpen(false);
+      setIsMobile(isMobileViewport());
     }
     window.addEventListener('resize', onResize);
     return function () {
@@ -63,7 +55,6 @@ const BottomNav = () => {
   if (!isMobile) return null;
 
   const go = function (path) {
-    setSettingsOpen(false);
     navigate(path);
   };
 
@@ -71,149 +62,69 @@ const BottomNav = () => {
   const isProfile =
     pathname === '/profile' || pathname.startsWith('/profile/') || pathname.startsWith('/p/');
   const isCreate = pathname === '/drops/create' || pathname.startsWith('/create-gig');
+  const isWallet = pathname === '/wallet' || pathname.startsWith('/wallet/');
 
   return (
-    <>
-      <nav className="bn-bar" aria-label="Main">
+    <nav className="bn-bar" aria-label="Main">
+      <button
+        type="button"
+        className={'bn-item' + (isHome ? ' bn-item--active' : '')}
+        aria-current={isHome ? 'page' : undefined}
+        onClick={function () {
+          go(dropsUser ? '/home' : '/');
+        }}
+      >
+        <FaHome className="bn-icon" aria-hidden />
+        <span className="bn-label">Home</span>
+      </button>
+
+      {dropsUser && (
         <button
           type="button"
-          className={'bn-item' + (isHome ? ' bn-item--active' : '')}
-          aria-current={isHome ? 'page' : undefined}
+          className={'bn-item' + (isCreate ? ' bn-item--active' : '')}
           onClick={function () {
-            go(dropsUser ? '/home' : '/');
+            go('/drops/create');
           }}
+          aria-label="Create Drop"
         >
-          <FaHome className="bn-icon" aria-hidden />
-          <span className="bn-label">Home</span>
+          <FaPlus className="bn-icon" aria-hidden />
+          <span className="bn-label">Create</span>
         </button>
-
-        {dropsUser && (
-          <button
-            type="button"
-            className={'bn-item' + (isCreate ? ' bn-item--active' : '')}
-            onClick={function () {
-              go('/drops/create');
-            }}
-            aria-label="Create Drop"
-          >
-            <FaPlus className="bn-icon" aria-hidden />
-            <span className="bn-label">Create</span>
-          </button>
-        )}
-
-        <button
-          type="button"
-          className={'bn-item' + (isProfile ? ' bn-item--active' : '')}
-          aria-current={isProfile ? 'page' : undefined}
-          onClick={function () {
-            go('/profile');
-          }}
-        >
-          <span className="bn-avatar" aria-hidden>
-            {user && user.profilePicture ? (
-              <img src={user.profilePicture} alt="" />
-            ) : (
-              <span className="bn-avatar-fallback">{initials(user && user.fullName)}</span>
-            )}
-          </span>
-          <span className="bn-label">Profile</span>
-        </button>
-
-        <button
-          type="button"
-          className={'bn-item' + (settingsOpen ? ' bn-item--active' : '')}
-          onClick={function () {
-            setSettingsOpen(function (o) {
-              return !o;
-            });
-          }}
-          aria-label="Menu"
-          aria-expanded={settingsOpen}
-        >
-          <FaBars className="bn-icon" aria-hidden />
-          <span className="bn-label">Menu</span>
-        </button>
-      </nav>
-
-      {settingsOpen && (
-        <>
-          <button
-            type="button"
-            className="bn-backdrop"
-            aria-label="Close menu"
-            onClick={function () {
-              setSettingsOpen(false);
-            }}
-          />
-          <div className="bn-sheet" role="dialog" aria-label="Menu">
-            <div className="bn-sheet-head">
-              <span>Menu</span>
-              <button
-                type="button"
-                className="bn-sheet-close"
-                aria-label="Close"
-                onClick={function () {
-                  setSettingsOpen(false);
-                }}
-              >
-                ×
-              </button>
-            </div>
-            {dropsUser && (
-              <button
-                type="button"
-                className="bn-sheet-item"
-                onClick={function () {
-                  go('/wallet');
-                }}
-              >
-                Wallet
-              </button>
-            )}
-            <button
-              type="button"
-              className="bn-sheet-item"
-              onClick={function () {
-                go('/blog');
-              }}
-            >
-              Blog
-            </button>
-            {isAdmin && (
-              <button
-                type="button"
-                className="bn-sheet-item"
-                onClick={function () {
-                  go('/admin/dashboard');
-                }}
-              >
-                Admin dashboard
-              </button>
-            )}
-            <button
-              type="button"
-              className="bn-sheet-item"
-              onClick={function () {
-                go('/contact');
-              }}
-            >
-              Contact us
-            </button>
-            <button
-              type="button"
-              className="bn-sheet-item bn-sheet-item--muted"
-              onClick={function () {
-                setSettingsOpen(false);
-                logout();
-                navigate('/');
-              }}
-            >
-              Log out
-            </button>
-          </div>
-        </>
       )}
-    </>
+
+      {dropsUser && (
+        <button
+          type="button"
+          className={'bn-item' + (isWallet ? ' bn-item--active' : '')}
+          aria-current={isWallet ? 'page' : undefined}
+          onClick={function () {
+            go('/wallet');
+          }}
+          aria-label="Wallet"
+        >
+          <FaWallet className="bn-icon" aria-hidden />
+          <span className="bn-label">Wallet</span>
+        </button>
+      )}
+
+      <button
+        type="button"
+        className={'bn-item' + (isProfile ? ' bn-item--active' : '')}
+        aria-current={isProfile ? 'page' : undefined}
+        onClick={function () {
+          go('/profile');
+        }}
+      >
+        <span className="bn-avatar" aria-hidden>
+          {user && user.profilePicture ? (
+            <img src={user.profilePicture} alt="" />
+          ) : (
+            <span className="bn-avatar-fallback">{initials(user && user.fullName)}</span>
+          )}
+        </span>
+        <span className="bn-label">Profile</span>
+      </button>
+    </nav>
   );
 };
 
