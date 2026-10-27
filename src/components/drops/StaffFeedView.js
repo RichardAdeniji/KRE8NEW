@@ -532,9 +532,6 @@ const StaffFeedView = React.memo(function StaffFeedView({
                 ×
               </button>
             </div>
-            <button type="button" className="tt-settings-item" onClick={function () { go('/profile'); }}>
-              Edit profile
-            </button>
             <button type="button" className="tt-settings-item" onClick={function () { go('/wallet'); }}>
               Wallet
             </button>
