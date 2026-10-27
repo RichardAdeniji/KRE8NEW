@@ -14,8 +14,8 @@ import {
 } from '../../utils/walletApi';
 import { formatNaira } from '../../utils/money';
 import { loginPath } from '../../utils/authRedirect';
-import '../../components/MyDrops.css';
-import './drops-shared.css';
+import '../drops/drops-shared.css';
+import './WalletPage.css';
 
 const WalletPage = () => {
   const navigate = useNavigate();
@@ -163,151 +163,180 @@ const WalletPage = () => {
     }
   };
 
+  const available = earnings?.balance?.availableBalance || 0;
+  const canWithdraw = !walletBusy && !!bank && available >= minWithdrawal;
+  let why = '';
+  if (!bank) why = 'Save a bank account to withdraw.';
+  else if (available < minWithdrawal) why = `Minimum withdrawal is ${formatNaira(minWithdrawal)}.`;
+
   if (authLoading || loading) {
     return (
-      <div className="drops-page">
-        <div className="drops-container drops-empty">Loading wallet…</div>
+      <div className="drops-page wallet-page">
+        <div className="wallet-fullmsg" role="status">
+          <span className="wallet-spin" aria-hidden />
+          Loading wallet…
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="drops-page">
+    <div className="drops-page wallet-page">
       <Helmet>
-        <title>Wallet</title>
+        <title>Wallet · KRE8</title>
       </Helmet>
-      <div className="drops-container" style={{ maxWidth: 720 }}>
+      <div className="drops-container">
         <h1 className="drops-headline">
           Your <span className="drops-headline-highlight">Wallet</span>
         </h1>
         <p className="drops-lead">
-          Creator earnings from Drops · 90% of each sale · withdraw to a Nigerian bank.
+          Earnings from your Drops. You keep 90% of every sale, and you can withdraw to a Nigerian
+          bank account.
         </p>
 
-        <div className="my-drops-wallet">
-          {earnings && (
-            <div className="my-drops-earnings">
-              <div className="earn-card">
-                <span className="earn-label">Pending</span>
-                <strong>{formatNaira(earnings.balance?.pendingBalance)}</strong>
-              </div>
-              <div className="earn-card">
-                <span className="earn-label">Available</span>
-                <strong>{formatNaira(earnings.balance?.availableBalance)}</strong>
-              </div>
-              <div className="earn-card">
-                <span className="earn-label">Paid out</span>
-                <strong>{formatNaira(earnings.balance?.paidBalance)}</strong>
-              </div>
-              <div className="earn-card earn-card--wide">
-                <span className="earn-label">Lifetime sales</span>
-                <strong>
-                  {earnings.lifetime?.salesCount || 0} ·{' '}
-                  {formatNaira(earnings.lifetime?.creatorNet)}
-                </strong>
-              </div>
-            </div>
-          )}
-
-          <div className="wallet-section">
-            <h3 className="font-display">Bank account</h3>
-            <p className="muted small">
-              Nigerian NUBAN account for withdrawals. We verify the name with Paystack.
-            </p>
-            <div className="wallet-form">
-              <label>
-                Bank
-                <select value={bankForm.bankCode} onChange={(e) => onBankSelect(e.target.value)}>
-                  <option value="">Select bank</option>
-                  {banks.map((b) => (
-                    <option key={b.code} value={b.code}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Account number
-                <input
-                  value={bankForm.accountNumber}
-                  onChange={(e) =>
-                    setBankForm((f) => ({
-                      ...f,
-                      accountNumber: e.target.value.replace(/\D/g, '').slice(0, 10),
-                    }))
-                  }
-                  placeholder="0123456789"
-                  inputMode="numeric"
-                />
-              </label>
-              <label>
-                Account name
-                <input
-                  value={bankForm.accountName}
-                  onChange={(e) => setBankForm((f) => ({ ...f, accountName: e.target.value }))}
-                  placeholder="Resolved after verify"
-                />
-              </label>
-              <div className="wallet-form-actions">
-                <button type="button" onClick={handleResolve} disabled={walletBusy}>
-                  Verify name
-                </button>
-                <button type="button" className="primary" onClick={handleSaveBank} disabled={walletBusy}>
-                  Save bank
-                </button>
-              </div>
-              {bank && (
-                <p className="muted small">
-                  Saved: {bank.accountName} · {bank.accountNumber}
-                  {bank.bankName ? ` · ${bank.bankName}` : ''}
-                </p>
-              )}
+        <div className="wallet-bal" role="list" aria-label="Balances">
+          <div className="wallet-earn" role="listitem">
+            <div className="wallet-earn-l">Pending</div>
+            <div className="wallet-earn-v">
+              {formatNaira(earnings?.balance?.pendingBalance || 0)}
             </div>
           </div>
-
-          <div className="wallet-section">
-            <h3 className="font-display">Withdraw</h3>
-            <p className="muted small">
-              Automatic withdrawals: When your available balance reaches ₦1,000 or more, it's automatically sent to your bank account. 90% of each sale lands in Available immediately after payment succeeds.
-            </p>
-            <button
-              type="button"
-              className="my-drops-create"
-              onClick={handleWithdraw}
-              disabled={
-                walletBusy ||
-                !bank ||
-                (earnings?.balance?.availableBalance || 0) < minWithdrawal
-              }
-            >
-              Withdraw {formatNaira(earnings?.balance?.availableBalance || 0)}
-            </button>
+          <div className="wallet-earn wallet-earn--av" role="listitem">
+            <div className="wallet-earn-l">Available</div>
+            <div className="wallet-earn-v">{formatNaira(available)}</div>
           </div>
-
-          {payouts.length > 0 && (
-            <div className="wallet-section">
-              <h3 className="font-display">Payout history</h3>
-              <ul className="wallet-payouts">
-                {payouts.map((p) => (
-                  <li key={p.id}>
-                    <span>{formatNaira(p.amount)}</span>
-                    <span className={`status-pill status-${p.status}`}>{p.status}</span>
-                    <span className="muted small">
-                      {p.createdAt ? new Date(p.createdAt).toLocaleString() : ''}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+          <div className="wallet-earn" role="listitem">
+            <div className="wallet-earn-l">Paid out</div>
+            <div className="wallet-earn-v">
+              {formatNaira(earnings?.balance?.paidBalance || 0)}
             </div>
-          )}
+          </div>
+          <div className="wallet-earn wallet-earn--life" role="listitem">
+            <div className="wallet-earn-l">Lifetime sales</div>
+            <div className="wallet-earn-v">
+              {earnings?.lifetime?.salesCount || 0} ·{' '}
+              {formatNaira(earnings?.lifetime?.creatorNet || 0)}
+            </div>
+          </div>
         </div>
 
-        <p className="muted" style={{ marginTop: '1.5rem', fontSize: '0.9rem' }}>
-          Manage listings on{' '}
-          <Link to="/my-drops" style={{ color: 'var(--color-leaf)' }}>
-            My Drops
-          </Link>
-          .
+        <section className="wallet-sec" aria-labelledby="h-bank">
+          <h2 id="h-bank">Bank account</h2>
+          <p className="wallet-help">
+            Use a Nigerian account number (NUBAN). Your name is verified with Paystack.
+          </p>
+          <div className="wallet-card">
+            <label className="wallet-fl">
+              <span>Bank</span>
+              <select
+                value={bankForm.bankCode}
+                onChange={(e) => onBankSelect(e.target.value)}
+                disabled={walletBusy}
+              >
+                <option value="">Select bank</option>
+                {banks.map((b) => (
+                  <option key={b.code} value={b.code}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="wallet-fl">
+              <span>Account number</span>
+              <input
+                value={bankForm.accountNumber}
+                onChange={(e) =>
+                  setBankForm((f) => ({
+                    ...f,
+                    accountNumber: e.target.value.replace(/\D/g, '').slice(0, 10),
+                  }))
+                }
+                placeholder="10 digits"
+                inputMode="numeric"
+                maxLength={10}
+                disabled={walletBusy}
+              />
+            </label>
+            <label className="wallet-fl">
+              <span>Account name</span>
+              <input
+                value={bankForm.accountName}
+                onChange={(e) => setBankForm((f) => ({ ...f, accountName: e.target.value }))}
+                placeholder="Filled in when you verify"
+                disabled={walletBusy}
+              />
+            </label>
+            <div className="wallet-acts">
+              <button
+                type="button"
+                className="wallet-btn"
+                onClick={handleResolve}
+                disabled={walletBusy}
+              >
+                Verify name
+              </button>
+              <button
+                type="button"
+                className="wallet-btn wallet-btn--p"
+                onClick={handleSaveBank}
+                disabled={walletBusy}
+              >
+                Save bank
+              </button>
+            </div>
+            {bank ? (
+              <p className="wallet-saved">
+                Saved: {bank.accountName} · {bank.accountNumber}
+                {bank.bankName ? ` · ${bank.bankName}` : ''}
+              </p>
+            ) : null}
+          </div>
+        </section>
+
+        <section className="wallet-sec" aria-labelledby="h-wd">
+          <h2 id="h-wd">Withdraw</h2>
+          <p className="wallet-help">
+            Withdrawals are requested manually. The minimum is {formatNaira(minWithdrawal)}.
+          </p>
+          <div className="wallet-card">
+            <button
+              type="button"
+              className="wallet-btn wallet-btn--p wallet-btn--big"
+              onClick={handleWithdraw}
+              disabled={!canWithdraw}
+            >
+              Withdraw {formatNaira(available)}
+            </button>
+            {why ? <p className="wallet-why">{why}</p> : null}
+          </div>
+        </section>
+
+        {payouts.length > 0 ? (
+          <section className="wallet-sec" aria-labelledby="h-ph">
+            <h2 id="h-ph" style={{ marginBottom: 12 }}>
+              Payout history
+            </h2>
+            <div className="wallet-card">
+              <ul className="wallet-pay">
+                {payouts.map((p) => {
+                  const status = String(p.status || '').toLowerCase();
+                  return (
+                    <li key={p.id}>
+                      <b>{formatNaira(p.amount)}</b>
+                      <span className={`wallet-pill wallet-pill--${status}`}>{status}</span>
+                      <span className="wallet-when">
+                        {p.createdAt ? new Date(p.createdAt).toLocaleString() : ''}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </section>
+        ) : null}
+
+        <p className="wallet-foot">
+          Manage listings on <Link to="/my-drops">My Drops</Link>.
         </p>
       </div>
     </div>
