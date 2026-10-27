@@ -7,6 +7,7 @@ const {
   isDropOnSale,
   pickPrimaryContentAsset,
   pickPhotoAssets,
+  resolveCoverImage,
   autoCloseExpiredDrops,
   autoPublishScheduledDrops,
 } = require('../dropService');
@@ -19,9 +20,11 @@ function mapPublicDrop(d) {
   const free = isFreePrice(d.price);
   const primaryContent = pickPrimaryContentAsset(d.assets);
   const photos = pickPhotoAssets(d.assets);
+  const coverImage = resolveCoverImage(d, d.assets || []) || d.coverImage;
   const { assets, ...rest } = d;
   return {
     ...rest,
+    coverImage,
     onSale: isDropOnSale(d),
     isFree: free,
     hasAccess: free,
@@ -35,6 +38,7 @@ function mapPublicDrop(d) {
           assetType: a.assetType,
           accessLevel: a.accessLevel,
           sortOrder: a.sortOrder,
+          thumbnailUrl: a.thumbnailUrl || null,
         })),
     primaryContent:
       free ||
@@ -49,6 +53,7 @@ function mapPublicDrop(d) {
               accessLevel: primaryContent.accessLevel,
               fileName: primaryContent.fileName,
               contentType: primaryContent.contentType,
+              thumbnailUrl: primaryContent.thumbnailUrl || null,
             }
           : null,
   };
@@ -130,6 +135,7 @@ async function fetchCandidateDrops(prisma, { limit = CANDIDATE.poolSize } = {}) 
           assetType: true,
           accessLevel: true,
           sortOrder: true,
+          thumbnailUrl: true,
         },
       },
       _count: { select: { purchases: true } },
