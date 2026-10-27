@@ -3,7 +3,9 @@
  * Extracts first frame from videos and generates optimized thumbnails
  */
 
-const { v4: uuidv4 } = require('crypto');
+const { randomUUID } = require('crypto');
+const fs = require('fs');
+const path = require('path');
 
 /**
  * Check if content type is video
@@ -22,44 +24,79 @@ function isImageContentType(contentType) {
 }
 
 /**
- * Generate thumbnail from video buffer
- * Note: This requires FFmpeg to be installed on the server
- * For now, this is a placeholder that returns null
- * In production, you would use fluent-ffmpeg or similar
+ * Generate thumbnail from video buffer using FFmpeg
  */
 async function generateVideoThumbnail(videoBuffer, contentType) {
   try {
-    // Placeholder implementation
-    // In production, you would:
-    // 1. Save buffer to temp file
-    // 2. Use fluent-ffmpeg to extract first frame
-    // 3. Resize to appropriate dimensions (e.g., 480x480 or 480x270)
-    // 4. Convert to JPEG with quality ~80%
-    // 5. Return the buffer
+    const ffmpeg = require('fluent-ffmpeg');
+    const tempDir = '/tmp';
+    const timestamp = Date.now();
+    const videoPath = path.join(tempDir, `${timestamp}-video.mp4`);
+    const thumbnailPath = path.join(tempDir, `${timestamp}-thumb.jpg`);
 
-    // For now, return null to indicate thumbnail generation is not available
-    // The frontend will handle the fallback
-    return null;
+    // Write video buffer to temp file
+    fs.writeFileSync(videoPath, videoBuffer);
+
+    return new Promise((resolve, reject) => {
+      ffmpeg(videoPath)
+        .screenshots({
+          count: 1,
+          folder: tempDir,
+          filename: `${timestamp}-thumb.jpg`,
+          size: '480x?',
+        })
+        .on('end', () => {
+          try {
+            // Read the generated thumbnail
+            const thumbBuffer = fs.readFileSync(thumbnailPath);
+            
+            // Cleanup temp files
+            fs.unlinkSync(videoPath);
+            fs.unlinkSync(thumbnailPath);
+            
+            resolve(thumbBuffer);
+          } catch (cleanupError) {
+            console.error('Cleanup error:', cleanupError);
+            // Still return the thumbnail even if cleanup fails
+            try {
+              const thumbBuffer = fs.readFileSync(thumbnailPath);
+              resolve(thumbBuffer);
+            } catch (readError) {
+              reject(readError);
+            }
+          }
+        })
+        .on('error', (err) => {
+          console.error('FFmpeg error:', err);
+          // Cleanup temp files on error
+          try {
+            if (fs.existsSync(videoPath)) fs.unlinkSync(videoPath);
+            if (fs.existsSync(thumbnailPath)) fs.unlinkSync(thumbnailPath);
+          } catch (cleanupError) {
+            console.error('Cleanup error after FFmpeg error:', cleanupError);
+          }
+          reject(err);
+        });
+    });
   } catch (error) {
-    console.error('Error generating video thumbnail:', error);
+    if (error.code === 'MODULE_NOT_FOUND') {
+      console.warn('fluent-ffmpeg not installed. Install with: npm install fluent-ffmpeg');
+    } else {
+      console.error('Error generating video thumbnail:', error);
+    }
     return null;
   }
 }
 
 /**
  * Generate thumbnail from image buffer
- * Resizes and optimizes the image for use as a thumbnail
+ * For now, returns the original buffer (image optimization requires sharp package)
  */
 async function generateImageThumbnail(imageBuffer, contentType) {
   try {
-    // Placeholder implementation
-    // In production, you would use sharp or similar to:
-    // 1. Resize to appropriate dimensions (e.g., 480x480)
-    // 2. Convert to JPEG with quality ~80%
-    // 3. Return the buffer
-
-    // For now, return the original buffer
-    // The frontend will handle display
+    // For image optimization, you would use sharp package
+    // npm install sharp
+    // Currently returns original buffer
     return imageBuffer;
   } catch (error) {
     console.error('Error generating image thumbnail:', error);

@@ -194,10 +194,10 @@ const BottomNav = () => {
               type="button"
               className="bn-sheet-item"
               onClick={function () {
-                go('/privacy');
+                go('/contact');
               }}
             >
-              Help
+              Contact us
             </button>
             <button
               type="button"

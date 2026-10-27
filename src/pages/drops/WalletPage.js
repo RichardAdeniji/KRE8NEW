@@ -268,8 +268,7 @@ const WalletPage = () => {
           <div className="wallet-section">
             <h3 className="font-display">Withdraw</h3>
             <p className="muted small">
-              Min {formatNaira(minWithdrawal)}. 90% of each sale lands in Available after payment
-              succeeds.
+              Automatic withdrawals: When your available balance reaches ₦1,000 or more, it's automatically sent to your bank account. 90% of each sale lands in Available immediately after payment succeeds.
             </p>
             <button
               type="button"
