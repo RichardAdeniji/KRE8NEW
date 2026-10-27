@@ -3,6 +3,7 @@
  */
 
 const { EVENT_TYPES, WATCH } = require('./rankingConfig');
+const { extractHashtagsFromDrop } = require('./hashtagUtils');
 
 const ALLOWED = new Set(Object.values(EVENT_TYPES));
 
@@ -19,14 +20,17 @@ function parseMetadata(raw) {
 async function resolveDropMeta(prisma, dropId) {
   const drop = await prisma.drop.findUnique({
     where: { id: dropId },
-    select: { id: true, category: true, creatorId: true, status: true },
+    select: { id: true, category: true, creatorId: true, status: true, title: true, description: true },
   });
   return drop;
 }
 
-/**
- * Record a single interaction. Idempotent for like/unlike via DropLike uniqueness.
- */
+function hashtagMeta(drop, metaObj) {
+  const tags = extractHashtagsFromDrop(drop);
+  if (tags.length) metaObj.hashtags = tags;
+  return metaObj;
+}
+
 async function recordInteraction(prisma, {
   userId,
   dropId,
@@ -51,7 +55,6 @@ async function recordInteraction(prisma, {
     return { success: false, status: 404, message: 'Drop not found' };
   }
 
-  // Cap watch duration to plausible bounds
   let safeWatch = null;
   if (watchSeconds != null) {
     const w = Number(watchSeconds);
@@ -64,8 +67,8 @@ async function recordInteraction(prisma, {
   const metaObj = metadata && typeof metadata === 'object' ? { ...metadata } : {};
   if (safeWatch != null) metaObj.watchSeconds = safeWatch;
   if (contentDurationSeconds != null) metaObj.contentDurationSeconds = contentDurationSeconds;
+  hashtagMeta(drop, metaObj);
 
-  // Meaningful watch upgrade
   let finalType = eventType;
   if (
     (eventType === EVENT_TYPES.WATCH_PROGRESS || eventType === EVENT_TYPES.QUALIFIED_VIEW) &&
@@ -80,7 +83,6 @@ async function recordInteraction(prisma, {
     }
   }
 
-  // Like / unlike special handling
   if (finalType === EVENT_TYPES.LIKE || finalType === EVENT_TYPES.UNLIKE) {
     return toggleLike(prisma, {
       userId,
@@ -94,7 +96,6 @@ async function recordInteraction(prisma, {
     return { success: false, status: 503, message: 'Interactions not available yet' };
   }
 
-  // Idempotency key uniqueness if provided
   if (idempotencyKey) {
     const existing = await prisma.dropInteraction.findFirst({
       where: { userId, idempotencyKey },
@@ -119,7 +120,6 @@ async function recordInteraction(prisma, {
 
   await bumpEngagementAggregates(prisma, drop.id, finalType);
 
-  // Mirror important events on DropEvent for ops visibility
   try {
     await prisma.dropEvent.create({
       data: {
@@ -141,6 +141,8 @@ async function toggleLike(prisma, { userId, drop, unlike, idempotencyKey }) {
     return { success: false, status: 503, message: 'Likes not available yet' };
   }
 
+  const tagMeta = hashtagMeta(drop, {});
+
   if (unlike) {
     const deleted = await prisma.dropLike.deleteMany({
       where: { userId, dropId: drop.id },
@@ -154,7 +156,7 @@ async function toggleLike(prisma, { userId, drop, unlike, idempotencyKey }) {
           category: drop.category,
           eventType: EVENT_TYPES.UNLIKE,
           idempotencyKey: idempotencyKey || null,
-          metadata: null,
+          metadata: parseMetadata(tagMeta),
         },
       }).catch(() => null);
       await bumpEngagementAggregates(prisma, drop.id, EVENT_TYPES.UNLIKE);
@@ -168,7 +170,6 @@ async function toggleLike(prisma, { userId, drop, unlike, idempotencyKey }) {
       data: { userId, dropId: drop.id },
     });
   } catch (e) {
-    // Unique violation = already liked
     if (e && (e.code === 'P2002' || String(e.message).includes('Unique'))) {
       const count = await prisma.dropLike.count({ where: { dropId: drop.id } });
       return { success: true, liked: true, likeCount: count, duplicate: true };
@@ -184,7 +185,7 @@ async function toggleLike(prisma, { userId, drop, unlike, idempotencyKey }) {
       category: drop.category,
       eventType: EVENT_TYPES.LIKE,
       idempotencyKey: idempotencyKey || null,
-      metadata: null,
+      metadata: parseMetadata(tagMeta),
     },
   }).catch(() => null);
 
