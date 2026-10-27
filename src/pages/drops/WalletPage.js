@@ -14,7 +14,7 @@ import {
 } from '../../utils/walletApi';
 import { formatNaira } from '../../utils/money';
 import { loginPath } from '../../utils/authRedirect';
-import '../drops/drops-shared.css';
+import './drops-shared.css';
 import './WalletPage.css';
 
 const WalletPage = () => {
