@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
@@ -21,7 +21,6 @@ const CreateDropPage = () => {
     description: '',
     priceNaira: '',
     saleEndsAt: '',
-    rightsConfirmed: false,
   });
   const [contentFile, setContentFile] = useState(null);
   const [coverFile, setCoverFile] = useState(null);
@@ -34,8 +33,11 @@ const CreateDropPage = () => {
     accountNumber: '',
     accountName: '',
   });
+  const [bankQuery, setBankQuery] = useState('');
+  const [bankListOpen, setBankListOpen] = useState(false);
   const [bankLoading, setBankLoading] = useState(false);
   const [hasBankAccount, setHasBankAccount] = useState(false);
+  const bankSearchRef = useRef(null);
 
   React.useEffect(() => {
     if (authLoading) return;
@@ -56,6 +58,7 @@ const CreateDropPage = () => {
               accountNumber: bankRes.bank.accountNumber || '',
               accountName: bankRes.bank.accountName || '',
             });
+            setBankQuery(bankRes.bank.bankName || '');
           }
         }
       } catch (err) {
@@ -64,6 +67,36 @@ const CreateDropPage = () => {
     };
     loadBankInfo();
   }, []);
+
+  useEffect(() => {
+    if (!bankListOpen) return undefined;
+    const onDoc = (e) => {
+      if (bankSearchRef.current && !bankSearchRef.current.contains(e.target)) {
+        setBankListOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDoc);
+    return () => document.removeEventListener('mousedown', onDoc);
+  }, [bankListOpen]);
+
+  const filteredBanks = useMemo(() => {
+    const q = bankQuery.trim().toLowerCase();
+    if (!q) return banks.slice(0, 40);
+    return banks
+      .filter((b) => String(b.name || '').toLowerCase().includes(q))
+      .slice(0, 40);
+  }, [banks, bankQuery]);
+
+  const selectBank = (b) => {
+    setBankForm((f) => ({
+      ...f,
+      bankCode: b.code,
+      bankName: b.name || '',
+      accountName: '',
+    }));
+    setBankQuery(b.name || '');
+    setBankListOpen(false);
+  };
 
   const update = (key, val) => setForm((f) => ({ ...f, [key]: val }));
 
@@ -81,10 +114,6 @@ const CreateDropPage = () => {
     }
     if (form.priceNaira !== '' && Number(form.priceNaira) < 0) {
       toast.error('Price cannot be negative');
-      return null;
-    }
-    if (!form.rightsConfirmed) {
-      toast.error('Confirm you have rights to sell this content');
       return null;
     }
 
@@ -335,15 +364,6 @@ const CreateDropPage = () => {
             )}
           </label>
 
-          <label className="drops-rights">
-            <input
-              type="checkbox"
-              checked={form.rightsConfirmed}
-              onChange={(e) => update('rightsConfirmed', e.target.checked)}
-            />
-            <span>I confirm I have the rights to sell this content on KRE8.</span>
-          </label>
-
           <div className="drops-form-actions">
             <button
               type="button"
@@ -362,6 +382,10 @@ const CreateDropPage = () => {
               {submitting || uploading ? 'Working…' : 'Publish Drop'}
             </button>
           </div>
+
+          <p className="drops-publish-legal">
+            By selecting Publish Drop you confirm you have the rights to sell this content on KRE8.
+          </p>
         </div>
       </div>
 
@@ -384,26 +408,47 @@ const CreateDropPage = () => {
                 each sale) will be sent here.
               </p>
               <div className="bank-form">
-                <label>
+                <label ref={bankSearchRef} className="bank-search-label">
                   Bank
-                  <select
-                    value={bankForm.bankCode}
+                  <input
+                    type="text"
+                    value={bankQuery}
                     onChange={(e) => {
-                      const found = banks.find((b) => b.code === e.target.value);
-                      setBankForm((f) => ({
-                        ...f,
-                        bankCode: e.target.value,
-                        bankName: found?.name || f.bankName,
-                      }));
+                      setBankQuery(e.target.value);
+                      setBankListOpen(true);
+                      setBankForm((f) => ({ ...f, bankCode: '', bankName: '', accountName: '' }));
                     }}
-                  >
-                    <option value="">Select bank</option>
-                    {banks.map((b) => (
-                      <option key={b.code} value={b.code}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
+                    onFocus={() => setBankListOpen(true)}
+                    placeholder="Search bank name…"
+                    autoComplete="off"
+                    aria-autocomplete="list"
+                    aria-expanded={bankListOpen}
+                  />
+                  {bankListOpen && (
+                    <ul className="bank-search-list" role="listbox">
+                      {filteredBanks.length === 0 ? (
+                        <li className="bank-search-empty">No banks match</li>
+                      ) : (
+                        filteredBanks.map((b) => (
+                          <li key={b.code}>
+                            <button
+                              type="button"
+                              className={
+                                'bank-search-option' +
+                                (bankForm.bankCode === b.code ? ' is-selected' : '')
+                              }
+                              onClick={() => selectBank(b)}
+                            >
+                              {b.name}
+                            </button>
+                          </li>
+                        ))
+                      )}
+                    </ul>
+                  )}
+                  {bankForm.bankCode ? (
+                    <span className="bank-search-picked">Selected: {bankForm.bankName}</span>
+                  ) : null}
                 </label>
                 <label>
                   Account number
