@@ -1,5 +1,6 @@
 /**
- * KRE8 toast notifications
+ * KRE8 toast notifications (site-wide)
+ * Matches design: paper card, ink border, variant disc, top mobile / top-right desktop
  * API: toast.success|error|info|warning|loading(title, { message, duration, icon })
  * Loading handle: t.success / t.error / t.info / t.warning / t.dismiss
  */
@@ -26,9 +27,13 @@ const MAX = 3;
 let wrap = null;
 
 function esc(s) {
-  return String(s ?? '').replace(/[&<"]/g, (c) =>
-    ({ '&': '&', '<': '<', '>': '>', '"': '"' }[c])
-  );
+  return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+    if (c === '&') return '&';
+    if (c === '<') return '<';
+    if (c === '>') return '>';
+    if (c === '"') return '"';
+    return c;
+  });
 }
 
 function root() {
@@ -42,16 +47,17 @@ function root() {
 }
 
 function normalizeArgs(title, opts) {
-  // react-toastify sometimes passes (content, options) where content is React node
   if (title != null && typeof title === 'object' && !Array.isArray(title) && title.props) {
-    return { title: String(title.props?.children || 'Done'), opts: opts || {} };
+    return { title: String(title.props.children || 'Done'), opts: opts || {} };
   }
   if (typeof title === 'string') {
-    const o = opts && typeof opts === 'object' ? { ...opts } : {};
-    // support toast.success('x', { message: 'y' }) and plain string
-    return { title, opts: o };
+    var o = opts && typeof opts === 'object' ? Object.assign({}, opts) : {};
+    return { title: title, opts: o };
   }
-  return { title: String(title ?? ''), opts: opts && typeof opts === 'object' ? { ...opts } : {} };
+  return {
+    title: String(title == null ? '' : title),
+    opts: opts && typeof opts === 'object' ? Object.assign({}, opts) : {},
+  };
 }
 
 function fill(el, type, title, o) {
@@ -59,8 +65,8 @@ function fill(el, type, title, o) {
   el.setAttribute('role', type === 'error' ? 'alert' : 'status');
   el._k = type + '|' + title;
   el._o = o;
-  const icon = o.icon && PATHS[o.icon] ? o.icon : type;
-  const glyph = PATHS[icon] || PATHS.info;
+  var icon = o.icon && PATHS[o.icon] ? o.icon : type;
+  var glyph = PATHS[icon] || PATHS.info;
   el.innerHTML =
     '<span class="kt-i"><svg viewBox="0 0 24 24" aria-hidden="true">' +
     glyph +
@@ -76,7 +82,9 @@ function run(el, ms) {
   if (!ms) return;
   el._left = ms;
   el._at = Date.now();
-  el._t = setTimeout(() => close(el), ms);
+  el._t = setTimeout(function () {
+    close(el);
+  }, ms);
 }
 
 function pause(el) {
@@ -88,9 +96,17 @@ function pause(el) {
 }
 
 function resume(el) {
-  if (el._left > 0 && !el._at && !el._out && el._o.duration !== 0 && el._type !== 'loading') {
+  if (
+    el._left > 0 &&
+    !el._at &&
+    !el._out &&
+    el._o.duration !== 0 &&
+    el._type !== 'loading'
+  ) {
     el._at = Date.now();
-    el._t = setTimeout(() => close(el), el._left);
+    el._t = setTimeout(function () {
+      close(el);
+    }, el._left);
   }
 }
 
@@ -99,39 +115,49 @@ function close(el) {
   el._out = true;
   clearTimeout(el._t);
   el.classList.add('out');
-  setTimeout(() => {
+  setTimeout(function () {
     if (el.parentNode) el.parentNode.removeChild(el);
   }, 190);
 }
 
 function make(type, title, o) {
-  const el = document.createElement('div');
+  var el = document.createElement('div');
   fill(el, type, title, o);
   el._type = type;
   return el;
 }
 
 function wire(el) {
-  el.addEventListener('click', () => close(el));
-  el.addEventListener('mouseenter', () => pause(el));
-  el.addEventListener('focusin', () => pause(el));
-  el.addEventListener('mouseleave', () => resume(el));
-  el.addEventListener('focusout', () => resume(el));
+  el.addEventListener('click', function () {
+    close(el);
+  });
+  el.addEventListener('mouseenter', function () {
+    pause(el);
+  });
+  el.addEventListener('focusin', function () {
+    pause(el);
+  });
+  el.addEventListener('mouseleave', function () {
+    resume(el);
+  });
+  el.addEventListener('focusout', function () {
+    resume(el);
+  });
 
-  let y0 = null;
-  el.addEventListener('pointerdown', (e) => {
+  var y0 = null;
+  el.addEventListener('pointerdown', function (e) {
     y0 = e.clientY;
     pause(el);
     try {
       el.setPointerCapture(e.pointerId);
-    } catch (_) {}
+    } catch (err) {}
   });
-  el.addEventListener('pointermove', (e) => {
+  el.addEventListener('pointermove', function (e) {
     if (y0 !== null) el.style.transform = 'translateY(' + Math.min(0, e.clientY - y0) + 'px)';
   });
-  const end = (e) => {
+  var end = function (e) {
     if (y0 === null) return;
-    const dy = e.clientY - y0;
+    var dy = e.clientY - y0;
     y0 = null;
     if (dy < -30) close(el);
     else {
@@ -144,98 +170,112 @@ function wire(el) {
 }
 
 function handle(el) {
-  const h = {
-    dismiss: () => close(el),
-    update: (type, title, o = {}) => {
+  var h = {
+    dismiss: function () {
+      close(el);
+    },
+    update: function (type, title, o) {
       if (el._out) return h;
+      o = o || {};
       fill(el, type, title, o);
       el._type = type;
-      run(el, o.duration === 0 ? 0 : o.duration ?? DUR[type]);
+      run(el, o.duration === 0 ? 0 : o.duration != null ? o.duration : DUR[type]);
       return h;
     },
   };
-  ['success', 'error', 'info', 'warning'].forEach((t) => {
-    h[t] = (title, o) => h.update(t, title, o || {});
+  ['success', 'error', 'info', 'warning'].forEach(function (t) {
+    h[t] = function (title, o) {
+      return h.update(t, title, o || {});
+    };
   });
   return h;
 }
 
-function show(type, title, o = {}) {
-  const w = root();
-  const existing = [...w.children].find((e) => !e._out && e._k === type + '|' + title);
+function show(type, title, o) {
+  o = o || {};
+  var w = root();
+  var existing = Array.prototype.slice.call(w.children).find(function (e) {
+    return !e._out && e._k === type + '|' + title;
+  });
   if (existing) {
     existing.classList.remove('shake');
     void existing.offsetWidth;
     existing.classList.add('shake');
-    run(existing, o.duration ?? DUR[type]);
+    run(existing, o.duration != null ? o.duration : DUR[type]);
     return existing._h;
   }
-  const el = make(type, title, o);
+  var el = make(type, title, o);
   wire(el);
-  w.prepend(el);
-  while ([...w.children].filter((e) => !e._out).length > MAX) {
-    close([...w.children].filter((e) => !e._out).pop());
+  w.insertBefore(el, w.firstChild);
+  while (
+    Array.prototype.slice.call(w.children).filter(function (e) {
+      return !e._out;
+    }).length > MAX
+  ) {
+    var oldest = Array.prototype.slice
+      .call(w.children)
+      .filter(function (e) {
+        return !e._out;
+      })
+      .pop();
+    close(oldest);
   }
-  run(el, type === 'loading' ? 0 : o.duration ?? DUR[type]);
+  run(el, type === 'loading' ? 0 : o.duration != null ? o.duration : DUR[type]);
   el._h = handle(el);
   return el._h;
 }
 
 if (typeof document !== 'undefined') {
-  document.addEventListener('keydown', (e) => {
+  document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && wrap) {
-      const t = [...wrap.children].find((x) => !x._out);
+      var t = Array.prototype.slice.call(wrap.children).find(function (x) {
+        return !x._out;
+      });
       if (t) close(t);
     }
   });
 }
 
-export const kre8Toast = {
-  success(title, opts) {
-    const { title: t, opts: o } = normalizeArgs(title, opts);
-    return show('success', t, o);
+export var kre8Toast = {
+  success: function (title, opts) {
+    var n = normalizeArgs(title, opts);
+    return show('success', n.title, n.opts);
   },
-  error(title, opts) {
-    const { title: t, opts: o } = normalizeArgs(title, opts);
-    return show('error', t, o);
+  error: function (title, opts) {
+    var n = normalizeArgs(title, opts);
+    return show('error', n.title, n.opts);
   },
-  info(title, opts) {
-    const { title: t, opts: o } = normalizeArgs(title, opts);
-    return show('info', t, o);
+  info: function (title, opts) {
+    var n = normalizeArgs(title, opts);
+    return show('info', n.title, n.opts);
   },
-  warning(title, opts) {
-    const { title: t, opts: o } = normalizeArgs(title, opts);
-    return show('warning', t, o);
+  warning: function (title, opts) {
+    var n = normalizeArgs(title, opts);
+    return show('warning', n.title, n.opts);
   },
-  loading(title, opts) {
-    const { title: t, opts: o } = normalizeArgs(title, opts);
-    return show('loading', t, o);
+  loading: function (title, opts) {
+    var n = normalizeArgs(title, opts);
+    return show('loading', n.title, n.opts);
   },
-  dismiss() {
+  dismiss: function () {
     if (!wrap) return;
-    [...wrap.children].forEach(close);
+    Array.prototype.slice.call(wrap.children).forEach(close);
   },
 };
 
-/**
- * Redirect react-toastify's toast.* methods to KRE8 toasts so existing imports keep working.
- */
+/** Redirect react-toastify toast.* to KRE8 UI for all existing imports. */
 export function bindKre8ToToastify(toastifyToast) {
   if (!toastifyToast || toastifyToast.__kre8Bound) return;
 
-  const mapType = (type) => (msg, opts) => {
-    let title = msg;
-    let o = opts && typeof opts === 'object' ? { ...opts } : {};
-    if (typeof msg === 'string') {
-      title = msg;
-    } else if (msg != null) {
-      title = String(msg);
-    }
-    // react-toastify options use autoClose; map to duration
-    if (o.autoClose === false || o.autoClose === 0) o.duration = 0;
-    else if (typeof o.autoClose === 'number') o.duration = o.autoClose;
-    return kre8Toast[type](title, o);
-  };
+  function mapType(type) {
+    return function (msg, opts) {
+      var title = typeof msg === 'string' ? msg : String(msg == null ? '' : msg);
+      var o = opts && typeof opts === 'object' ? Object.assign({}, opts) : {};
+      if (o.autoClose === false || o.autoClose === 0) o.duration = 0;
+      else if (typeof o.autoClose === 'number') o.duration = o.autoClose;
+      return kre8Toast[type](title, o);
+    };
+  }
 
   toastifyToast.success = mapType('success');
   toastifyToast.error = mapType('error');
@@ -243,7 +283,9 @@ export function bindKre8ToToastify(toastifyToast) {
   toastifyToast.warn = mapType('warning');
   toastifyToast.warning = mapType('warning');
   toastifyToast.loading = mapType('loading');
-  toastifyToast.dismiss = () => kre8Toast.dismiss();
+  toastifyToast.dismiss = function () {
+    kre8Toast.dismiss();
+  };
   toastifyToast.__kre8Bound = true;
 }
 
