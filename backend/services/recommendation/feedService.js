@@ -76,7 +76,6 @@ async function loadEngagementMap(prisma, dropIds) {
       /* missing table */
     }
   }
-  // Fallback: purchase counts already on drop._count
   return map;
 }
 
@@ -140,9 +139,6 @@ async function fetchCandidateDrops(prisma, { limit = CANDIDATE.poolSize } = {}) 
   });
 }
 
-/**
- * Ranked feed page for a user (or cold-start anonymous-style when user null).
- */
 async function getRankedFeed(prisma, {
   user = null,
   page = 1,
@@ -157,16 +153,18 @@ async function getRankedFeed(prisma, {
   const creatorIds = [...new Set(candidates.map((d) => d.creatorId))];
 
   const [ctx, engagementMap, creatorMeta] = await Promise.all([
-    user ? getUserRecommendationContext(prisma, user) : Promise.resolve({
-      interests: {},
-      hiringByCategory: {},
-      affinityByCreator: {},
-    }),
+    user
+      ? getUserRecommendationContext(prisma, user)
+      : Promise.resolve({
+          interests: {},
+          hashtagInterests: {},
+          hiringByCategory: {},
+          affinityByCreator: {},
+        }),
     loadEngagementMap(prisma, dropIds),
     loadCreatorMeta(prisma, creatorIds),
   ]);
 
-  // Seed engagement from purchases when stats empty
   for (const d of candidates) {
     if (!engagementMap[d.id]) {
       engagementMap[d.id] = {
@@ -178,13 +176,9 @@ async function getRankedFeed(prisma, {
         hireClicks: 0,
       };
     }
-    // Purchases as weak engagement proxy until likes/views accumulate
     const purchases = (d._count && d._count.purchases) || 0;
     if (purchases > 0) {
-      engagementMap[d.id].hireClicks = Math.max(
-        engagementMap[d.id].hireClicks,
-        purchases
-      );
+      engagementMap[d.id].hireClicks = Math.max(engagementMap[d.id].hireClicks, purchases);
       engagementMap[d.id].qualifiedViews = Math.max(
         engagementMap[d.id].qualifiedViews,
         purchases * 3
@@ -196,6 +190,7 @@ async function getRankedFeed(prisma, {
     const { score, factors } = scoreCandidate({
       drop,
       userInterests: ctx.interests,
+      userHashtagInterests: ctx.hashtagInterests,
       userHiringByCategory: ctx.hiringByCategory,
       affinity: ctx.affinityByCreator[drop.creatorId],
       engagementStats: engagementMap[drop.id],
@@ -220,7 +215,6 @@ async function getRankedFeed(prisma, {
     success: true,
     drops: pageItems.map((item) => ({
       ...mapPublicDrop(item.drop),
-      // Do not expose internal factors to clients in production payloads
     })),
     pagination: {
       total,
@@ -228,7 +222,7 @@ async function getRankedFeed(prisma, {
       limit: pageSize,
       totalPages: Math.ceil(total / pageSize) || 1,
     },
-    ranking: 'personalized_v1',
+    ranking: 'personalized_v1_hashtags',
   };
 }
 
