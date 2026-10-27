@@ -414,14 +414,21 @@ router.get('/:username', async (req, res) => {
       select: publicSelect
     });
 
+    console.log('Username lookup for:', identifier, 'result:', user ? 'Found' : 'Not found');
+
     // Fallback: look up by id (BrowseCreatives links can use id when username is missing)
     if (!user) {
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      // More permissive UUID regex - accepts any UUID format
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      console.log('Username lookup failed, trying UUID lookup for:', identifier, 'isUUID:', uuidRegex.test(identifier));
       if (uuidRegex.test(identifier)) {
         user = await prisma.user.findUnique({
           where: { id: identifier },
           select: publicSelect
         });
+        console.log('UUID lookup result:', user ? 'Found' : 'Not found');
+      } else {
+        console.log('Identifier is not a valid UUID:', identifier);
       }
     }
 
@@ -434,6 +441,7 @@ router.get('/:username', async (req, res) => {
 
     // Hide suspended / inactive accounts from public view
     if (user.status && user.status !== 'active') {
+      console.log('User found but status is not active:', user.status, 'for user:', user.username || user.id);
       return res.status(404).json({
         success: false,
         message: 'User not found'

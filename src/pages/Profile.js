@@ -143,6 +143,7 @@ const Profile = function Profile() {
         if (cancelled || reqId !== requestIdRef.current) return;
 
         if (!result2.ok) {
+          console.error('Profile fetch failed:', result2.message, 'status:', result2.status, 'identifier:', routeUsername);
           fail(result2.message, result2.status === 404);
           return;
         }

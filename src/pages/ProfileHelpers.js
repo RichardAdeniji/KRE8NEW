@@ -20,8 +20,11 @@ export async function fetchUserProfile(identifier) {
   const token = localStorage.getItem('kre8_token');
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = 'Bearer ' + token;
-  const res = await fetch(buildApiUrl('/users/' + encodeURIComponent(identifier)), { headers });
+  const url = buildApiUrl('/users/' + encodeURIComponent(identifier));
+  console.log('Fetching profile from:', url, 'identifier:', identifier);
+  const res = await fetch(url, { headers });
   const data = await res.json().catch(() => ({}));
+  console.log('Profile fetch response:', { status: res.status, success: data.success, hasUser: !!data.user });
   if (res.ok && data.success && data.user) return { ok: true, user: data.user, stats: data.stats || null };
   return {
     ok: false,
