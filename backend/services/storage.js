@@ -1,7 +1,6 @@
 const { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 
-// Initialize R2 client
 const r2Client = new S3Client({
   region: 'auto',
   endpoint: process.env.R2_ENDPOINT || `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
@@ -13,13 +12,26 @@ const r2Client = new S3Client({
 
 const BUCKET_NAME = process.env.R2_BUCKET_NAME || 'kre8';
 
-/**
- * Upload file to R2
- * @param {Buffer} fileBuffer - File buffer
- * @param {string} key - File key (path in bucket)
- * @param {string} contentType - MIME type
- * @returns {Promise<string>} Public URL of uploaded file
- */
+/** Public/versioned media can be cached aggressively. */
+function cacheControlForKey(key, contentType) {
+  const k = String(key || '');
+  // Private drop content — still set short cache on signed GET via ResponseCacheControl
+  if (k.includes('/private/') || k.startsWith('drops/private/')) {
+    return 'private, max-age=300';
+  }
+  // Thumbnails, covers, avatars, public assets
+  if (
+    k.includes('thumbnail') ||
+    k.includes('/public/') ||
+    k.startsWith('avatars/') ||
+    k.startsWith('blog-covers/') ||
+    (contentType && String(contentType).startsWith('image/'))
+  ) {
+    return 'public, max-age=31536000, immutable';
+  }
+  return 'public, max-age=86400';
+}
+
 async function uploadToR2(fileBuffer, key, contentType) {
   try {
     const command = new PutObjectCommand({
@@ -27,11 +39,11 @@ async function uploadToR2(fileBuffer, key, contentType) {
       Key: key,
       Body: fileBuffer,
       ContentType: contentType,
+      CacheControl: cacheControlForKey(key, contentType),
     });
 
     await r2Client.send(command);
-    
-    // Return public URL (without bucket name in path for custom domain)
+
     const publicUrl = `${process.env.R2_PUBLIC_URL}/${key}`;
     return publicUrl;
   } catch (error) {
@@ -40,11 +52,6 @@ async function uploadToR2(fileBuffer, key, contentType) {
   }
 }
 
-/**
- * Delete file from R2
- * @param {string} key - File key to delete
- * @returns {Promise<void>}
- */
 async function deleteFromR2(key) {
   try {
     const command = new DeleteObjectCommand({
@@ -59,18 +66,12 @@ async function deleteFromR2(key) {
   }
 }
 
-/**
- * Get signed URL for private file (optional)
- * @param {string} key - File key
- * @param {number} expiresIn - URL expiration in seconds (default: 3600)
- * @returns {Promise<string>} Signed URL
- */
 async function getSignedR2Url(key, expiresIn = 3600) {
   try {
     const command = new GetObjectCommand({
       Bucket: BUCKET_NAME,
       Key: key,
-      ResponseCacheControl: 'public, max-age=300, s-maxage=600',
+      ResponseCacheControl: 'private, max-age=300, s-maxage=300',
       ResponseExpires: new Date(Date.now() + expiresIn * 1000).toISOString(),
     });
 
@@ -82,16 +83,10 @@ async function getSignedR2Url(key, expiresIn = 3600) {
   }
 }
 
-/**
- * Extract key from R2 URL
- * @param {string} url - Full R2 URL
- * @returns {string} File key
- */
 function extractKeyFromUrl(url) {
   if (!url) return null;
-  
+
   try {
-    // Handle new format: {R2_PUBLIC_URL}/{key} (no bucket name)
     if (url.includes('/avatars/')) {
       return url.split('/avatars/')[1];
     }
@@ -107,17 +102,16 @@ function extractKeyFromUrl(url) {
     if (url.includes('/blog-covers/')) {
       return 'blog-covers/' + url.split('/blog-covers/')[1];
     }
-    
-    // Handle old format with bucket name for backward compatibility
+
     const patterns = [
       new RegExp(`${BUCKET_NAME}/(.+)$`),
       new RegExp(`avatars/(.+)`),
       new RegExp(`profile-music/(.+)`),
       new RegExp(`cv-files/(.+)`),
       new RegExp(`portfolio-files/(.+)`),
-      new RegExp(`blog-covers/(.+)`)
+      new RegExp(`blog-covers/(.+)`),
     ];
-    
+
     for (const pattern of patterns) {
       const match = url.match(pattern);
       if (match) {
@@ -125,7 +119,7 @@ function extractKeyFromUrl(url) {
         return match[1];
       }
     }
-    
+
     return null;
   } catch (error) {
     console.error('Error extracting key from URL:', error);
@@ -138,5 +132,5 @@ module.exports = {
   deleteFromR2,
   getSignedR2Url,
   extractKeyFromUrl,
-  BUCKET_NAME
+  BUCKET_NAME,
 };
