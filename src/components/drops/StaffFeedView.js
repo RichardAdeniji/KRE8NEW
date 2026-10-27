@@ -119,40 +119,28 @@ const FeedPost = React.memo(function FeedPost({
       e.preventDefault();
       e.stopPropagation();
       if (!drop.id) return;
-      const url = window.location.origin + '/drops/' + (drop.slug || drop.id);
-      const title = drop.title || 'KRE8 Drop';
-      const shareData = {
-        title: title,
-        url: url,
-      };
-
+      var url = window.location.origin + '/drops/' + (drop.slug || drop.id);
       try {
-        if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
-          await navigator.share(shareData);
-        } else {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
           await navigator.clipboard.writeText(url);
-          toast.success('Link copied to clipboard');
+          toast.success('Link copied');
+          return;
         }
+        var ta = document.createElement('textarea');
+        ta.value = url;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        toast.success('Link copied');
       } catch (err) {
-        if (err.name !== 'AbortError') {
-          try {
-            const ta = document.createElement('textarea');
-            ta.value = url;
-            ta.setAttribute('readonly', '');
-            ta.style.position = 'fixed';
-            ta.style.left = '-9999px';
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            document.body.removeChild(ta);
-            toast.success('Link copied to clipboard');
-          } catch (fallbackErr) {
-            toast.error('Could not copy link');
-          }
-        }
+        toast.error('Could not copy link');
       }
     },
-    [drop.id, drop.slug, drop.title]
+    [drop.id, drop.slug]
   );
 
   return (
