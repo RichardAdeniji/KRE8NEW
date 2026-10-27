@@ -73,8 +73,8 @@ router.get('/', async (req, res) => {
   try {
     const page = parseInt(req.query.page, 10) || 1;
     const limit = Math.min(parseInt(req.query.limit, 10) || 12, 50);
-    const { category, search } = req.query;
-    if (req.query.ranked === '1' || req.query.ranked === 'true') {
+    const { category, search, creatorId } = req.query;
+    if ((req.query.ranked === '1' || req.query.ranked === 'true') && !creatorId) {
       const user = await req.prisma.user.findUnique({
         where: { id: req.user.userId },
         select: { id: true, primarySkill: true, secondarySkill: true },
@@ -83,7 +83,13 @@ router.get('/', async (req, res) => {
       const result = await getRankedFeed(req.prisma, { user, page, limit, excludeIds });
       return res.json(result);
     }
-    const result = await listPublicDrops(req.prisma, { page, limit, category, search });
+    const result = await listPublicDrops(req.prisma, {
+      page,
+      limit,
+      category,
+      search,
+      creatorId: creatorId || undefined,
+    });
     res.json(result);
   } catch (error) {
     console.error('List public drops error:', error);
@@ -391,7 +397,6 @@ router.post('/:id/assets', upload.single('file'), async (req, res) => {
       },
     });
 
-    // Set drop cover: explicit cover asset, or first-frame thumbnail for video content
     const isVideo = isVideoContentType(req.file.mimetype);
     const coverLooksLikeVideo = drop.coverImage && /\.(mp4|webm|mov|m4v)(\?|$)/i.test(drop.coverImage);
     if (assetType === 'cover' && resolvedAccess !== 'private') {
