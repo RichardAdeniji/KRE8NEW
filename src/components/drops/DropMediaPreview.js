@@ -4,8 +4,6 @@ import { formatDropPrice } from '../../utils/money';
 import './DropMediaPreview.css';
 
 const PREVIEW_SECONDS = 5;
-const PAID_VIDEO_PREVIEW_RATIO = 0.07;
-const PAID_VIDEO_PREVIEW_MIN_SEC = 0.75;
 const DOUBLE_TAP_MS = 280;
 const TIMEUPDATE_THROTTLE_MS = 250;
 
@@ -51,11 +49,6 @@ function orientationFromRatio(r) {
   return 'square';
 }
 
-function paidVideoLimit(duration) {
-  if (!duration || !Number.isFinite(duration) || duration <= 0) return PAID_VIDEO_PREVIEW_MIN_SEC;
-  return Math.max(PAID_VIDEO_PREVIEW_MIN_SEC, duration * PAID_VIDEO_PREVIEW_RATIO);
-}
-
 const DropMediaPreview = React.memo(function DropMediaPreview({
   src,
   poster,
@@ -95,8 +88,8 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
   var isFree = !(Number(price) > 0);
   var fullPlayback = isFree || hasAccess || autoplayFull;
   var shouldGate = !fullPlayback;
-  var videoPercentLoop = shouldGate && kind === 'video';
-  var wantSound = fullPlayback || kind === 'audio';
+  var videoPercentLoop = false;
+  var wantSound = fullPlayback || kind === 'audio' || kind === 'video';
   var openDrop = onMediaClick || onUnlockClick;
   var isPlayable = kind === 'video' || kind === 'audio';
   var dynamicAspect = aspect === 'feed' || aspect === 'detail';
@@ -205,20 +198,9 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
         if (now - lastTimeUpdateRef.current < TIMEUPDATE_THROTTLE_MS) return;
         lastTimeUpdateRef.current = now;
 
-        if (kind === 'video') {
-          var limit = paidVideoLimit(m.duration);
-          if (m.currentTime >= limit) {
-            try {
-              m.currentTime = 0.05;
-            } catch (e) {
-              /* ignore */
-            }
-          }
-          return;
-        }
-
         if (m.currentTime >= PREVIEW_SECONDS) {
           try {
+            m.pause();
             m.currentTime = 0.05;
           } catch (e2) {
             /* ignore */
@@ -229,18 +211,10 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
 
       var onEnded = function () {
         if (!shouldGate) return;
-        if (kind === 'video') {
-          try {
-            m.currentTime = 0.05;
-            if (!userPaused) m.play().catch(function () {});
-          } catch (e3) {
-            /* ignore */
-          }
-          return;
-        }
         try {
+          m.pause();
           m.currentTime = 0;
-          if (!userPaused) m.play().catch(function () {});
+          setLocked(true);
         } catch (e4) {
           setLocked(true);
         }
@@ -275,7 +249,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
       if (kind === 'video') m.playsInline = true;
       m.loop = fullPlayback;
 
-      if (locked && shouldGate && !videoPercentLoop) {
+      if (locked && shouldGate) {
         m.pause();
         return undefined;
       }
@@ -332,7 +306,6 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
       inView,
       wantSound,
       kind,
-      videoPercentLoop,
       userPaused,
     ]
   );
@@ -369,7 +342,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
     var m = mediaRef.current;
     if (!m || !isPlayable) return;
 
-    if (locked && shouldGate && !videoPercentLoop) {
+    if (locked && shouldGate) {
       setLocked(false);
       setUserPaused(false);
       try {
@@ -473,7 +446,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
     ratioKnown ? 'drop-media--' + orientation : 'drop-media--ratio-pending',
     tappable ? 'drop-media--clickable' : '',
     fullPlayback && isPlayable ? 'drop-media--free-play' : '',
-    videoPercentLoop ? 'drop-media--paid-preview' : '',
+    locked && shouldGate ? 'drop-media--locked' : '',
     kind === 'audio' ? 'drop-media--audio' : '',
     userPaused ? 'drop-media--user-paused' : '',
     className,
@@ -560,13 +533,13 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
             <img
               src={poster}
               alt={alt}
-              className="drop-media-img drop-media-img--natural"
+              className={'drop-media-img drop-media-img--natural' + (locked && shouldGate ? ' drop-media--blurred' : '')}
               loading="lazy"
               decoding="async"
               onLoad={handleImageLoad}
             />
           ) : (
-            <div className="drop-media-audio-art">
+            <div className={'drop-media-audio-art' + (locked && shouldGate ? ' drop-media--blurred' : '')}>
               <FaMusic className="drop-media-audio-icon" />
             </div>
           )}
@@ -592,7 +565,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
             <img
               src={poster}
               alt=""
-              className="drop-media-img drop-media-img--natural"
+              className={'drop-media-img drop-media-img--natural' + (locked && shouldGate ? ' drop-media--blurred' : '')}
               loading="lazy"
               decoding="async"
               aria-hidden
@@ -601,7 +574,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
           {mediaSrc ? (
             <video
               ref={mediaRef}
-              className="drop-media-video drop-media-video--natural"
+              className={'drop-media-video drop-media-video--natural' + (locked && shouldGate ? ' drop-media--blurred' : '')}
               src={mediaSrc}
               playsInline
               muted={!wantSound}
@@ -630,12 +603,12 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
         </div>
       )}
 
-      {locked && shouldGate && !videoPercentLoop && (
+      {locked && shouldGate && (
         <div className="drop-media-lock">
           <FaLock className="drop-media-lock-icon" />
-          <p className="drop-media-lock-title">Preview ended</p>
+          <p className="drop-media-lock-title">Pay to continue viewing</p>
           <p className="drop-media-lock-sub">
-            {lockLabel} for {formatDropPrice(price)}
+            {formatDropPrice(price)}
           </p>
           <div className="drop-media-lock-actions">
             <button type="button" className="drop-media-btn drop-media-btn--ghost" onClick={handleReplayPreview}>
@@ -651,7 +624,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
                   goToPurchase();
                 }}
               >
-                Unlock
+                Pay to unlock
               </button>
             )}
           </div>
@@ -679,4 +652,4 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
 });
 
 export default DropMediaPreview;
-export { isVideoUrl, isAudioUrl, PREVIEW_SECONDS, PAID_VIDEO_PREVIEW_RATIO };
+export { isVideoUrl, isAudioUrl, PREVIEW_SECONDS };

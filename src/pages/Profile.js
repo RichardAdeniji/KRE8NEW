@@ -7,11 +7,12 @@ import { useErrorNavigation } from '../utils/errorHandler';
 import { loginPath } from '../utils/authRedirect';
 import { canAccessDrops } from '../utils/staff';
 import { fetchMyDrops, fetchDrops, fetchLibrary } from '../utils/dropsApi';
+import { formatDropPrice } from '../utils/money';
 import EditProfileModal from '../components/EditProfileModal';
 import ProfileRoleBadges from '../components/ProfileRoleBadges';
 import ProfileRegular from './ProfileRegular';
+import DropPreviewModal from '../components/DropPreviewModal';
 import {
-  DropCell,
   DropThumb,
   displayUsername,
   IconPlus,
@@ -75,6 +76,9 @@ const Profile = function Profile() {
   var profileStatsState = useState({ drops: 0, views: 0, likes: 0 });
   var profileStats = profileStatsState[0];
   var setProfileStats = profileStatsState[1];
+  var previewDropState = useState(null);
+  var previewDrop = previewDropState[0];
+  var setPreviewDrop = previewDropState[1];
 
   var requestIdRef = useRef(0);
   var dropsRequestIdRef = useRef(0);
@@ -460,7 +464,27 @@ const Profile = function Profile() {
             ) : (
               <div className="cp-gr">
                 {drops.map(function (d) {
-                  return <DropCell key={d.id} drop={d} />;
+                  var isFree = d.isFree === true || !(Number(d.price) > 0);
+                  return (
+                    <div
+                      key={d.id}
+                      className="cp-ce"
+                      onClick={function () { setPreviewDrop(d); }}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={function (e) {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setPreviewDrop(d);
+                        }
+                      }}
+                    >
+                      <DropThumb drop={d} />
+                      {!isFree && (
+                        <span className="cp-bd cp-bd--pr">{formatDropPrice(d.price)}</span>
+                      )}
+                    </div>
+                  );
                 })}
               </div>
             )}
@@ -529,6 +553,15 @@ const Profile = function Profile() {
             }
             setIsEditOpen(false);
           }}
+        />
+      ) : null}
+
+      {previewDrop ? (
+        <DropPreviewModal
+          isOpen={!!previewDrop}
+          onClose={function () { setPreviewDrop(null); }}
+          drop={previewDrop}
+          user={currentUser}
         />
       ) : null}
     </div>

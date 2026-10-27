@@ -346,8 +346,8 @@
   gap: 0.35rem;
   padding: 1rem;
   text-align: center;
-  background: rgba(14, 23, 18, 0.72);
-  backdrop-filter: blur(6px);
+  background: rgba(14, 23, 18, 0.85);
+  backdrop-filter: blur(12px);
   color: #F4F1EC;
 }
 
@@ -355,6 +355,12 @@
   font-size: 1.35rem;
   margin-bottom: 0.25rem;
   opacity: 0.95;
+}
+
+.drop-media--locked .drop-media-video,
+.drop-media--locked .drop-media-audio,
+.drop-media--blurred {
+  filter: blur(8px);
 }
 
 .drop-media-lock-title {

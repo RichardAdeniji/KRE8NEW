@@ -259,7 +259,6 @@
   overflow: hidden;
   background: #ebe7e0;
   cursor: pointer;
-  text-decoration: none;
   color: inherit;
   display: block;
   transition: transform 0.12s, box-shadow 0.12s;
@@ -268,6 +267,11 @@
 .cp-ce:hover {
   transform: translate(-2px, -2px);
   box-shadow: 4px 4px 0 rgba(36, 132, 79, 0.3);
+}
+
+.cp-ce:focus-visible {
+  outline: 2px solid #24844f;
+  outline-offset: 2px;
 }
 
 .cp-ce-media {
@@ -611,6 +615,11 @@
   .cp-ce:hover {
     transform: none;
     box-shadow: none;
+  }
+
+  .cp-ce:focus-visible {
+    outline: 2px solid #24844f;
+    outline-offset: 2px;
   }
 
   .cp-bd {
