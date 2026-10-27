@@ -40,33 +40,47 @@ function isImageUrl(url) {
   const s = String(url || '').split('?')[0].toLowerCase();
   if (!s) return false;
   if (isVideoUrl(s)) return false;
-  return /\.(jpe?g|png|gif|webp|avif|bmp)$/i.test(s) || s.indexOf('/image') !== -1 || s.indexOf('/photo') !== -1;
+  return /\.(jpe?g|png|gif|webp|avif|bmp)$/i.test(s) || s.indexOf('/image') !== -1 || s.indexOf('/photo') !== -1 || s.indexOf('thumbnail') !== -1;
 }
 
+/** Prefer first-frame / static covers — never use private video streams as the grid face. */
 function resolveImageThumb(drop) {
   const list = [
     drop.primaryContent && drop.primaryContent.thumbnailUrl,
     drop.primaryContent && drop.primaryContent.thumbnail,
-    drop.thumbnail, drop.thumbUrl, drop.poster, drop.coverImage,
-    drop.primaryContent && drop.primaryContent.poster,
-    drop.primaryContent && drop.primaryContent.coverUrl,
-    drop.previewUrl,
-  ].filter(Boolean);
+    drop.thumbnail,
+    drop.thumbUrl,
+    drop.poster,
+  ];
+  // Assets may carry thumbnailUrl even when content is private/paid
+  const assets = drop.assets || drop.photos || [];
+  for (let i = 0; i < assets.length; i++) {
+    if (assets[i] && assets[i].thumbnailUrl) list.push(assets[i].thumbnailUrl);
+  }
+  list.push(drop.coverImage);
+  list.push(drop.primaryContent && drop.primaryContent.poster);
+  list.push(drop.primaryContent && drop.primaryContent.coverUrl);
+  list.push(drop.previewUrl);
+
   for (let i = 0; i < list.length; i++) {
-    if (isImageUrl(list[i])) return list[i];
-    if (!isVideoUrl(list[i]) && !/\.(mp3|wav|m4a|aac)$/i.test(list[i])) return list[i];
+    const u = list[i];
+    if (!u) continue;
+    if (isVideoUrl(u)) continue;
+    if (isImageUrl(u) || !/\.(mp3|wav|m4a|aac)$/i.test(u)) return u;
   }
   return '';
 }
 
 function resolvePublicVideoSrc(drop) {
   const list = [
-    drop.coverImage, drop.previewUrl,
+    drop.coverImage,
+    drop.previewUrl,
     drop.primaryContent && drop.primaryContent.url,
     drop.primaryContent && drop.primaryContent.fileUrl,
     drop.primaryContent && drop.primaryContent.mediaUrl,
     drop.primaryContent && drop.primaryContent.storageUrl,
-    drop.videoUrl, drop.mediaUrl,
+    drop.videoUrl,
+    drop.mediaUrl,
   ].filter(Boolean);
   for (let i = 0; i < list.length; i++) {
     if (isVideoUrl(list[i])) return list[i];
@@ -81,6 +95,15 @@ function isVideoDrop(drop) {
   return false;
 }
 
+function isPaidLocked(drop) {
+  const free = drop.isFree === true || !(Number(drop.price) > 0);
+  if (free) return false;
+  if (drop.hasAccess) return false;
+  const pc = drop.primaryContent;
+  if (pc && (pc.accessLevel === 'private' || !pc.url)) return true;
+  return !!(Number(drop.price) > 0);
+}
+
 function DropThumb({ drop }) {
   const cellRef = useRef(null);
   const videoRef = useRef(null);
@@ -91,7 +114,10 @@ function DropThumb({ drop }) {
   const [failed, setFailed] = useState(false);
   const [useStoredThumb, setUseStoredThumb] = useState(true);
   const capturingRef = useRef(false);
-  const needsVideoFrame = !imageThumb || (!useStoredThumb && isVideoDrop(drop));
+  // For paid locked content, never attempt private stream — rely on stored first-frame cover
+  const allowClientFrame = !isPaidLocked(drop);
+  const needsVideoFrame =
+    allowClientFrame && (!imageThumb || (!useStoredThumb && isVideoDrop(drop)));
 
   useEffect(() => {
     if (!needsVideoFrame) return undefined;
@@ -123,18 +149,22 @@ function DropThumb({ drop }) {
         if (!cancelled) setStreamSrc(publicSrc);
         return;
       }
-      if (primary && primary.id && drop.id) {
+      if (primary && primary.id && drop.id && !isPaidLocked(drop)) {
         try {
           const data = await getAssetStreamUrl(drop.id, primary.id);
           if (!cancelled && data && data.success && data.url) {
             setStreamSrc(data.url);
             return;
           }
-        } catch (e) { /* fall through */ }
+        } catch (e) {
+          /* fall through */
+        }
       }
       if (!cancelled) setFailed(true);
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [needsVideoFrame, near, drop, frameUrl, failed]);
 
   useEffect(() => {
@@ -152,10 +182,19 @@ function DropThumb({ drop }) {
         canvas.width = w;
         canvas.height = h;
         const ctx = canvas.getContext('2d');
-        if (!ctx) { capturingRef.current = false; return; }
+        if (!ctx) {
+          capturingRef.current = false;
+          return;
+        }
         ctx.drawImage(v, 0, 0, w, h);
         setFrameUrl(canvas.toDataURL('image/jpeg', 0.82));
-        try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e2) { /* ignore */ }
+        try {
+          v.pause();
+          v.removeAttribute('src');
+          v.load();
+        } catch (e2) {
+          /* ignore */
+        }
       } catch (e) {
         capturingRef.current = false;
         setFailed(true);
@@ -167,7 +206,9 @@ function DropThumb({ drop }) {
           if (v.currentTime < 0.05) v.currentTime = 0.08;
           else capture();
         }
-      } catch (e3) { /* seek may fail */ }
+      } catch (e3) {
+        /* seek may fail */
+      }
     };
     const onSeeked = () => capture();
     const onLoaded = () => pin();
@@ -191,13 +232,27 @@ function DropThumb({ drop }) {
   return (
     <div className="cp-ce-media" ref={cellRef}>
       {showImg ? (
-        <img src={imageThumb} alt="" loading="lazy" decoding="async" onError={() => setUseStoredThumb(false)} />
+        <img
+          src={imageThumb}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => setUseStoredThumb(false)}
+        />
       ) : showVideoFrame ? (
         <>
           {frameUrl ? (
             <img src={frameUrl} alt="" loading="lazy" decoding="async" />
           ) : (
-            <video ref={videoRef} src={streamSrc} muted playsInline preload="metadata" crossOrigin="anonymous" aria-hidden />
+            <video
+              ref={videoRef}
+              src={streamSrc}
+              muted
+              playsInline
+              preload="metadata"
+              crossOrigin="anonymous"
+              aria-hidden
+            />
           )}
         </>
       ) : (
@@ -223,13 +278,17 @@ export { DropThumb };
 
 export function IconPlus() {
   return (
-    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+    <svg viewBox="0 0 24 24">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
   );
 }
 
 export function IconShare() {
   return (
-    <svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>
+    <svg viewBox="0 0 24 24">
+      <path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
+    </svg>
   );
 }
 
