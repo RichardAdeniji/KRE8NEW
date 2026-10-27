@@ -53,6 +53,12 @@ function isImageAsset(a) {
   return /\.(jpe?g|png|gif|webp|avif|heic|bmp)$/i.test(name);
 }
 
+function isVideoUrl(url) {
+  const s = String(url || '').split('?')[0].toLowerCase();
+  if (!s) return false;
+  return /\.(mp4|webm|mov|m4v|mkv)$/i.test(s) || s.indexOf('/video') !== -1;
+}
+
 /** Prefer full content track/video over preview for free playback. */
 function pickPrimaryContentAsset(assets = []) {
   const list = Array.isArray(assets) ? assets : [];
@@ -72,6 +78,7 @@ function pickPrimaryContentAsset(assets = []) {
     assetType: content.assetType,
     accessLevel: content.accessLevel,
     mediaKind: mediaKind(content),
+    thumbnailUrl: content.thumbnailUrl || null,
   };
 }
 
@@ -87,7 +94,23 @@ function pickPhotoAssets(assets = []) {
       accessLevel: a.accessLevel,
       sortOrder: a.sortOrder,
       mediaKind: 'image',
+      thumbnailUrl: a.thumbnailUrl || null,
     }));
+}
+
+/** Best static image URL for grid covers (thumbnail first frame preferred). */
+function resolveCoverImage(drop, assets = []) {
+  if (drop && drop.coverImage && !isVideoUrl(drop.coverImage)) {
+    return drop.coverImage;
+  }
+  const list = Array.isArray(assets) ? assets : [];
+  for (let i = 0; i < list.length; i++) {
+    const a = list[i];
+    if (a.thumbnailUrl) return a.thumbnailUrl;
+  }
+  const photos = pickPhotoAssets(list);
+  if (photos.length && drop && drop.coverImage) return drop.coverImage;
+  return drop ? drop.coverImage || null : null;
 }
 
 async function createDrop(prisma, creatorId, data) {
@@ -249,11 +272,19 @@ async function publishDrop(prisma, dropId, creatorId) {
     newStatus = 'live';
   }
 
+  // Prefer first-frame thumbnail as cover when cover is missing or a raw video URL
+  const coverUpdate = {};
+  const resolved = resolveCoverImage(existing, existing.assets || []);
+  if (resolved && resolved !== existing.coverImage) {
+    coverUpdate.coverImage = resolved;
+  }
+
   const drop = await prisma.drop.update({
     where: { id: dropId },
     data: {
       status: newStatus,
       publishAt,
+      ...coverUpdate,
     },
     include: {
       assets: true,
@@ -479,11 +510,13 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
 
   const primaryContent = pickPrimaryContentAsset(drop.assets);
   const photos = pickPhotoAssets(drop.assets);
+  const coverImage = resolveCoverImage(drop, drop.assets || []) || drop.coverImage;
 
   return {
     success: true,
     drop: {
       ...drop,
+      coverImage,
       assets: safeAssets,
       onSale: isDropOnSale(drop),
       hasAccess,
@@ -550,9 +583,11 @@ async function listPublicDrops(prisma, { page = 1, limit = 12, category, search 
       const free = isFreePrice(d.price);
       const primaryContent = pickPrimaryContentAsset(d.assets);
       const photos = pickPhotoAssets(d.assets);
+      const coverImage = resolveCoverImage(d, d.assets || []) || d.coverImage;
       const { assets, ...rest } = d;
       return {
         ...rest,
+        coverImage,
         onSale: isDropOnSale(d),
         isFree: free,
         hasAccess: free,
@@ -581,6 +616,7 @@ async function listPublicDrops(prisma, { page = 1, limit = 12, category, search 
                   accessLevel: primaryContent.accessLevel,
                   fileName: primaryContent.fileName,
                   contentType: primaryContent.contentType,
+                  thumbnailUrl: primaryContent.thumbnailUrl,
                 }
               : null,
       };
@@ -619,7 +655,19 @@ async function listCreatorDrops(prisma, creatorId, { page = 1, limit = 20, statu
 
   return {
     success: true,
-    drops: items,
+    drops: items.map((d) => {
+      const primaryContent = pickPrimaryContentAsset(d.assets);
+      const photos = pickPhotoAssets(d.assets);
+      const coverImage = resolveCoverImage(d, d.assets || []) || d.coverImage;
+      return {
+        ...d,
+        coverImage,
+        primaryContent,
+        photos,
+        isFree: isFreePrice(d.price),
+        onSale: isDropOnSale(d),
+      };
+    }),
     pagination: {
       total,
       page,
@@ -637,6 +685,7 @@ module.exports = {
   isDropOnSale,
   pickPrimaryContentAsset,
   pickPhotoAssets,
+  resolveCoverImage,
   createDrop,
   updateDrop,
   publishDrop,
