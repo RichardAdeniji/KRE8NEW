@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { Helmet, HelmetProvider } from 'react-helmet-async';
@@ -11,48 +11,67 @@ import { UserProvider, useUser } from './context/UserContext';
 import { NotificationProvider } from './context/NotificationContext';
 import LandingOrHome from './components/LandingOrHome';
 import HomeFeedPage from './pages/HomeFeedPage';
-import Profile from './pages/Profile';
-import CreateGigPage from './pages/CreateGigPage';
-import GigsPage from './pages/GigsPage';
-import GigDetails from './pages/GigDetails';
-import ApplicationManagement from './pages/ApplicationManagement';
-import AuthCallback from './pages/AuthCallback';
-import ErrorPage from './pages/ErrorPage';
-import AdminLogin from './pages/AdminLogin';
-import AdminDashboard from './pages/AdminDashboard';
-import AdminDropSalesPage from './pages/AdminDropSalesPage';
-import TermsOfService from './pages/TermsOfService';
-import Contact from './pages/Contact';
-import About from './pages/About';
-import PrivacyPolicy from './pages/PrivacyPolicy';
-import BrowseCreatives from './pages/BrowseCreatives';
-import MeetTheTeam from './pages/Founders';
-import Blog from './pages/Blog';
-import BlogPost from './pages/BlogPost';
-import Footer from './components/Footer';
-import Navbar from './components/Navbar';
-import BottomNav from './components/BottomNav';
+import AuthPage from './pages/AuthPage';
 import RequireProfile from './components/RequireProfile';
 import RequireStaff from './components/RequireStaff';
-import AuthPage from './pages/AuthPage';
-import ForgotPassword from './pages/ForgotPassword';
-import ResetPassword from './pages/ResetPassword';
-import CompleteProfile from './pages/CompleteProfile';
-import ChooseAccountType from './pages/ChooseAccountType';
-import DropDetailPage from './pages/drops/DropDetailPage';
-import DropSuccessPage from './pages/drops/DropSuccessPage';
-import LibraryPage from './pages/drops/LibraryPage';
-import CreateDropPage from './pages/drops/CreateDropPage';
-import MyDropsPage from './pages/drops/MyDropsPage';
-import DropsPage from './pages/drops/DropsPage';
-import EditDropPage from './pages/drops/EditDropPage';
-import WalletPage from './pages/drops/WalletPage';
-import { useEffect } from 'react';
+import Navbar from './components/Navbar';
+import BottomNav from './components/BottomNav';
 import { wakeBackend } from './utils/wakeBackend';
 import { loginPath } from './utils/authRedirect';
 
-// All toast.success / toast.error / etc. site-wide use KRE8 notification design
+// Heavy / less-frequent routes — load on demand to shrink initial JS
+const Profile = lazy(() => import('./pages/Profile'));
+const CreateGigPage = lazy(() => import('./pages/CreateGigPage'));
+const GigsPage = lazy(() => import('./pages/GigsPage'));
+const GigDetails = lazy(() => import('./pages/GigDetails'));
+const ApplicationManagement = lazy(() => import('./pages/ApplicationManagement'));
+const AuthCallback = lazy(() => import('./pages/AuthCallback'));
+const ErrorPage = lazy(() => import('./pages/ErrorPage'));
+const AdminLogin = lazy(() => import('./pages/AdminLogin'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const AdminDropSalesPage = lazy(() => import('./pages/AdminDropSalesPage'));
+const TermsOfService = lazy(() => import('./pages/TermsOfService'));
+const Contact = lazy(() => import('./pages/Contact'));
+const About = lazy(() => import('./pages/About'));
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
+const BrowseCreatives = lazy(() => import('./pages/BrowseCreatives'));
+const MeetTheTeam = lazy(() => import('./pages/Founders'));
+const Blog = lazy(() => import('./pages/Blog'));
+const BlogPost = lazy(() => import('./pages/BlogPost'));
+const Footer = lazy(() => import('./components/Footer'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const CompleteProfile = lazy(() => import('./pages/CompleteProfile'));
+const ChooseAccountType = lazy(() => import('./pages/ChooseAccountType'));
+const DropDetailPage = lazy(() => import('./pages/drops/DropDetailPage'));
+const DropSuccessPage = lazy(() => import('./pages/drops/DropSuccessPage'));
+const LibraryPage = lazy(() => import('./pages/drops/LibraryPage'));
+const CreateDropPage = lazy(() => import('./pages/drops/CreateDropPage'));
+const MyDropsPage = lazy(() => import('./pages/drops/MyDropsPage'));
+const DropsPage = lazy(() => import('./pages/drops/DropsPage'));
+const EditDropPage = lazy(() => import('./pages/drops/EditDropPage'));
+const WalletPage = lazy(() => import('./pages/drops/WalletPage'));
+
 bindKre8ToToastify(toast);
+
+function RouteFallback() {
+  return (
+    <div
+      style={{
+        minHeight: '40vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: '#6b7280',
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: 14,
+      }}
+      aria-busy="true"
+    >
+      Loading…
+    </div>
+  );
+}
 
 const ScrollToTop = () => {
   const { pathname } = useLocation();
@@ -140,7 +159,11 @@ const ConditionalFooter = () => {
     '/founders', '/browse-creatives', '/blog', '/error', '/library', '/drops', '/my-drops', '/home', '/wallet'
   ];
   if (isMobile || noFooterPages.some(page => pathname.startsWith(page))) return null;
-  return <Footer />;
+  return (
+    <Suspense fallback={null}>
+      <Footer />
+    </Suspense>
+  );
 };
 
 function staffOnly(element) {
@@ -176,6 +199,7 @@ function App() {
               <ScrollToTop />
               <ConditionalNavbar />
               <RequireProfile>
+              <Suspense fallback={<RouteFallback />}>
               <Routes>
                 <Route path="/" element={<LandingOrHome />} />
                 <Route path="/home" element={<HomeFeedPage />} />
@@ -220,6 +244,7 @@ function App() {
                 <Route path="/error" element={<ErrorPage />} />
                 <Route path="*" element={<ErrorPage />} />
               </Routes>
+              </Suspense>
               </RequireProfile>
               <ConditionalBottomNav />
             </div>
