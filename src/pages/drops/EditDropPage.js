@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
@@ -7,13 +7,6 @@ import { buildApiUrl } from '../../utils/api';
 import { fetchDrop } from '../../utils/dropsApi';
 import { formatNaira, nairaToKobo } from '../../utils/money';
 import { loginPath } from '../../utils/authRedirect';
-import {
-  DROP_CATEGORY_PRESETS,
-  DROP_CATEGORY_OTHER,
-  CATEGORY_EXTRA_FIELDS,
-  resolveDropCategory,
-  splitDropCategory,
-} from '../../constants/dropCategories';
 import './drops-shared.css';
 
 const EditDropPage = () => {
@@ -26,12 +19,9 @@ const EditDropPage = () => {
   const [form, setForm] = useState({
     title: '',
     description: '',
-    categoryPreset: DROP_CATEGORY_PRESETS[0],
-    customCategory: '',
     priceNaira: '',
     saleEndsAt: '',
   });
-  const [extras, setExtras] = useState({});
 
   useEffect(() => {
     if (authLoading) return;
@@ -61,13 +51,10 @@ const EditDropPage = () => {
           return;
         }
         setStatus(d.status || '');
-        const { preset, customOther } = splitDropCategory(d.category);
         const naira = (d.price || 0) / 100;
         setForm({
           title: d.title || '',
           description: d.description || '',
-          categoryPreset: preset,
-          customCategory: customOther,
           priceNaira: naira > 0 ? String(naira) : '',
           saleEndsAt: d.saleEndsAt
             ? new Date(d.saleEndsAt).toISOString().slice(0, 16)
@@ -83,12 +70,6 @@ const EditDropPage = () => {
   }, [id, authLoading, isAuthenticated, navigate, user]);
 
   const update = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-  const updateExtra = (k, v) => setExtras((e) => ({ ...e, [k]: v }));
-
-  const extraFields = useMemo(
-    () => CATEGORY_EXTRA_FIELDS[form.categoryPreset] || [],
-    [form.categoryPreset]
-  );
 
   const resolvedPriceNaira =
     form.priceNaira === '' || form.priceNaira === null
@@ -96,13 +77,8 @@ const EditDropPage = () => {
       : Math.max(0, Number(form.priceNaira) || 0);
 
   const handleSave = async () => {
-    if (form.categoryPreset === DROP_CATEGORY_OTHER && !form.customCategory.trim()) {
-      toast.error('Write your custom category');
-      return;
-    }
     setSaving(true);
     try {
-      const category = resolveDropCategory(form.categoryPreset, form.customCategory);
       const res = await fetch(buildApiUrl(`/drops/${id}`), {
         method: 'PUT',
         headers: {
@@ -112,7 +88,6 @@ const EditDropPage = () => {
         body: JSON.stringify({
           title: form.title.trim(),
           description: form.description.trim(),
-          category,
           price: resolvedPriceNaira,
           saleEndsAt: form.saleEndsAt || null,
         }),
@@ -168,45 +143,6 @@ const EditDropPage = () => {
               onChange={(e) => update('description', e.target.value)}
             />
           </label>
-          <label>
-            Category
-            <select
-              value={form.categoryPreset}
-              onChange={(e) => {
-                update('categoryPreset', e.target.value);
-                setExtras({});
-              }}
-            >
-              {DROP_CATEGORY_PRESETS.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-              <option value={DROP_CATEGORY_OTHER}>Other</option>
-            </select>
-          </label>
-          {form.categoryPreset === DROP_CATEGORY_OTHER && (
-            <label>
-              Your category
-              <input
-                value={form.customCategory}
-                onChange={(e) => update('customCategory', e.target.value)}
-                placeholder="Type a category…"
-                maxLength={80}
-              />
-            </label>
-          )}
-          {extraFields.map((f) => (
-            <label key={f.key}>
-              {f.label}
-              <input
-                value={extras[f.key] || ''}
-                onChange={(e) => updateExtra(f.key, e.target.value)}
-                placeholder={f.placeholder}
-                maxLength={120}
-              />
-            </label>
-          ))}
           <label>
             Price (₦) — leave blank for Free
             <input
