@@ -232,8 +232,11 @@ app.use('/api', require('./routes/contact'));
 // Blog posts (public read of published; staff create/edit/delete)
 app.use('/api/blog', publicApiLimiter, require('./routes/blog'));
 
-// KRE8 Drops (staff-gated inside router; higher ceiling for create/upload flows)
+// KRE8 Drops (access gated inside router)
 app.use('/api/drops', publicApiLimiter, require('./routes/drops'));
+
+// Public SEO sitemap (posts, profiles, live drops)
+app.use('/api/seo', publicApiLimiter, require('./routes/seo'));
 
 initializeDatabase();
 
