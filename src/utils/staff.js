@@ -1,11 +1,11 @@
 /**
- * Staff (platform ops) vs future Drops audience.
+ * Staff (platform ops) vs Drops audience (creatives).
  *
  * Staff:
  * - role: admin | super_admin | moderator
  * - userType: admin | super_admin
  *
- * Creative / freelancer — reserved; canAccessDrops is staff-only until open.
+ * Creative / freelancer — full Drops access (home feed, My Drops, Library, Wallet, create).
  */
 
 export function isStaff(user) {
@@ -20,7 +20,7 @@ export function isStaff(user) {
   return false;
 }
 
-/** Talent side (for later). Signup often uses freelancer. */
+/** Talent side. Signup often uses freelancer; product uses creative. */
 export function isCreative(user) {
   if (!user) return false;
   const userType = String(user.userType || '').toLowerCase();
@@ -28,10 +28,9 @@ export function isCreative(user) {
 }
 
 /**
- * Home feed, My Drops, Library, Wallet, create/edit Drop.
- * Staff only until creatives are opened:
- *   return isStaff(user) || isCreative(user);
+ * Home feed, My Drops, Library, Wallet, create/edit Drop, drop detail.
+ * Staff + creative/freelancer accounts.
  */
 export function canAccessDrops(user) {
-  return isStaff(user);
+  return isStaff(user) || isCreative(user);
 }
