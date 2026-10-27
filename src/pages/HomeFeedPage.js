@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { FaHome, FaBars } from 'react-icons/fa';
+import { FaHome, FaWallet } from 'react-icons/fa';
 import { useUser } from '../context/UserContext';
 import { canAccessDrops } from '../utils/staff';
 import { fetchDrops } from '../utils/dropsApi';
@@ -61,7 +61,6 @@ const HomeFeedPage = function HomeFeedPage() {
   var user = userCtx.user;
   var isAuthenticated = userCtx.isAuthenticated;
   var authLoading = userCtx.loading;
-  var logout = userCtx.logout;
   var dropsUser = canAccessDrops(user);
   var isAdmin =
     user &&
@@ -90,9 +89,6 @@ const HomeFeedPage = function HomeFeedPage() {
   var errorState = useState('');
   var error = errorState[0];
   var setError = errorState[1];
-  var settingsOpenState = useState(false);
-  var settingsOpen = settingsOpenState[0];
-  var setSettingsOpen = settingsOpenState[1];
   var sentinelRef = useRef(null);
   var feedRef = useRef(null);
   var loadingRef = useRef(false);
@@ -105,7 +101,6 @@ const HomeFeedPage = function HomeFeedPage() {
 
   var go = useCallback(
     function (path) {
-      setSettingsOpen(false);
       navigate(path);
     },
     [navigate]
@@ -391,8 +386,8 @@ const HomeFeedPage = function HomeFeedPage() {
             <p className="tt-coming-soon-kicker">Coming soon</p>
             <h1 className="tt-coming-soon-title">Your feed is almost here</h1>
             <p className="tt-coming-soon-body">
-              Drops is in a staff pilot. As a Creative you are set — the full feed opens on this same home
-              next.
+              Your account type does not include Drops yet. Creatives and freelancers get the full feed on
+              this home.
             </p>
             <div className="tt-coming-soon-actions">
               <button type="button" className="tt-btn tt-btn--primary" onClick={function () { go('/profile'); }}>
@@ -416,69 +411,7 @@ const HomeFeedPage = function HomeFeedPage() {
               </span>
               <span className="tt-nav-label">Profile</span>
             </button>
-            <button
-              type="button"
-              className={'tt-nav-item' + (settingsOpen ? ' tt-nav-item--active' : '')}
-              onClick={function () {
-                setSettingsOpen(function (o) {
-                  return !o;
-                });
-              }}
-              aria-label="Menu"
-              aria-expanded={settingsOpen}
-            >
-              <FaBars className="tt-nav-icon" aria-hidden />
-              <span className="tt-nav-label">Menu</span>
-            </button>
           </nav>
-
-          {settingsOpen && (
-            <>
-              <button
-                type="button"
-                className="tt-settings-backdrop"
-                aria-label="Close menu"
-                onClick={function () {
-                  setSettingsOpen(false);
-                }}
-              />
-              <div className="tt-settings-sheet" role="dialog" aria-label="Menu">
-                <div className="tt-settings-head">
-                  <span>Menu</span>
-                  <button
-                    type="button"
-                    className="tt-settings-close"
-                    aria-label="Close"
-                    onClick={function () {
-                      setSettingsOpen(false);
-                    }}
-                  >
-                    ×
-                  </button>
-                </div>
-                <button type="button" className="tt-settings-item" onClick={function () { go('/profile'); }}>
-                  Edit profile
-                </button>
-                <button type="button" className="tt-settings-item" onClick={function () { go('/wallet'); }}>
-                  Wallet
-                </button>
-                <button type="button" className="tt-settings-item" onClick={function () { go('/privacy'); }}>
-                  Help
-                </button>
-                <button
-                  type="button"
-                  className="tt-settings-item tt-settings-item--muted"
-                  onClick={function () {
-                    setSettingsOpen(false);
-                    logout();
-                    navigate('/');
-                  }}
-                >
-                  Log out
-                </button>
-              </div>
-            </>
-          )}
         </div>
       </div>
     );
@@ -502,11 +435,8 @@ const HomeFeedPage = function HomeFeedPage() {
         loading={loading}
         feedRef={feedRef}
         sentinelRef={sentinelRef}
-        settingsOpen={settingsOpen}
-        setSettingsOpen={setSettingsOpen}
         go={go}
         navigate={navigate}
-        logout={logout}
       />
     </div>
   );
