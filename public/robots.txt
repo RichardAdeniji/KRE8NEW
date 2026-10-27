@@ -20,4 +20,7 @@ Disallow: /register
 Disallow: /forgot-password
 Disallow: /reset-password
 
+# Static core pages
 Sitemap: https://kre8.ng/sitemap.xml
+# Dynamic: published blog posts, public profiles, live drops
+Sitemap: https://api.kre8.ng/api/seo/sitemap.xml
