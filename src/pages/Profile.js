@@ -22,6 +22,14 @@ import {
 } from './ProfileHelpers';
 import './ProfileCreator.css';
 
+function dropBelongsToOwner(drop, ownerId) {
+  if (!drop || ownerId == null) return false;
+  var oid = String(ownerId);
+  if (drop.creatorId != null && String(drop.creatorId) === oid) return true;
+  if (drop.creator && drop.creator.id != null && String(drop.creator.id) === oid) return true;
+  return false;
+}
+
 const Profile = function Profile() {
   var navigate = useNavigate();
   var params = useParams();
@@ -68,6 +76,7 @@ const Profile = function Profile() {
   var setProfileStats = profileStatsState[1];
 
   var requestIdRef = useRef(0);
+  var dropsRequestIdRef = useRef(0);
   var dropsAccess = canAccessDrops(currentUser);
   var viewingOther = Boolean(routeUsername);
   var showLibraryTab = isCurrentUser && dropsAccess;
@@ -102,6 +111,8 @@ const Profile = function Profile() {
         setLoadError('');
         setDrops([]);
         setTab('drops');
+        // Invalidate any in-flight drops requests from a previous profile
+        dropsRequestIdRef.current += 1;
 
         if (!viewingOther) {
           if (!isAuthenticated) {
@@ -164,37 +175,45 @@ const Profile = function Profile() {
 
   var loadDrops = useCallback(
     async function () {
-      if (!profileUser || !ownerCanDrops) return;
+      if (!profileUser || !profileUser.id || !ownerCanDrops) return;
+
+      var ownerId = profileUser.id;
+      var reqId = ++dropsRequestIdRef.current;
       setDropsLoading(true);
+
       try {
+        var list = [];
+
         if (isCurrentUser && dropsAccess) {
           var data = await fetchMyDrops({ page: 1, limit: 60 });
-          setDrops(
-            (data.drops || []).filter(function (d) {
-              return d.status !== 'removed' && d.status !== 'draft';
-            })
-          );
-          return;
-        }
-
-        // Public profile of another creator: list their live/closed drops with covers
-        if (dropsAccess && profileUser.id) {
+          list = (data.drops || []).filter(function (d) {
+            return d.status !== 'removed' && d.status !== 'draft';
+          });
+        } else if (dropsAccess) {
           var data2 = await fetchDrops({
             page: 1,
             limit: 60,
-            creatorId: profileUser.id,
+            creatorId: ownerId,
             ranked: false,
           });
-          setDrops(data2.drops || []);
-          return;
+          list = data2.drops || [];
         }
 
-        setDrops([]);
+        // Always restrict to this profile's owner — never show another creator's work here
+        list = list.filter(function (d) {
+          return dropBelongsToOwner(d, ownerId);
+        });
+
+        if (reqId !== dropsRequestIdRef.current) return;
+        setDrops(list);
       } catch (e) {
         console.error(e);
+        if (reqId !== dropsRequestIdRef.current) return;
         setDrops([]);
       } finally {
-        setDropsLoading(false);
+        if (reqId === dropsRequestIdRef.current) {
+          setDropsLoading(false);
+        }
       }
     },
     [profileUser, isCurrentUser, dropsAccess, ownerCanDrops]
