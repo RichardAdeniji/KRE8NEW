@@ -29,6 +29,9 @@ function isImageContentType(contentType) {
 async function generateVideoThumbnail(videoBuffer, contentType) {
   try {
     const ffmpeg = require('fluent-ffmpeg');
+    const ffmpegPath = require('@ffmpeg-installer/ffmpeg').path;
+    ffmpeg.setFfmpegPath(ffmpegPath);
+    
     const tempDir = '/tmp';
     const timestamp = Date.now();
     const videoPath = path.join(tempDir, `${timestamp}-video.mp4`);
@@ -80,7 +83,7 @@ async function generateVideoThumbnail(videoBuffer, contentType) {
     });
   } catch (error) {
     if (error.code === 'MODULE_NOT_FOUND') {
-      console.warn('fluent-ffmpeg not installed. Install with: npm install fluent-ffmpeg');
+      console.warn('@ffmpeg-installer/ffmpeg not installed. Install with: npm install @ffmpeg-installer/ffmpeg');
     } else {
       console.error('Error generating video thumbnail:', error);
     }

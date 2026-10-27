@@ -4,6 +4,7 @@
 
 ✅ Updated `thumbnailService.js` - FFmpeg implementation ready
 ✅ Installed `fluent-ffmpeg` package in backend
+✅ Installed `@ffmpeg-installer/ffmpeg` - Bundles FFmpeg binaries (no system install needed)
 ✅ Created documentation
 
 ## Deployment Steps
@@ -23,10 +24,12 @@ On Render Dashboard:
 3. Find "Build Command"
 4. Change it to:
 ```bash
-apt-get update && apt-get install -y ffmpeg && npm install
+cd backend && npm install
 ```
 5. Click "Save Changes"
-6. This will trigger a new build with FFmpeg installed
+6. This will trigger a new build
+
+**Note:** No `apt-get` needed - `@ffmpeg-installer/ffmpeg` bundles FFmpeg binaries!
 
 ### 3. Run Database Migration
 
@@ -45,10 +48,11 @@ This will apply the thumbnail migration: `20261026150000_add_asset_thumbnail`
 
 In the Render Shell:
 ```bash
-ffmpeg -version
+cd backend
+node -e "console.log(require('@ffmpeg-installer/ffmpeg').path)"
 ```
 
-You should see FFmpeg version information.
+You should see the path to the FFmpeg binary.
 
 ### 5. Test Video Thumbnails
 
@@ -60,7 +64,7 @@ You should see FFmpeg version information.
 
 **Build fails:**
 - Check Render logs for specific error messages
-- Ensure build command is: `apt-get update && apt-get install -y ffmpeg && npm install`
+- Ensure build command is: `cd backend && npm install`
 
 **Migration fails:**
 - Ensure `DATABASE_URL` is set correctly
@@ -69,16 +73,17 @@ You should see FFmpeg version information.
 **Thumbnails not generating:**
 - Check Render logs for FFmpeg errors
 - Verify `/tmp` directory is writable
-- Check if fluent-ffmpeg is installed (check package.json)
+- Check if @ffmpeg-installer/ffmpeg is installed (check package.json)
 
 **FFmpeg not found:**
-- Ensure build command ran successfully
-- Check that the service redeployed after build command change
-- Try running `ffmpeg -version` in Render Shell
+- Ensure @ffmpeg-installer/ffmpeg is in package.json
+- Check that the service redeployed after build
+- Try running `node -e "console.log(require('@ffmpeg-installer/ffmpeg').path)"` in Render Shell
 
 ## Notes
 
 - Using Node runtime (not Docker)
-- FFmpeg installed via apt-get during each build
-- Build times may be slightly longer due to FFmpeg installation
+- FFmpeg bundled via @ffmpeg-installer/ffmpeg (no system install needed)
+- No apt-get required (Render doesn't allow it)
+- Works on any Node.js platform (cross-platform)
 - No code changes needed - just Render configuration
