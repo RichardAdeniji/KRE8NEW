@@ -17,7 +17,7 @@
 
 .wallet-bal {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
 
@@ -303,10 +303,6 @@
 }
 
 @media (max-width: 560px) {
-  .wallet-bal {
-    grid-template-columns: 1fr 1fr;
-  }
-
   .wallet-earn {
     padding: 14px;
   }
@@ -316,7 +312,7 @@
   }
 
   .wallet-earn--life {
-    grid-column: auto;
+    grid-column: 1 / -1;
     display: block;
   }
 
