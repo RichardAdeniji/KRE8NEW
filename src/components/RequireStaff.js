@@ -5,7 +5,7 @@ import { canAccessDrops } from '../utils/staff';
 import { loginPath } from '../utils/authRedirect';
 
 /**
- * Gate Drops surfaces to staff + creative accounts.
+ * Gate Drops surfaces to staff + creative/freelancer accounts.
  * Unauthenticated → login with next= return path.
  * Other account types → landing.
  */
