@@ -40,6 +40,7 @@ const Profile = function Profile() {
   var isAuthenticated = userCtx.isAuthenticated;
   var authLoading = userCtx.loading;
   var navigateToError = useErrorNavigation();
+  var logout = userCtx.logout;
 
   var profileUserState = useState(null);
   var profileUser = profileUserState[0];
@@ -280,6 +281,11 @@ const Profile = function Profile() {
     }
   };
 
+  var handleLogout = function () {
+    logout();
+    navigate('/home');
+  };
+
   if (authLoading && !viewingOther) {
     return (
       <div className="cp-page">
@@ -496,6 +502,14 @@ const Profile = function Profile() {
                 );
               })
             )}
+          </div>
+        ) : null}
+
+        {isCurrentUser ? (
+          <div className="cp-logout">
+            <button type="button" className="cp-bt cp-bt--logout" onClick={handleLogout}>
+              Logout
+            </button>
           </div>
         ) : null}
       </div>
