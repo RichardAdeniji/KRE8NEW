@@ -71,7 +71,6 @@ const Profile = function Profile() {
   var dropsAccess = canAccessDrops(currentUser);
   var viewingOther = Boolean(routeUsername);
   var showLibraryTab = isCurrentUser && dropsAccess;
-  // Creator profile (Drops grid) for staff + creative/freelancer owners
   var ownerCanDrops = canAccessDrops(profileUser);
 
   useEffect(
@@ -178,16 +177,15 @@ const Profile = function Profile() {
           return;
         }
 
-        if (dropsAccess) {
-          var data2 = await fetchDrops({ page: 1, limit: 50 });
-          setDrops(
-            (data2.drops || []).filter(function (d) {
-              return (
-                String(d.creatorId) === String(profileUser.id) ||
-                String(d.creator && d.creator.id) === String(profileUser.id)
-              );
-            })
-          );
+        // Public profile of another creator: list their live/closed drops with covers
+        if (dropsAccess && profileUser.id) {
+          var data2 = await fetchDrops({
+            page: 1,
+            limit: 60,
+            creatorId: profileUser.id,
+            ranked: false,
+          });
+          setDrops(data2.drops || []);
           return;
         }
 
@@ -234,8 +232,13 @@ const Profile = function Profile() {
   );
 
   var handleShare = async function () {
-    var h = displayUsername((profileUser && profileUser.username) || (profileUser && profileUser.id));
-    var url = window.location.origin + '/p/' + h;
+    var h = displayUsername(
+      (profileUser && profileUser.username) ||
+        (profileUser && profileUser.id) ||
+        routeUsername
+    );
+    var path = '/profile/' + encodeURIComponent(h);
+    var url = window.location.origin + path;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(url);
@@ -310,7 +313,7 @@ const Profile = function Profile() {
       'user'
   );
   var displayName = profileUser.fullName || handle;
-  var profileUrl = 'https://kre8.ng/p/' + handle;
+  var profileUrl = 'https://kre8.ng/profile/' + encodeURIComponent(handle);
   var bio = String(profileUser.bio || '').trim();
   var metaDesc =
     bio.slice(0, 155) ||
