@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
@@ -6,40 +6,28 @@ import { useUser } from '../../context/UserContext';
 import { buildApiUrl } from '../../utils/api';
 import { loginPath } from '../../utils/authRedirect';
 import { nairaToKobo, formatNaira } from '../../utils/money';
-import {
-  DROP_CATEGORY_PRESETS,
-  DROP_CATEGORY_OTHER,
-  CATEGORY_EXTRA_FIELDS,
-  resolveDropCategory,
-  appendCategoryExtras,
-} from '../../constants/dropCategories';
+import { DROP_CATEGORY_DEFAULT } from '../../constants/dropCategories';
 import { fetchBanks, getSavedBank, saveBank, resolveBankAccount } from '../../utils/walletApi';
 import './drops-shared.css';
 
 const CreateDropPage = () => {
   const navigate = useNavigate();
-  const { isAuthenticated, loading: authLoading, user } = useUser();
+  const { isAuthenticated, loading: authLoading } = useUser();
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [createdId, setCreatedId] = useState(null);
   const [form, setForm] = useState({
     title: '',
     description: '',
-    categoryPreset: DROP_CATEGORY_PRESETS[0],
-    customCategory: '',
     priceNaira: '',
     saleEndsAt: '',
     rightsConfirmed: false,
   });
-  const [extras, setExtras] = useState({});
   const [contentFile, setContentFile] = useState(null);
-  const [photoFiles, setPhotoFiles] = useState([]);
   const [coverFile, setCoverFile] = useState(null);
-  
-  // Bank account modal state
+
   const [showBankModal, setShowBankModal] = useState(false);
   const [banks, setBanks] = useState([]);
-  const [savedBank, setSavedBank] = useState(null);
   const [bankForm, setBankForm] = useState({
     bankCode: '',
     bankName: '',
@@ -54,17 +42,12 @@ const CreateDropPage = () => {
     if (!isAuthenticated) navigate(loginPath('/drops/create'));
   }, [authLoading, isAuthenticated, navigate]);
 
-  // Load banks and check for saved bank account
   useEffect(() => {
     const loadBankInfo = async () => {
       try {
-        const [banksRes, bankRes] = await Promise.all([
-          fetchBanks(),
-          getSavedBank(),
-        ]);
+        const [banksRes, bankRes] = await Promise.all([fetchBanks(), getSavedBank()]);
         if (banksRes.success) setBanks(banksRes.banks || []);
         if (bankRes.success) {
-          setSavedBank(bankRes.bank);
           setHasBankAccount(!!bankRes.bank);
           if (bankRes.bank) {
             setBankForm({
@@ -83,30 +66,17 @@ const CreateDropPage = () => {
   }, []);
 
   const update = (key, val) => setForm((f) => ({ ...f, [key]: val }));
-  const updateExtra = (key, val) => setExtras((e) => ({ ...e, [key]: val }));
-
-  const extraFields = useMemo(
-    () => CATEGORY_EXTRA_FIELDS[form.categoryPreset] || [],
-    [form.categoryPreset]
-  );
 
   const resolvedPriceNaira =
     form.priceNaira === '' || form.priceNaira === null
       ? 0
       : Math.max(0, Number(form.priceNaira) || 0);
   const isFree = resolvedPriceNaira === 0;
-  const isPhotos = form.categoryPreset === 'Photos';
-  const isVideoOrMusic =
-    form.categoryPreset === 'Video content' || form.categoryPreset === 'Music';
-  const showCoverField = !isFree && !isPhotos;
+  const showCoverField = !isFree;
 
   const createDraft = async () => {
     if (!form.title.trim() || !form.description.trim()) {
       toast.error('Title and description are required');
-      return null;
-    }
-    if (form.categoryPreset === DROP_CATEGORY_OTHER && !form.customCategory.trim()) {
-      toast.error('Write your custom category');
       return null;
     }
     if (form.priceNaira !== '' && Number(form.priceNaira) < 0) {
@@ -118,17 +88,10 @@ const CreateDropPage = () => {
       return null;
     }
 
-    const category = resolveDropCategory(form.categoryPreset, form.customCategory);
-    const description = appendCategoryExtras(
-      form.description.trim(),
-      form.categoryPreset,
-      extras
-    );
-
     const body = {
       title: form.title.trim(),
-      description,
-      category,
+      description: form.description.trim(),
+      category: DROP_CATEGORY_DEFAULT,
       price: resolvedPriceNaira,
       rightsConfirmed: true,
       saleEndsAt: form.saleEndsAt || null,
@@ -164,7 +127,6 @@ const CreateDropPage = () => {
   };
 
   const handleSubmit = async (publishAfter) => {
-    // Check if user has bank account before publishing first drop
     if (publishAfter && !hasBankAccount) {
       setShowBankModal(true);
       return;
@@ -182,51 +144,20 @@ const CreateDropPage = () => {
 
       setUploading(true);
 
-      if (isPhotos) {
-        const files = photoFiles.length ? photoFiles : contentFile ? [contentFile] : [];
-        if (!files.length && publishAfter) {
-          toast.error('Add at least one photo before publishing');
+      if (showCoverField && coverFile) {
+        const up = await uploadAsset(dropId, coverFile, 'cover');
+        if (!up.success) toast.warn(up.message || 'Cover upload failed');
+      }
+
+      if (contentFile) {
+        const up = await uploadAsset(dropId, contentFile, 'content');
+        if (!up.success) {
+          toast.error(up.message || 'Content upload failed');
           return;
         }
-        for (let i = 0; i < files.length; i += 1) {
-          const file = files[i];
-          if (isFree) {
-            const up = await uploadAsset(dropId, file, i === 0 ? 'cover' : 'content', 'public');
-            if (!up.success) {
-              toast.error(up.message || `Photo ${i + 1} upload failed`);
-              return;
-            }
-          } else if (i === 0) {
-            const up = await uploadAsset(dropId, file, 'cover', 'public');
-            if (!up.success) {
-              toast.error(up.message || 'Cover photo upload failed');
-              return;
-            }
-            const up2 = await uploadAsset(dropId, file, 'content', 'private');
-            if (!up2.success) toast.warn(up2.message || 'Could not add first photo to content set');
-          } else {
-            const up = await uploadAsset(dropId, file, 'content', 'private');
-            if (!up.success) {
-              toast.error(up.message || `Photo ${i + 1} upload failed`);
-              return;
-            }
-          }
-        }
-      } else {
-        if (showCoverField && coverFile) {
-          const up = await uploadAsset(dropId, coverFile, 'cover');
-          if (!up.success) toast.warn(up.message || 'Cover upload failed');
-        }
-        if (contentFile) {
-          const up = await uploadAsset(dropId, contentFile, 'content');
-          if (!up.success) {
-            toast.error(up.message || 'Content upload failed');
-            return;
-          }
-        } else if (publishAfter) {
-          toast.error('Add a content file before publishing');
-          return;
-        }
+      } else if (publishAfter) {
+        toast.error('Add a content file before publishing');
+        return;
       }
 
       setUploading(false);
@@ -288,11 +219,9 @@ const CreateDropPage = () => {
     try {
       const data = await saveBank(bankForm);
       if (data.success) {
-        setSavedBank(data.bank);
         setHasBankAccount(true);
         toast.success('Bank account saved');
         setShowBankModal(false);
-        // Continue with publishing
         handleSubmit(true);
       } else toast.error(data.error || data.message || 'Could not save bank');
     } catch {
@@ -326,14 +255,8 @@ const CreateDropPage = () => {
         </h1>
         <p className="drops-lead">
           {isFree
-            ? isPhotos
-              ? 'Free photo sets play as a swipeable gallery on KRE8 — no separate cover needed.'
-              : isVideoOrMusic
-                ? 'Free video & audio autoplay on the feed — no cover photo.'
-                : 'Free Drops autoplay or open on-platform — cover is optional for paid only.'
-            : isPhotos
-              ? 'Upload a photo set. Buyers swipe the full gallery; the first image is the public preview.'
-              : 'Paid video teasers loop the first 7%. Cover is for paid listings only.'}
+            ? 'Free Drops play or open on KRE8 — add your main content file to publish.'
+            : 'Paid Drops use Paystack. Platform keeps 10%. Optional cover for the listing; content is required to publish.'}
         </p>
 
         <div className="drops-form">
@@ -357,51 +280,6 @@ const CreateDropPage = () => {
               maxLength={4000}
             />
           </label>
-
-          <label>
-            Category
-            <select
-              value={form.categoryPreset}
-              onChange={(e) => {
-                update('categoryPreset', e.target.value);
-                setExtras({});
-                setPhotoFiles([]);
-                setContentFile(null);
-                setCoverFile(null);
-              }}
-            >
-              {DROP_CATEGORY_PRESETS.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-              <option value={DROP_CATEGORY_OTHER}>Other</option>
-            </select>
-          </label>
-
-          {form.categoryPreset === DROP_CATEGORY_OTHER && (
-            <label>
-              Your category
-              <input
-                value={form.customCategory}
-                onChange={(e) => update('customCategory', e.target.value)}
-                placeholder="Type a category…"
-                maxLength={80}
-              />
-            </label>
-          )}
-
-          {extraFields.map((f) => (
-            <label key={f.key}>
-              {f.label}
-              <input
-                value={extras[f.key] || ''}
-                onChange={(e) => updateExtra(f.key, e.target.value)}
-                placeholder={f.placeholder}
-                maxLength={120}
-              />
-            </label>
-          ))}
 
           <label>
             Price (₦) — leave blank for Free
@@ -443,36 +321,19 @@ const CreateDropPage = () => {
             </label>
           )}
 
-          {isFree && !isPhotos && (
+          {isFree && (
             <p style={{ fontSize: '0.85rem', color: 'var(--color-muted, #6B6A66)', margin: 0 }}>
-              Free drops don’t use a cover photo — the content file plays on KRE8.
+              Free drops don’t need a cover — the content file is what people open.
             </p>
           )}
 
-          {isPhotos ? (
-            <label>
-              Photos (select multiple — required to publish)
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={(e) => setPhotoFiles(Array.from(e.target.files || []))}
-              />
-              {photoFiles.length > 0 && (
-                <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>
-                  {photoFiles.length} photo{photoFiles.length === 1 ? '' : 's'} selected
-                </span>
-              )}
-            </label>
-          ) : (
-            <label>
-              Content file (required to publish)
-              <input type="file" onChange={(e) => setContentFile(e.target.files?.[0] || null)} />
-              {contentFile && (
-                <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>{contentFile.name}</span>
-              )}
-            </label>
-          )}
+          <label>
+            Content file (required to publish)
+            <input type="file" onChange={(e) => setContentFile(e.target.files?.[0] || null)} />
+            {contentFile && (
+              <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>{contentFile.name}</span>
+            )}
+          </label>
 
           <label className="drops-rights">
             <input
@@ -504,7 +365,6 @@ const CreateDropPage = () => {
         </div>
       </div>
 
-      {/* Bank Account Modal */}
       {showBankModal && (
         <div className="modal-overlay" onClick={() => setShowBankModal(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
@@ -520,7 +380,8 @@ const CreateDropPage = () => {
             </div>
             <div className="modal-body">
               <p className="modal-description">
-                To receive payments for your Drops, you need to add a Nigerian bank account. Your earnings (90% of each sale) will be sent here.
+                To receive payments for your Drops, add a Nigerian bank account. Your earnings (90% of
+                each sale) will be sent here.
               </p>
               <div className="bank-form">
                 <label>
@@ -568,11 +429,7 @@ const CreateDropPage = () => {
                   />
                 </label>
                 <div className="bank-form-actions">
-                  <button
-                    type="button"
-                    onClick={handleResolveBank}
-                    disabled={bankLoading}
-                  >
+                  <button type="button" onClick={handleResolveBank} disabled={bankLoading}>
                     Verify name
                   </button>
                   <button
