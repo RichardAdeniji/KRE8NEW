@@ -236,32 +236,21 @@ const Profile = function Profile() {
     var h = displayUsername((profileUser && profileUser.username) || (profileUser && profileUser.id));
     var url = window.location.origin + '/p/' + h;
     try {
-      if (navigator.share) {
-        await navigator.share({
-          title: displayName + ' on KRE8',
-          url: url
-        });
-        return;
-      }
-    } catch (e) {
-      if (e && e.name === 'AbortError') return;
-    }
-    try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(url);
         toast.success('Profile link copied');
-      } else {
-        var ta = document.createElement('textarea');
-        ta.value = url;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.left = '-9999px';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        toast.success('Profile link copied');
+        return;
       }
+      var ta = document.createElement('textarea');
+      ta.value = url;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast.success('Profile link copied');
     } catch (e) {
       toast.error('Could not copy link');
     }
