@@ -87,17 +87,35 @@ const BlogPost = () => {
     ? [post.author, post.date, post.readTime].filter(Boolean).join(' · ')
     : '';
 
+  const postPath = post ? `/blog/${post.slug || post.id}` : `/blog/${slug || ''}`;
+  const postUrl = `https://kre8.ng${postPath}`;
+  const desc =
+    (post && (post.excerpt || String(post.body || '').slice(0, 155))) ||
+    'Stories and tips for Nigerian creators on KRE8.';
+
   return (
     <div className="blog-page">
       <Helmet>
-        <title>{post ? `${post.title} – KRE8 Blog` : 'Article – KRE8 Blog'}</title>
-        {post?.excerpt && <meta name="description" content={post.excerpt} />}
+        <title>{post ? `${post.title} · KRE8 Blog` : 'Article · KRE8 Blog'}</title>
+        <meta name="description" content={desc} />
+        {post?.status === 'draft' ? (
+          <meta name="robots" content="noindex, nofollow" />
+        ) : (
+          <meta name="robots" content="index, follow" />
+        )}
+        <link rel="canonical" href={postUrl} />
         {post && (
           <>
+            <meta property="og:type" content="article" />
             <meta property="og:title" content={post.title} />
-            <meta property="og:description" content={post.excerpt || ''} />
-            <meta property="og:url" content={`https://kre8.ng/blog/${post.slug || post.id}`} />
+            <meta property="og:description" content={desc} />
+            <meta property="og:url" content={postUrl} />
+            <meta property="og:site_name" content="KRE8" />
             {post.cover && <meta property="og:image" content={post.cover} />}
+            <meta name="twitter:card" content={post.cover ? 'summary_large_image' : 'summary'} />
+            <meta name="twitter:title" content={post.title} />
+            <meta name="twitter:description" content={desc} />
+            {post.cover && <meta name="twitter:image" content={post.cover} />}
           </>
         )}
       </Helmet>
@@ -120,7 +138,7 @@ const BlogPost = () => {
 
         {!loading && notFound && (
           <div className="blog-empty-state">
-            <p className="blog-empty">We couldn&apos;t find that article.</p>
+            <p className="blog-empty">We couldn't find that article.</p>
             <Link to="/blog" className="blog-btn">
               Browse all posts
             </Link>
