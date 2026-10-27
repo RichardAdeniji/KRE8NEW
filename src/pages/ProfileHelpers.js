@@ -210,17 +210,11 @@ function DropThumb({ drop }) {
 export function DropCell({ drop }) {
   const href = '/drops/' + (drop.slug || drop.id);
   const free = drop.isFree === true || !(Number(drop.price) > 0);
-  const isVid = isVideoDrop(drop);
   const label = free ? 'Open drop' : 'Open drop, ' + formatDropPrice(drop.price);
   return (
     <Link to={href} className="cp-ce" aria-label={label}>
       <DropThumb drop={drop} />
       {!free && <span className="cp-bd cp-bd--pr">{formatDropPrice(drop.price)}</span>}
-      {isVid && (
-        <span className="cp-bd cp-bd--v" aria-hidden>
-          <svg viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z" /></svg>
-        </span>
-      )}
     </Link>
   );
 }
