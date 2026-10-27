@@ -255,6 +255,14 @@
   min-width: min(140px, 100%);
 }
 
+.drops-publish-legal {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  font-weight: 400;
+  color: var(--color-muted, #6B6A66);
+}
+
 .drops-rights {
   flex-direction: row !important;
   align-items: flex-start;
@@ -382,6 +390,7 @@
   background: #fff;
   font-family: inherit;
   width: 100%;
+  box-sizing: border-box;
 }
 
 .bank-form input:focus,
@@ -393,6 +402,52 @@
 .bank-form input[readonly] {
   background: var(--color-paper, #F4F1EC);
   cursor: default;
+}
+
+.bank-search-label {
+  position: relative;
+}
+
+.bank-search-list {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0.35rem 0;
+  max-height: 220px;
+  overflow-y: auto;
+  background: #fff;
+  border: 2px solid var(--color-ink, #1C1C1C);
+  border-radius: 12px;
+  box-shadow: 4px 4px 0 rgba(36, 132, 79, 0.15);
+  z-index: 5;
+}
+
+.bank-search-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.55rem 0.85rem;
+  border: none;
+  background: transparent;
+  font: 500 14px inherit;
+  color: var(--color-ink, #1C1C1C);
+  cursor: pointer;
+}
+
+.bank-search-option:hover,
+.bank-search-option.is-selected {
+  background: var(--color-paper, #F4F1EC);
+}
+
+.bank-search-empty {
+  padding: 0.65rem 0.85rem;
+  font: 400 13px inherit;
+  color: var(--color-muted, #6B6A66);
+}
+
+.bank-search-picked {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--color-leaf, #24844F);
 }
 
 .bank-form-actions {
