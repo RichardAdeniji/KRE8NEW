@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
@@ -32,7 +32,10 @@ const WalletPage = () => {
     accountNumber: '',
     accountName: '',
   });
+  const [bankQuery, setBankQuery] = useState('');
+  const [bankListOpen, setBankListOpen] = useState(false);
   const [walletBusy, setWalletBusy] = useState(false);
+  const bankSearchRef = useRef(null);
 
   useEffect(() => {
     if (authLoading) return;
@@ -61,6 +64,7 @@ const WalletPage = () => {
               accountNumber: s.bank.accountNumber || '',
               accountName: s.bank.accountName || '',
             });
+            setBankQuery(s.bank.bankName || '');
           }
         }
         if (p.success) {
@@ -76,6 +80,36 @@ const WalletPage = () => {
     })();
   }, [authLoading, isAuthenticated, navigate]);
 
+  useEffect(() => {
+    if (!bankListOpen) return undefined;
+    const onDoc = (e) => {
+      if (bankSearchRef.current && !bankSearchRef.current.contains(e.target)) {
+        setBankListOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDoc);
+    return () => document.removeEventListener('mousedown', onDoc);
+  }, [bankListOpen]);
+
+  const filteredBanks = useMemo(() => {
+    const q = bankQuery.trim().toLowerCase();
+    if (!q) return banks.slice(0, 40);
+    return banks
+      .filter((b) => String(b.name || '').toLowerCase().includes(q))
+      .slice(0, 40);
+  }, [banks, bankQuery]);
+
+  const selectBank = (b) => {
+    setBankForm((f) => ({
+      ...f,
+      bankCode: b.code,
+      bankName: b.name || '',
+      accountName: '',
+    }));
+    setBankQuery(b.name || '');
+    setBankListOpen(false);
+  };
+
   const reloadBalances = async () => {
     const [e, p] = await Promise.all([fetchEarnings(), fetchPayouts({ limit: 10 })]);
     if (e.success) setEarnings(e);
@@ -83,15 +117,6 @@ const WalletPage = () => {
       setPayouts(p.payouts || []);
       if (p.minWithdrawalKobo) setMinWithdrawal(p.minWithdrawalKobo);
     }
-  };
-
-  const onBankSelect = (code) => {
-    const found = banks.find((b) => b.code === code);
-    setBankForm((f) => ({
-      ...f,
-      bankCode: code,
-      bankName: found?.name || f.bankName,
-    }));
   };
 
   const handleResolve = async () => {
@@ -220,20 +245,46 @@ const WalletPage = () => {
             Use a Nigerian account number (NUBAN). Your name is verified with Paystack.
           </p>
           <div className="wallet-card">
-            <label className="wallet-fl">
+            <label className="wallet-fl bank-search-label" ref={bankSearchRef}>
               <span>Bank</span>
-              <select
-                value={bankForm.bankCode}
-                onChange={(e) => onBankSelect(e.target.value)}
+              <input
+                type="text"
+                value={bankQuery}
+                onChange={(e) => {
+                  setBankQuery(e.target.value);
+                  setBankListOpen(true);
+                  setBankForm((f) => ({ ...f, bankCode: '', bankName: '', accountName: '' }));
+                }}
+                onFocus={() => setBankListOpen(true)}
+                placeholder="Search bank name…"
+                autoComplete="off"
                 disabled={walletBusy}
-              >
-                <option value="">Select bank</option>
-                {banks.map((b) => (
-                  <option key={b.code} value={b.code}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
+              />
+              {bankListOpen && (
+                <ul className="bank-search-list" role="listbox">
+                  {filteredBanks.length === 0 ? (
+                    <li className="bank-search-empty">No banks match</li>
+                  ) : (
+                    filteredBanks.map((b) => (
+                      <li key={b.code}>
+                        <button
+                          type="button"
+                          className={
+                            'bank-search-option' +
+                            (bankForm.bankCode === b.code ? ' is-selected' : '')
+                          }
+                          onClick={() => selectBank(b)}
+                        >
+                          {b.name}
+                        </button>
+                      </li>
+                    ))
+                  )}
+                </ul>
+              )}
+              {bankForm.bankCode ? (
+                <span className="bank-search-picked">Selected: {bankForm.bankName}</span>
+              ) : null}
             </label>
             <label className="wallet-fl">
               <span>Account number</span>
