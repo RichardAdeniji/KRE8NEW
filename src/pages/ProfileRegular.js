@@ -46,6 +46,11 @@ const ProfileRegular = ({
     profileUser.username || (profileUser.email ? profileUser.email.split('@')[0] : '') || 'user'
   );
   const displayName = profileUser.fullName || handle;
+  const profileUrl = `https://kre8.ng/p/${handle}`;
+  const bio = String(profileUser.bio || '').trim();
+  const desc =
+    bio.slice(0, 155) ||
+    `${displayName} (@${handle}) on KRE8 — creator marketplace for Nigerian talent.`;
 
   const handleShare = async () => {
     const url = `${window.location.origin}/p/${handle}`;
@@ -69,7 +74,23 @@ const ProfileRegular = ({
   return (
     <div className="profile-page-light">
       <Helmet>
-        <title>{displayName} · KRE8</title>
+        <title>{`${displayName} (@${handle}) · KRE8`}</title>
+        <meta name="description" content={desc} />
+        <link rel="canonical" href={profileUrl} />
+        <meta property="og:type" content="profile" />
+        <meta property="og:title" content={`${displayName} · KRE8`} />
+        <meta property="og:description" content={desc} />
+        <meta property="og:url" content={profileUrl} />
+        <meta property="og:site_name" content="KRE8" />
+        {profileUser.profilePicture ? (
+          <meta property="og:image" content={profileUser.profilePicture} />
+        ) : null}
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content={`${displayName} · KRE8`} />
+        <meta name="twitter:description" content={desc} />
+        {profileUser.profilePicture ? (
+          <meta name="twitter:image" content={profileUser.profilePicture} />
+        ) : null}
       </Helmet>
 
       <div className="profile-main-wrapper">
