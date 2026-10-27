@@ -1,4 +1,23 @@
 User-agent: *
 Allow: /
 
+# App shells and private surfaces
+Disallow: /admin
+Disallow: /admin/
+Disallow: /wallet
+Disallow: /my-drops
+Disallow: /library
+Disallow: /drops/create
+Disallow: /complete-profile
+Disallow: /choose-type
+Disallow: /auth/callback
+Disallow: /error
+
+# Auth flows (low value for search)
+Disallow: /login
+Disallow: /signup
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+
 Sitemap: https://kre8.ng/sitemap.xml
