@@ -5,7 +5,7 @@ import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { useErrorNavigation } from '../utils/errorHandler';
 import { loginPath } from '../utils/authRedirect';
-import { canAccessDrops, isStaff } from '../utils/staff';
+import { canAccessDrops } from '../utils/staff';
 import { fetchMyDrops, fetchDrops, fetchLibrary } from '../utils/dropsApi';
 import EditProfileModal from '../components/EditProfileModal';
 import ProfileRoleBadges from '../components/ProfileRoleBadges';
@@ -71,7 +71,8 @@ const Profile = function Profile() {
   var dropsAccess = canAccessDrops(currentUser);
   var viewingOther = Boolean(routeUsername);
   var showLibraryTab = isCurrentUser && dropsAccess;
-  var ownerIsStaff = isStaff(profileUser);
+  // Creator profile (Drops grid) for staff + creative/freelancer owners
+  var ownerCanDrops = canAccessDrops(profileUser);
 
   useEffect(
     function () {
@@ -164,7 +165,7 @@ const Profile = function Profile() {
 
   var loadDrops = useCallback(
     async function () {
-      if (!profileUser || !ownerIsStaff) return;
+      if (!profileUser || !ownerCanDrops) return;
       setDropsLoading(true);
       try {
         if (isCurrentUser && dropsAccess) {
@@ -198,19 +199,19 @@ const Profile = function Profile() {
         setDropsLoading(false);
       }
     },
-    [profileUser, isCurrentUser, dropsAccess, ownerIsStaff]
+    [profileUser, isCurrentUser, dropsAccess, ownerCanDrops]
   );
 
   useEffect(
     function () {
-      if (profileUser && ownerIsStaff && tab === 'drops') loadDrops();
+      if (profileUser && ownerCanDrops && tab === 'drops') loadDrops();
     },
-    [profileUser, ownerIsStaff, tab, loadDrops]
+    [profileUser, ownerCanDrops, tab, loadDrops]
   );
 
   useEffect(
     function () {
-      if (!showLibraryTab || tab !== 'library' || !ownerIsStaff) return;
+      if (!showLibraryTab || tab !== 'library' || !ownerCanDrops) return;
       var cancelled = false;
       setLibraryLoading(true);
       fetchLibrary({ page: 1, limit: 40 })
@@ -229,7 +230,7 @@ const Profile = function Profile() {
         cancelled = true;
       };
     },
-    [showLibraryTab, tab, ownerIsStaff]
+    [showLibraryTab, tab, ownerCanDrops]
   );
 
   var handleShare = async function () {
@@ -288,7 +289,7 @@ const Profile = function Profile() {
     );
   }
 
-  if (!ownerIsStaff) {
+  if (!ownerCanDrops) {
     return (
       <ProfileRegular
         profileUser={profileUser}
@@ -309,11 +310,32 @@ const Profile = function Profile() {
       'user'
   );
   var displayName = profileUser.fullName || handle;
+  var profileUrl = 'https://kre8.ng/p/' + handle;
+  var bio = String(profileUser.bio || '').trim();
+  var metaDesc =
+    bio.slice(0, 155) ||
+    displayName + ' (@' + handle + ') on KRE8 — Drops, portfolio and creator profile.';
 
   return (
     <div className="cp-page">
       <Helmet>
-        <title>{displayName + ' · KRE8'}</title>
+        <title>{displayName + ' (@' + handle + ') · KRE8'}</title>
+        <meta name="description" content={metaDesc} />
+        <link rel="canonical" href={profileUrl} />
+        <meta property="og:type" content="profile" />
+        <meta property="og:title" content={displayName + ' · KRE8'} />
+        <meta property="og:description" content={metaDesc} />
+        <meta property="og:url" content={profileUrl} />
+        <meta property="og:site_name" content="KRE8" />
+        {profileUser.profilePicture ? (
+          <meta property="og:image" content={profileUser.profilePicture} />
+        ) : null}
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content={displayName + ' · KRE8'} />
+        <meta name="twitter:description" content={metaDesc} />
+        {profileUser.profilePicture ? (
+          <meta name="twitter:image" content={profileUser.profilePicture} />
+        ) : null}
       </Helmet>
 
       <div className="cp-main">
@@ -433,7 +455,7 @@ const Profile = function Profile() {
                 var drop = item.drop || item;
                 var status = item.status || (item.isPurchased ? 'Purchased' : 'Claimed');
                 var date = drop.createdAt ? new Date(drop.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : '';
-                var handle = displayUsername((drop.creator && drop.creator.username) || (profileUser && profileUser.username));
+                var dropHandle = displayUsername((drop.creator && drop.creator.username) || (profileUser && profileUser.username));
                 return (
                   <Link key={item.id || drop.id} to={'/drops/' + (drop.slug || drop.id)} className="cp-rw">
                     <div className="cp-th">
@@ -443,7 +465,7 @@ const Profile = function Profile() {
                       <b>{drop.title || 'Drop'}</b>
                       <span>
                         <span className={'cp-sx' + (status === 'Purchased' ? ' cp-sx--pu' : '')}>{status}</span>
-                        @{handle} · {date}
+                        @{dropHandle} · {date}
                       </span>
                     </div>
                     <button type="button" className="cp-bt">Open</button>
