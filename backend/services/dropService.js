@@ -25,7 +25,6 @@ function toKobo(amount, isKobo = false) {
   return Math.round(n * 100);
 }
 
-/** Empty / missing / invalid price → free (0 kobo). */
 function normalizePriceInput(price, priceIsKobo = false) {
   if (price === undefined || price === null || price === '') return 0;
   const n = Number(price);
@@ -59,7 +58,6 @@ function isVideoUrl(url) {
   return /\.(mp4|webm|mov|m4v|mkv)$/i.test(s) || s.indexOf('/video') !== -1;
 }
 
-/** Prefer full content track/video over preview for free playback. */
 function pickPrimaryContentAsset(assets = []) {
   const list = Array.isArray(assets) ? assets : [];
   const content =
@@ -109,8 +107,10 @@ function resolveCoverImage(drop, assets = []) {
     if (a.thumbnailUrl) return a.thumbnailUrl;
   }
   const photos = pickPhotoAssets(list);
-  if (photos.length && drop && drop.coverImage) return drop.coverImage;
-  return drop ? drop.coverImage || null : null;
+  if (photos.length && drop && drop.coverImage && !isVideoUrl(drop.coverImage)) {
+    return drop.coverImage;
+  }
+  return drop ? (isVideoUrl(drop.coverImage) ? null : drop.coverImage) || null : null;
 }
 
 async function createDrop(prisma, creatorId, data) {
@@ -272,7 +272,6 @@ async function publishDrop(prisma, dropId, creatorId) {
     newStatus = 'live';
   }
 
-  // Prefer first-frame thumbnail as cover when cover is missing or a raw video URL
   const coverUpdate = {};
   const resolved = resolveCoverImage(existing, existing.assets || []);
   if (resolved && resolved !== existing.coverImage) {
@@ -527,13 +526,14 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
   };
 }
 
-async function listPublicDrops(prisma, { page = 1, limit = 12, category, search } = {}) {
+async function listPublicDrops(prisma, { page = 1, limit = 12, category, search, creatorId } = {}) {
   await Promise.all([autoCloseExpiredDrops(prisma), autoPublishScheduledDrops(prisma)]);
 
   const where = {
     status: { in: ['live', 'closed'] },
   };
 
+  if (creatorId) where.creatorId = creatorId;
   if (category) where.category = category;
   if (search) {
     where.OR = [
