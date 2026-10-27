@@ -205,12 +205,6 @@ const WalletPage = () => {
             <div className="wallet-earn-l">Available</div>
             <div className="wallet-earn-v">{formatNaira(available)}</div>
           </div>
-          <div className="wallet-earn" role="listitem">
-            <div className="wallet-earn-l">Paid out</div>
-            <div className="wallet-earn-v">
-              {formatNaira(earnings?.balance?.paidBalance || 0)}
-            </div>
-          </div>
           <div className="wallet-earn wallet-earn--life" role="listitem">
             <div className="wallet-earn-l">Lifetime sales</div>
             <div className="wallet-earn-v">
