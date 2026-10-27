@@ -40,11 +40,16 @@ function resolvePublicVideoSrc(drop) {
 
 function photoAssetList(drop) {
   if (Array.isArray(drop.photos) && drop.photos.length) return drop.photos;
-  return (drop.assets || []).filter(
+  const assets = (drop.assets || []).filter(
     (a) =>
       (a.contentType && String(a.contentType).startsWith('image/')) ||
       /\.(jpe?g|png|gif|webp|avif)$/i.test(a.fileName || '')
   );
+  return assets.sort((a, b) => {
+    const orderA = a.sortOrder ?? 0;
+    const orderB = b.sortOrder ?? 0;
+    return orderA - orderB;
+  });
 }
 
 const DropPreviewModal = ({ isOpen, onClose, drop, user }) => {

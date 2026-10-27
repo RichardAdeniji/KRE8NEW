@@ -8,6 +8,7 @@ import { loginPath } from '../../utils/authRedirect';
 import { nairaToKobo, formatNaira } from '../../utils/money';
 import { DROP_CATEGORY_DEFAULT } from '../../constants/dropCategories';
 import { fetchBanks, getSavedBank, saveBank, resolveBankAccount } from '../../utils/walletApi';
+import PhotoUploader from '../../components/PhotoUploader';
 import './drops-shared.css';
 
 const CreateDropPage = () => {
@@ -24,6 +25,8 @@ const CreateDropPage = () => {
   });
   const [contentFile, setContentFile] = useState(null);
   const [coverFile, setCoverFile] = useState(null);
+  const [contentType, setContentType] = useState('video');
+  const [photoFiles, setPhotoFiles] = useState([]);
 
   const [showBankModal, setShowBankModal] = useState(false);
   const [banks, setBanks] = useState([]);
@@ -142,11 +145,12 @@ const CreateDropPage = () => {
     return data.drop;
   };
 
-  const uploadAsset = async (dropId, file, assetType, accessLevel) => {
+  const uploadAsset = async (dropId, file, assetType, accessLevel, sortOrder) => {
     const fd = new FormData();
     fd.append('file', file);
     fd.append('assetType', assetType);
     if (accessLevel) fd.append('accessLevel', accessLevel);
+    if (sortOrder !== undefined) fd.append('sortOrder', sortOrder);
     const res = await fetch(buildApiUrl(`/drops/${dropId}/assets`), {
       method: 'POST',
       headers: { Authorization: `Bearer ${localStorage.getItem('kre8_token')}` },
@@ -158,6 +162,16 @@ const CreateDropPage = () => {
   const handleSubmit = async (publishAfter) => {
     if (publishAfter && !hasBankAccount) {
       setShowBankModal(true);
+      return;
+    }
+
+    if (contentType === 'photos' && photoFiles.length === 0 && publishAfter) {
+      toast.error('Add at least one photo before publishing');
+      return;
+    }
+
+    if (contentType !== 'photos' && !contentFile && publishAfter) {
+      toast.error('Add a content file before publishing');
       return;
     }
 
@@ -173,20 +187,26 @@ const CreateDropPage = () => {
 
       setUploading(true);
 
-      if (showCoverField && coverFile) {
+      if (showCoverField && coverFile && contentType !== 'photos') {
         const up = await uploadAsset(dropId, coverFile, 'cover');
         if (!up.success) toast.warn(up.message || 'Cover upload failed');
       }
 
-      if (contentFile) {
+      if (contentType === 'photos' && photoFiles.length > 0) {
+        for (let i = 0; i < photoFiles.length; i++) {
+          const photo = photoFiles[i];
+          const up = await uploadAsset(dropId, photo, 'content', 'private', i);
+          if (!up.success) {
+            toast.error(`Photo ${i + 1} upload failed: ${up.message || 'Unknown error'}`);
+            return;
+          }
+        }
+      } else if (contentFile) {
         const up = await uploadAsset(dropId, contentFile, 'content');
         if (!up.success) {
           toast.error(up.message || 'Content upload failed');
           return;
         }
-      } else if (publishAfter) {
-        toast.error('Add a content file before publishing');
-        return;
       }
 
       setUploading(false);
@@ -336,19 +356,43 @@ const CreateDropPage = () => {
             />
           </label>
 
-          {showCoverField && (
-            <label>
-              Cover / preview (image or video)
-              <input
-                type="file"
-                accept="image/*,video/mp4,video/webm,video/quicktime"
-                onChange={(e) => setCoverFile(e.target.files?.[0] || null)}
-              />
-              {coverFile && (
-                <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>{coverFile.name}</span>
+          <label>
+            Content type
+            <select
+              value={contentType}
+              onChange={(e) => {
+                setContentType(e.target.value);
+                setContentFile(null);
+                setPhotoFiles([]);
+              }}
+            >
+              <option value="video">Video</option>
+              <option value="audio">Audio</option>
+              <option value="photos">Photos (up to 5)</option>
+            </select>
+          </label>
+
+          {contentType === 'photos' ? (
+            <PhotoUploader
+              photos={photoFiles}
+              onChange={setPhotoFiles}
+              disabled={submitting || uploading}
+            />
+          ) : (
+            <>
+              {showCoverField && (
+                <label>
+                  Cover / preview (image or video)
+                  <input
+                    type="file"
+                    accept="image/*,video/mp4,video/webm,video/quicktime"
+                    onChange={(e) => setCoverFile(e.target.files?.[0] || null)}
+                  />
+                  {coverFile && (
+                    <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>{coverFile.name}</span>
+                  )}
+                </label>
               )}
-            </label>
-          )}
 
           {isFree && (
             <p style={{ fontSize: '0.85rem', color: 'var(--color-muted, #6B6A66)', margin: 0 }}>
@@ -358,11 +402,17 @@ const CreateDropPage = () => {
 
           <label>
             Content file (required to publish)
-            <input type="file" onChange={(e) => setContentFile(e.target.files?.[0] || null)} />
+            <input
+              type="file"
+              accept={contentType === 'audio' ? 'audio/*' : contentType === 'video' ? 'video/*' : '*/*'}
+              onChange={(e) => setContentFile(e.target.files?.[0] || null)}
+            />
             {contentFile && (
               <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>{contentFile.name}</span>
             )}
           </label>
+            </>
+          )}
 
           <div className="drops-form-actions">
             <button

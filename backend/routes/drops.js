@@ -349,7 +349,7 @@ router.delete('/:id', async (req, res) => {
 router.post('/:id/assets', upload.single('file'), async (req, res) => {
   try {
     const dropId = req.params.id;
-    const { assetType = 'content', accessLevel } = req.body;
+    const { assetType = 'content', accessLevel, sortOrder } = req.body;
     const drop = await req.prisma.drop.findUnique({ where: { id: dropId } });
     if (!drop) return res.status(404).json({ success: false, message: 'Drop not found' });
     if (drop.creatorId !== req.user.userId) {
@@ -394,6 +394,7 @@ router.post('/:id/assets', upload.single('file'), async (req, res) => {
         assetType,
         accessLevel: resolvedAccess,
         thumbnailUrl,
+        sortOrder: sortOrder !== undefined ? parseInt(sortOrder, 10) : null,
       },
     });
 

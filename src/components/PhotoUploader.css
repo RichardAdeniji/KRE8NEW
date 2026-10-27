@@ -1,0 +1,184 @@
+.photo-uploader {
+  margin-top: 1rem;
+}
+
+.photo-uploader-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.photo-count {
+  font: 700 13px Figtree, system-ui, sans-serif;
+  color: var(--color-ink, #1C1C1C);
+}
+
+.photo-hint {
+  font: 400 12px Figtree, system-ui, sans-serif;
+  color: var(--color-muted, #6B6A66);
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 12px;
+  padding: 16px;
+  border: 2px dashed var(--color-line, #E2DDD3);
+  border-radius: 12px;
+  background: var(--color-white-dark, #F9F7F4);
+  transition: all 0.2s ease;
+}
+
+.photo-grid--dragover {
+  border-color: var(--color-leaf, #24844F);
+  background: rgba(36, 132, 79, 0.05);
+}
+
+.photo-item {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: grab;
+  background: #0a0a0a;
+  border: 2px solid var(--color-line, #E2DDD3);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.photo-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.photo-item:active {
+  cursor: grabbing;
+}
+
+.photo-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.photo-actions {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 6px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.4) 0%, transparent 40%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.photo-item:hover .photo-actions {
+  opacity: 1;
+}
+
+.photo-remove-btn {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.95);
+  border: none;
+  border-radius: 50%;
+  color: #1C1C1C;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.photo-remove-btn:hover {
+  background: #fff;
+  transform: scale(1.1);
+}
+
+.photo-remove-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.photo-index {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font: 700 12px Figtree, system-ui, sans-serif;
+  border-radius: 50%;
+  backdrop-filter: blur(4px);
+}
+
+.photo-cover-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 3px 8px;
+  background: var(--color-leaf, #24844F);
+  color: #fff;
+  font: 700 10px Figtree, system-ui, sans-serif;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.photo-add-btn {
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--color-white-dark, #F9F7F4);
+  border: 2px dashed var(--color-line, #E2DDD3);
+  border-radius: 8px;
+  color: var(--color-muted, #6B6A66);
+  font: 600 12px Figtree, system-ui, sans-serif;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.photo-add-btn:hover:not(:disabled) {
+  border-color: var(--color-leaf, #24844F);
+  color: var(--color-leaf, #24844F);
+  background: rgba(36, 132, 79, 0.05);
+}
+
+.photo-add-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.photo-add-btn svg {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+}
+
+@media (max-width: 768px) {
+  .photo-grid {
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .photo-add-btn {
+    font-size: 11px;
+  }
+
+  .photo-add-btn svg {
+    width: 24px;
+    height: 24px;
+  }
+}

@@ -50,11 +50,16 @@ function resolvePublicVideoSrc(drop) {
 
 function photoAssetList(drop) {
   if (Array.isArray(drop.photos) && drop.photos.length) return drop.photos;
-  return (drop.assets || []).filter(
+  const assets = (drop.assets || []).filter(
     (a) =>
       (a.contentType && String(a.contentType).startsWith('image/')) ||
       /\.(jpe?g|png|gif|webp|avif)$/i.test(a.fileName || '')
   );
+  return assets.sort((a, b) => {
+    const orderA = a.sortOrder ?? 0;
+    const orderB = b.sortOrder ?? 0;
+    return orderA - orderB;
+  });
 }
 
 const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, onOpen }) {
@@ -96,14 +101,27 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, 
     return <div className="tt-post-media-loading" aria-hidden />;
   }
 
+  const photoCount = urls.length;
+
   return (
-    <DropPhotoCarousel
-      images={urls}
-      alt={drop.title}
-      aspect="reel"
-      onOpen={onOpen}
-      lockedCount={lockedCount}
-    />
+    <>
+      <DropPhotoCarousel
+        images={urls}
+        alt={drop.title}
+        aspect="reel"
+        onOpen={onOpen}
+        lockedCount={lockedCount}
+      />
+      {photoCount > 1 && (
+        <div className="tt-carousel-indicator" aria-hidden>
+          <svg viewBox="0 0 24 24" width="16" height="16">
+            <rect x="3" y="5" width="4" height="14" rx="1" fill="currentColor" />
+            <rect x="10" y="5" width="4" height="14" rx="1" fill="currentColor" />
+            <rect x="17" y="5" width="4" height="14" rx="1" fill="currentColor" />
+          </svg>
+        </div>
+      )}
+    </>
   );
 });
 
