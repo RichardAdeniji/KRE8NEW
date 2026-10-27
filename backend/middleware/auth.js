@@ -45,15 +45,13 @@ function userIsStaff(payload) {
 
 function userIsCreative(payload) {
   if (!payload) return false;
-  return String(payload.userType || '').toLowerCase() === 'creative';
+  const userType = String(payload.userType || '').toLowerCase();
+  return userType === 'creative' || userType === 'freelancer';
 }
 
-/**
- * Drops product surface — staff only for now.
- * When opening to creatives: return userIsStaff(payload) || userIsCreative(payload).
- */
+/** Drops product surface — staff + creative/freelancer. */
 function userCanAccessDrops(payload) {
-  return userIsStaff(payload);
+  return userIsStaff(payload) || userIsCreative(payload);
 }
 
 const isAdmin = (req, res, next) => {
@@ -85,7 +83,7 @@ const requireDropsAccess = (req, res, next) => {
   if (!userCanAccessDrops(req.user)) {
     return res.status(403).json({
       success: false,
-      message: 'Drops is in staff pilot — creative access coming later',
+      message: 'Creator access required for Drops',
     });
   }
 
