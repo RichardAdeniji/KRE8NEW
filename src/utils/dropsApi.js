@@ -16,7 +16,6 @@ async function parseJson(res) {
   }
 }
 
-/** In-flight dedupe for identical list requests */
 const inflightDrops = new Map();
 
 export async function fetchDrop(idOrSlug) {
@@ -29,7 +28,7 @@ export async function fetchDrop(idOrSlug) {
 /**
  * List public drops. Supports AbortSignal and dedupes concurrent identical calls.
  * Pass ranked: true for Creative Highlights personalized ordering.
- * @param {{ page?: number, limit?: number, category?: string, search?: string, ranked?: boolean, exclude?: string[], signal?: AbortSignal }} opts
+ * Pass creatorId for a creator's public profile grid.
  */
 export async function fetchDrops({
   page = 1,
@@ -38,12 +37,14 @@ export async function fetchDrops({
   search,
   ranked = false,
   exclude,
+  creatorId,
   signal,
 } = {}) {
   const params = new URLSearchParams({ page, limit });
   if (category) params.set('category', category);
   if (search) params.set('search', search);
-  if (ranked) params.set('ranked', '1');
+  if (creatorId) params.set('creatorId', creatorId);
+  if (ranked && !creatorId) params.set('ranked', '1');
   if (exclude && exclude.length) params.set('exclude', exclude.slice(0, 50).join(','));
   const key = params.toString();
 
@@ -69,7 +70,6 @@ export async function fetchDrops({
   return promise;
 }
 
-/** Record a feed interaction (impression, watch, skip, hire_click, …). */
 export async function trackDropInteraction({
   dropId,
   eventType,
@@ -127,7 +127,6 @@ export async function startCheckout(dropId, callbackUrl) {
   return parseJson(res);
 }
 
-/** Claim a free Drop into Library (₦0 entitlement). */
 export async function claimFreeDrop(dropId) {
   const res = await fetch(buildApiUrl(`/drops/${dropId}/claim`), {
     method: 'POST',
@@ -161,7 +160,6 @@ export async function getAssetDownloadUrl(dropId, assetId) {
   return parseJson(res);
 }
 
-/** Stream URL for video/audio (on-site only — no download). Uses short client cache. */
 export async function getAssetStreamUrl(dropId, assetId, { signal, skipCache } = {}) {
   if (!skipCache) {
     const cached = getCachedStream(dropId, assetId);
