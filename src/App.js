@@ -1,11 +1,13 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom';
-import { ToastContainer } from 'react-toastify';
+import { ToastContainer, toast } from 'react-toastify';
 import { Helmet, HelmetProvider } from 'react-helmet-async';
 import 'react-toastify/dist/ReactToastify.css';
 import './styles/design-system.css';
 import './styles/toast.css';
+import './styles/kre8-toast.css';
 import './App.css';
+import { bindKre8ToToastify } from './utils/kre8Toast';
 import { UserProvider, useUser } from './context/UserContext';
 import { NotificationProvider } from './context/NotificationContext';
 import LandingOrHome from './components/LandingOrHome';
@@ -49,6 +51,8 @@ import WalletPage from './pages/drops/WalletPage';
 import { useEffect } from 'react';
 import { wakeBackend } from './utils/wakeBackend';
 import { loginPath } from './utils/authRedirect';
+
+bindKre8ToToastify(toast);
 
 const ScrollToTop = () => {
   const { pathname } = useLocation();
@@ -231,18 +235,8 @@ function App() {
               <ConditionalBottomNav />
             </div>
             <ConditionalFooter />
-            <ToastContainer
-              position="top-right"
-              autoClose={2500}
-              hideProgressBar={false}
-              newestOnTop
-              closeOnClick
-              rtl={false}
-              pauseOnFocusLoss
-              draggable
-              pauseOnHover
-              theme="light"
-            />
+            {/* Hidden: KRE8 toasts replace react-toastify UI */}
+            <ToastContainer style={{ display: 'none' }} />
           </Router>
         </NotificationProvider>
       </UserProvider>
