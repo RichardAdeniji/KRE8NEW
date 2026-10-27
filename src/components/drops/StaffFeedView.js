@@ -32,12 +32,6 @@ const FeedPost = React.memo(function FeedPost({
       ? '/profile/' + creator.id
       : null;
 
-  // Debug: log when profileTo is null or creator data is missing
-  if (!profileTo) {
-    console.warn('Missing profile link for drop:', drop.id, 'creator:', creator, 'hasCreator:', !!drop.creator);
-  } else {
-    console.log('Profile link generated:', profileTo, 'for creator:', creator.username || creator.id);
-  }
   const free = isFreeDrop(drop);
   const playFull = free || !!drop.hasAccess;
   const openDrop = free
