@@ -4,6 +4,7 @@
 
 const { randomUUID } = require('crypto');
 const { mediaKind } = require('../utils/mediaKind');
+const { runDropLifecycleThrottled } = require('./dropLifecycle');
 
 function makeSlug(title) {
   const base = (title || 'drop')
@@ -96,7 +97,6 @@ function pickPhotoAssets(assets = []) {
     }));
 }
 
-/** Best static image URL for grid covers (thumbnail first frame preferred). */
 function resolveCoverImage(drop, assets = []) {
   if (drop && drop.coverImage && !isVideoUrl(drop.coverImage)) {
     return drop.coverImage;
@@ -527,7 +527,10 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
 }
 
 async function listPublicDrops(prisma, { page = 1, limit = 12, category, search, creatorId } = {}) {
-  await Promise.all([autoCloseExpiredDrops(prisma), autoPublishScheduledDrops(prisma)]);
+  await runDropLifecycleThrottled(prisma, {
+    autoCloseExpiredDrops,
+    autoPublishScheduledDrops,
+  });
 
   const where = {
     status: { in: ['live', 'closed'] },
