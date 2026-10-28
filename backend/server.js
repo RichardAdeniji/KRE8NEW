@@ -7,16 +7,27 @@ const path = require('path');
 const fs = require('fs').promises;
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
+const compression = require('compression');
 const { authenticateToken, isAdmin } = require('./middleware/auth');
 require('dotenv').config();
 
-// Import passport configuration
 const passport = require('./config/passport');
 
 const app = express();
 const prisma = new PrismaClient();
 
 app.set('trust proxy', 1);
+
+// Gzip JSON and text responses (major win on mobile networks)
+app.use(
+  compression({
+    threshold: 1024,
+    filter: (req, res) => {
+      if (req.headers['x-no-compression']) return false;
+      return compression.filter(req, res);
+    },
+  })
+);
 
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" },
@@ -87,7 +98,6 @@ app.use(cors({
 
 app.options('*', cors());
 
-// Capture raw body for Paystack webhook signature verification
 app.use(express.json({
   verify: (req, res, buf) => {
     if (buf && buf.length) {
@@ -225,17 +235,13 @@ app.use('/api/import', importLimiter, authenticateToken, isAdmin, require('./rou
 
 app.use(require('./routes/newsletter'));
 
-// Contact form only — do NOT mount contactLimiter on all /api traffic
 app.use('/api/contact', contactLimiter);
 app.use('/api', require('./routes/contact'));
 
-// Blog posts (public read of published; staff create/edit/delete)
 app.use('/api/blog', publicApiLimiter, require('./routes/blog'));
 
-// KRE8 Drops (access gated inside router)
 app.use('/api/drops', publicApiLimiter, require('./routes/drops'));
 
-// Public SEO sitemap (posts, profiles, live drops)
 app.use('/api/seo', publicApiLimiter, require('./routes/seo'));
 
 initializeDatabase();
