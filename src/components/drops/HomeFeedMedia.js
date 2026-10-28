@@ -65,11 +65,12 @@ function photoAssetList(drop) {
 const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, onOpen, onDoubleActivate }) {
   const [urls, setUrls] = useState([]);
   const [lockedCount, setLockedCount] = useState(0);
+  const canSeeAll = free || playFull;
+  const isLocked = !canSeeAll;
 
   useEffect(() => {
     let cancelled = false;
     const assets = photoAssetList(drop);
-    const canSeeAll = free || playFull;
 
     (async () => {
       const resolved = [];
@@ -83,26 +84,42 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, 
           }
         }
       }
+      // Optional teaser only for locked UI blur — never full gallery without access
       if (!resolved.length && drop.coverImage && !isVideoUrl(drop.coverImage) && !isAudioUrl(drop.coverImage)) {
         resolved.push(drop.coverImage);
       }
       if (!cancelled) {
         setUrls(resolved);
-        setLockedCount(canSeeAll ? 0 : Math.max(0, assets.length - resolved.length));
+        setLockedCount(canSeeAll ? 0 : Math.max(0, assets.length || 1));
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [drop, free, playFull]);
+  }, [drop, free, playFull, canSeeAll]);
+
+  const open = onDoubleActivate || onOpen;
+
+  if (isLocked) {
+    return (
+      <DropPhotoCarousel
+        images={urls}
+        alt={drop.title}
+        aspect="reel"
+        onOpen={open}
+        locked
+        price={drop.price}
+        lockedCount={lockedCount}
+      />
+    );
+  }
 
   if (!urls.length) {
     return <div className="tt-post-media-loading" aria-hidden />;
   }
 
   const photoCount = urls.length;
-  const open = onDoubleActivate || onOpen;
 
   return (
     <>
@@ -111,7 +128,7 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, 
         alt={drop.title}
         aspect="reel"
         onOpen={open}
-        lockedCount={lockedCount}
+        lockedCount={0}
       />
       {photoCount > 1 && (
         <div className="tt-carousel-indicator" aria-hidden>
@@ -253,7 +270,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
     return (
       <DropMediaPreview
         src={streamSrc}
-        poster={free ? '' : imagePoster}
+        poster=""
         mediaKind="audio"
         alt={drop.title}
         price={drop.price}
@@ -275,7 +292,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
   return (
     <DropMediaPreview
       src={cover}
-      poster={mediaKind === 'video' ? imagePoster : free ? '' : imagePoster}
+      poster=""
       mediaKind={mediaKind}
       alt={drop.title}
       price={drop.price}
