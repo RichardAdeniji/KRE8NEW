@@ -19,6 +19,7 @@
   min-height: 280px;
   max-height: min(72vh, 640px);
   border-radius: 12px;
+  /* Container may be tall; each image keeps its own ratio via object-fit: contain */
   aspect-ratio: 4 / 5;
 }
 
@@ -53,17 +54,18 @@
   display: grid;
   place-items: center;
   background: #0a0a0a;
+  overflow: hidden;
 }
 
+/* Always preserve intrinsic aspect ratio — never stretch or crop */
 .drop-photo-slide img {
-  width: 100%;
-  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
   object-fit: contain;
+  object-position: center;
   pointer-events: none;
-}
-
-.drop-photo-carousel--reel .drop-photo-slide img {
-  object-fit: cover;
 }
 
 .drop-photo-nav {
