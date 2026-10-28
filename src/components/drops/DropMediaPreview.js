@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FaLock, FaPlay, FaMusic, FaPause } from 'react-icons/fa';
+import { FaLock, FaPlay, FaMusic, FaPause, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
 import { formatDropPrice } from '../../utils/money';
 import './DropMediaPreview.css';
 
@@ -10,6 +10,9 @@ const TIMEUPDATE_THROTTLE_MS = 250;
 const MIN_RATIO = 0.25;
 const MAX_RATIO = 4.0;
 const FALLBACK_RATIO = 9 / 16;
+
+/** Session preference: user unmuted once → keep sound on across feed videos. */
+var sessionSoundOn = false;
 
 function isVideoUrl(url) {
   if (!url) return false;
@@ -59,6 +62,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
   aspect,
   onUnlockClick,
   onMediaClick,
+  onDoubleActivate,
   autoplayFull,
   mediaKind: forceKind,
 }) {
@@ -84,16 +88,17 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
   var [ratioKnown, setRatioKnown] = useState(false);
   var [userPaused, setUserPaused] = useState(false);
   var [tapFlash, setTapFlash] = useState(null);
+  var [soundOn, setSoundOn] = useState(function () {
+    return sessionSoundOn;
+  });
 
   var isFree = !(Number(price) > 0);
   var fullPlayback = isFree || hasAccess || autoplayFull;
   var shouldGate = !fullPlayback;
-  var videoPercentLoop = false;
-  var wantSound = fullPlayback || kind === 'audio' || kind === 'video';
   var openDrop = onMediaClick || onUnlockClick;
   var isPlayable = kind === 'video' || kind === 'audio';
   var dynamicAspect = aspect === 'feed' || aspect === 'detail';
-  var tappable = isPlayable || typeof openDrop === 'function';
+  var tappable = isPlayable || typeof openDrop === 'function' || typeof onDoubleActivate === 'function';
   var orientation = orientationFromRatio(ratio);
   var showBlurBackdrop =
     (isReel || dynamicAspect) &&
@@ -102,7 +107,6 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
     orientation !== 'portrait' &&
     !!poster;
 
-  // Only attach a real media src while in view (or non-feed layouts)
   var mediaSrc = isPlayable && (inView || !isReel) ? src : '';
 
   useEffect(
@@ -113,6 +117,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
       setRatioKnown(false);
       setUserPaused(false);
       setTapFlash(null);
+      setSoundOn(sessionSoundOn);
       if (singleTapTimerRef.current) {
         clearTimeout(singleTapTimerRef.current);
         singleTapTimerRef.current = null;
@@ -230,6 +235,8 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
     [isPlayable, mediaSrc, shouldGate, kind, userPaused]
   );
 
+  // Playback: always attempt autoplay muted first (mobile policy),
+  // then apply session sound preference after a successful start.
   useEffect(
     function () {
       var m = mediaRef.current;
@@ -246,7 +253,11 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
         return undefined;
       }
 
-      if (kind === 'video') m.playsInline = true;
+      if (kind === 'video') {
+        m.playsInline = true;
+        m.setAttribute('playsinline', '');
+        m.setAttribute('webkit-playsinline', '');
+      }
       m.loop = fullPlayback;
 
       if (locked && shouldGate) {
@@ -264,50 +275,46 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
         return undefined;
       }
 
-      var playWithPreference = async function () {
-        if (wantSound) {
-          m.muted = false;
-          m.defaultMuted = false;
-          m.removeAttribute('muted');
-          try {
-            await m.play();
-            return;
-          } catch (err) {
-            if (kind === 'video') {
-              try {
-                m.muted = true;
-                await m.play();
-              } catch (err2) {
-                /* ignore */
-              }
-            }
-          }
-        } else {
+      var playSafe = async function () {
+        try {
+          m.volume = 1;
+          // Start muted so autoplay is allowed on iOS/Android
           m.muted = true;
           m.defaultMuted = true;
+          await m.play();
+          // After play starts, apply user sound preference (requires prior gesture in session)
+          if (sessionSoundOn && kind === 'video') {
+            m.muted = false;
+            m.defaultMuted = false;
+            try {
+              await m.play();
+            } catch (errUnmute) {
+              m.muted = true;
+              sessionSoundOn = false;
+              setSoundOn(false);
+            }
+          } else if (kind === 'audio' && sessionSoundOn) {
+            m.muted = false;
+            try {
+              await m.play();
+            } catch (errA) {
+              m.muted = true;
+            }
+          }
+        } catch (err) {
           try {
+            m.muted = true;
             await m.play();
-          } catch (err3) {
+          } catch (err2) {
             /* ignore */
           }
         }
       };
 
-      playWithPreference();
-
+      playSafe();
       return function () {};
     },
-    [
-      isPlayable,
-      mediaSrc,
-      fullPlayback,
-      shouldGate,
-      locked,
-      inView,
-      wantSound,
-      kind,
-      userPaused,
-    ]
+    [isPlayable, mediaSrc, fullPlayback, shouldGate, locked, inView, kind, userPaused, soundOn]
   );
 
   useEffect(
@@ -338,6 +345,31 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
     }, 450);
   };
 
+  var applyMuteState = function (on) {
+    sessionSoundOn = !!on;
+    setSoundOn(!!on);
+    var m = mediaRef.current;
+    if (!m) return;
+    m.muted = !on;
+    m.defaultMuted = !on;
+    if (on) {
+      m.volume = 1;
+      m.play().catch(function () {
+        m.muted = true;
+        sessionSoundOn = false;
+        setSoundOn(false);
+      });
+    }
+  };
+
+  var toggleSound = function (e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    applyMuteState(!soundOn);
+  };
+
   var togglePausePlay = async function () {
     var m = mediaRef.current;
     if (!m || !isPlayable) return;
@@ -347,11 +379,17 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
       setUserPaused(false);
       try {
         m.currentTime = 0;
-        m.muted = kind === 'video';
+        m.muted = !sessionSoundOn;
         await m.play();
         flashIcon('play');
       } catch (e) {
-        /* ignore */
+        try {
+          m.muted = true;
+          await m.play();
+          flashIcon('play');
+        } catch (e2) {
+          /* ignore */
+        }
       }
       return;
     }
@@ -359,7 +397,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
     if (m.paused || userPaused) {
       setUserPaused(false);
       try {
-        if (wantSound) m.muted = false;
+        m.muted = !sessionSoundOn;
         await m.play();
         flashIcon('play');
       } catch (e2) {
@@ -378,7 +416,11 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
     }
   };
 
-  var goToPurchase = function () {
+  var fireDouble = function () {
+    if (typeof onDoubleActivate === 'function') {
+      onDoubleActivate();
+      return;
+    }
     if (typeof openDrop === 'function') openDrop();
   };
 
@@ -388,14 +430,14 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
     e.stopPropagation();
 
     if (!isPlayable) {
-      if (typeof openDrop === 'function') openDrop();
+      fireDouble();
       return;
     }
 
     if (singleTapTimerRef.current) {
       clearTimeout(singleTapTimerRef.current);
       singleTapTimerRef.current = null;
-      goToPurchase();
+      fireDouble();
       return;
     }
 
@@ -431,10 +473,15 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
     setUserPaused(false);
     try {
       m.currentTime = 0;
-      m.muted = kind === 'video';
+      m.muted = !sessionSoundOn;
       await m.play();
     } catch (err) {
-      /* ignore */
+      try {
+        m.muted = true;
+        await m.play();
+      } catch (err2) {
+        /* ignore */
+      }
     }
   };
 
@@ -478,8 +525,8 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
         style: style,
         'aria-label': isPlayable
           ? userPaused
-            ? 'Play. Double-tap to open Drop'
-            : 'Pause. Double-tap to open Drop'
+            ? 'Play. Double-tap to like and open checkout'
+            : 'Pause. Double-tap to like and open checkout'
           : 'Open Drop',
       }
     : { className: rootClass, style: style };
@@ -515,8 +562,6 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
     );
   }
 
-  var lockLabel = kind === 'audio' ? 'Unlock full track' : 'Unlock full video';
-
   return (
     <div ref={rootRef} {...rootProps} data-orientation={orientation}>
       {showBlurBackdrop && (
@@ -533,7 +578,10 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
             <img
               src={poster}
               alt={alt}
-              className={'drop-media-img drop-media-img--natural' + (locked && shouldGate ? ' drop-media--blurred' : '')}
+              className={
+                'drop-media-img drop-media-img--natural' +
+                (locked && shouldGate ? ' drop-media--blurred' : '')
+              }
               loading="lazy"
               decoding="async"
               onLoad={handleImageLoad}
@@ -550,7 +598,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
               src={mediaSrc}
               loop={fullPlayback}
               preload="metadata"
-              controls={kind === 'audio' && !tappable}
+              playsInline
               onLoadedMetadata={function () {
                 setKind('audio');
               }}
@@ -565,7 +613,10 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
             <img
               src={poster}
               alt=""
-              className={'drop-media-img drop-media-img--natural' + (locked && shouldGate ? ' drop-media--blurred' : '')}
+              className={
+                'drop-media-img drop-media-img--natural' +
+                (locked && shouldGate ? ' drop-media--blurred' : '')
+              }
               loading="lazy"
               decoding="async"
               aria-hidden
@@ -574,10 +625,14 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
           {mediaSrc ? (
             <video
               ref={mediaRef}
-              className={'drop-media-video drop-media-video--natural' + (locked && shouldGate ? ' drop-media--blurred' : '')}
+              className={
+                'drop-media-video drop-media-video--natural' +
+                (locked && shouldGate ? ' drop-media--blurred' : '')
+              }
               src={mediaSrc}
               playsInline
-              muted={!wantSound}
+              webkit-playsinline="true"
+              muted
               autoPlay={fullPlayback || shouldGate}
               loop={fullPlayback}
               preload={inView ? 'auto' : 'none'}
@@ -589,6 +644,18 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
             />
           ) : null}
         </>
+      )}
+
+      {kind === 'video' && isPlayable && (
+        <button
+          type="button"
+          className={'drop-media-sound-btn' + (soundOn ? ' is-on' : '')}
+          onClick={toggleSound}
+          aria-label={soundOn ? 'Mute' : 'Unmute'}
+          aria-pressed={soundOn}
+        >
+          {soundOn ? <FaVolumeUp aria-hidden /> : <FaVolumeMute aria-hidden />}
+        </button>
       )}
 
       {tapFlash && (
@@ -607,9 +674,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
         <div className="drop-media-lock">
           <FaLock className="drop-media-lock-icon" />
           <p className="drop-media-lock-title">Pay to continue viewing</p>
-          <p className="drop-media-lock-sub">
-            {formatDropPrice(price)}
-          </p>
+          <p className="drop-media-lock-sub">{formatDropPrice(price)}</p>
           <div className="drop-media-lock-actions">
             <button type="button" className="drop-media-btn drop-media-btn--ghost" onClick={handleReplayPreview}>
               <FaPlay /> Replay {PREVIEW_SECONDS}s
@@ -621,7 +686,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
                 onClick={function (e) {
                   e.preventDefault();
                   e.stopPropagation();
-                  goToPurchase();
+                  openDrop();
                 }}
               >
                 Pay to unlock
@@ -644,7 +709,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
 
       {isPlayable && isReel && !userPaused && (
         <div className="drop-media-tap-hint drop-media-tap-hint--gestures" aria-hidden>
-          Tap pause · Double-tap open
+          Tap pause · Double-tap like & pay
         </div>
       )}
     </div>
