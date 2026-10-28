@@ -11,40 +11,15 @@ const {
   autoCloseExpiredDrops,
   autoPublishScheduledDrops,
 } = require('../dropService');
+const { runDropLifecycleThrottled } = require('../dropLifecycle');
 const { CANDIDATE } = require('./rankingConfig');
 const { scoreCandidate } = require('./scoringService');
 const { applyDiversity, filterRecentExposures } = require('./diversityService');
 const { getUserRecommendationContext } = require('./interestService');
 
-/** Avoid running expiry/publish scans on every feed request. */
-const LIFECYCLE_INTERVAL_MS = 60 * 1000;
-let lastLifecycleAt = 0;
-let lifecycleInFlight = null;
-
-/** Shared candidate pool — public list is identical across users for ~20s. */
+/** Shared candidate pool — identical across users for ~20s. */
 const CANDIDATE_CACHE_MS = 20 * 1000;
 let candidateCache = { at: 0, rows: null };
-
-async function maybeRunLifecycle(prisma) {
-  const now = Date.now();
-  if (now - lastLifecycleAt < LIFECYCLE_INTERVAL_MS) return;
-  if (lifecycleInFlight) {
-    try {
-      await lifecycleInFlight;
-    } catch (_) {
-      /* ignore */
-    }
-    return;
-  }
-  lastLifecycleAt = now;
-  lifecycleInFlight = Promise.all([
-    autoCloseExpiredDrops(prisma).catch(() => null),
-    autoPublishScheduledDrops(prisma).catch(() => null),
-  ]).finally(() => {
-    lifecycleInFlight = null;
-  });
-  await lifecycleInFlight;
-}
 
 function mapPublicDrop(d) {
   const free = isFreePrice(d.price);
@@ -52,7 +27,6 @@ function mapPublicDrop(d) {
   const photos = pickPhotoAssets(d.assets);
   const coverImage = resolveCoverImage(d, d.assets || []) || d.coverImage;
   const { assets, ...rest } = d;
-  // Drop heavy internal relations from feed payload
   delete rest._count;
   return {
     ...rest,
@@ -145,7 +119,10 @@ async function loadCreatorMeta(prisma, creatorIds) {
 }
 
 async function fetchCandidateDrops(prisma, { limit = CANDIDATE.poolSize } = {}) {
-  await maybeRunLifecycle(prisma);
+  await runDropLifecycleThrottled(prisma, {
+    autoCloseExpiredDrops,
+    autoPublishScheduledDrops,
+  });
 
   const now = Date.now();
   if (candidateCache.rows && now - candidateCache.at < CANDIDATE_CACHE_MS) {
