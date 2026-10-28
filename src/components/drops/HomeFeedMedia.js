@@ -62,7 +62,7 @@ function photoAssetList(drop) {
   });
 }
 
-const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, onOpen }) {
+const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, onOpen, onDoubleActivate }) {
   const [urls, setUrls] = useState([]);
   const [lockedCount, setLockedCount] = useState(0);
 
@@ -102,6 +102,7 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, 
   }
 
   const photoCount = urls.length;
+  const open = onDoubleActivate || onOpen;
 
   return (
     <>
@@ -109,7 +110,7 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, 
         images={urls}
         alt={drop.title}
         aspect="reel"
-        onOpen={onOpen}
+        onOpen={open}
         lockedCount={lockedCount}
       />
       {photoCount > 1 && (
@@ -125,7 +126,13 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, 
   );
 });
 
-const FeedMediaCard = React.memo(function FeedMediaCard({ drop, free, playFull, onOpen }) {
+const FeedMediaCard = React.memo(function FeedMediaCard({
+  drop,
+  free,
+  playFull,
+  onOpen,
+  onDoubleActivate,
+}) {
   const primary = drop.primaryContent;
   const photoDrop = isPhotoDrop(drop);
   const videoDrop = isVideoDrop(drop);
@@ -137,9 +144,9 @@ const FeedMediaCard = React.memo(function FeedMediaCard({ drop, free, playFull, 
     !photoDrop &&
     primary?.id &&
     ((videoDrop && primary.mediaKind === 'video') ||
-      (free && audioDrop && primary.mediaKind === 'audio'));
+      (free && audioDrop && primary.mediaKind === 'audio') ||
+      (!free && audioDrop && primary.mediaKind === 'audio'));
 
-  // Seed from preload cache so the next swipe starts without waiting on stream API
   const cached =
     wantsStream && primary?.id ? getCachedStream(drop.id, primary.id) : null;
 
@@ -159,7 +166,6 @@ const FeedMediaCard = React.memo(function FeedMediaCard({ drop, free, playFull, 
       return undefined;
     }
 
-    // Already warm from StreamWarmer / prior visit
     const hit = getCachedStream(drop.id, primary.id);
     if (hit && hit.url) {
       setStreamSrc(hit.url);
@@ -193,7 +199,15 @@ const FeedMediaCard = React.memo(function FeedMediaCard({ drop, free, playFull, 
   }, [wantsStream, drop.id, primary?.id, primary?.mediaKind]);
 
   if (photoDrop) {
-    return <PhotoFeedCard drop={drop} free={free} playFull={playFull} onOpen={openHandler} />;
+    return (
+      <PhotoFeedCard
+        drop={drop}
+        free={free}
+        playFull={playFull}
+        onOpen={openHandler}
+        onDoubleActivate={onDoubleActivate}
+      />
+    );
   }
 
   if (videoDrop) {
@@ -213,6 +227,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({ drop, free, playFull, 
           aspect="reel"
           onMediaClick={openHandler}
           onUnlockClick={openHandler}
+          onDoubleActivate={onDoubleActivate}
         />
       );
     }
@@ -229,6 +244,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({ drop, free, playFull, 
         aspect="reel"
         onMediaClick={openHandler}
         onUnlockClick={openHandler}
+        onDoubleActivate={onDoubleActivate}
       />
     );
   }
@@ -241,11 +257,12 @@ const FeedMediaCard = React.memo(function FeedMediaCard({ drop, free, playFull, 
         mediaKind="audio"
         alt={drop.title}
         price={drop.price}
-        hasAccess
-        autoplayFull
+        hasAccess={playFull || free}
+        autoplayFull={free || playFull}
         aspect="reel"
         onMediaClick={openHandler}
         onUnlockClick={openHandler}
+        onDoubleActivate={onDoubleActivate}
       />
     );
   }
@@ -267,6 +284,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({ drop, free, playFull, 
       aspect="reel"
       onMediaClick={openHandler}
       onUnlockClick={openHandler}
+      onDoubleActivate={onDoubleActivate}
     />
   );
 });
