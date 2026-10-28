@@ -164,7 +164,6 @@ const CreateDropPage = () => {
     const file = e.target.files && e.target.files[0] ? e.target.files[0] : null;
     setContentFile(file);
     if (file && isImageFile(file)) {
-      // Prefer photo uploader path for images
       setPhotoFiles([file]);
       setContentFile(null);
     } else if (file) {
@@ -312,7 +311,7 @@ const CreateDropPage = () => {
         <p className="drops-lead">
           {isFree
             ? 'Free Drops play or open on KRE8 — add video, audio, or photos to publish.'
-            : 'Paid Drops use Paystack (platform keeps 10%). Video previews the first 5 seconds on the home feed — no separate cover needed.'}
+            : 'Paid Drops use Paystack (platform keeps 10%). Video/audio: first 5 seconds on the feed, then locked. Photos: locked from the start. No separate cover upload.'}
         </p>
 
         <div className="drops-form">
@@ -378,7 +377,7 @@ const CreateDropPage = () => {
 
           <div>
             <p style={{ fontSize: '0.85rem', margin: '0 0 0.5rem', color: 'var(--color-muted, #6B6A66)' }}>
-              Or photos (up to 5). First photo is the cover.
+              Or photos (up to 5). Order is kept as you set it.
             </p>
             <PhotoUploader
               photos={photoFiles}
