@@ -11,6 +11,10 @@ import { fetchBanks, getSavedBank, saveBank, resolveBankAccount } from '../../ut
 import PhotoUploader from '../../components/PhotoUploader';
 import './drops-shared.css';
 
+function isImageFile(file) {
+  return file && file.type && String(file.type).startsWith('image/');
+}
+
 const CreateDropPage = () => {
   const navigate = useNavigate();
   const { isAuthenticated, loading: authLoading } = useUser();
@@ -24,8 +28,6 @@ const CreateDropPage = () => {
     saleEndsAt: '',
   });
   const [contentFile, setContentFile] = useState(null);
-  const [coverFile, setCoverFile] = useState(null);
-  const [contentType, setContentType] = useState('video');
   const [photoFiles, setPhotoFiles] = useState([]);
 
   const [showBankModal, setShowBankModal] = useState(false);
@@ -108,7 +110,6 @@ const CreateDropPage = () => {
       ? 0
       : Math.max(0, Number(form.priceNaira) || 0);
   const isFree = resolvedPriceNaira === 0;
-  const showCoverField = !isFree;
 
   const createDraft = async () => {
     if (!form.title.trim() || !form.description.trim()) {
@@ -159,19 +160,30 @@ const CreateDropPage = () => {
     return res.json();
   };
 
+  const onContentFileChange = (e) => {
+    const file = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+    setContentFile(file);
+    if (file && isImageFile(file)) {
+      // Prefer photo uploader path for images
+      setPhotoFiles([file]);
+      setContentFile(null);
+    } else if (file) {
+      setPhotoFiles([]);
+    }
+    e.target.value = '';
+  };
+
   const handleSubmit = async (publishAfter) => {
     if (publishAfter && !hasBankAccount) {
       setShowBankModal(true);
       return;
     }
 
-    if (contentType === 'photos' && photoFiles.length === 0 && publishAfter) {
-      toast.error('Add at least one photo before publishing');
-      return;
-    }
+    const hasPhotos = photoFiles.length > 0;
+    const hasAv = !!contentFile;
 
-    if (contentType !== 'photos' && !contentFile && publishAfter) {
-      toast.error('Add a content file before publishing');
+    if (publishAfter && !hasPhotos && !hasAv) {
+      toast.error('Add a video, audio, or photos before publishing');
       return;
     }
 
@@ -187,12 +199,7 @@ const CreateDropPage = () => {
 
       setUploading(true);
 
-      if (showCoverField && coverFile && contentType !== 'photos') {
-        const up = await uploadAsset(dropId, coverFile, 'cover');
-        if (!up.success) toast.warn(up.message || 'Cover upload failed');
-      }
-
-      if (contentType === 'photos' && photoFiles.length > 0) {
+      if (hasPhotos) {
         for (let i = 0; i < photoFiles.length; i++) {
           const photo = photoFiles[i];
           const up = await uploadAsset(dropId, photo, 'content', 'private', i);
@@ -304,8 +311,8 @@ const CreateDropPage = () => {
         </h1>
         <p className="drops-lead">
           {isFree
-            ? 'Free Drops play or open on KRE8 — add your main content file to publish.'
-            : 'Paid Drops use Paystack. Platform keeps 10%. Optional cover for the listing; content is required to publish.'}
+            ? 'Free Drops play or open on KRE8 — add video, audio, or photos to publish.'
+            : 'Paid Drops use Paystack (platform keeps 10%). Video previews the first 5 seconds on the home feed — no separate cover needed.'}
         </p>
 
         <div className="drops-form">
@@ -357,62 +364,31 @@ const CreateDropPage = () => {
           </label>
 
           <label>
-            Content type
-            <select
-              value={contentType}
-              onChange={(e) => {
-                setContentType(e.target.value);
-                setContentFile(null);
-                setPhotoFiles([]);
-              }}
-            >
-              <option value="video">Video</option>
-              <option value="audio">Audio</option>
-              <option value="photos">Photos (up to 5)</option>
-            </select>
-          </label>
-
-          {contentType === 'photos' ? (
-            <PhotoUploader
-              photos={photoFiles}
-              onChange={setPhotoFiles}
-              disabled={submitting || uploading}
-            />
-          ) : (
-            <>
-              {showCoverField && (
-                <label>
-                  Cover / preview (image or video)
-                  <input
-                    type="file"
-                    accept="image/*,video/mp4,video/webm,video/quicktime"
-                    onChange={(e) => setCoverFile(e.target.files?.[0] || null)}
-                  />
-                  {coverFile && (
-                    <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>{coverFile.name}</span>
-                  )}
-                </label>
-              )}
-
-          {isFree && (
-            <p style={{ fontSize: '0.85rem', color: 'var(--color-muted, #6B6A66)', margin: 0 }}>
-              Free drops don’t need a cover — the content file is what people open.
-            </p>
-          )}
-
-          <label>
-            Content file (required to publish)
+            Video or audio file
             <input
               type="file"
-              accept={contentType === 'audio' ? 'audio/*' : contentType === 'video' ? 'video/*' : '*/*'}
-              onChange={(e) => setContentFile(e.target.files?.[0] || null)}
+              accept="video/*,audio/*"
+              onChange={onContentFileChange}
+              disabled={submitting || uploading}
             />
             {contentFile && (
               <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>{contentFile.name}</span>
             )}
           </label>
-            </>
-          )}
+
+          <div>
+            <p style={{ fontSize: '0.85rem', margin: '0 0 0.5rem', color: 'var(--color-muted, #6B6A66)' }}>
+              Or photos (up to 5). First photo is the cover.
+            </p>
+            <PhotoUploader
+              photos={photoFiles}
+              onChange={(files) => {
+                setPhotoFiles(files);
+                if (files && files.length) setContentFile(null);
+              }}
+              disabled={submitting || uploading}
+            />
+          </div>
 
           <div className="drops-form-actions">
             <button
@@ -444,11 +420,7 @@ const CreateDropPage = () => {
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2>Add Bank Account</h2>
-              <button
-                type="button"
-                className="modal-close"
-                onClick={() => setShowBankModal(false)}
-              >
+              <button type="button" className="modal-close" onClick={() => setShowBankModal(false)}>
                 ×
               </button>
             </div>
