@@ -3,7 +3,7 @@ import './DropPhotoCarousel.css';
 
 /**
  * Horizontal swipe carousel for photo sets.
- * images: string[] of resolvable URLs
+ * images: string[] of resolvable URLs (order = display order)
  */
 const DropPhotoCarousel = ({
   images = [],
@@ -77,10 +77,16 @@ const DropPhotoCarousel = ({
           : undefined
       }
     >
-      <div className="drop-photo-track" ref={trackRef}>
+      <div className="drop-photo-track" ref={trackRef} data-horizontal-scroll>
         {list.map((src, i) => (
           <div className="drop-photo-slide" key={`${src}-${i}`}>
-            <img src={src} alt={alt ? `${alt} (${i + 1})` : `Photo ${i + 1}`} draggable={false} />
+            <img
+              src={src}
+              alt={alt ? `${alt} (${i + 1})` : `Photo ${i + 1}`}
+              draggable={false}
+              loading={i === 0 ? 'eager' : 'lazy'}
+              decoding="async"
+            />
           </div>
         ))}
       </div>
