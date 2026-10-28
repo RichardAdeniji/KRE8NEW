@@ -19,7 +19,6 @@
   min-height: 280px;
   max-height: min(72vh, 640px);
   border-radius: 12px;
-  /* Container may be tall; each image keeps its own ratio via object-fit: contain */
   aspect-ratio: 4 / 5;
 }
 
@@ -27,6 +26,88 @@
 .drop-photo-carousel--reel {
   position: absolute;
   inset: 0;
+}
+
+.drop-photo-carousel--locked {
+  cursor: pointer;
+}
+
+.drop-photo-locked-blur {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(14px) brightness(0.45);
+  transform: scale(1.08);
+  pointer-events: none;
+}
+
+.drop-photo-locked-placeholder {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(145deg, #1c1c1c 0%, #24844f 120%);
+  opacity: 0.85;
+}
+
+.drop-photo-lock {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 1rem;
+  text-align: center;
+  background: rgba(14, 23, 18, 0.72);
+  backdrop-filter: blur(10px);
+  color: #f4f1ec;
+}
+
+.drop-photo-lock-icon {
+  font-size: 1.35rem;
+  margin-bottom: 0.25rem;
+  opacity: 0.95;
+}
+
+.drop-photo-lock-title {
+  margin: 0;
+  font: 800 1.05rem 'Bricolage Grotesque', sans-serif;
+}
+
+.drop-photo-lock-sub {
+  margin: 0 0 0.65rem;
+  font-size: 0.9rem;
+  opacity: 0.9;
+}
+
+.drop-photo-lock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font: 700 13px Figtree, system-ui, sans-serif;
+  cursor: pointer;
+  border: 2px solid #f4f1ec;
+  background: #f4f1ec;
+  color: #1c1c1c;
+}
+
+.drop-photo-carousel--locked .drop-media-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 7;
+  font: 700 11px Figtree, system-ui, sans-serif;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(28, 28, 28, 0.82);
+  color: #f4f1ec;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  pointer-events: none;
 }
 
 .drop-photo-track {
@@ -57,7 +138,6 @@
   overflow: hidden;
 }
 
-/* Always preserve intrinsic aspect ratio — never stretch or crop */
 .drop-photo-slide img {
   max-width: 100%;
   max-height: 100%;
