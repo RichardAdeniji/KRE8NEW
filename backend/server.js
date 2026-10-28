@@ -125,17 +125,26 @@ const ensureUploadDirectories = async () => {
 
 ensureUploadDirectories();
 
+const publicMediaStatic = {
+  maxAge: '30d',
+  etag: true,
+  lastModified: true,
+  setHeaders: (res) => {
+    res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+  },
+};
+
 app.use('/api/uploads/profile-music', cors({
   origin: '*',
   methods: ['GET'],
   allowedHeaders: ['Content-Type']
-}), express.static(path.join(__dirname, 'uploads/profile-music')));
+}), express.static(path.join(__dirname, 'uploads/profile-music'), publicMediaStatic));
 
 app.use('/api/uploads/avatars', cors({
   origin: '*',
   methods: ['GET'],
   allowedHeaders: ['Content-Type']
-}), express.static(path.join(__dirname, 'uploads/avatars')));
+}), express.static(path.join(__dirname, 'uploads/avatars'), publicMediaStatic));
 
 const sessionSecret = process.env.SESSION_SECRET;
 if (process.env.NODE_ENV === 'production' && !sessionSecret) {
@@ -247,6 +256,7 @@ app.use('/api/seo', publicApiLimiter, require('./routes/seo'));
 initializeDatabase();
 
 app.get('/api/health', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const dbType = process.env.DATABASE_URL?.startsWith('postgresql') ? 'PostgreSQL' : 'Unknown';
   res.json({
     status: 'OK',
