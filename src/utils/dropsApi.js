@@ -18,6 +18,44 @@ async function parseJson(res) {
 
 const inflightDrops = new Map();
 
+/** In-memory list cache (per auth + query). Short TTL; never for private endpoints. */
+const listCache = new Map();
+const LIST_TTL_MS = 25 * 1000;
+const LIST_STALE_MS = 90 * 1000;
+const MAX_LIST_CACHE = 16;
+
+function listCacheKey(paramsString) {
+  const token = localStorage.getItem('kre8_token') || 'anon';
+  // Ranked feeds are user-specific — include token fragment so users never share cache
+  const scope = token.slice(0, 16);
+  return scope + '|' + paramsString;
+}
+
+function getListCache(key) {
+  const entry = listCache.get(key);
+  if (!entry) return null;
+  const age = Date.now() - entry.at;
+  if (age > LIST_STALE_MS) {
+    listCache.delete(key);
+    return null;
+  }
+  return { data: entry.data, fresh: age <= LIST_TTL_MS };
+}
+
+function setListCache(key, data) {
+  if (!data || !data.success) return;
+  listCache.set(key, { at: Date.now(), data });
+  if (listCache.size > MAX_LIST_CACHE) {
+    const oldest = listCache.keys().next().value;
+    listCache.delete(oldest);
+  }
+}
+
+/** Drop list cache after publish / mutations that affect the public feed. */
+export function invalidateDropsListCache() {
+  listCache.clear();
+}
+
 export async function fetchDrop(idOrSlug) {
   const res = await fetch(buildApiUrl(`/drops/${encodeURIComponent(idOrSlug)}`), {
     headers: authHeaders(),
@@ -26,9 +64,8 @@ export async function fetchDrop(idOrSlug) {
 }
 
 /**
- * List public drops. Supports AbortSignal and dedupes concurrent identical calls.
- * Pass ranked: true for Creative Highlights personalized ordering.
- * Pass creatorId for a creator's public profile grid.
+ * List public drops. Dedupes concurrent calls; short TTL client cache with
+ * background revalidate for ranked / public pages.
  */
 export async function fetchDrops({
   page = 1,
@@ -39,6 +76,7 @@ export async function fetchDrops({
   exclude,
   creatorId,
   signal,
+  skipCache = false,
 } = {}) {
   const params = new URLSearchParams({ page, limit });
   if (category) params.set('category', category);
@@ -47,6 +85,31 @@ export async function fetchDrops({
   if (ranked && !creatorId) params.set('ranked', '1');
   if (exclude && exclude.length) params.set('exclude', exclude.slice(0, 50).join(','));
   const key = params.toString();
+  const cacheKey = listCacheKey(key);
+
+  if (!skipCache && !signal) {
+    const hit = getListCache(cacheKey);
+    if (hit && hit.fresh) return hit.data;
+    if (hit && !hit.fresh) {
+      // Stale-while-revalidate: return stale, refresh in background
+      if (!inflightDrops.has(key)) {
+        const bg = (async () => {
+          try {
+            const res = await fetch(buildApiUrl(`/drops?${params}`), {
+              headers: authHeaders(),
+            });
+            const data = await parseJson(res);
+            setListCache(cacheKey, data);
+            return data;
+          } finally {
+            inflightDrops.delete(key);
+          }
+        })();
+        inflightDrops.set(key, bg);
+      }
+      return hit.data;
+    }
+  }
 
   if (inflightDrops.has(key) && !signal) {
     return inflightDrops.get(key);
@@ -58,7 +121,9 @@ export async function fetchDrops({
         headers: authHeaders(),
         signal,
       });
-      return parseJson(res);
+      const data = await parseJson(res);
+      if (!signal) setListCache(cacheKey, data);
+      return data;
     } finally {
       inflightDrops.delete(key);
     }
@@ -200,6 +265,7 @@ export async function fetchSales({ page = 1, limit = 20, dropId } = {}) {
 }
 
 export async function deleteDrop(dropId) {
+  invalidateDropsListCache();
   const res = await fetch(buildApiUrl(`/drops/${dropId}`), {
     method: 'DELETE',
     headers: authHeaders(),
