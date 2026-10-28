@@ -10,16 +10,18 @@ import {
   trackDropInteraction,
   likeDrop,
   unlikeDrop,
+  startCheckout,
 } from '../../utils/dropsApi';
+import { loginPath } from '../../utils/authRedirect';
 import './HomeFeedLike.css';
 
-/** Fire-and-forget interaction; never blocks UI. */
 function trackQuiet(payload) {
   trackDropInteraction(payload).catch(function () {});
 }
 
 const FeedPost = React.memo(function FeedPost({
   drop,
+  user,
   navigate,
   mediaActive,
   prefetchMedia,
@@ -34,6 +36,11 @@ const FeedPost = React.memo(function FeedPost({
 
   const free = isFreeDrop(drop);
   const playFull = free || !!drop.hasAccess;
+  const isOwner =
+    user &&
+    (String(user.id) === String(drop.creatorId) ||
+      String(user.id) === String(creator.id));
+
   const openDrop = free
     ? undefined
     : function () {
@@ -51,6 +58,7 @@ const FeedPost = React.memo(function FeedPost({
   const [likeBusy, setLikeBusy] = useState(false);
   const [likePop, setLikePop] = useState(false);
   const popTimerRef = useRef(null);
+  const checkoutBusyRef = useRef(false);
 
   useEffect(function () {
     return function () {
@@ -68,6 +76,29 @@ const FeedPost = React.memo(function FeedPost({
       }, 700);
     });
   }, []);
+
+  const ensureLike = useCallback(
+    async function () {
+      if (!drop.id || liked || likeBusy) return;
+      setLikeBusy(true);
+      setLiked(true);
+      setLikeCount(function (c) {
+        return Math.max(0, c + 1);
+      });
+      triggerLikePop();
+      try {
+        var res = await likeDrop(drop.id);
+        if (res && res.success) {
+          if (typeof res.likeCount === 'number') setLikeCount(res.likeCount);
+          if (typeof res.liked === 'boolean') setLiked(res.liked);
+        }
+      } catch (err) {
+        /* keep optimistic like */
+      }
+      setLikeBusy(false);
+    },
+    [drop.id, liked, likeBusy, triggerLikePop]
+  );
 
   const onToggleLike = useCallback(
     async function (e) {
@@ -101,6 +132,57 @@ const FeedPost = React.memo(function FeedPost({
       setLikeBusy(false);
     },
     [drop.id, liked, likeBusy, triggerLikePop]
+  );
+
+  const startPaidCheckout = useCallback(
+    async function () {
+      if (free || playFull || isOwner) {
+        if (isOwner) toast.info('This is your Drop');
+        else if (playFull) navigate(href);
+        return;
+      }
+      if (checkoutBusyRef.current) return;
+      if (!user || !user.id) {
+        toast.info('Log in to unlock this Drop');
+        navigate(loginPath(href));
+        return;
+      }
+      checkoutBusyRef.current = true;
+      try {
+        var callbackUrl =
+          window.location.origin +
+          '/drops/' +
+          (drop.slug || drop.id) +
+          '/success?reference={reference}';
+        var result = await startCheckout(drop.id, callbackUrl);
+        if (!result || !result.success || !result.authorizationUrl) {
+          toast.error(
+            (result && (result.error || result.message)) || 'Could not start checkout'
+          );
+          checkoutBusyRef.current = false;
+          return;
+        }
+        window.location.href = result.authorizationUrl;
+      } catch (err) {
+        console.error(err);
+        toast.error('Checkout failed. Try again.');
+        checkoutBusyRef.current = false;
+      }
+    },
+    [free, playFull, isOwner, user, navigate, href, drop.id, drop.slug]
+  );
+
+  const onDoubleActivate = useCallback(
+    function () {
+      ensureLike();
+      if (free) return;
+      if (playFull || isOwner) {
+        if (!isOwner) navigate(href);
+        return;
+      }
+      startPaidCheckout();
+    },
+    [ensureLike, free, playFull, isOwner, navigate, href, startPaidCheckout]
   );
 
   const onProfileClick = useCallback(
@@ -148,7 +230,13 @@ const FeedPost = React.memo(function FeedPost({
     <article className={'tt-post' + (free ? ' tt-post--free' : ' tt-post--paid')} data-drop-id={drop.id}>
       <div className="tt-post-media">
         {mediaActive ? (
-          <FeedMediaCard drop={drop} free={free} playFull={playFull} onOpen={openDrop} />
+          <FeedMediaCard
+            drop={drop}
+            free={free}
+            playFull={playFull}
+            onOpen={openDrop}
+            onDoubleActivate={onDoubleActivate}
+          />
         ) : (
           <div className="tt-post-media-placeholder" aria-hidden>
             {drop.coverImage && !/\.(mp4|webm|mov)(\?|$)/i.test(drop.coverImage) ? (
@@ -187,12 +275,7 @@ const FeedPost = React.memo(function FeedPost({
           {liked ? <FaHeart aria-hidden /> : <FaRegHeart aria-hidden />}
           <span className="tt-like-count">{likeCount > 0 ? likeCount : 'Like'}</span>
         </button>
-        <button
-          type="button"
-          className="tt-share-btn"
-          aria-label="Share"
-          onClick={onShare}
-        >
+        <button type="button" className="tt-share-btn" aria-label="Share" onClick={onShare}>
           <FaShare aria-hidden />
         </button>
       </div>
@@ -201,7 +284,13 @@ const FeedPost = React.memo(function FeedPost({
         {profileTo ? (
           <Link to={profileTo} className="tt-creator" onClick={onProfileClick}>
             {creator.profilePicture ? (
-              <img src={creator.profilePicture} alt="" className="tt-creator-avatar" loading="lazy" decoding="async" />
+              <img
+                src={creator.profilePicture}
+                alt=""
+                className="tt-creator-avatar"
+                loading="lazy"
+                decoding="async"
+              />
             ) : (
               <span className="tt-creator-avatar tt-creator-avatar--fallback">
                 {initials(creator.fullName)}
@@ -211,7 +300,6 @@ const FeedPost = React.memo(function FeedPost({
               <span className="tt-creator-name">
                 {creator.username ? creator.username : creator.fullName || 'Creator'}
               </span>
-              <span className="tt-creator-cat">{drop.category}</span>
             </div>
           </Link>
         ) : (
@@ -219,7 +307,6 @@ const FeedPost = React.memo(function FeedPost({
             <span className="tt-creator-avatar tt-creator-avatar--fallback">?</span>
             <div className="tt-creator-meta">
               <span className="tt-creator-name">Creator</span>
-              <span className="tt-creator-cat">{drop.category}</span>
             </div>
           </div>
         )}
@@ -462,6 +549,7 @@ const StaffFeedView = React.memo(function StaffFeedView({
             >
               <FeedPost
                 drop={drop}
+                user={user}
                 navigate={navigate}
                 mediaActive={mediaActive}
                 prefetchMedia={prefetchMedia}
