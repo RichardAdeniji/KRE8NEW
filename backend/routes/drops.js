@@ -384,17 +384,25 @@ router.post('/:id/assets', upload.single('file'), async (req, res) => {
       console.error('Thumbnail generation failed (non-fatal):', thumbError);
     }
 
+    // sortOrder is required Int with default 0 — never pass null
+    let order = 0;
+    if (sortOrder !== undefined && sortOrder !== null && sortOrder !== '') {
+      const parsed = parseInt(sortOrder, 10);
+      if (Number.isFinite(parsed) && parsed >= 0) order = parsed;
+    }
+
+    // Use relation connect (works across Prisma client variants)
     const asset = await req.prisma.dropAsset.create({
       data: {
-        dropId,
+        drop: { connect: { id: dropId } },
         storageKey,
         fileName: req.file.originalname,
         contentType: req.file.mimetype,
         fileSize: req.file.size,
-        assetType,
+        assetType: String(assetType || 'content'),
         accessLevel: resolvedAccess,
-        thumbnailUrl,
-        sortOrder: sortOrder !== undefined ? parseInt(sortOrder, 10) : null,
+        sortOrder: order,
+        ...(thumbnailUrl ? { thumbnailUrl } : {}),
       },
     });
 
