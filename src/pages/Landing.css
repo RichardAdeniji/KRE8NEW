@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Titan+One&display=swap');
+
 .lp {
   --lp-bg: #f4f1ec;
   --lp-ink: #1c1c1c;
@@ -413,19 +415,48 @@
 
 .lp-fg {
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 30px;
+  grid-template-columns: 1.6fr repeat(3, 1fr);
+  gap: 28px 32px;
 }
 
-.lp-footer p {
+.lp-fg-brand p {
   margin: 10px 0 0;
   color: #b9b7b0;
   max-width: 38ch;
   font-size: 15px;
 }
 
+.lp-social {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.lp-social a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(249, 241, 236, 0.25);
+  color: #f4f1ec;
+  font-size: 17px;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.12s;
+}
+
+.lp-social a:hover {
+  background: #24844f;
+  border-color: #24844f;
+  color: #fff;
+  transform: translateY(-2px);
+}
+
 .lp-footer h4 {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   font: 700 13px var(--lp-b);
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -438,19 +469,27 @@
   padding: 0;
 }
 
-.lp-footer li a {
+.lp-footer .lp-fg-col li a {
   display: block;
-  padding: 4px 0;
+  padding: 5px 0;
   text-decoration: none;
+  color: #f4f1ec;
+  font-size: 15px;
+  font-weight: 500;
 }
 
-.lp-footer li a:hover {
+.lp-footer .lp-fg-col li a:hover {
   color: #31c58c;
 }
 
+/* Giant mark: Titan One, same large scale */
 .lp-big {
-  font: 800 clamp(120px, 34vw, 440px) / 0.8 var(--lp-d);
-  letter-spacing: -0.06em;
+  font-family: 'Titan One', cursive;
+  font-weight: 400;
+  font-style: normal;
+  font-size: clamp(120px, 34vw, 440px);
+  line-height: 0.8;
+  letter-spacing: -0.02em;
   margin: 34px 0 -0.12em;
   color: #24844f;
   user-select: none;
@@ -509,11 +548,21 @@
   }
 
   .lp-fg {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .lp-fg-brand {
+    grid-column: 1 / -1;
   }
 
   .lp-cta .lp-btn {
     flex: 1 1 220px;
+  }
+}
+
+@media (max-width: 480px) {
+  .lp-fg {
+    grid-template-columns: 1fr;
   }
 }
 
