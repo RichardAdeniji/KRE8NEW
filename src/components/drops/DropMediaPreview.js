@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FaLock, FaPlay, FaMusic, FaPause } from 'react-icons/fa';
+import { FaLock, FaPlay, FaMusic, FaPause, FaVolumeUp } from 'react-icons/fa';
 import { formatDropPrice } from '../../utils/money';
 import './DropMediaPreview.css';
 
@@ -11,8 +11,53 @@ const MIN_RATIO = 0.25;
 const MAX_RATIO = 4.0;
 const FALLBACK_RATIO = 9 / 16;
 
-/** After any user gesture, sound is allowed for the rest of the session. */
+/** After any trusted user gesture, unmuted playback is allowed for the session. */
 var sessionUnlocked = false;
+var unlockListenersBound = false;
+var unlockWaiters = [];
+
+function notifyUnlocked() {
+  sessionUnlocked = true;
+  var list = unlockWaiters.slice();
+  unlockWaiters = [];
+  for (var i = 0; i < list.length; i++) {
+    try {
+      list[i]();
+    } catch (e) {
+      /* ignore */
+    }
+  }
+}
+
+function onSessionUnlock(cb) {
+  if (sessionUnlocked) {
+    cb();
+    return function () {};
+  }
+  unlockWaiters.push(cb);
+  return function () {
+    unlockWaiters = unlockWaiters.filter(function (fn) {
+      return fn !== cb;
+    });
+  };
+}
+
+function bindGlobalUnlock() {
+  if (unlockListenersBound || typeof window === 'undefined') return;
+  unlockListenersBound = true;
+  var unlock = function () {
+    notifyUnlocked();
+  };
+  // Capture early gestures anywhere on the page (nav, like, scroll container, etc.)
+  window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+  window.addEventListener('touchstart', unlock, { capture: true, passive: true });
+  window.addEventListener('keydown', unlock, { capture: true });
+  window.addEventListener('click', unlock, { capture: true, passive: true });
+}
+
+if (typeof window !== 'undefined') {
+  bindGlobalUnlock();
+}
 
 function isVideoUrl(url) {
   if (!url) return false;
@@ -52,6 +97,18 @@ function orientationFromRatio(r) {
   return 'square';
 }
 
+function applyUnmuted(m) {
+  if (!m) return;
+  m.volume = 1;
+  m.muted = false;
+  m.defaultMuted = false;
+  try {
+    m.removeAttribute('muted');
+  } catch (e) {
+    /* ignore */
+  }
+}
+
 const DropMediaPreview = React.memo(function DropMediaPreview({
   src,
   poster,
@@ -88,6 +145,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
   var [ratioKnown, setRatioKnown] = useState(false);
   var [userPaused, setUserPaused] = useState(false);
   var [tapFlash, setTapFlash] = useState(null);
+  var [needsSoundTap, setNeedsSoundTap] = useState(false);
 
   var isFree = !(Number(price) > 0);
   var fullPlayback = isFree || hasAccess || autoplayFull;
@@ -104,7 +162,6 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
     orientation !== 'portrait' &&
     !!poster;
 
-  // Only attach heavy media sources when the player is on-screen (reels) or non-reel layouts
   var mediaSrc = isPlayable && (inView || !isReel) ? src : '';
 
   useEffect(
@@ -115,6 +172,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
       setRatioKnown(false);
       setUserPaused(false);
       setTapFlash(null);
+      setNeedsSoundTap(false);
       if (singleTapTimerRef.current) {
         clearTimeout(singleTapTimerRef.current);
         singleTapTimerRef.current = null;
@@ -254,7 +312,6 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
         m.setAttribute('webkit-playsinline', '');
       }
       m.loop = fullPlayback;
-      m.volume = 1;
 
       if (locked && shouldGate) {
         m.pause();
@@ -271,38 +328,91 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
         return undefined;
       }
 
+      var cancelled = false;
+
       var playWithSound = async function () {
-        m.volume = 1;
-        m.muted = false;
-        m.defaultMuted = false;
-        m.removeAttribute('muted');
+        if (cancelled || !mediaRef.current) return;
+        var el = mediaRef.current;
+
+        // Always prefer unmuted — session unlock comes from any prior gesture on the site
+        applyUnmuted(el);
+
         try {
-          await m.play();
-          sessionUnlocked = true;
-          return;
-        } catch (err) {
-          /* policy blocked unmuted autoplay */
-        }
-        if (sessionUnlocked) {
-          try {
-            m.muted = false;
-            await m.play();
+          await el.play();
+          if (cancelled) return;
+          if (!el.muted) {
+            notifyUnlocked();
+            setNeedsSoundTap(false);
             return;
+          }
+        } catch (err) {
+          /* browser blocked unmuted autoplay */
+        }
+
+        if (cancelled) return;
+
+        // Session already unlocked: retry unmuted hard (iOS sometimes needs a second try)
+        if (sessionUnlocked) {
+          applyUnmuted(el);
+          try {
+            await el.play();
+            if (!el.muted) {
+              setNeedsSoundTap(false);
+              return;
+            }
           } catch (err2) {
-            /* continue */
+            /* fall through */
           }
         }
+
+        // Last resort so the picture still moves — then upgrade to sound ASAP
         try {
-          m.muted = true;
-          m.defaultMuted = true;
-          await m.play();
+          el.muted = true;
+          el.defaultMuted = true;
+          await el.play();
+          if (!cancelled) setNeedsSoundTap(true);
         } catch (err3) {
           /* ignore */
         }
+
+        // When the user interacts anywhere, flip to sound without waiting for next video
+        if (!sessionUnlocked) {
+          var off = onSessionUnlock(function () {
+            if (cancelled || !mediaRef.current) return;
+            var v = mediaRef.current;
+            applyUnmuted(v);
+            setNeedsSoundTap(false);
+            if (inView && !userPaused && !(locked && shouldGate)) {
+              v.play().catch(function () {});
+            }
+          });
+          return off;
+        }
+
+        return undefined;
       };
 
-      playWithSound();
-      return function () {};
+      var cleanupUnlock = null;
+      playWithSound().then(function (off) {
+        if (typeof off === 'function') cleanupUnlock = off;
+      });
+
+      // Keep enforcing unmuted while this clip is the active one
+      var guard = window.setInterval(function () {
+        var v = mediaRef.current;
+        if (!v || cancelled || !inView || userPaused) return;
+        if (sessionUnlocked && v.muted) {
+          applyUnmuted(v);
+          setNeedsSoundTap(false);
+          if (v.paused) v.play().catch(function () {});
+        }
+      }, 800);
+
+      return function () {
+        cancelled = true;
+        window.clearInterval(guard);
+        if (typeof cleanupUnlock === 'function') cleanupUnlock();
+      };
     },
     [isPlayable, mediaSrc, fullPlayback, shouldGate, locked, inView, kind, userPaused]
   );
@@ -336,12 +446,29 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
   };
 
   var forceUnmute = function (m) {
+    notifyUnlocked();
+    applyUnmuted(m);
+    setNeedsSoundTap(false);
+  };
+
+  var enableSoundNow = async function (e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    var m = mediaRef.current;
+    forceUnmute(m);
     if (!m) return;
-    sessionUnlocked = true;
-    m.volume = 1;
-    m.muted = false;
-    m.defaultMuted = false;
-    m.removeAttribute('muted');
+    try {
+      if (m.paused) await m.play();
+      else {
+        // bounce play to satisfy some mobile policies after unmute
+        m.pause();
+        await m.play();
+      }
+    } catch (err) {
+      /* ignore */
+    }
   };
 
   var togglePausePlay = async function () {
@@ -392,6 +519,9 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
     if (e.target.closest && e.target.closest('button')) return;
     e.preventDefault();
     e.stopPropagation();
+
+    // Any tap on media unlocks sound for the whole session
+    forceUnmute(mediaRef.current);
 
     if (!isPlayable) {
       fireDouble();
@@ -568,7 +698,6 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
 
       {kind === 'video' && (
         <>
-          {/* Poster shows immediately; video only buffers metadata until play() */}
           {poster ? (
             <img
               src={poster}
@@ -594,7 +723,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
               poster={poster || undefined}
               playsInline
               webkit-playsinline="true"
-              autoPlay={fullPlayback || shouldGate}
+              autoPlay={false}
               loop={fullPlayback}
               preload={inView ? 'metadata' : 'none'}
               controls={fullPlayback && !tappable && hasAccess}
@@ -617,6 +746,18 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
         <div className="drop-media-paused-hint" aria-hidden>
           <FaPlay />
         </div>
+      )}
+
+      {needsSoundTap && !userPaused && !locked && isPlayable && (
+        <button
+          type="button"
+          className="drop-media-sound-cta"
+          onClick={enableSoundNow}
+          aria-label="Turn sound on"
+        >
+          <FaVolumeUp aria-hidden />
+          Tap for sound
+        </button>
       )}
 
       {locked && shouldGate && (
@@ -656,7 +797,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
         </div>
       )}
 
-      {isPlayable && isReel && !userPaused && (
+      {isPlayable && isReel && !userPaused && !needsSoundTap && (
         <div className="drop-media-tap-hint drop-media-tap-hint--gestures" aria-hidden>
           Tap pause · Double-tap like & pay
         </div>
