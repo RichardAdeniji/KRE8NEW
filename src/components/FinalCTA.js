@@ -8,17 +8,21 @@ const FinalCTA = () => {
       <div className="homepage-container">
         <div className="cta-panel">
           <div className="cta-panel-text">
-            <h2 className="cta-title">Ready to start job hunting?</h2>
+            <h2 className="cta-title">Your next creation could be worth more</h2>
             <p className="cta-subtitle">
-              Join thousands of creatives already building their careers on KRE8
+              You’ve already put in the work. Start building your presence on KRE8 and turn more of
+              what you create into an opportunity to get paid.
+            </p>
+            <p className="cta-subtitle" style={{ marginTop: '0.5rem', fontWeight: 600 }}>
+              KRE8 — Create. Share. Get Paid.
             </p>
           </div>
           <div className="cta-buttons">
             <Link to="/auth?mode=signup" className="cta-btn cta-btn-primary">
-              Sign Up
+              Start Creating
             </Link>
-            <Link to="/auth?mode=login" className="cta-btn cta-btn-secondary">
-              Log In
+            <Link to="/browse-creatives" className="cta-btn cta-btn-secondary">
+              Explore Creators
             </Link>
           </div>
         </div>
