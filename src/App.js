@@ -164,6 +164,9 @@ function staffOnly(element) {
   return <RequireStaff>{element}</RequireStaff>;
 }
 
+const DEFAULT_DESC =
+  'KRE8 helps Nigerian creators turn music, videos and other digital work into income. Share exclusive content and get paid by the people who want it.';
+
 function App() {
   useEffect(() => {
     wakeBackend();
@@ -172,19 +175,29 @@ function App() {
   return (
     <HelmetProvider>
       <Helmet
-        defaultTitle="KRE8 - Create. Share. Get Paid."
+        defaultTitle="KRE8 — Create. Share. Get Paid."
         titleTemplate="%s | KRE8"
       >
-        <meta name="description" content="KRE8 helps creators turn content into income. Sell exclusive music, videos, and digital work directly to your audience." />
-        <meta name="keywords" content="creator monetisation, Nigeria, drops, KRE8, sell content" />
+        <html lang="en" />
+        <meta name="description" content={DEFAULT_DESC} />
+        <meta
+          name="keywords"
+          content="KRE8, Nigerian creators, content monetisation, sell digital content, music, videos, Drops, Create Share Get Paid"
+        />
+        <meta name="robots" content="index, follow, max-image-preview:large" />
         <meta property="og:type" content="website" />
-        <meta property="og:title" content="KRE8 - Create. Share. Get Paid." />
-        <meta property="og:description" content="KRE8 helps creators turn content into income. Sell exclusive music, videos, and digital work directly to your audience." />
-        <meta property="og:url" content="https://kre8.ng" />
         <meta property="og:site_name" content="KRE8" />
+        <meta property="og:locale" content="en_NG" />
+        <meta property="og:title" content="KRE8 — Create. Share. Get Paid." />
+        <meta property="og:description" content={DEFAULT_DESC} />
+        <meta property="og:url" content="https://kre8.ng/" />
+        <meta property="og:image" content="https://kre8.ng/og-image.png" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="KRE8 - Create. Share. Get Paid." />
-        <meta name="twitter:description" content="KRE8 helps creators turn content into income. Sell exclusive music, videos, and digital work directly to your audience." />
+        <meta name="twitter:site" content="@usekre8" />
+        <meta name="twitter:title" content="KRE8 — Create. Share. Get Paid." />
+        <meta name="twitter:description" content={DEFAULT_DESC} />
+        <meta name="twitter:image" content="https://kre8.ng/og-image.png" />
+        <link rel="canonical" href="https://kre8.ng/" />
       </Helmet>
       <UserProvider>
         <NotificationProvider>
