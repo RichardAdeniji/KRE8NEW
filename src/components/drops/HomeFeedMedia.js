@@ -3,7 +3,7 @@ import DropMediaPreview, { isAudioUrl, isVideoUrl } from './DropMediaPreview';
 import DropPhotoCarousel from './DropPhotoCarousel';
 import { getAssetStreamUrl, getAssetDownloadUrl } from '../../utils/dropsApi';
 import { isPhotoDrop } from '../../utils/feedClassify';
-import { getCachedStream, markUrlVisited } from '../../utils/feedPreload';
+import { getCachedStream, markUrlVisited, preloadImage } from '../../utils/feedPreload';
 
 function initials(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
@@ -17,6 +17,16 @@ function isFreeDrop(drop) {
 }
 
 function resolveImagePoster(drop) {
+  // Prefer generated first-frame / stored thumbnail when available
+  const primary = drop.primaryContent;
+  if (primary?.thumbnailUrl && !isVideoUrl(primary.thumbnailUrl) && !isAudioUrl(primary.thumbnailUrl)) {
+    return primary.thumbnailUrl;
+  }
+  const assets = drop.assets || [];
+  for (let i = 0; i < assets.length; i++) {
+    const t = assets[i] && assets[i].thumbnailUrl;
+    if (t && !isVideoUrl(t) && !isAudioUrl(t)) return t;
+  }
   const cover = drop.coverImage || '';
   if (cover && !isAudioUrl(cover) && !isVideoUrl(cover)) return cover;
   return '';
@@ -75,22 +85,29 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, 
     (async () => {
       const resolved = [];
       if (canSeeAll && assets.length) {
-        for (const a of assets) {
-          try {
-            const dl = await getAssetDownloadUrl(drop.id, a.id);
-            if (dl?.success && dl.url) resolved.push(dl.url);
-          } catch {
-            /* skip */
-          }
+        // Parallel signed URL fetches — sequential was the bottleneck for multi-image posts
+        const results = await Promise.all(
+          assets.map(async (a) => {
+            try {
+              const dl = await getAssetDownloadUrl(drop.id, a.id);
+              if (dl?.success && dl.url) return dl.url;
+            } catch {
+              /* skip */
+            }
+            return null;
+          })
+        );
+        for (const u of results) {
+          if (u) resolved.push(u);
         }
       }
-      // Optional teaser only for locked UI blur — never full gallery without access
       if (!resolved.length && drop.coverImage && !isVideoUrl(drop.coverImage) && !isAudioUrl(drop.coverImage)) {
         resolved.push(drop.coverImage);
       }
       if (!cancelled) {
         setUrls(resolved);
         setLockedCount(canSeeAll ? 0 : Math.max(0, assets.length || 1));
+        if (resolved[0]) preloadImage(resolved[0]);
       }
     })();
 
@@ -156,6 +173,10 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
   const audioDrop = isAudioDrop(drop);
   const openHandler = free ? undefined : onOpen;
   const imagePoster = resolveImagePoster(drop);
+
+  useEffect(() => {
+    if (imagePoster) preloadImage(imagePoster);
+  }, [imagePoster]);
 
   const wantsStream =
     !photoDrop &&
@@ -230,7 +251,21 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
   if (videoDrop) {
     const videoSrc = streamSrc || (streamTried ? resolvePublicVideoSrc(drop) : '');
     if (!videoSrc && !streamTried) {
-      return <div className="tt-post-media-loading" aria-hidden />;
+      // Show poster while stream URL is resolving — avoids empty black frame
+      return (
+        <DropMediaPreview
+          src=""
+          poster={imagePoster}
+          mediaKind="video"
+          alt={drop.title}
+          price={drop.price}
+          hasAccess={playFull}
+          aspect="reel"
+          onMediaClick={openHandler}
+          onUnlockClick={openHandler}
+          onDoubleActivate={onDoubleActivate}
+        />
+      );
     }
     if (!videoSrc) {
       return (
@@ -270,7 +305,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
     return (
       <DropMediaPreview
         src={streamSrc}
-        poster=""
+        poster={imagePoster}
         mediaKind="audio"
         alt={drop.title}
         price={drop.price}
@@ -292,7 +327,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
   return (
     <DropMediaPreview
       src={cover}
-      poster=""
+      poster={imagePoster}
       mediaKind={mediaKind}
       alt={drop.title}
       price={drop.price}
