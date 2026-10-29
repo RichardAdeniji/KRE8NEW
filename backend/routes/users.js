@@ -5,6 +5,7 @@ const { sanitizeUser } = require('../utils/userSanitizer');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs').promises;
+const { randomUUID } = require('crypto');
 const { uploadToR2, deleteFromR2, extractKeyFromUrl } = require('../services/storage');
 
 // Configure multer for file uploads with memory storage (for R2 upload)
@@ -51,6 +52,19 @@ const documentUpload = multer({
     }
   }
 });
+
+function avatarExtension(mimetype, originalname) {
+  const fromName = path.extname(originalname || '').toLowerCase();
+  if (fromName && fromName.length <= 5) return fromName;
+  const map = {
+    'image/jpeg': '.jpg',
+    'image/jpg': '.jpg',
+    'image/png': '.png',
+    'image/gif': '.gif',
+    'image/webp': '.webp',
+  };
+  return map[mimetype] || '.jpg';
+}
 
 // Get all users (for explore page)
 router.get('/all', async (req, res) => {
@@ -361,8 +375,142 @@ router.put('/profile', authenticateToken, async (req, res) => {
   }
 });
 
+/**
+ * Upload profile avatar
+ * POST /api/users/avatar  (multipart field: avatar)
+ */
+router.post('/avatar', authenticateToken, (req, res) => {
+  upload.single('avatar')(req, res, async (err) => {
+    if (err) {
+      const msg =
+        err.code === 'LIMIT_FILE_SIZE'
+          ? 'File size must be less than 5MB'
+          : err.message || 'Upload failed';
+      return res.status(400).json({ success: false, message: msg });
+    }
+
+    try {
+      if (!req.file) {
+        return res.status(400).json({
+          success: false,
+          message: 'No image file provided',
+        });
+      }
+
+      const { PrismaClient } = require('@prisma/client');
+      const prisma = req.prisma || new PrismaClient();
+      const userId = req.user.userId;
+
+      const current = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { id: true, profilePicture: true },
+      });
+
+      if (!current) {
+        return res.status(404).json({ success: false, message: 'User not found' });
+      }
+
+      const ext = avatarExtension(req.file.mimetype, req.file.originalname);
+      const key = `avatars/${userId}/${Date.now()}-${randomUUID()}${ext}`;
+      const publicUrl = await uploadToR2(req.file.buffer, key, req.file.mimetype);
+
+      // Best-effort cleanup of previous avatar in R2
+      if (current.profilePicture) {
+        try {
+          let oldKey = extractKeyFromUrl(current.profilePicture);
+          if (!oldKey && String(current.profilePicture).includes('/avatars/')) {
+            oldKey = 'avatars/' + String(current.profilePicture).split('/avatars/')[1];
+          }
+          if (oldKey && oldKey.startsWith('avatars/')) {
+            await deleteFromR2(oldKey);
+          }
+        } catch (cleanupErr) {
+          console.warn('Previous avatar cleanup failed (non-fatal):', cleanupErr.message);
+        }
+      }
+
+      const updated = await prisma.user.update({
+        where: { id: userId },
+        data: { profilePicture: publicUrl },
+      });
+
+      const { password, ...safe } = updated;
+
+      return res.json({
+        success: true,
+        message: 'Avatar uploaded successfully',
+        avatarUrl: publicUrl,
+        user: sanitizeUser(safe),
+      });
+    } catch (error) {
+      console.error('Avatar upload error:', error);
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to upload avatar',
+        error: process.env.NODE_ENV === 'development' ? error.message : undefined,
+      });
+    }
+  });
+});
+
+/**
+ * Remove profile avatar
+ * DELETE /api/users/avatar
+ */
+router.delete('/avatar', authenticateToken, async (req, res) => {
+  try {
+    const { PrismaClient } = require('@prisma/client');
+    const prisma = req.prisma || new PrismaClient();
+    const userId = req.user.userId;
+
+    const current = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, profilePicture: true },
+    });
+
+    if (!current) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    if (current.profilePicture) {
+      try {
+        let key = extractKeyFromUrl(current.profilePicture);
+        if (!key && String(current.profilePicture).includes('/avatars/')) {
+          key = 'avatars/' + String(current.profilePicture).split('/avatars/')[1];
+        }
+        if (key && (key.startsWith('avatars/') || key.includes('avatars/'))) {
+          await deleteFromR2(key.startsWith('avatars/') ? key : 'avatars/' + key);
+        }
+      } catch (cleanupErr) {
+        console.warn('Avatar R2 delete failed (non-fatal):', cleanupErr.message);
+      }
+    }
+
+    const updated = await prisma.user.update({
+      where: { id: userId },
+      data: { profilePicture: null },
+    });
+
+    const { password, ...safe } = updated;
+
+    return res.json({
+      success: true,
+      message: 'Avatar removed successfully',
+      user: sanitizeUser(safe),
+    });
+  } catch (error) {
+    console.error('Avatar delete error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to remove avatar',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined,
+    });
+  }
+});
+
 // Get public profile by username (or id as fallback)
 // Used by Profile page for viewing other users — no auth required
+// MUST stay after /avatar and /profile routes so those paths are not captured as usernames
 router.get('/:username', async (req, res) => {
   try {
     const { PrismaClient } = require('@prisma/client');
