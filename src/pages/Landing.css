@@ -511,28 +511,55 @@
 }
 
 @media (max-width: 860px) {
+  /* Edge-to-edge: kill horizontal gutters on mobile */
+  .lp-wrap {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  /* Keep nav + footer text readable with safe-area insets only */
+  .lp-nav-inner,
+  .lp-fg,
+  .lp-legal .lp-wrap {
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+
   .lp-hero {
     grid-template-columns: 1fr;
-    padding: 24px 0 64px;
+    padding: 20px 0 48px;
+    gap: 28px;
+  }
+
+  /* Hero copy: slight inset so type doesn't clip; stage is full bleed */
+  .lp-hero > div:first-child {
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
   }
 
   .lp-stage {
-    height: 430px;
+    height: 400px;
     order: -1;
+    width: 100%;
+    margin: 0;
   }
 
   .lp-a {
-    height: 260px;
-    left: 8px;
+    height: 250px;
+    left: 0;
+    width: 52%;
   }
 
   .lp-b {
-    height: 190px;
-    right: 18px;
+    height: 180px;
+    right: 0;
+    width: 48%;
   }
 
   .lp-c {
-    height: 200px;
+    height: 190px;
+    right: 0;
+    width: 54%;
   }
 
   .lp-cp {
@@ -547,8 +574,56 @@
     font-size: 11px;
   }
 
+  .lp-sup {
+    padding: 56px 0 24px;
+  }
+
+  .lp-sup .lp-h2,
+  .lp-sup .lp-intro {
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+
   .lp-steps {
     grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  /* Step cards touch left/right edges */
+  .lp-step {
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+    box-shadow: none;
+    border-bottom: 0;
+    padding: 22px max(16px, env(safe-area-inset-left, 0px));
+  }
+
+  .lp-step:last-child {
+    border-bottom: 2px solid #1c1c1c;
+  }
+
+  .lp-choose {
+    display: block;
+    max-width: none;
+    width: 100%;
+    margin: 0;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+    box-shadow: none;
+    transform: none;
+    padding: 20px max(16px, env(safe-area-inset-left, 0px));
+  }
+
+  /* Green CTA band full bleed */
+  .lp-band {
+    margin: 48px 0 0;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+    box-shadow: none;
+    padding: 32px max(16px, env(safe-area-inset-left, 0px));
   }
 
   .lp-fg {
@@ -560,13 +635,27 @@
   }
 
   .lp-cta .lp-btn {
-    flex: 1 1 220px;
+    flex: 1 1 140px;
+  }
+
+  .lp-big-wrap {
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
+
+  .lp-strip {
+    border-left: 0;
+    border-right: 0;
   }
 }
 
 @media (max-width: 480px) {
   .lp-fg {
     grid-template-columns: 1fr;
+  }
+
+  .lp-h1 {
+    font-size: clamp(40px, 11vw, 56px);
   }
 }
 
