@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const multer = require('multer');
 const { randomUUID } = require('crypto');
-const { authenticateToken, requireDropsAccess } = require('../middleware/auth');
+const { authenticateToken, optionalAuth, requireDropsAccess } = require('../middleware/auth');
 const { uploadToR2, getSignedR2Url } = require('../services/storage');
 const {
   createDrop,
@@ -59,9 +59,29 @@ const upload = multer({
   },
 });
 
+/** Public reads: list + single drop metadata (profile grids, SEO). Everything else stays gated. */
+function isPublicDropRead(req) {
+  if (req.method !== 'GET') return false;
+  const path = req.path || '/';
+  if (path === '/' || path === '') return true;
+  const privateRoots = new Set([
+    '/library',
+    '/mine',
+    '/earnings',
+    '/sales',
+  ]);
+  if (privateRoots.has(path) || path.startsWith('/sales/')) return false;
+  // GET /:idOrSlug only (no nested /assets, /checkout, etc.)
+  if (/^\/[^/]+$/.test(path)) return true;
+  return false;
+}
+
 router.use((req, res, next) => {
   if (req.path === '/webhooks/paystack' && req.method === 'POST') {
     return next();
+  }
+  if (isPublicDropRead(req)) {
+    return optionalAuth(req, res, next);
   }
   authenticateToken(req, res, () => {
     requireDropsAccess(req, res, next);
@@ -75,7 +95,7 @@ router.get('/', async (req, res) => {
     const page = parseInt(req.query.page, 10) || 1;
     const limit = Math.min(parseInt(req.query.limit, 10) || 12, 50);
     const { category, search, creatorId } = req.query;
-    if ((req.query.ranked === '1' || req.query.ranked === 'true') && !creatorId) {
+    if ((req.query.ranked === '1' || req.query.ranked === 'true') && !creatorId && req.user && req.user.userId) {
       const user = await req.prisma.user.findUnique({
         where: { id: req.user.userId },
         select: { id: true, primarySkill: true, secondarySkill: true },
@@ -277,7 +297,7 @@ router.post('/:id/claim', async (req, res) => {
 
 router.get('/:idOrSlug', async (req, res) => {
   try {
-    const viewerId = req.user?.userId || null;
+    const viewerId = (req.user && req.user.userId) || null;
     const result = await getDropByIdOrSlug(req.prisma, req.params.idOrSlug, { viewerId });
     if (!result.success) return res.status(result.status || 404).json(result);
     res.json(result);
@@ -373,7 +393,6 @@ router.post('/:id/assets', upload.single('file'), async (req, res) => {
     let uploadSize = req.file.size;
     let videoOptimized = false;
 
-    // Videos: transcode to feed-friendly 720p H.264 + faststart before R2 upload
     if (isVideoContentType(req.file.mimetype)) {
       try {
         const optimized = await optimizeVideoForFeed(req.file.buffer, req.file.mimetype);
@@ -383,7 +402,7 @@ router.post('/:id/assets', upload.single('file'), async (req, res) => {
           uploadSize = optimized.buffer.length;
           videoOptimized = !optimized.skipped;
           console.log(
-            `Video optimize: ${req.file.size} -> ${uploadSize} bytes` +
+            'Video optimize: ' + req.file.size + ' -> ' + uploadSize + ' bytes' +
               (optimized.skipped ? ' (skipped)' : ' (transcoded)')
           );
         }
@@ -393,14 +412,13 @@ router.post('/:id/assets', upload.single('file'), async (req, res) => {
     }
 
     const storageKey = videoOptimized
-      ? `${keyPrefix}/${Date.now()}-${safeName.replace(/\.[^.]+$/, '')}.feed.mp4`
-      : `${keyPrefix}/${Date.now()}-${safeName}`;
+      ? keyPrefix + '/' + Date.now() + '-' + safeName.replace(/\.[^.]+$/, '') + '.feed.mp4'
+      : keyPrefix + '/' + Date.now() + '-' + safeName;
     const publicUrl = await uploadToR2(uploadBuffer, storageKey, uploadMime);
 
     let thumbnailUrl = null;
     try {
       if (isVideoContentType(req.file.mimetype) || req.file.mimetype.startsWith('image/')) {
-        // Prefer original buffer for first-frame quality before heavy compression
         const thumbnailBuffer = await generateThumbnail(req.file.buffer, req.file.mimetype);
         if (thumbnailBuffer) {
           const assetId = randomUUID();
@@ -412,14 +430,12 @@ router.post('/:id/assets', upload.single('file'), async (req, res) => {
       console.error('Thumbnail generation failed (non-fatal):', thumbError);
     }
 
-    // sortOrder is required Int with default 0 — never pass null
     let order = 0;
     if (sortOrder !== undefined && sortOrder !== null && sortOrder !== '') {
       const parsed = parseInt(sortOrder, 10);
       if (Number.isFinite(parsed) && parsed >= 0) order = parsed;
     }
 
-    // Use relation connect (works across Prisma client variants)
     const asset = await req.prisma.dropAsset.create({
       data: {
         drop: { connect: { id: dropId } },
@@ -515,7 +531,7 @@ router.get('/:id/assets/:assetId/download', async (req, res) => {
       return res.status(403).json({
         success: false, code: 'STREAM_ONLY',
         message: 'Video and audio can only be played on KRE8 — downloads are not available. Use Watch / Listen in your Library.',
-        streamPath: `/drops/${dropId}/assets/${assetId}/stream`,
+        streamPath: '/drops/' + dropId + '/assets/' + assetId + '/stream',
       });
     }
     if (!isPublicish && !isOwner && !free) {
