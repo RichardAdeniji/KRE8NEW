@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { FaInstagram, FaXTwitter, FaEnvelope, FaWhatsapp } from 'react-icons/fa6';
 import './Footer.css';
 
+const LOGO_SRC = '/Logo.png?v=20261029';
+
 const Footer = () => {
   const year = new Date().getFullYear();
 
@@ -13,7 +15,7 @@ const Footer = () => {
           <div className="footer-brand-col">
             <Link to="/" className="footer-brand" aria-label="KRE8 Home">
               <span className="footer-k-mark" aria-hidden="true">
-                <img src="/logo.png" alt="" className="footer-logo-img" />
+                <img src={LOGO_SRC} alt="" className="footer-logo-img" />
               </span>
             </Link>
             <p className="footer-tagline">Create. Share. Get Paid.</p>
