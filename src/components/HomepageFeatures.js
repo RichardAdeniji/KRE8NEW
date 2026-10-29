@@ -1,54 +1,103 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import './HomepageFeatures.css';
 
 const HomepageFeatures = () => {
   const features = [
     {
-      icon: <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 3h18v18H3zM3 9h18M9 21V9"/></svg>,
-      title: 'The Marketplace',
-      description: 'Connect with Nigerian companies and find opportunities that match your skills and interests.'
+      icon: (
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M9 18V5l12-2v13" />
+          <circle cx="6" cy="18" r="3" />
+          <circle cx="18" cy="16" r="3" />
+        </svg>
+      ),
+      title: 'Music creators',
+      description:
+        'Give fans access to exclusive tracks, early releases, demos, and music they won’t find everywhere else.',
     },
     {
-      icon: <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>,
-      title: 'World Class Jobs',
-      description: 'Access premium job listings from top employers across Nigeria.'
+      icon: (
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <polygon points="23 7 16 12 23 17 23 7" />
+          <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+        </svg>
+      ),
+      title: 'Video creators',
+      description:
+        'Offer exclusive videos, extended cuts, behind-the-scenes content, and more of the work your audience wants to see.',
     },
     {
-      icon: <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>,
-      title: 'Freelancer Opportunities',
-      description: 'Monetize your skills with creative gigs and project-based work.'
+      icon: (
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+        </svg>
+      ),
+      title: 'Educators & knowledge creators',
+      description:
+        'Turn your expertise into paid lessons, tutorials, guides, and educational content.',
     },
     {
-      icon: <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>,
-      title: 'Portfolio Showcase',
-      description: 'Build and display your portfolio to attract potential clients.'
+      icon: (
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <circle cx="13.5" cy="6.5" r="0.5" fill="currentColor" />
+          <circle cx="17.5" cy="10.5" r="0.5" fill="currentColor" />
+          <circle cx="8.5" cy="7.5" r="0.5" fill="currentColor" />
+          <circle cx="6.5" cy="12.5" r="0.5" fill="currentColor" />
+          <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+        </svg>
+      ),
+      title: 'Artists & digital creators',
+      description:
+        'Make your creative work available to people who value it, from exclusive releases to digital resources.',
     },
     {
-      icon: <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>,
-      title: 'Quick Applications',
-      description: 'Apply to jobs and gigs in seconds with our streamlined application process.'
+      icon: (
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+      ),
+      title: 'Independent creators',
+      description:
+        'Build another way to earn from what you make, on your own terms, without waiting for someone else to give you an opportunity.',
     },
     {
-      icon: <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m11 7 2.2-2.2a2.42 2.42 0 0 1 3.4 0l1.6 1.6a2.42 2.42 0 0 1 0 3.4L16 11"/><path d="m7 17-2.2 2.2a2.42 2.42 0 0 1-3.4 0l-1.6-1.6a2.42 2.42 0 0 1 0-3.4L3 13"/><path d="M11 7 3 13"/><path d="M16 11l4 4"/></svg>,
-      title: 'Collaborative Projects',
-      description: 'Team up with other creators and work on exciting projects together.'
-    }
+      icon: (
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <line x1="12" y1="1" x2="12" y2="23" />
+          <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+        </svg>
+      ),
+      title: 'Your content. Your price.',
+      description:
+        'You decide what is exclusive and what it costs. Put a value on the work that shouldn’t stay free forever.',
+    },
   ];
 
   return (
     <section className="homepage-features">
       <div className="homepage-container">
         <div className="homepage-features-header">
-          <h2 className="homepage-features-title">Everything you need to thrive</h2>
+          <h2 className="homepage-features-title">Whatever you create, there’s value in it</h2>
           <p className="homepage-features-subtitle">
-            From finding your next gig to building your professional network, KRE8 provides all the tools you need to succeed.
+            KRE8 is for creators who want to do more with their skills, their ideas, and the audiences
+            they’re building. You bring the creativity. KRE8 gives you a way to sell it.
+          </p>
+          <p style={{ marginTop: '0.75rem' }}>
+            <Link to="/auth?mode=signup" className="homepage-btn homepage-btn-secondary" style={{ display: 'inline-flex' }}>
+              Explore KRE8
+            </Link>
           </p>
         </div>
-        
+
         <div className="homepage-features-grid">
           {features.map((feature, index) => (
             <div key={index} className="homepage-feature-card">
-              <div className="homepage-feature-icon" style={{ color: 'var(--color-leaf)' }}>{feature.icon}</div>
+              <div className="homepage-feature-icon" style={{ color: 'var(--color-leaf)' }}>
+                {feature.icon}
+              </div>
               <h3 className="homepage-feature-title">{feature.title}</h3>
               <p className="homepage-feature-description">{feature.description}</p>
             </div>
