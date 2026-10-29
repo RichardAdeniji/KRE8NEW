@@ -10,18 +10,15 @@ const Footer = () => {
     <footer className="footer-section" role="contentinfo">
       <div className="footer-container">
         <div className="footer-grid">
-          {/* Brand */}
           <div className="footer-brand-col">
             <Link to="/" className="footer-brand" aria-label="KRE8 Home">
               <span className="footer-k-mark" aria-hidden="true">
-                <img src="/Logo.png" alt="" className="footer-logo-img" />
+                <img src="/logo.png" alt="" className="footer-logo-img" />
               </span>
-              <span className="footer-brand-name">KRE8</span>
             </Link>
-            <p className="footer-tagline">Create. Collaborate. Cash Out.</p>
+            <p className="footer-tagline">Create. Share. Get Paid.</p>
           </div>
 
-          {/* Explore */}
           <nav className="footer-nav-col" aria-label="Explore">
             <h3 className="footer-col-title">Explore</h3>
             <ul className="footer-links-list">
@@ -40,7 +37,6 @@ const Footer = () => {
             </ul>
           </nav>
 
-          {/* Company */}
           <nav className="footer-nav-col" aria-label="Company">
             <h3 className="footer-col-title">Company</h3>
             <ul className="footer-links-list">
@@ -56,7 +52,6 @@ const Footer = () => {
             </ul>
           </nav>
 
-          {/* Legal */}
           <nav className="footer-nav-col" aria-label="Legal">
             <h3 className="footer-col-title">Legal</h3>
             <ul className="footer-links-list">
@@ -69,7 +64,6 @@ const Footer = () => {
             </ul>
           </nav>
 
-          {/* Socials */}
           <div className="footer-social-col">
             <h3 className="footer-col-title">Connect</h3>
             <ul className="footer-social-list" aria-label="Contact and social links">
