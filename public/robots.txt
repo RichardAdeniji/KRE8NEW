@@ -1,26 +1,31 @@
 User-agent: *
 Allow: /
 
-# App shells and private surfaces
+# Private app shells and authenticated surfaces
 Disallow: /admin
 Disallow: /admin/
 Disallow: /wallet
 Disallow: /my-drops
 Disallow: /library
 Disallow: /drops/create
+Disallow: /drops/*/edit
 Disallow: /complete-profile
 Disallow: /choose-type
 Disallow: /auth/callback
 Disallow: /error
+Disallow: /home
 
-# Auth flows (low value for search)
+# Auth flows (low search value)
 Disallow: /login
 Disallow: /signup
 Disallow: /register
 Disallow: /forgot-password
 Disallow: /reset-password
 
-# Static core pages
+# Prefer canonical host
+Host: https://kre8.ng
+
+# Static core URLs
 Sitemap: https://kre8.ng/sitemap.xml
-# Dynamic: published blog posts, public profiles, live drops
-Sitemap: https://api.kre8.ng/api/seo/sitemap.xml
+# Dynamic: blog posts, public profiles, live drops
+Sitemap: https://kre8-backend.onrender.com/api/seo/sitemap.xml
