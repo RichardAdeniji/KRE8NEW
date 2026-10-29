@@ -26,6 +26,12 @@ const STATUS_LABEL = {
   removed: 'Removed',
 };
 
+function isFreeDrop(drop) {
+  if (!drop) return true;
+  if (drop.isFree === true) return true;
+  return !(Number(drop.price) > 0);
+}
+
 const MyDrops = () => {
   const [drops, setDrops] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -135,67 +141,76 @@ const MyDrops = () => {
 
       {!loading && drops.length > 0 && (
         <ul className="my-drops-list">
-          {drops.map((drop) => (
-            <li key={drop.id} className="my-drops-item">
-              <div className="my-drops-item-main">
-                {drop.coverImage ? (
-                  <img src={drop.coverImage} alt="" className="my-drops-thumb" />
-                ) : (
-                  <div className="my-drops-thumb my-drops-thumb--ph" />
-                )}
-                <div className="my-drops-item-copy">
-                  <h3>{drop.title}</h3>
-                  <p className="muted small">
-                    <span className={`status-pill status-${drop.status}`}>
-                      {STATUS_LABEL[drop.status] || drop.status}
-                    </span>
-                    {' · '}
-                    {formatNaira(drop.price)}
-                    {' · '}
-                    {drop._count?.purchases ?? 0} sales
-                  </p>
+          {drops.map((drop) => {
+            const free = isFreeDrop(drop);
+            return (
+              <li key={drop.id} className="my-drops-item">
+                <div className="my-drops-item-main">
+                  {drop.coverImage ? (
+                    <img src={drop.coverImage} alt="" className="my-drops-thumb" />
+                  ) : (
+                    <div className="my-drops-thumb my-drops-thumb--ph" />
+                  )}
+                  <div className="my-drops-item-copy">
+                    <h3>{drop.title}</h3>
+                    <p className="muted small">
+                      <span className={`status-pill status-${drop.status}`}>
+                        {STATUS_LABEL[drop.status] || drop.status}
+                      </span>
+                      {' · '}
+                      {free ? (
+                        <span className="my-drops-free-label">Free</span>
+                      ) : (
+                        <>
+                          {formatNaira(drop.price)}
+                          {' · '}
+                          {drop._count?.purchases ?? 0} sales
+                        </>
+                      )}
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <div className="my-drops-item-actions">
-                {(drop.status === 'live' || drop.status === 'closed') && (
-                  <button type="button" onClick={() => copyLink(drop)}>
-                    Copy link
-                  </button>
-                )}
-                <Link to={`/drops/${drop.slug || drop.id}`}>View</Link>
-                {drop.status !== 'removed' && (
-                  <Link to={`/drops/${drop.id}/edit`}>Edit</Link>
-                )}
-                {['draft', 'scheduled'].includes(drop.status) && (
-                  <button
-                    type="button"
-                    onClick={() => handlePublish(drop.id)}
-                    disabled={busyId === drop.id}
-                  >
-                    Publish
-                  </button>
-                )}
-                {drop.status === 'live' && (
+                <div className="my-drops-item-actions">
+                  {(drop.status === 'live' || drop.status === 'closed') && (
+                    <button type="button" onClick={() => copyLink(drop)}>
+                      Copy link
+                    </button>
+                  )}
+                  <Link to={`/drops/${drop.slug || drop.id}`}>View</Link>
+                  {drop.status !== 'removed' && (
+                    <Link to={`/drops/${drop.id}/edit`}>Edit</Link>
+                  )}
+                  {['draft', 'scheduled'].includes(drop.status) && (
+                    <button
+                      type="button"
+                      onClick={() => handlePublish(drop.id)}
+                      disabled={busyId === drop.id}
+                    >
+                      Publish
+                    </button>
+                  )}
+                  {drop.status === 'live' && (
+                    <button
+                      type="button"
+                      className="danger"
+                      onClick={() => handleClose(drop.id)}
+                      disabled={busyId === drop.id}
+                    >
+                      Close
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="danger"
-                    onClick={() => handleClose(drop.id)}
+                    onClick={() => handleDelete(drop)}
                     disabled={busyId === drop.id}
                   >
-                    Close
+                    Delete
                   </button>
-                )}
-                <button
-                  type="button"
-                  className="danger"
-                  onClick={() => handleDelete(drop)}
-                  disabled={busyId === drop.id}
-                >
-                  Delete
-                </button>
-              </div>
-            </li>
-          ))}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>
