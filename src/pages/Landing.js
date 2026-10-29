@@ -5,6 +5,7 @@ import { FaInstagram, FaXTwitter, FaEnvelope, FaWhatsapp } from 'react-icons/fa6
 import './Landing.css';
 
 const LOGO_SRC = '/Logo.png?v=20261029';
+const LOGO_TEXT_SRC = '/logotext.png?v=20261029';
 
 const Landing = () => {
   const year = new Date().getFullYear();
@@ -311,10 +312,14 @@ const Landing = () => {
           </nav>
         </div>
 
-        <div className="lp-wrap">
-          <div className="lp-big" aria-hidden="true">
-            KRE8
-          </div>
+        <div className="lp-wrap lp-big-wrap">
+          <img
+            src={LOGO_TEXT_SRC}
+            alt=""
+            className="lp-big"
+            aria-hidden="true"
+            draggable="false"
+          />
         </div>
         <div className="lp-legal">
           <div className="lp-wrap">
