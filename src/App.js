@@ -19,7 +19,6 @@ import BottomNav from './components/BottomNav';
 import { wakeBackend } from './utils/wakeBackend';
 import { loginPath } from './utils/authRedirect';
 
-// Heavy / less-frequent routes — load on demand to shrink initial JS
 const Profile = lazy(() => import('./pages/Profile'));
 const CreateGigPage = lazy(() => import('./pages/CreateGigPage'));
 const GigsPage = lazy(() => import('./pages/GigsPage'));
@@ -109,8 +108,7 @@ const ConditionalNavbar = () => {
     '/reset-password',
     '/complete-profile',
     '/choose-type',
-    '/admin/login',
-    '/admin/signup',
+    '/admin',
     '/home',
   ];
   if (noNavbarPrefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
@@ -135,8 +133,7 @@ const ConditionalBottomNav = () => {
     '/reset-password',
     '/complete-profile',
     '/choose-type',
-    '/admin/login',
-    '/admin/signup',
+    '/admin',
   ];
   if (noBottomNavPrefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
     return null;
