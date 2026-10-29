@@ -34,6 +34,17 @@ const authenticateToken = (req, res, next) => {
   });
 };
 
+/** Attach user when a valid token is present; never fail the request. */
+const optionalAuth = (req, res, next) => {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+  if (!token) return next();
+  jwt.verify(token, SECRET_KEY, (err, user) => {
+    if (!err && user) req.user = user;
+    next();
+  });
+};
+
 function userIsStaff(payload) {
   if (!payload) return false;
   const role = String(payload.role || '').toLowerCase();
@@ -92,6 +103,7 @@ const requireDropsAccess = (req, res, next) => {
 
 module.exports = {
   authenticateToken,
+  optionalAuth,
   isAdmin,
   requireDropsAccess,
   userIsStaff,
