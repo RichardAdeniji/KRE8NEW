@@ -1,125 +1,253 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import Homepage from '../components/Homepage';
-import SkillsMarquee from '../components/SkillsMarquee';
-import HomepageHowItWorks from '../components/HomepageHowItWorks';
-import HomepageFeatures from '../components/HomepageFeatures';
-import FinalCTA from '../components/FinalCTA';
+import { Helmet } from 'react-helmet-async';
 import './Landing.css';
 
 const Landing = () => {
+  const year = new Date().getFullYear();
+
   return (
-    <div>
-      <div className="landing-desktop">
-        <Homepage />
-        <SkillsMarquee />
+    <div className="lp">
+      <Helmet>
+        <title>Create. Share. Get Paid. Monetise content in Nigeria</title>
+        <meta
+          name="description"
+          content="KRE8 is building a content monetisation platform for Nigerian content creators. Share exclusive music, videos and other content and get paid by fans who want access."
+        />
+        <meta property="og:title" content="KRE8 | Create what they love. Get paid for it." />
+        <meta
+          property="og:description"
+          content="A simpler way for Nigerian creators to share exclusive music, videos and other content with fans who want access."
+        />
+      </Helmet>
 
-        <section className="landing-copy-block" aria-labelledby="problem-heading">
-          <div className="landing-copy-inner">
-            <p className="landing-copy-kicker">The problem</p>
-            <h2 id="problem-heading" className="landing-copy-title">
-              Your audience is growing. Your income should too.
-            </h2>
-            <p className="landing-copy-body">
-              You spend hours creating. You put your work out there. People watch, listen, share, and
-              ask for more. But attention doesn’t always pay the bills.
+      <nav className="lp-nav" aria-label="Landing">
+        <div className="lp-wrap lp-nav-inner">
+          <Link to="/" className="lp-logo" aria-label="KRE8 home">
+            <img src="/Logo.png" alt="KRE8" className="lp-logo-img" />
+          </Link>
+          <Link to="/auth?mode=signup" className="lp-btn lp-btn-sm">
+            Start Creating
+          </Link>
+        </div>
+      </nav>
+
+      <main id="top">
+        <header className="lp-wrap lp-hero">
+          <div>
+            <span className="lp-tag">For Nigerian creators</span>
+            <h1 className="lp-h1">
+              Create what they love. <em>Get paid for it.</em>
+            </h1>
+            <p className="lp-lead">
+              Your audience wants more of your work. Give them a way to pay for it. KRE8 is building
+              a simpler way for creators to share exclusive music, videos and other content with fans
+              who want access.
             </p>
-            <p className="landing-copy-body">
-              You shouldn’t have to depend entirely on brand deals, sponsorships, client work, or
-              platform payouts to make money from your creativity. Your audience already sees the
-              value in what you do. Give them a way to pay for it.
-            </p>
-            <p className="landing-copy-body landing-copy-emphasis">
-              KRE8 is built to help you turn the work you create into something you can earn from.
-            </p>
+            <div className="lp-cta">
+              <Link to="/auth?mode=signup" className="lp-btn">
+                Start Creating
+              </Link>
+              <Link to="/browse-creatives" className="lp-btn lp-btn-o">
+                Explore Creators
+              </Link>
+            </div>
           </div>
+
+          <div className="lp-stage" aria-hidden="true">
+            <div className="lp-pc lp-a">
+              <svg className="lp-art" viewBox="0 0 200 330" preserveAspectRatio="xMidYMid slice">
+                <rect width="200" height="330" fill="#1C1C1C" />
+                <g fill="#31C58C">
+                  <rect x="20" y="130" width="12" height="60" />
+                  <rect x="42" y="105" width="12" height="110" />
+                  <rect x="64" y="120" width="12" height="80" />
+                  <rect x="86" y="85" width="12" height="150" />
+                </g>
+                <g fill="#31C58C" opacity=".28">
+                  <rect x="108" y="112" width="12" height="96" />
+                  <rect x="130" y="98" width="12" height="124" />
+                  <rect x="152" y="132" width="12" height="56" />
+                  <rect x="174" y="120" width="12" height="80" />
+                </g>
+              </svg>
+              <span className="lp-st">
+                <svg viewBox="0 0 24 24">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+                Preview
+              </span>
+              <div className="lp-cp">
+                New single<span>Full track</span>
+              </div>
+            </div>
+
+            <div className="lp-pc lp-b">
+              <svg className="lp-art" viewBox="0 0 200 250" preserveAspectRatio="xMidYMid slice">
+                <rect width="200" height="250" fill="#24844F" />
+                <circle cx="100" cy="115" r="46" fill="#EBE7E0" />
+                <path d="M88 94v42l36-21z" fill="#1C1C1C" />
+              </svg>
+              <span className="lp-st">
+                <svg viewBox="0 0 24 24">
+                  <rect x="5" y="11" width="14" height="9" rx="2" />
+                  <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                </svg>
+                Locked
+              </span>
+              <div className="lp-cp">
+                Full video<span>Pay to unlock</span>
+              </div>
+            </div>
+
+            <div className="lp-pc lp-c">
+              <svg className="lp-art" viewBox="0 0 200 250" preserveAspectRatio="xMidYMid slice">
+                <rect width="200" height="250" fill="#EBE7E0" />
+                <rect
+                  x="36"
+                  y="34"
+                  width="128"
+                  height="116"
+                  rx="14"
+                  fill="#fff"
+                  stroke="#1C1C1C"
+                  strokeWidth="4"
+                />
+                <path
+                  d="M58 72h84M58 96h84M58 120h52"
+                  stroke="#24844F"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span className="lp-st lp-st-u">
+                <svg viewBox="0 0 24 24">
+                  <path d="m5 12 5 5 9-10" />
+                </svg>
+                Unlocked
+              </span>
+              <div className="lp-cp">
+                Exclusive content<span>Yours</span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div className="lp-strip" aria-hidden="true">
+          <div>
+            <span>
+              Create. Share. Get Paid.<b>·</b>
+            </span>
+            <span>
+              Create. Share. Get Paid.<b>·</b>
+            </span>
+            <span>
+              Create. Share. Get Paid.<b>·</b>
+            </span>
+            <span>
+              Create. Share. Get Paid.<b>·</b>
+            </span>
+            <span>
+              Create. Share. Get Paid.<b>·</b>
+            </span>
+            <span>
+              Create. Share. Get Paid.<b>·</b>
+            </span>
+            <span>
+              Create. Share. Get Paid.<b>·</b>
+            </span>
+            <span>
+              Create. Share. Get Paid.<b>·</b>
+            </span>
+          </div>
+        </div>
+
+        <section className="lp-wrap lp-sup" id="how" aria-labelledby="sup-h">
+          <h2 id="sup-h" className="lp-h2">
+            Turn your audience into <em>paying supporters.</em>
+          </h2>
+          <p className="lp-intro">
+            You already put time into making music, videos and other creative work. KRE8 helps you
+            earn directly from the people who want more of it.
+          </p>
+          <ol className="lp-steps">
+            <li className="lp-step">
+              <b>1</b>
+              <h3>Share a preview.</h3>
+              <p>Give your audience a reason to look forward to your next release.</p>
+            </li>
+            <li className="lp-step">
+              <b>2</b>
+              <h3>Publish the full content.</h3>
+              <p>Bring interested fans to your dedicated creator page on KRE8.</p>
+            </li>
+            <li className="lp-step">
+              <b>3</b>
+              <h3>Get paid for access.</h3>
+              <p>Let fans pay to unlock the music, video or exclusive content they came for.</p>
+            </li>
+          </ol>
+          <div className="lp-choose">You choose what to share, what to charge and when to release it.</div>
         </section>
 
-        <HomepageHowItWorks />
+        <div className="lp-wrap">
+          <section className="lp-band" aria-labelledby="band-h">
+            <div>
+              <h2 id="band-h" className="lp-h2">
+                Your audience wants more. <em>Let them pay for it.</em>
+              </h2>
+              <p>Create. Share. Get Paid.</p>
+            </div>
+            <div className="lp-cta">
+              <Link to="/auth?mode=signup" className="lp-btn">
+                Start Creating
+              </Link>
+              <Link to="/browse-creatives" className="lp-btn lp-btn-o">
+                Explore Creators
+              </Link>
+            </div>
+          </section>
+        </div>
+      </main>
 
-        <section className="landing-copy-block landing-copy-block--alt" aria-labelledby="monetise-heading">
-          <div className="landing-copy-inner">
-            <p className="landing-copy-kicker">Creator monetisation</p>
-            <h2 id="monetise-heading" className="landing-copy-title">
-              Don’t just post it. Put a value on it.
-            </h2>
-            <p className="landing-copy-body">
-              Not everything you create has to be free. Your next song. An exclusive video. A tutorial
-              you’ve spent weeks developing. A resource your audience can actually use.
-            </p>
-            <p className="landing-copy-body">
-              With KRE8, you can build a way to earn from the content you create, rather than relying
-              on views and engagement alone.
-            </p>
-            <p className="landing-copy-emphasis">Your content. Your price. Your opportunity.</p>
-            <Link to="/auth?mode=signup" className="landing-copy-cta">
-              Turn Your Content Into Income
+      <footer className="lp-footer">
+        <div className="lp-wrap lp-fg">
+          <div>
+            <Link to="/" className="lp-logo" aria-label="KRE8 home">
+              <img src="/Logo.png" alt="KRE8" className="lp-logo-img lp-logo-img--foot" />
             </Link>
+            <p>
+              Create. Share. Get Paid. A simpler way for Nigerian content creators to earn from the
+              music, videos and other content their fans want.
+            </p>
           </div>
-        </section>
-
-        <HomepageFeatures />
-
-        <section className="landing-copy-block" aria-labelledby="support-heading">
-          <div className="landing-copy-inner">
-            <p className="landing-copy-kicker">Direct audience support</p>
-            <h2 id="support-heading" className="landing-copy-title">
-              They want more. Give them a way to pay for it.
-            </h2>
-            <p className="landing-copy-body">
-              Your audience isn’t just a number on a screen. They’re the people who replay your songs,
-              share your videos, follow your journey, and ask when you’re releasing something new.
-              Some of them are willing to pay for more of what you create.
-            </p>
-            <p className="landing-copy-body">
-              KRE8 helps you connect that demand to a direct purchase, making it easier for supporters
-              to unlock exclusive content from the creators they care about.
-            </p>
-            <p className="landing-copy-emphasis">Let your work do more for you.</p>
+          <div>
+            <h4>Get started</h4>
+            <ul>
+              <li>
+                <Link to="/auth?mode=signup">Start Creating</Link>
+              </li>
+              <li>
+                <Link to="/browse-creatives">Explore Creators</Link>
+              </li>
+              <li>
+                <a href="#how">How it works</a>
+              </li>
+            </ul>
           </div>
-        </section>
-
-        <section className="landing-copy-block landing-copy-block--alt" aria-labelledby="control-heading">
-          <div className="landing-copy-inner">
-            <p className="landing-copy-kicker">Creator control</p>
-            <h2 id="control-heading" className="landing-copy-title">
-              Your creativity. Your terms.
-            </h2>
-            <p className="landing-copy-body">
-              You decide what you create. You choose which content to make exclusive. You set the
-              price for access to your paid content. You don’t need to wait until you’re famous to
-              start thinking about income.
-            </p>
-            <p className="landing-copy-emphasis">
-              Start with your skill. Build from your audience. Earn from your work.
-            </p>
-            <Link to="/auth?mode=signup" className="landing-copy-cta">
-              Create Your KRE8 Page
-            </Link>
+        </div>
+        <div className="lp-wrap">
+          <div className="lp-big" aria-hidden="true">
+            KRE8
           </div>
-        </section>
-
-        <section className="landing-copy-block" aria-labelledby="bigger-heading">
-          <div className="landing-copy-inner">
-            <p className="landing-copy-kicker">The bigger picture</p>
-            <h2 id="bigger-heading" className="landing-copy-title">
-              You don’t need an employer to create an income.
-            </h2>
-            <p className="landing-copy-body">
-              You already have something valuable: your skill, your knowledge, your ideas, or your
-              ability to create things people want. What you need is a way to turn that value into an
-              opportunity to earn.
-            </p>
-            <p className="landing-copy-body">
-              Not just creating for exposure. Not just posting for engagement. Not just waiting for
-              someone to notice.
-            </p>
-            <p className="landing-copy-emphasis">Create value. Sell it. Earn from it.</p>
+        </div>
+        <div className="lp-legal">
+          <div className="lp-wrap">
+            © {year} KRE8 by MONARCHLTD. All rights reserved. KRE8® is a registered trademark of
+            MONARCHLTD Limited.
           </div>
-        </section>
-
-        <FinalCTA />
-      </div>
+        </div>
+      </footer>
     </div>
   );
 };
