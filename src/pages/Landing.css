@@ -1,3 +1,70 @@
 .landing-desktop {
   width: 100%;
 }
+
+.landing-copy-block {
+  padding: 3.5rem 1.25rem;
+  background: var(--color-cream, #f4f1ec);
+  color: var(--color-ink, #1c1c1c);
+}
+
+.landing-copy-block--alt {
+  background: #fff;
+}
+
+.landing-copy-inner {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.landing-copy-kicker {
+  margin: 0 0 0.65rem;
+  font: 700 0.75rem Figtree, system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-leaf, #1f8a4c);
+}
+
+.landing-copy-title {
+  margin: 0 0 1rem;
+  font: 800 clamp(1.45rem, 3.5vw, 2rem) 'Bricolage Grotesque', system-ui, sans-serif;
+  line-height: 1.2;
+  color: var(--color-ink, #1c1c1c);
+}
+
+.landing-copy-body {
+  margin: 0 0 0.85rem;
+  font: 400 1.05rem/1.65 Figtree, system-ui, sans-serif;
+  color: rgba(28, 28, 28, 0.82);
+}
+
+.landing-copy-emphasis {
+  margin: 1rem 0 0;
+  font: 700 1.05rem/1.5 Figtree, system-ui, sans-serif;
+  color: var(--color-ink, #1c1c1c);
+}
+
+.landing-copy-cta {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 1.25rem;
+  padding: 0.7rem 1.15rem;
+  border-radius: 999px;
+  font: 700 0.95rem Figtree, system-ui, sans-serif;
+  text-decoration: none;
+  background: var(--color-leaf, #1f8a4c);
+  color: #fff;
+  border: 2px solid var(--color-ink, #1c1c1c);
+  box-shadow: 3px 3px 0 var(--color-ink, #1c1c1c);
+}
+
+.landing-copy-cta:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--color-ink, #1c1c1c);
+}
+
+@media (min-width: 768px) {
+  .landing-copy-block {
+    padding: 4.5rem 1.5rem;
+  }
+}
