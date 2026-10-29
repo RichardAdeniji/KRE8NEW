@@ -61,7 +61,7 @@ const BottomNav = () => {
   const isHome = pathname === '/home' || pathname === '/';
   const isProfile =
     pathname === '/profile' || pathname.startsWith('/profile/') || pathname.startsWith('/p/');
-  const isCreate = pathname === '/drops/create' || pathname.startsWith('/create-gig');
+  const isCreate = pathname === '/drops/create';
   const isWallet = pathname === '/wallet' || pathname.startsWith('/wallet/');
 
   return (
