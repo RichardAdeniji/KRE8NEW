@@ -480,9 +480,14 @@
   color: #31c58c;
 }
 
+/* Giant mark: Myriad Pro Regular, same large scale */
 .lp-big {
-  font: 800 clamp(120px, 34vw, 440px) / 0.8 var(--lp-d);
-  letter-spacing: -0.06em;
+  font-family: 'Myriad Pro', 'Myriad Pro Regular', Myriad, 'Source Sans 3', 'Segoe UI', Helvetica, Arial, sans-serif;
+  font-weight: 400;
+  font-style: normal;
+  font-size: clamp(120px, 34vw, 440px);
+  line-height: 0.8;
+  letter-spacing: -0.04em;
   margin: 34px 0 -0.12em;
   color: #24844f;
   user-select: none;
