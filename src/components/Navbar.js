@@ -87,9 +87,8 @@ const Navbar = () => {
     >
       <div className="navbar-wrapper">
         <div className="navbar-container">
-          <Link to={homeTo} className="navbar-logo">
-            <img src="/Logo.png" alt="KRE8 Logo" className="navbar-logo-image" />
-            <span className="navbar-logo-text">KRE8</span>
+          <Link to={homeTo} className="navbar-logo" aria-label="KRE8 home">
+            <img src="/Logo.png" alt="KRE8" className="navbar-logo-image" />
           </Link>
 
           <nav className="navbar-nav-desktop">
