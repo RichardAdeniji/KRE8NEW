@@ -11,7 +11,8 @@ function xmlEscape(s) {
     .replace(/&/g, '&')
     .replace(/</g, '<')
     .replace(/>/g, '>')
-    .replace(/"/g, '"');
+    .replace(/"/g, '"')
+    .replace(/'/g, ''');
 }
 
 function urlEntry(loc, lastmod, changefreq, priority) {
@@ -30,22 +31,25 @@ function urlEntry(loc, lastmod, changefreq, priority) {
 
 /**
  * GET /api/seo/sitemap.xml
- * Public. Published blog posts, public profiles with usernames, live drops.
+ * Public pages + published blog posts, public profiles, live drops.
  */
 router.get('/sitemap.xml', async (req, res) => {
   try {
     let body = '<?xml version="1.0" encoding="UTF-8"?>\n';
     body += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
 
-    body += urlEntry(SITE + '/', new Date(), 'weekly', '1.0');
-    body += urlEntry(SITE + '/blog', new Date(), 'weekly', '0.85');
-    body += urlEntry(SITE + '/browse-creatives', new Date(), 'daily', '0.9');
-    body += urlEntry(SITE + '/gigs', new Date(), 'daily', '0.8');
-    body += urlEntry(SITE + '/about', null, 'monthly', '0.7');
-    body += urlEntry(SITE + '/founders', null, 'monthly', '0.6');
-    body += urlEntry(SITE + '/contact', null, 'monthly', '0.6');
-    body += urlEntry(SITE + '/terms', null, 'yearly', '0.4');
-    body += urlEntry(SITE + '/privacy', null, 'yearly', '0.4');
+    const today = new Date();
+
+    // Core public marketing + discovery surfaces (no private app shells)
+    body += urlEntry(SITE + '/', today, 'weekly', '1.0');
+    body += urlEntry(SITE + '/browse-creatives', today, 'daily', '0.95');
+    body += urlEntry(SITE + '/blog', today, 'weekly', '0.85');
+    body += urlEntry(SITE + '/about', today, 'monthly', '0.75');
+    body += urlEntry(SITE + '/meet-the-team', today, 'monthly', '0.65');
+    body += urlEntry(SITE + '/founders', today, 'monthly', '0.6');
+    body += urlEntry(SITE + '/contact', today, 'monthly', '0.65');
+    body += urlEntry(SITE + '/terms', null, 'yearly', '0.35');
+    body += urlEntry(SITE + '/privacy', null, 'yearly', '0.35');
 
     try {
       const posts = await prisma.$queryRaw`
@@ -73,6 +77,7 @@ router.get('/sitemap.xml', async (req, res) => {
         where: {
           username: { not: null },
           NOT: { username: '' },
+          OR: [{ status: 'active' }, { status: null }],
         },
         select: { username: true, updatedAt: true },
         take: 2000,
@@ -82,12 +87,12 @@ router.get('/sitemap.xml', async (req, res) => {
         const handle = String(u.username || '')
           .replace(/^@+/, '')
           .trim();
-        if (!handle || handle.includes('@')) continue;
+        if (!handle || handle.includes('@') || handle.includes('/')) continue;
         body += urlEntry(
-          SITE + '/p/' + encodeURIComponent(handle),
+          SITE + '/profile/' + encodeURIComponent(handle),
           u.updatedAt,
           'weekly',
-          '0.6'
+          '0.65'
         );
       }
     } catch (e) {
@@ -97,11 +102,11 @@ router.get('/sitemap.xml', async (req, res) => {
     try {
       const drops = await prisma.drop.findMany({
         where: {
-          status: { in: ['live', 'published', 'active'] },
+          status: { in: ['live', 'published', 'active', 'closed'] },
           slug: { not: null },
         },
         select: { slug: true, updatedAt: true, createdAt: true },
-        take: 1000,
+        take: 2000,
         orderBy: { updatedAt: 'desc' },
       });
       for (const d of drops || []) {
@@ -114,7 +119,6 @@ router.get('/sitemap.xml', async (req, res) => {
         );
       }
     } catch (e) {
-      // Drop model/status values may differ — skip rather than fail whole sitemap
       console.warn('sitemap drops:', e.message);
     }
 
