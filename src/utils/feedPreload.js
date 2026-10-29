@@ -72,40 +72,37 @@ export function clearStreamCache() {
 }
 
 /**
- * Preload video element to populate browser cache
- * Uses browser's native caching; respects storage limits
+ * Warm browser connection to a stream URL without downloading the full file.
+ * Uses preload=metadata only — full bodies stay for the active player.
  */
 export function preloadVideo(url) {
   if (!url || typeof document === 'undefined') return;
+  if (prefersReducedData()) return;
 
   try {
     var video = document.createElement('video');
     video.muted = true;
-    video.preload = 'auto';
+    video.preload = 'metadata';
     video.playsInline = true;
-    video.style.position = 'absolute';
-    video.style.visibility = 'hidden';
-    video.style.width = '1px';
-    video.style.height = '1px';
+    video.setAttribute('playsinline', '');
+    video.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;';
     video.src = url;
 
-    // Remove after load to free memory
-    video.addEventListener('canplay', function () {
-      setTimeout(function () {
-        if (video.parentNode) {
-          video.parentNode.removeChild(video);
-        }
+    var cleanup = function () {
+      try {
         video.removeAttribute('src');
         video.load();
-      }, 1000);
-    }, { once: true });
-
-    video.addEventListener('error', function () {
-      if (video.parentNode) {
-        video.parentNode.removeChild(video);
+        if (video.parentNode) video.parentNode.removeChild(video);
+      } catch (e) {
+        /* ignore */
       }
+    };
+
+    video.addEventListener('loadedmetadata', function () {
+      window.setTimeout(cleanup, 400);
     }, { once: true });
 
+    video.addEventListener('error', cleanup, { once: true });
     document.body.appendChild(video);
   } catch (e) {
     /* ignore preload failures */
@@ -113,9 +110,20 @@ export function preloadVideo(url) {
 }
 
 /**
- * Check if URL is likely cached by browser
- * Heuristic based on recently visited URLs
+ * Prefetch a lightweight poster/image into the browser HTTP cache.
  */
+export function preloadImage(url) {
+  if (!url || typeof Image === 'undefined') return;
+  if (prefersReducedData()) return;
+  try {
+    var img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+  } catch (e) {
+    /* ignore */
+  }
+}
+
 const recentlyVisited = new Set();
 const VISIT_TTL_MS = 5 * 60 * 1000;
 
