@@ -39,6 +39,7 @@ const {
   generateThumbnail,
   generateThumbnailKey,
 } = require('../services/thumbnailService');
+const { optimizeVideoForFeed } = require('../services/videoOptimizeService');
 const walletRoutes = require('./walletRoutes');
 
 const upload = multer({
@@ -367,12 +368,39 @@ router.post('/:id/assets', upload.single('file'), async (req, res) => {
     const keyPrefix =
       resolvedAccess === 'private' ? `drops/private/${dropId}` : `drops/public/${dropId}`;
     const safeName = req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const storageKey = `${keyPrefix}/${Date.now()}-${safeName}`;
-    const publicUrl = await uploadToR2(req.file.buffer, storageKey, req.file.mimetype);
+    let uploadBuffer = req.file.buffer;
+    let uploadMime = req.file.mimetype;
+    let uploadSize = req.file.size;
+    let videoOptimized = false;
+
+    // Videos: transcode to feed-friendly 720p H.264 + faststart before R2 upload
+    if (isVideoContentType(req.file.mimetype)) {
+      try {
+        const optimized = await optimizeVideoForFeed(req.file.buffer, req.file.mimetype);
+        if (optimized && optimized.buffer && optimized.buffer.length > 0) {
+          uploadBuffer = optimized.buffer;
+          uploadMime = optimized.contentType || 'video/mp4';
+          uploadSize = optimized.buffer.length;
+          videoOptimized = !optimized.skipped;
+          console.log(
+            `Video optimize: ${req.file.size} -> ${uploadSize} bytes` +
+              (optimized.skipped ? ' (skipped)' : ' (transcoded)')
+          );
+        }
+      } catch (optErr) {
+        console.error('Video optimize failed (using original):', optErr.message || optErr);
+      }
+    }
+
+    const storageKey = videoOptimized
+      ? `${keyPrefix}/${Date.now()}-${safeName.replace(/\.[^.]+$/, '')}.feed.mp4`
+      : `${keyPrefix}/${Date.now()}-${safeName}`;
+    const publicUrl = await uploadToR2(uploadBuffer, storageKey, uploadMime);
 
     let thumbnailUrl = null;
     try {
       if (isVideoContentType(req.file.mimetype) || req.file.mimetype.startsWith('image/')) {
+        // Prefer original buffer for first-frame quality before heavy compression
         const thumbnailBuffer = await generateThumbnail(req.file.buffer, req.file.mimetype);
         if (thumbnailBuffer) {
           const assetId = randomUUID();
@@ -397,8 +425,8 @@ router.post('/:id/assets', upload.single('file'), async (req, res) => {
         drop: { connect: { id: dropId } },
         storageKey,
         fileName: req.file.originalname,
-        contentType: req.file.mimetype,
-        fileSize: req.file.size,
+        contentType: uploadMime,
+        fileSize: uploadSize,
         assetType: String(assetType || 'content'),
         accessLevel: resolvedAccess,
         sortOrder: order,
@@ -432,6 +460,7 @@ router.post('/:id/assets', upload.single('file'), async (req, res) => {
         url: resolvedAccess === 'private' ? undefined : publicUrl,
         streamOnly: isStreamOnlyAsset(asset),
         mediaKind: mediaKind(asset),
+        videoOptimized: !!videoOptimized,
       },
     });
   } catch (error) {
