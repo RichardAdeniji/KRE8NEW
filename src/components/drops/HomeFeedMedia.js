@@ -16,10 +16,18 @@ function isFreeDrop(drop) {
   return drop?.isFree === true || !(Number(drop?.price) > 0);
 }
 
+/**
+ * Poster for feed: only generated asset thumbnails (e.g. first video frame).
+ * Do NOT use legacy drop.coverImage / previewUrl — those were separate upload fields
+ * and must not appear on the homepage after cover was removed from posting.
+ */
 function resolveImagePoster(drop) {
-  // Prefer generated first-frame / stored thumbnail when available
   const primary = drop.primaryContent;
-  if (primary?.thumbnailUrl && !isVideoUrl(primary.thumbnailUrl) && !isAudioUrl(primary.thumbnailUrl)) {
+  if (
+    primary?.thumbnailUrl &&
+    !isVideoUrl(primary.thumbnailUrl) &&
+    !isAudioUrl(primary.thumbnailUrl)
+  ) {
     return primary.thumbnailUrl;
   }
   const assets = drop.assets || [];
@@ -27,8 +35,14 @@ function resolveImagePoster(drop) {
     const t = assets[i] && assets[i].thumbnailUrl;
     if (t && !isVideoUrl(t) && !isAudioUrl(t)) return t;
   }
-  const cover = drop.coverImage || '';
-  if (cover && !isAudioUrl(cover) && !isVideoUrl(cover)) return cover;
+  // Photo drops: first content image URL if API already exposes a public/teaser image on the asset
+  if (isPhotoDrop(drop)) {
+    const photos = photoAssetList(drop);
+    for (let i = 0; i < photos.length; i++) {
+      const u = photos[i].thumbnailUrl || photos[i].url || photos[i].publicUrl;
+      if (u && !isVideoUrl(u) && !isAudioUrl(u)) return u;
+    }
+  }
   return '';
 }
 
@@ -36,36 +50,47 @@ function isVideoDrop(drop) {
   if (isPhotoDrop(drop)) return false;
   const primary = drop.primaryContent;
   if (primary?.mediaKind === 'video') return true;
-  if (isVideoUrl(drop.coverImage || '')) return true;
-  if (isVideoUrl(drop.previewUrl || '')) return true;
-  return false;
+  if (primary?.contentType && String(primary.contentType).startsWith('video/')) return true;
+  const assets = drop.assets || [];
+  return assets.some(
+    (a) =>
+      a.mediaKind === 'video' ||
+      (a.contentType && String(a.contentType).startsWith('video/')) ||
+      isVideoUrl(a.fileName || '')
+  );
 }
 
 function isAudioDrop(drop) {
   if (isPhotoDrop(drop)) return false;
   const primary = drop.primaryContent;
   if (primary?.mediaKind === 'audio') return true;
-  if (isAudioUrl(drop.coverImage || '')) return true;
-  if (isAudioUrl(drop.previewUrl || '')) return true;
-  return false;
-}
-
-function resolvePublicVideoSrc(drop) {
-  const cover = drop.coverImage || '';
-  const preview = drop.previewUrl || '';
-  if (isVideoUrl(cover)) return cover;
-  if (isVideoUrl(preview)) return preview;
-  return '';
+  if (primary?.contentType && String(primary.contentType).startsWith('audio/')) return true;
+  const assets = drop.assets || [];
+  return assets.some(
+    (a) =>
+      a.mediaKind === 'audio' ||
+      (a.contentType && String(a.contentType).startsWith('audio/')) ||
+      isAudioUrl(a.fileName || '')
+  );
 }
 
 function photoAssetList(drop) {
   if (Array.isArray(drop.photos) && drop.photos.length) return drop.photos;
   const assets = (drop.assets || []).filter(
     (a) =>
+      a.assetType === 'content' ||
+      a.assetType === 'image' ||
       (a.contentType && String(a.contentType).startsWith('image/')) ||
       /\.(jpe?g|png|gif|webp|avif)$/i.test(a.fileName || '')
   );
-  return assets.sort((a, b) => {
+  // Exclude explicit cover-type assets if the API still tags them
+  const filtered = assets.filter((a) => {
+    const t = String(a.assetType || '').toLowerCase();
+    if (t === 'cover' || t === 'preview' || t === 'thumbnail') return false;
+    return true;
+  });
+  const list = filtered.length ? filtered : assets;
+  return list.sort((a, b) => {
     const orderA = a.sortOrder ?? 0;
     const orderB = b.sortOrder ?? 0;
     return orderA - orderB;
@@ -85,7 +110,6 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, 
     (async () => {
       const resolved = [];
       if (canSeeAll && assets.length) {
-        // Parallel signed URL fetches — sequential was the bottleneck for multi-image posts
         const results = await Promise.all(
           assets.map(async (a) => {
             try {
@@ -101,8 +125,10 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, 
           if (u) resolved.push(u);
         }
       }
-      if (!resolved.length && drop.coverImage && !isVideoUrl(drop.coverImage) && !isAudioUrl(drop.coverImage)) {
-        resolved.push(drop.coverImage);
+      // Locked paid photos: show first-frame / asset thumbnail only — never legacy coverImage
+      if (!resolved.length) {
+        const poster = resolveImagePoster(drop);
+        if (poster) resolved.push(poster);
       }
       if (!cancelled) {
         setUrls(resolved);
@@ -181,9 +207,8 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
   const wantsStream =
     !photoDrop &&
     primary?.id &&
-    ((videoDrop && primary.mediaKind === 'video') ||
-      (free && audioDrop && primary.mediaKind === 'audio') ||
-      (!free && audioDrop && primary.mediaKind === 'audio'));
+    ((videoDrop && (primary.mediaKind === 'video' || String(primary.contentType || '').startsWith('video/'))) ||
+      (audioDrop && (primary.mediaKind === 'audio' || String(primary.contentType || '').startsWith('audio/'))));
 
   const cached =
     wantsStream && primary?.id ? getCachedStream(drop.id, primary.id) : null;
@@ -249,9 +274,9 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
   }
 
   if (videoDrop) {
-    const videoSrc = streamSrc || (streamTried ? resolvePublicVideoSrc(drop) : '');
+    // Never fall back to coverImage/previewUrl as the video source
+    const videoSrc = streamSrc || '';
     if (!videoSrc && !streamTried) {
-      // Show poster while stream URL is resolving — avoids empty black frame
       return (
         <DropMediaPreview
           src=""
@@ -301,7 +326,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
     );
   }
 
-  if (streamSrc && streamKind === 'audio') {
+  if (streamSrc && (streamKind === 'audio' || audioDrop)) {
     return (
       <DropMediaPreview
         src={streamSrc}
@@ -319,20 +344,16 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
     );
   }
 
-  const cover = drop.coverImage || drop.previewUrl || '';
-  let mediaKind;
-  if (isAudioUrl(cover)) mediaKind = 'audio';
-  else if (isVideoUrl(cover)) mediaKind = 'video';
-
+  // No stream yet / unknown — poster from thumbnail only, never cover/preview fields
   return (
     <DropMediaPreview
-      src={cover}
+      src=""
       poster={imagePoster}
-      mediaKind={mediaKind}
+      mediaKind={audioDrop ? 'audio' : videoDrop ? 'video' : undefined}
       alt={drop.title}
       price={drop.price}
       hasAccess={playFull}
-      autoplayFull={free}
+      autoplayFull={false}
       aspect="reel"
       onMediaClick={openHandler}
       onUnlockClick={openHandler}
@@ -341,4 +362,4 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
   );
 });
 
-export { initials, isFreeDrop, FeedMediaCard };
+export { initials, isFreeDrop, FeedMediaCard, resolveImagePoster };
