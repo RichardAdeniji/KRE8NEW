@@ -149,6 +149,7 @@ const ConditionalFooter = () => {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+  if (pathname === '/') return null;
   const noFooterPages = [
     '/login', '/signup', '/register', '/auth', '/forgot-password', '/reset-password',
     '/complete-profile', '/choose-type', '/auth/callback', '/admin/login', '/admin/signup',
