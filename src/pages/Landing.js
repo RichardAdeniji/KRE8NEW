@@ -44,7 +44,7 @@ const Landing = () => {
               Create what they love. <em>Get paid for it.</em>
             </h1>
             <p className="lp-lead">
-              Your audience wants more of your work. Give them a way to pay for it. KRE8 is building
+              Is that idea or concept to good for people to experience for free? Give them a way to pay for it. KRE8 has built
               a simpler way for creators to share exclusive music, videos and other content with fans
               who want access.
             </p>
