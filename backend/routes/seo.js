@@ -6,13 +6,20 @@ const prisma = new PrismaClient();
 
 const SITE = (process.env.FRONTEND_URL || 'https://kre8.ng').replace(/\/$/, '');
 
+// Build entities without embedding literal &...; sequences that get stripped in transit
+const AMP = String.fromCharCode(38) + 'amp;';
+const LT = String.fromCharCode(38) + 'lt;';
+const GT = String.fromCharCode(38) + 'gt;';
+const QUOT = String.fromCharCode(38) + 'quot;';
+const APOS = String.fromCharCode(38) + '#39;';
+
 function xmlEscape(s) {
   return String(s || '')
-    .replace(/&/g, '&')
-    .replace(/</g, '<')
-    .replace(/>/g, '>')
-    .replace(/"/g, '"')
-    .replace(/'/g, ''');
+    .replace(/&/g, AMP)
+    .replace(/</g, LT)
+    .replace(/>/g, GT)
+    .replace(/"/g, QUOT)
+    .replace(/'/g, APOS);
 }
 
 function urlEntry(loc, lastmod, changefreq, priority) {
@@ -40,7 +47,6 @@ router.get('/sitemap.xml', async (req, res) => {
 
     const today = new Date();
 
-    // Core public marketing + discovery surfaces (no private app shells)
     body += urlEntry(SITE + '/', today, 'weekly', '1.0');
     body += urlEntry(SITE + '/browse-creatives', today, 'daily', '0.95');
     body += urlEntry(SITE + '/blog', today, 'weekly', '0.85');
