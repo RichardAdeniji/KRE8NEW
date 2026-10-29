@@ -95,15 +95,9 @@ const Navbar = () => {
 
           <nav className="navbar-nav-desktop">
             {!dropsUser && (
-              <>
-                <Link to="/gigs" className="navbar-link">
-                  Browse Jobs
-                </Link>
-                <span className="navbar-separator">·</span>
-                <Link to="/browse-creatives" className="navbar-link">
-                  Browse Creatives
-                </Link>
-              </>
+              <Link to="/browse-creatives" className="navbar-link">
+                Browse Creatives
+              </Link>
             )}
             <Link to="/blog" className="navbar-link">
               Blog
@@ -154,14 +148,9 @@ const Navbar = () => {
         {isMenuOpen && (
           <div className="navbar-mobile-menu">
             {!dropsUser && (
-              <>
-                <Link to="/gigs" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
-                  Browse Jobs
-                </Link>
-                <Link to="/browse-creatives" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
-                  Browse Creatives
-                </Link>
-              </>
+              <Link to="/browse-creatives" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+                Browse Creatives
+              </Link>
             )}
             <Link to="/blog" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
               Blog
