@@ -104,6 +104,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
     orientation !== 'portrait' &&
     !!poster;
 
+  // Only attach heavy media sources when the player is on-screen (reels) or non-reel layouts
   var mediaSrc = isPlayable && (inView || !isReel) ? src : '';
 
   useEffect(
@@ -231,8 +232,6 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
     [isPlayable, mediaSrc, shouldGate, kind, userPaused]
   );
 
-  // Always prefer sound. If the browser blocks unmuted autoplay, fall back to muted
-  // until the next user gesture, then unlock sound for the session.
   useEffect(
     function () {
       var m = mediaRef.current;
@@ -569,12 +568,14 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
 
       {kind === 'video' && (
         <>
-          {!mediaSrc && poster ? (
+          {/* Poster shows immediately; video only buffers metadata until play() */}
+          {poster ? (
             <img
               src={poster}
               alt=""
               className={
-                'drop-media-img drop-media-img--natural' +
+                'drop-media-img drop-media-img--natural drop-media-poster' +
+                (mediaSrc ? ' drop-media-poster--under' : '') +
                 (locked && shouldGate ? ' drop-media--blurred' : '')
               }
               loading="lazy"
@@ -590,11 +591,12 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
                 (locked && shouldGate ? ' drop-media--blurred' : '')
               }
               src={mediaSrc}
+              poster={poster || undefined}
               playsInline
               webkit-playsinline="true"
               autoPlay={fullPlayback || shouldGate}
               loop={fullPlayback}
-              preload={inView ? 'auto' : 'none'}
+              preload={inView ? 'metadata' : 'none'}
               controls={fullPlayback && !tappable && hasAccess}
               onLoadedMetadata={function (e) {
                 setKind('video');
