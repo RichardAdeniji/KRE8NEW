@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { FaHome, FaPlus, FaHeart, FaRegHeart, FaShare, FaWallet } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { FEED_TABS } from '../../utils/feedClassify';
-import { initials, isFreeDrop, FeedMediaCard } from './HomeFeedMedia';
+import { initials, isFreeDrop, FeedMediaCard, resolveImagePoster } from './HomeFeedMedia';
 import { mediaWindowSize, prefersReducedData, preloadVideo } from '../../utils/feedPreload';
 import {
   getAssetStreamUrl,
@@ -59,6 +59,9 @@ const FeedPost = React.memo(function FeedPost({
   const [likePop, setLikePop] = useState(false);
   const popTimerRef = useRef(null);
   const checkoutBusyRef = useRef(false);
+
+  // Asset thumbnail only — never legacy coverImage
+  const placeholderPoster = resolveImagePoster(drop);
 
   useEffect(function () {
     return function () {
@@ -239,9 +242,9 @@ const FeedPost = React.memo(function FeedPost({
           />
         ) : (
           <div className="tt-post-media-placeholder" aria-hidden>
-            {drop.coverImage && !/\.(mp4|webm|mov)(\?|$)/i.test(drop.coverImage) ? (
+            {placeholderPoster ? (
               <img
-                src={drop.coverImage}
+                src={placeholderPoster}
                 alt=""
                 loading={prefetchMedia ? 'eager' : 'lazy'}
                 decoding="async"
