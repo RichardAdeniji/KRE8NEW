@@ -5,6 +5,8 @@ import { useUser } from '../context/UserContext';
 import { canAccessDrops } from '../utils/staff';
 import './Navbar.css';
 
+const LOGO_SRC = '/Logo.png?v=20261029';
+
 const Navbar = () => {
   const navigate = useNavigate();
   const { isAuthenticated, user, logout } = useUser();
@@ -88,7 +90,7 @@ const Navbar = () => {
       <div className="navbar-wrapper">
         <div className="navbar-container">
           <Link to={homeTo} className="navbar-logo" aria-label="KRE8 home">
-            <img src="/logo.png" alt="KRE8" className="navbar-logo-image" />
+            <img src={LOGO_SRC} alt="KRE8" className="navbar-logo-image" />
           </Link>
 
           <nav className="navbar-nav-desktop">
