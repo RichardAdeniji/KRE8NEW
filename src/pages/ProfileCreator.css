@@ -187,12 +187,15 @@
   margin-top: 6px;
 }
 
+/* Section body under tabs — full width column so empty states can center */
 .cp-sf {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  box-sizing: border-box;
   margin-top: 12px;
-  align-items: center;
+  gap: 6px;
 }
 
 .cp-sb {
@@ -345,26 +348,41 @@
   fill: #1c1c1c;
 }
 
-/* Empty */
+/* Empty states — centered on mobile + desktop */
 .cp-em {
+  width: 100%;
+  box-sizing: border-box;
   margin-top: 18px;
+  margin-left: auto;
+  margin-right: auto;
   border: 2px dashed #1c1c1c;
   border-radius: 20px;
   padding: 52px 24px;
   text-align: center;
   background: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
 
 .cp-em h3 {
   font: 800 26px/1.05 'Bricolage Grotesque', sans-serif;
   letter-spacing: -0.03em;
   margin: 0 0 8px;
+  text-align: center;
 }
 
 .cp-em p {
   margin: 0 auto 20px;
   max-width: 38ch;
   color: #6b6a66;
+  text-align: center;
+}
+
+.cp-em .cp-bt {
+  margin-left: auto;
+  margin-right: auto;
 }
 
 /* About card */
@@ -411,6 +429,8 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #6b6a66;
+  text-align: center;
+  width: 100%;
 }
 
 .cp-rw {
@@ -424,6 +444,8 @@
   margin-top: 10px;
   text-decoration: none;
   color: inherit;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .cp-th {
@@ -483,8 +505,10 @@
 
 .cp-loading {
   min-height: 40vh;
+  width: 100%;
   display: grid;
   place-items: center;
+  text-align: center;
   color: #6b6a66;
 }
 
@@ -640,6 +664,12 @@
   .cp-rw {
     margin-left: 16px;
     margin-right: 16px;
+    width: auto;
+  }
+
+  .cp-em {
+    width: auto;
+    padding: 40px 18px;
   }
 
   .cp-cd {
@@ -647,10 +677,6 @@
     margin-right: 16px;
     padding: 18px;
     box-shadow: 4px 4px 0 rgba(36, 132, 79, 0.22);
-  }
-
-  .cp-em {
-    padding: 40px 18px;
   }
 
   .cp-rw .cp-bt {
