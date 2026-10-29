@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import './Landing.css';
 
+const LOGO_SRC = '/Logo.png?v=20261029';
+
 const Landing = () => {
   const year = new Date().getFullYear();
 
@@ -24,7 +26,7 @@ const Landing = () => {
       <nav className="lp-nav" aria-label="Landing">
         <div className="lp-wrap lp-nav-inner">
           <Link to="/" className="lp-logo" aria-label="KRE8 home">
-            <img src="/logo.png" alt="KRE8" className="lp-logo-img" />
+            <img src={LOGO_SRC} alt="KRE8" className="lp-logo-img" />
           </Link>
           <Link to="/auth?mode=signup" className="lp-btn lp-btn-sm">
             Start Creating
@@ -214,7 +216,7 @@ const Landing = () => {
         <div className="lp-wrap lp-fg">
           <div>
             <Link to="/" className="lp-logo" aria-label="KRE8 home">
-              <img src="/logo.png" alt="KRE8" className="lp-logo-img lp-logo-img--foot" />
+              <img src={LOGO_SRC} alt="KRE8" className="lp-logo-img lp-logo-img--foot" />
             </Link>
             <p>
               Create. Share. Get Paid. A simpler way for Nigerian content creators to earn from the
