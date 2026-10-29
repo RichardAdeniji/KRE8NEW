@@ -20,10 +20,6 @@ import { wakeBackend } from './utils/wakeBackend';
 import { loginPath } from './utils/authRedirect';
 
 const Profile = lazy(() => import('./pages/Profile'));
-const CreateGigPage = lazy(() => import('./pages/CreateGigPage'));
-const GigsPage = lazy(() => import('./pages/GigsPage'));
-const GigDetails = lazy(() => import('./pages/GigDetails'));
-const ApplicationManagement = lazy(() => import('./pages/ApplicationManagement'));
 const AuthCallback = lazy(() => import('./pages/AuthCallback'));
 const ErrorPage = lazy(() => import('./pages/ErrorPage'));
 const AdminLogin = lazy(() => import('./pages/AdminLogin'));
@@ -176,19 +172,19 @@ function App() {
   return (
     <HelmetProvider>
       <Helmet
-        defaultTitle="KRE8 - Create. Collaborate. Cash Out."
+        defaultTitle="KRE8 - Create. Share. Get Paid."
         titleTemplate="%s | KRE8"
       >
-        <meta name="description" content="KRE8 - The ultimate creator marketplace for Nigerian and global talent. Connect with creators, find gigs, and monetize your skills." />
-        <meta name="keywords" content="creator marketplace, freelancer, Nigeria, gigs, browse creatives, KRE8" />
+        <meta name="description" content="KRE8 helps creators turn content into income. Sell exclusive music, videos, and digital work directly to your audience." />
+        <meta name="keywords" content="creator monetisation, Nigeria, drops, KRE8, sell content" />
         <meta property="og:type" content="website" />
-        <meta property="og:title" content="KRE8 - Create. Collaborate. Cash Out." />
-        <meta property="og:description" content="KRE8 - The ultimate creator marketplace for Nigerian and global talent. Connect with creators, find gigs, and monetize your skills." />
+        <meta property="og:title" content="KRE8 - Create. Share. Get Paid." />
+        <meta property="og:description" content="KRE8 helps creators turn content into income. Sell exclusive music, videos, and digital work directly to your audience." />
         <meta property="og:url" content="https://kre8.ng" />
         <meta property="og:site_name" content="KRE8" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="KRE8 - Create. Collaborate. Cash Out." />
-        <meta name="twitter:description" content="KRE8 - The ultimate creator marketplace for Nigerian and global talent. Connect with creators, find gigs, and monetize your skills." />
+        <meta name="twitter:title" content="KRE8 - Create. Share. Get Paid." />
+        <meta name="twitter:description" content="KRE8 helps creators turn content into income. Sell exclusive music, videos, and digital work directly to your audience." />
       </Helmet>
       <UserProvider>
         <NotificationProvider>
@@ -227,10 +223,6 @@ function App() {
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/profile/:username" element={<Profile />} />
                 <Route path="/p/:username" element={<Profile />} />
-                <Route path="/gigs" element={<GigsPage />} />
-                <Route path="/gig/:id" element={<GigDetails />} />
-                <Route path="/gig/:id/applications" element={<ApplicationManagement />} />
-                <Route path="/create-gig" element={<CreateGigPage />} />
                 <Route path="/drops" element={staffOnly(<DropsPage />)} />
                 <Route path="/drops/create" element={staffOnly(<CreateDropPage />)} />
                 <Route path="/drops/:id/edit" element={staffOnly(<EditDropPage />)} />
