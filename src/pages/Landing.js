@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { FaInstagram, FaXTwitter, FaEnvelope, FaWhatsapp } from 'react-icons/fa6';
 import './Landing.css';
 
 const LOGO_SRC = '/Logo.png?v=20261029';
@@ -214,7 +215,7 @@ const Landing = () => {
 
       <footer className="lp-footer">
         <div className="lp-wrap lp-fg">
-          <div>
+          <div className="lp-fg-brand">
             <Link to="/" className="lp-logo" aria-label="KRE8 home">
               <img src={LOGO_SRC} alt="KRE8" className="lp-logo-img lp-logo-img--foot" />
             </Link>
@@ -222,22 +223,94 @@ const Landing = () => {
               Create. Share. Get Paid. A simpler way for Nigerian content creators to earn from the
               music, videos and other content their fans want.
             </p>
-          </div>
-          <div>
-            <h4>Get started</h4>
-            <ul>
+            <ul className="lp-social" aria-label="Contact and social links">
               <li>
-                <Link to="/auth?mode=signup">Start Creating</Link>
+                <a href="mailto:use.kre8@gmail.com" aria-label="Email us">
+                  <FaEnvelope aria-hidden="true" />
+                </a>
               </li>
               <li>
-                <Link to="/browse-creatives">Explore Creators</Link>
+                <a
+                  href="https://instagram.com/try.kre8"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                >
+                  <FaInstagram aria-hidden="true" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://x.com/usekre8"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="X"
+                >
+                  <FaXTwitter aria-hidden="true" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://wa.me/2347054304225"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="WhatsApp"
+                >
+                  <FaWhatsapp aria-hidden="true" />
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <nav className="lp-fg-col" aria-label="Explore">
+            <h4>Explore</h4>
+            <ul>
+              <li>
+                <Link to="/gigs">Find Work</Link>
+              </li>
+              <li>
+                <Link to="/browse-creatives">Browse Creatives</Link>
+              </li>
+              <li>
+                <Link to="/blog">Blog</Link>
+              </li>
+              <li>
+                <Link to="/auth?mode=signup">Sign Up</Link>
               </li>
               <li>
                 <a href="#how">How it works</a>
               </li>
             </ul>
-          </div>
+          </nav>
+
+          <nav className="lp-fg-col" aria-label="Company">
+            <h4>Company</h4>
+            <ul>
+              <li>
+                <Link to="/about">About Us</Link>
+              </li>
+              <li>
+                <Link to="/meet-the-team">Meet the Team</Link>
+              </li>
+              <li>
+                <Link to="/contact">Contact</Link>
+              </li>
+            </ul>
+          </nav>
+
+          <nav className="lp-fg-col" aria-label="Legal">
+            <h4>Legal</h4>
+            <ul>
+              <li>
+                <Link to="/terms">Terms of Service</Link>
+              </li>
+              <li>
+                <Link to="/privacy">Privacy Policy</Link>
+              </li>
+            </ul>
+          </nav>
         </div>
+
         <div className="lp-wrap">
           <div className="lp-big" aria-hidden="true">
             KRE8
