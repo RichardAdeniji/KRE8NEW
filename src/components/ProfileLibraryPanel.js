@@ -1,15 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { FaDownload, FaExternalLinkAlt, FaPlay, FaTimes } from 'react-icons/fa';
+import { FaExternalLinkAlt, FaPlay, FaTimes } from 'react-icons/fa';
 import {
   fetchLibrary,
-  getAssetDownloadUrl,
   getAssetStreamUrl,
   fetchDrop,
 } from '../utils/dropsApi';
 import { formatDropPrice } from '../utils/money';
-import { isStreamOnlyAsset, isStreamOnlyCategory, mediaKind } from '../utils/mediaKind';
+import { isStreamOnlyAsset, mediaKind } from '../utils/mediaKind';
 import '../pages/drops/drops-shared.css';
 import '../pages/drops/LibraryPage.css';
 import './ProfileLibraryPanel.css';
@@ -60,7 +59,7 @@ const ProfileLibraryPanel = () => {
       if (!loaded) return;
       const media = loaded.assets.find((a) => isStreamOnlyAsset(a));
       if (!media) {
-        toast.info('No video or audio on this Drop — use Download for files');
+        toast.info('Open View to see this Drop on KRE8 — downloads are disabled');
         return;
       }
       const stream = await getAssetStreamUrl(drop.id, media.id);
@@ -76,37 +75,6 @@ const ProfileLibraryPanel = () => {
     } catch (err) {
       console.error(err);
       toast.error('Playback failed');
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleDownload = async (drop) => {
-    if (isStreamOnlyCategory(drop.category)) {
-      toast.info('Video and audio play on KRE8 only — no download.');
-      return;
-    }
-    setBusyId(drop.id);
-    try {
-      const loaded = await loadContentAssets(drop.id);
-      if (!loaded) return;
-      const files = loaded.assets.filter((a) => !isStreamOnlyAsset(a));
-      if (files.length === 0) {
-        toast.info('No downloadable files on this Drop.');
-        return;
-      }
-      for (const asset of files) {
-        const dl = await getAssetDownloadUrl(drop.id, asset.id);
-        if (!dl.success || !dl.url) {
-          if (dl.code === 'STREAM_ONLY') continue;
-          toast.error(dl.message || `Could not download ${asset.fileName || 'file'}`);
-          continue;
-        }
-        window.open(dl.url, '_blank', 'noopener,noreferrer');
-      }
-    } catch (err) {
-      console.error(err);
-      toast.error('Download failed');
     } finally {
       setBusyId(null);
     }
@@ -132,7 +100,6 @@ const ProfileLibraryPanel = () => {
       <div className="profile-lib-list">
         {items.map((ent) => {
           const drop = ent.drop || {};
-          const showDownload = !isStreamOnlyCategory(drop.category);
           return (
             <article key={ent.id} className="profile-lib-row">
               {drop.coverImage ? (
@@ -160,16 +127,6 @@ const ProfileLibraryPanel = () => {
                   >
                     <FaPlay /> {busyId === drop.id ? '…' : 'Play'}
                   </button>
-                  {showDownload && (
-                    <button
-                      type="button"
-                      className="drops-btn drops-btn-secondary drops-btn-sm"
-                      onClick={() => handleDownload(drop)}
-                      disabled={busyId === drop.id}
-                    >
-                      <FaDownload /> Download
-                    </button>
-                  )}
                   <Link
                     to={`/drops/${drop.slug || drop.id}`}
                     className="drops-btn drops-btn-secondary drops-btn-sm"
@@ -223,7 +180,7 @@ const ProfileLibraryPanel = () => {
                 autoPlay
               />
             )}
-            <p className="lib-player-note">Streaming on KRE8 · downloads disabled for media</p>
+            <p className="lib-player-note">Streaming on KRE8 · downloads disabled</p>
           </div>
         </div>
       )}
