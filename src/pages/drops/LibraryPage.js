@@ -2,16 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
-import { FaDownload, FaExternalLinkAlt, FaPlay, FaTimes } from 'react-icons/fa';
+import { FaExternalLinkAlt, FaPlay, FaTimes } from 'react-icons/fa';
 import { useUser } from '../../context/UserContext';
 import {
   fetchLibrary,
-  getAssetDownloadUrl,
   getAssetStreamUrl,
   fetchDrop,
 } from '../../utils/dropsApi';
 import { formatDropPrice } from '../../utils/money';
-import { isStreamOnlyAsset, isStreamOnlyCategory, mediaKind } from '../../utils/mediaKind';
+import { isStreamOnlyAsset, mediaKind } from '../../utils/mediaKind';
 import { loginPath } from '../../utils/authRedirect';
 import './drops-shared.css';
 import './LibraryPage.css';
@@ -65,7 +64,7 @@ const LibraryPage = () => {
       if (!loaded) return;
       const media = loaded.assets.find((a) => isStreamOnlyAsset(a));
       if (!media) {
-        toast.info('No video or audio on this Drop — use Download for files');
+        toast.info('Open View to see this Drop on KRE8 — downloads are disabled');
         return;
       }
       const stream = await getAssetStreamUrl(drop.id, media.id);
@@ -86,41 +85,6 @@ const LibraryPage = () => {
     }
   };
 
-  const handleDownload = async (drop) => {
-    if (isStreamOnlyCategory(drop.category)) {
-      toast.info('Video and audio play on KRE8 only — no download.');
-      return;
-    }
-    setBusyId(drop.id);
-    try {
-      const loaded = await loadContentAssets(drop.id);
-      if (!loaded) return;
-
-      const files = loaded.assets.filter((a) => !isStreamOnlyAsset(a));
-      if (files.length === 0) {
-        toast.info(
-          'No downloadable files on this Drop. Video/audio stream on KRE8 only.'
-        );
-        return;
-      }
-
-      for (const asset of files) {
-        const dl = await getAssetDownloadUrl(drop.id, asset.id);
-        if (!dl.success || !dl.url) {
-          if (dl.code === 'STREAM_ONLY') continue;
-          toast.error(dl.message || `Could not download ${asset.fileName || 'file'}`);
-          continue;
-        }
-        window.open(dl.url, '_blank', 'noopener,noreferrer');
-      }
-    } catch (err) {
-      console.error(err);
-      toast.error('Download failed');
-    } finally {
-      setBusyId(null);
-    }
-  };
-
   return (
     <div className="drops-page">
       <Helmet>
@@ -132,7 +96,7 @@ const LibraryPage = () => {
           My <span className="drops-headline-highlight">Library</span>
         </h1>
         <p className="drops-lead">
-          Video & audio stream on KRE8 only. Packs, PDFs, and other files can be downloaded.
+          All content plays or views on KRE8 only. Downloads to your device are disabled.
         </p>
 
         {loading && <div className="drops-empty">Loading…</div>}
@@ -150,7 +114,6 @@ const LibraryPage = () => {
           <div className="drops-grid">
             {items.map((ent) => {
               const drop = ent.drop || {};
-              const showDownload = !isStreamOnlyCategory(drop.category);
               return (
                 <article key={ent.id} className="drops-card drops-card-static lib-card">
                   {drop.coverImage ? (
@@ -178,17 +141,6 @@ const LibraryPage = () => {
                       >
                         <FaPlay /> {busyId === drop.id ? 'Loading…' : 'Watch / Listen'}
                       </button>
-                      {showDownload && (
-                        <button
-                          type="button"
-                          className="drops-btn drops-btn-secondary drops-btn-sm"
-                          onClick={() => handleDownload(drop)}
-                          disabled={busyId === drop.id}
-                          title="Download packs, PDFs, and other non-media files"
-                        >
-                          <FaDownload /> Download
-                        </button>
-                      )}
                       <Link
                         to={`/drops/${drop.slug || drop.id}`}
                         className="drops-btn drops-btn-secondary drops-btn-sm"
@@ -244,7 +196,7 @@ const LibraryPage = () => {
                 autoPlay
               />
             )}
-            <p className="lib-player-note">Streaming on KRE8 · downloads disabled for media</p>
+            <p className="lib-player-note">Streaming on KRE8 · downloads disabled</p>
           </div>
         </div>
       )}
