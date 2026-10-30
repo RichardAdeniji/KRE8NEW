@@ -258,17 +258,14 @@ const Profile = function Profile() {
   var openDropFromProfile = function (d) {
     if (!d) return;
     var target = '/drops/' + encodeURIComponent(d.slug || d.id);
+    // Any visitor can open the public Drop detail page to preview / buy.
+    // Guests are sent to login with next=detail so they land back on the Drop after auth.
     if (!isAuthenticated) {
-      toast.info('Sign in to view this Drop');
+      toast.info('Sign in to get this Drop');
       navigate(loginPath(target));
       return;
     }
-    if (!dropsAccess) {
-      toast.info('Sign in with a creator account to view Drops');
-      navigate(loginPath(target));
-      return;
-    }
-    setPreviewDrop(d);
+    navigate(target);
   };
 
   var handleShare = async function () {
@@ -560,13 +557,10 @@ const Profile = function Profile() {
             setIsEditOpen(false);
           }}
           user={profileUser}
-          onUpdateProfile={function (updated) {
-            if (updated) {
-              setProfileUser(function (u) {
-                return Object.assign({}, u, updated);
-              });
-            }
-            setIsEditOpen(false);
+          onProfileUpdate={function (updated) {
+            setProfileUser(function (u) {
+              return Object.assign({}, u, updated);
+            });
           }}
         />
       ) : null}
