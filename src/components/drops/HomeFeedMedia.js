@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import DropMediaPreview, { isAudioUrl, isVideoUrl } from './DropMediaPreview';
 import DropPhotoCarousel from './DropPhotoCarousel';
-import { getAssetStreamUrl, getAssetDownloadUrl } from '../../utils/dropsApi';
+import { getAssetStreamUrl } from '../../utils/dropsApi';
 import { isPhotoDrop } from '../../utils/feedClassify';
 import { getCachedStream, markUrlVisited, preloadImage } from '../../utils/feedPreload';
 
@@ -35,7 +35,6 @@ function resolveImagePoster(drop) {
     const t = assets[i] && assets[i].thumbnailUrl;
     if (t && !isVideoUrl(t) && !isAudioUrl(t)) return t;
   }
-  // Photo drops: first content image URL if API already exposes a public/teaser image on the asset
   if (isPhotoDrop(drop)) {
     const photos = photoAssetList(drop);
     for (let i = 0; i < photos.length; i++) {
@@ -83,7 +82,6 @@ function photoAssetList(drop) {
       (a.contentType && String(a.contentType).startsWith('image/')) ||
       /\.(jpe?g|png|gif|webp|avif)$/i.test(a.fileName || '')
   );
-  // Exclude explicit cover-type assets if the API still tags them
   const filtered = assets.filter((a) => {
     const t = String(a.assetType || '').toLowerCase();
     if (t === 'cover' || t === 'preview' || t === 'thumbnail') return false;
@@ -109,23 +107,23 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, 
 
     (async () => {
       const resolved = [];
+      // Unlocked photos: signed stream URLs for on-platform viewing only (no download API)
       if (canSeeAll && assets.length) {
         const results = await Promise.all(
           assets.map(async (a) => {
             try {
-              const dl = await getAssetDownloadUrl(drop.id, a.id);
-              if (dl?.success && dl.url) return dl.url;
+              const stream = await getAssetStreamUrl(drop.id, a.id);
+              if (stream?.success && stream.url) return stream.url;
             } catch {
               /* skip */
             }
-            return null;
+            return a.thumbnailUrl || a.url || a.publicUrl || null;
           })
         );
         for (const u of results) {
           if (u) resolved.push(u);
         }
       }
-      // Locked paid photos: show first-frame / asset thumbnail only — never legacy coverImage
       if (!resolved.length) {
         const poster = resolveImagePoster(drop);
         if (poster) resolved.push(poster);
@@ -274,7 +272,6 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
   }
 
   if (videoDrop) {
-    // Never fall back to coverImage/previewUrl as the video source
     const videoSrc = streamSrc || '';
     if (!videoSrc && !streamTried) {
       return (
@@ -344,7 +341,6 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
     );
   }
 
-  // No stream yet / unknown — poster from thumbnail only, never cover/preview fields
   return (
     <DropMediaPreview
       src=""
