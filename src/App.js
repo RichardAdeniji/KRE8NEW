@@ -81,6 +81,14 @@ const AuthModeRedirect = ({ mode }) => {
   return <Navigate to={loginPath(params.get('next'), mode)} replace />;
 };
 
+function isProfilePath(pathname) {
+  return (
+    pathname === '/profile' ||
+    pathname.startsWith('/profile/') ||
+    pathname.startsWith('/p/')
+  );
+}
+
 const ConditionalNavbar = () => {
   const { pathname } = useLocation();
   const { isAuthenticated, loading } = useUser();
@@ -110,6 +118,8 @@ const ConditionalNavbar = () => {
   if (noNavbarPrefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
     return null;
   }
+  // Mobile app chrome: bottom nav only (own + other profiles included)
+  if (isMobile && isProfilePath(pathname)) return null;
   if (!loading && isAuthenticated && isMobile) return null;
   return <Navbar />;
 };
@@ -117,10 +127,22 @@ const ConditionalNavbar = () => {
 const ConditionalBottomNav = () => {
   const { pathname } = useLocation();
   const { isAuthenticated, loading } = useUser();
+  const [isMobile, setIsMobile] = React.useState(
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  React.useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Bottom nav is mobile-only chrome for signed-in users
+  if (!isMobile) return null;
   if (loading || !isAuthenticated) return null;
   if (pathname === '/') return null;
   const noBottomNavPrefixes = [
-    '/home',
+    '/home', // home feed ships its own matching bar
     '/auth',
     '/login',
     '/signup',
@@ -134,6 +156,7 @@ const ConditionalBottomNav = () => {
   if (noBottomNavPrefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
     return null;
   }
+  // /profile, /profile/:user, /p/:user → show bottom nav
   return <BottomNav />;
 };
 
@@ -150,7 +173,8 @@ const ConditionalFooter = () => {
     '/login', '/signup', '/register', '/auth', '/forgot-password', '/reset-password',
     '/complete-profile', '/choose-type', '/auth/callback', '/admin/login', '/admin/signup',
     '/admin/dashboard', '/admin/drop-sales', '/terms', '/privacy', '/contact', '/about',
-    '/founders', '/browse-creatives', '/blog', '/error', '/library', '/drops', '/my-drops', '/home', '/wallet'
+    '/founders', '/browse-creatives', '/blog', '/error', '/library', '/drops', '/my-drops', '/home', '/wallet',
+    '/profile', '/p/',
   ];
   if (isMobile || noFooterPages.some(page => pathname.startsWith(page))) return null;
   return (
