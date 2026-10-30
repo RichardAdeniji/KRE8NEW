@@ -1,14 +1,9 @@
 /**
  * KRE8 Drops — Paystack payment service
  *
- * Flow:
- * 1. initiateCheckout → create pending Purchase + call Paystack initialize
- * 2. Paystack redirects / fires webhook
- * 3. handlePaystackWebhook → verify signature → fulfillSuccessfulPayment
- *
- * Access is NEVER granted from the success-page redirect alone.
- * Success is only recorded after Paystack confirms payment.
- * Pending checkouts older than PENDING_TTL_MS are marked failed.
+ * Buyer is charged listed price + estimated Paystack local fee so that
+ * settlement ≈ listed price. Platform 10% and creator 90% are computed on
+ * the listed price (not eroded by gateway fees).
  */
 
 const crypto = require('crypto');
@@ -16,6 +11,7 @@ const axios = require('axios');
 const { randomUUID } = require('crypto');
 const { isDropOnSale } = require('./dropService');
 const { hasEntitlement, fulfillSuccessfulPayment } = require('./entitlementService');
+const { feeBreakdown } = require('../utils/paystackFees');
 
 const PAYSTACK_BASE = 'https://api.paystack.co';
 /** Pending purchases that never complete are marked failed after this window. */
@@ -29,10 +25,6 @@ function getSecretKey() {
   return key;
 }
 
-/**
- * Mark stale pending purchases as failed (default: older than 5 minutes).
- * Safe to call on every checkout attempt.
- */
 async function expireStalePendingPurchases(prisma, { buyerId, dropId } = {}) {
   const cutoff = new Date(Date.now() - PENDING_TTL_MS);
   const where = {
@@ -44,9 +36,7 @@ async function expireStalePendingPurchases(prisma, { buyerId, dropId } = {}) {
 
   const result = await prisma.dropPurchase.updateMany({
     where,
-    data: {
-      paymentStatus: 'failed',
-    },
+    data: { paymentStatus: 'failed' },
   });
   return result.count || 0;
 }
@@ -85,7 +75,14 @@ async function initiateCheckout(prisma, { dropId, buyerId, buyerEmail, callbackU
     return { success: false, error: 'You already own this Drop', status: 400 };
   }
 
-  // dropId+buyerId is unique — reuse the row; never create a second purchase
+  const listedAmount = Math.round(Number(drop.price) || 0);
+  if (listedAmount <= 0) {
+    return { success: false, error: 'This Drop is free — use claim instead of checkout', status: 400 };
+  }
+
+  const fees = feeBreakdown(listedAmount);
+  const chargeAmount = fees.chargeAmount;
+
   let purchase = await prisma.dropPurchase.findUnique({
     where: { dropId_buyerId: { dropId, buyerId } },
   });
@@ -101,7 +98,7 @@ async function initiateCheckout(prisma, { dropId, buyerId, buyerEmail, callbackU
       data: {
         dropId,
         buyerId,
-        amount: drop.price,
+        amount: chargeAmount,
         currency: drop.currency || 'NGN',
         paymentStatus: 'pending',
         provider: 'paystack',
@@ -112,7 +109,7 @@ async function initiateCheckout(prisma, { dropId, buyerId, buyerEmail, callbackU
     purchase = await prisma.dropPurchase.update({
       where: { id: purchase.id },
       data: {
-        amount: drop.price,
+        amount: chargeAmount,
         currency: drop.currency || 'NGN',
         paymentStatus: 'pending',
         provider: 'paystack',
@@ -130,7 +127,7 @@ async function initiateCheckout(prisma, { dropId, buyerId, buyerEmail, callbackU
 
   const payload = {
     email: buyerEmail,
-    amount: drop.price,
+    amount: chargeAmount,
     currency: drop.currency || 'NGN',
     reference: idempotencyKey,
     callback_url: finalCallback.replace('{reference}', idempotencyKey),
@@ -139,9 +136,13 @@ async function initiateCheckout(prisma, { dropId, buyerId, buyerEmail, callbackU
       buyerId,
       purchaseId: purchase.id,
       dropTitle: drop.title,
+      listedAmount,
+      estimatedFee: fees.estimatedFee,
+      chargeAmount,
       custom_fields: [
         { display_name: 'Drop', variable_name: 'drop_title', value: drop.title },
         { display_name: 'Purchase ID', variable_name: 'purchase_id', value: purchase.id },
+        { display_name: 'Listed price (kobo)', variable_name: 'listed_amount', value: String(listedAmount) },
       ],
     },
   };
@@ -186,7 +187,9 @@ async function initiateCheckout(prisma, { dropId, buyerId, buyerEmail, callbackU
       accessCode: data.data.access_code,
       reference: data.data.reference || idempotencyKey,
       purchaseId: purchase.id,
-      amount: drop.price,
+      amount: chargeAmount,
+      listedAmount,
+      estimatedFee: fees.estimatedFee,
       currency: drop.currency || 'NGN',
     };
   } catch (err) {
@@ -229,6 +232,9 @@ async function processSuccessfulCharge(prisma, {
   const dropId = metadata.dropId;
   const buyerId = metadata.buyerId;
   const purchaseId = metadata.purchaseId;
+  const listedAmount = metadata.listedAmount != null
+    ? Math.round(Number(metadata.listedAmount))
+    : undefined;
 
   if (!dropId || !buyerId) {
     const existing = await prisma.dropPurchase.findFirst({
@@ -239,10 +245,19 @@ async function processSuccessfulCharge(prisma, {
     if (!existing) {
       return { success: false, error: 'Cannot map payment to a Drop purchase' };
     }
+    let listed = listedAmount;
+    if (listed == null) {
+      const drop = await prisma.drop.findUnique({
+        where: { id: existing.dropId },
+        select: { price: true },
+      });
+      listed = drop ? Math.round(Number(drop.price) || 0) : existing.amount;
+    }
     return fulfillSuccessfulPayment(prisma, {
       dropId: existing.dropId,
       buyerId: existing.buyerId,
       amountKobo: amountKobo || existing.amount,
+      listedAmountKobo: listed,
       currency: currency || existing.currency,
       providerReference: reference,
       idempotencyKey: existing.idempotencyKey,
@@ -256,10 +271,20 @@ async function processSuccessfulCharge(prisma, {
     if (p) idempotencyKey = p.idempotencyKey;
   }
 
+  let listed = listedAmount;
+  if (listed == null) {
+    const drop = await prisma.drop.findUnique({
+      where: { id: dropId },
+      select: { price: true },
+    });
+    listed = drop ? Math.round(Number(drop.price) || 0) : amountKobo;
+  }
+
   return fulfillSuccessfulPayment(prisma, {
     dropId,
     buyerId,
     amountKobo,
+    listedAmountKobo: listed,
     currency,
     providerReference: reference,
     idempotencyKey,
