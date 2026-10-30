@@ -7,6 +7,8 @@
  * 3. handlePaystackWebhook → verify signature → fulfillSuccessfulPayment
  *
  * Access is NEVER granted from the success-page redirect alone.
+ * Success is only recorded after Paystack confirms payment.
+ * Pending checkouts older than PENDING_TTL_MS are marked failed.
  */
 
 const crypto = require('crypto');
@@ -16,6 +18,8 @@ const { isDropOnSale } = require('./dropService');
 const { hasEntitlement, fulfillSuccessfulPayment } = require('./entitlementService');
 
 const PAYSTACK_BASE = 'https://api.paystack.co';
+/** Pending purchases that never complete are marked failed after this window. */
+const PENDING_TTL_MS = 5 * 60 * 1000;
 
 function getSecretKey() {
   const key = process.env.PAYSTACK_SECRET_KEY;
@@ -26,9 +30,27 @@ function getSecretKey() {
 }
 
 /**
- * Verify Paystack webhook signature (x-paystack-signature).
- * Must use the raw body string.
+ * Mark stale pending purchases as failed (default: older than 5 minutes).
+ * Safe to call on every checkout attempt.
  */
+async function expireStalePendingPurchases(prisma, { buyerId, dropId } = {}) {
+  const cutoff = new Date(Date.now() - PENDING_TTL_MS);
+  const where = {
+    paymentStatus: 'pending',
+    createdAt: { lt: cutoff },
+  };
+  if (buyerId) where.buyerId = buyerId;
+  if (dropId) where.dropId = dropId;
+
+  const result = await prisma.dropPurchase.updateMany({
+    where,
+    data: {
+      paymentStatus: 'failed',
+    },
+  });
+  return result.count || 0;
+}
+
 function verifyPaystackSignature(rawBody, signatureHeader) {
   if (!signatureHeader || !rawBody) return false;
   const hash = crypto
@@ -38,11 +60,9 @@ function verifyPaystackSignature(rawBody, signatureHeader) {
   return hash === signatureHeader;
 }
 
-/**
- * Initiate a Paystack transaction for a Drop.
- * Creates a pending DropPurchase first so we have an idempotency key.
- */
 async function initiateCheckout(prisma, { dropId, buyerId, buyerEmail, callbackUrl }) {
+  await expireStalePendingPurchases(prisma, { buyerId, dropId });
+
   const drop = await prisma.drop.findUnique({
     where: { id: dropId },
     include: {
@@ -65,27 +85,40 @@ async function initiateCheckout(prisma, { dropId, buyerId, buyerEmail, callbackU
     return { success: false, error: 'You already own this Drop', status: 400 };
   }
 
-  // Reuse existing pending purchase for same buyer+drop if still open
-  let purchase = await prisma.dropPurchase.findFirst({
-    where: {
-      dropId,
-      buyerId,
-      paymentStatus: 'pending',
-    },
+  // dropId+buyerId is unique — reuse the row; never create a second purchase
+  let purchase = await prisma.dropPurchase.findUnique({
+    where: { dropId_buyerId: { dropId, buyerId } },
   });
 
-  const idempotencyKey = purchase?.idempotencyKey || `drop_${dropId}_${buyerId}_${randomUUID().slice(0, 8)}`;
+  if (purchase && purchase.paymentStatus === 'success') {
+    return { success: false, error: 'You already own this Drop', status: 400 };
+  }
+
+  const idempotencyKey = `drop_${dropId}_${buyerId}_${randomUUID().slice(0, 8)}`;
 
   if (!purchase) {
     purchase = await prisma.dropPurchase.create({
       data: {
         dropId,
         buyerId,
-        amount: drop.price, // already kobo
+        amount: drop.price,
         currency: drop.currency || 'NGN',
         paymentStatus: 'pending',
         provider: 'paystack',
         idempotencyKey,
+      },
+    });
+  } else {
+    purchase = await prisma.dropPurchase.update({
+      where: { id: purchase.id },
+      data: {
+        amount: drop.price,
+        currency: drop.currency || 'NGN',
+        paymentStatus: 'pending',
+        provider: 'paystack',
+        providerReference: null,
+        idempotencyKey,
+        paidAt: null,
       },
     });
   }
@@ -95,7 +128,6 @@ async function initiateCheckout(prisma, { dropId, buyerId, buyerEmail, callbackU
     callbackUrl ||
     `${frontendUrl}/drops/${drop.slug || drop.id}/success?reference={reference}`;
 
-  // Paystack expects amount in kobo for NGN
   const payload = {
     email: buyerEmail,
     amount: drop.price,
@@ -129,6 +161,10 @@ async function initiateCheckout(prisma, { dropId, buyerId, buyerEmail, callbackU
 
     const data = response.data;
     if (!data.status || !data.data) {
+      await prisma.dropPurchase.update({
+        where: { id: purchase.id },
+        data: { paymentStatus: 'failed' },
+      }).catch(() => null);
       return {
         success: false,
         error: data.message || 'Failed to initialize payment',
@@ -136,11 +172,11 @@ async function initiateCheckout(prisma, { dropId, buyerId, buyerEmail, callbackU
       };
     }
 
-    // Store Paystack reference if different
     await prisma.dropPurchase.update({
       where: { id: purchase.id },
       data: {
         providerReference: data.data.reference || idempotencyKey,
+        paymentStatus: 'pending',
       },
     });
 
@@ -155,6 +191,10 @@ async function initiateCheckout(prisma, { dropId, buyerId, buyerEmail, callbackU
     };
   } catch (err) {
     console.error('Paystack initialize error:', err.response?.data || err.message);
+    await prisma.dropPurchase.update({
+      where: { id: purchase.id },
+      data: { paymentStatus: 'failed' },
+    }).catch(() => null);
     return {
       success: false,
       error: err.response?.data?.message || 'Payment provider error',
@@ -163,9 +203,6 @@ async function initiateCheckout(prisma, { dropId, buyerId, buyerEmail, callbackU
   }
 }
 
-/**
- * Verify a transaction with Paystack (server-side fallback / success page).
- */
 async function verifyTransaction(reference) {
   try {
     const response = await axios.get(
@@ -182,10 +219,6 @@ async function verifyTransaction(reference) {
   }
 }
 
-/**
- * Process a successful payment (from webhook or verify endpoint).
- * Idempotent via fulfillSuccessfulPayment.
- */
 async function processSuccessfulCharge(prisma, {
   reference,
   amountKobo,
@@ -198,7 +231,6 @@ async function processSuccessfulCharge(prisma, {
   const purchaseId = metadata.purchaseId;
 
   if (!dropId || !buyerId) {
-    // Try to recover from our pending purchase by reference / idempotencyKey
     const existing = await prisma.dropPurchase.findFirst({
       where: {
         OR: [{ providerReference: reference }, { idempotencyKey: reference }],
@@ -218,7 +250,6 @@ async function processSuccessfulCharge(prisma, {
     });
   }
 
-  // Prefer the idempotency key we stored
   let idempotencyKey = reference;
   if (purchaseId) {
     const p = await prisma.dropPurchase.findUnique({ where: { id: purchaseId } });
@@ -236,10 +267,6 @@ async function processSuccessfulCharge(prisma, {
   });
 }
 
-/**
- * Handle incoming Paystack webhook event.
- * Caller must pass the raw body string for signature verification.
- */
 async function handlePaystackWebhook(prisma, { rawBody, signatureHeader, parsedBody }) {
   if (!verifyPaystackSignature(rawBody, signatureHeader)) {
     return { success: false, error: 'Invalid signature', status: 401 };
@@ -252,14 +279,11 @@ async function handlePaystackWebhook(prisma, { rawBody, signatureHeader, parsedB
     return { success: false, error: 'Malformed webhook', status: 400 };
   }
 
-  // Only care about successful charges for now
   if (event === 'charge.success') {
     const reference = data.reference;
-    const amountKobo = data.amount; // Paystack sends kobo
+    const amountKobo = data.amount;
     const currency = data.currency || 'NGN';
     const metadata = data.metadata || {};
-
-    // fees if available
     const fees = data.fees || 0;
 
     const result = await processSuccessfulCharge(prisma, {
@@ -282,15 +306,26 @@ async function handlePaystackWebhook(prisma, { rawBody, signatureHeader, parsedB
     return { success: true, message: 'Payment fulfilled', purchase: result.purchase };
   }
 
-  // Ignore other events gracefully
+  if (event === 'charge.failed' || event === 'transfer.failed') {
+    const reference = data.reference;
+    if (reference) {
+      await prisma.dropPurchase.updateMany({
+        where: {
+          OR: [{ providerReference: reference }, { idempotencyKey: reference }],
+          paymentStatus: 'pending',
+        },
+        data: { paymentStatus: 'failed' },
+      });
+    }
+    return { success: true, message: `Marked failed: ${event}` };
+  }
+
   return { success: true, message: `Ignored event: ${event}` };
 }
 
-/**
- * Client-side success-page verification fallback.
- * Still relies on Paystack API, not the redirect alone.
- */
 async function verifyAndFulfill(prisma, reference) {
+  await expireStalePendingPurchases(prisma).catch(() => 0);
+
   const verification = await verifyTransaction(reference);
   if (!verification || !verification.status) {
     return { success: false, error: 'Verification failed', status: 400 };
@@ -298,6 +333,13 @@ async function verifyAndFulfill(prisma, reference) {
 
   const data = verification.data;
   if (data.status !== 'success') {
+    await prisma.dropPurchase.updateMany({
+      where: {
+        OR: [{ providerReference: reference }, { idempotencyKey: reference }],
+        paymentStatus: 'pending',
+      },
+      data: { paymentStatus: 'failed' },
+    });
     return {
       success: false,
       error: `Payment status: ${data.status}`,
@@ -328,4 +370,6 @@ module.exports = {
   processSuccessfulCharge,
   handlePaystackWebhook,
   verifyAndFulfill,
+  expireStalePendingPurchases,
+  PENDING_TTL_MS,
 };
