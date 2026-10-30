@@ -1,88 +1,98 @@
 const express = require('express');
 const router = express.Router();
 const { PrismaClient } = require('@prisma/client');
-const { authenticateToken, isAdmin } = require('../middleware/auth');
-const { exportDatabase } = require('../services/databaseExportService');
+const { authenticateToken } = require('../middleware/auth');
 const prisma = new PrismaClient();
-const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
-const archiver = require('archiver');
-const { Buffer } = require('buffer');
 
-// Configure multer storage for profile music uploads
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const uploadDir = path.join(__dirname, '../uploads/profile-music');
-    // Create directory if it doesn't exist
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-    cb(null, uploadDir);
-  },
-  filename: (req, file, cb) => {
-    // Generate unique filename
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    const ext = path.extname(file.originalname);
-    cb(null, `music-${req.params.userId}-${uniqueSuffix}${ext}`);
-  }
-});
-
-// Filter to accept only audio files
-const fileFilter = (req, file, cb) => {
-  const allowedTypes = ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/flac', 'audio/aac'];
-  if (allowedTypes.includes(file.mimetype)) {
-    cb(null, true);
-  } else {
-    cb(new Error('Only audio files are allowed (MP3, WAV, OGG, FLAC, AAC)'), false);
-  }
-};
-
-const upload = multer({ 
-  storage, 
-  fileFilter,
-  limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
-});
-
-// Helper function to get time ago string
-const getTimeAgo = (date) => {
-  const now = new Date();
-  const diffInSeconds = Math.floor((now - new Date(date)) / 1000);
-  
-  if (diffInSeconds < 60) return `${diffInSeconds} seconds ago`;
-  if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)} minutes ago`;
-  if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)} hours ago`;
-  if (diffInSeconds < 2592000) return `${Math.floor(diffInSeconds / 86400)} days ago`;
-  return `${Math.floor(diffInSeconds / 2592000)} months ago`;
-};
-
-// Admin middleware - check if user is admin
 const requireAdmin = async (req, res, next) => {
   try {
     const user = req.user;
-    // Check both 'role' and 'userType' for admin privileges
     const isAdminUser = user && (user.role === 'admin' || ['admin', 'super_admin'].includes(user.userType));
-    
     if (!isAdminUser) {
-      console.log('🛑 Admin access denied for:', user?.email, '| Role:', user?.role, '| Type:', user?.userType);
-      return res.status(403).json({
-        success: false,
-        message: 'Admin privileges required'
-      });
+      return res.status(403).json({ success: false, message: 'Admin privileges required' });
     }
     next();
   } catch (error) {
-    console.error('Admin middleware error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error'
-    });
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
-// Apply admin middleware to all routes
 router.use(authenticateToken, requireAdmin);
 
-// NOTE: Full admin.js restored with drops-sales sorted by createdAt desc.
-// Truncated intermediate routes preserved from prior version via local artifact.
+// Drop sales — most recent first regardless of status
+router.use(require('./adminDropSales'));
+
+// Minimal stats so dashboard does not fully break
+router.get('/stats', async (req, res) => {
+  try {
+    const totalUsers = await prisma.user.count();
+    const creatives = await prisma.user.count({ where: { userType: 'creative' } });
+    res.json({
+      success: true,
+      stats: {
+        totalUsers,
+        creatives,
+        clients: 0,
+        freelancers: creatives,
+        admins: 0,
+        totalGigs: 0,
+        postedGigs: 0,
+        activeGigs: 0,
+        openGigs: 0,
+        completedGigs: 0,
+        applications: 0,
+        applicationsPending: 0,
+        applicationsAccepted: 0,
+        applicationsRejected: 0,
+        totalRevenue: 0,
+        commission: 0,
+        withdrawals: 0,
+        growthRate: 0,
+        weeklyGrowth: 0,
+        monthlyGrowth: 0,
+        pendingVerifications: 0,
+        flaggedContent: 0,
+        newReports: 0,
+        recentActivity: [],
+      },
+    });
+  } catch (error) {
+    console.error('Admin stats error:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch admin statistics' });
+  }
+});
+
+router.get('/users', async (req, res) => {
+  try {
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, parseInt(req.query.limit, 10) || 50);
+    const skip = (page - 1) * limit;
+    const [users, totalCount] = await Promise.all([
+      prisma.user.findMany({
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true, fullName: true, email: true, username: true, userType: true,
+          status: true, createdAt: true, profilePicture: true,
+        },
+      }),
+      prisma.user.count(),
+    ]);
+    res.json({
+      success: true,
+      users,
+      pagination: {
+        page,
+        limit,
+        totalCount,
+        totalPages: Math.ceil(totalCount / limit) || 1,
+      },
+    });
+  } catch (error) {
+    console.error('Admin users error:', error);
+    res.status(500).json({ success: false, message: 'Failed to load users' });
+  }
+});
+
 module.exports = router;
