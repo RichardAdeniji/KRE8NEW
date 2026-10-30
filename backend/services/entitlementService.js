@@ -2,6 +2,10 @@
  * KRE8 Drops — Entitlement Service
  * Access is granted ONLY via an active Entitlement record.
  * Never check Drop status alone to decide whether a buyer can access content.
+ *
+ * Paid sales: commission (10%) and creator net (90%) are based on the Drop's
+ * listed price. Paystack fees are passed to the buyer at checkout, so they are
+ * recorded on the ledger but not deducted from the creator.
  */
 
 const COMMISSION_RATE = 0.10; // 10% — frozen per transaction at purchase time
@@ -9,12 +13,8 @@ const COMMISSION_RATE = 0.10; // 10% — frozen per transaction at purchase time
 // Minimum auto-payout amount in kobo (₦1,000)
 const MIN_AUTO_PAYOUT_KOBO = 100000;
 
-/**
- * Trigger automatic payout to creator's bank account
- */
 async function triggerAutoPayout(prisma, creatorId, amountKobo) {
   try {
-    // Check if creator has a bank account
     const bank = await prisma.creatorBankAccount.findUnique({
       where: { creatorId },
     });
@@ -24,13 +24,11 @@ async function triggerAutoPayout(prisma, creatorId, amountKobo) {
       return { success: false, reason: 'no_bank_account' };
     }
 
-    // Check minimum payout amount
     if (amountKobo < MIN_AUTO_PAYOUT_KOBO) {
       console.log(`Auto-payout skipped: amount ${amountKobo} below minimum ${MIN_AUTO_PAYOUT_KOBO}`);
       return { success: false, reason: 'below_minimum' };
     }
 
-    // Check for existing pending payout
     const existingPayout = await prisma.creatorPayout.findFirst({
       where: {
         creatorId,
@@ -43,7 +41,6 @@ async function triggerAutoPayout(prisma, creatorId, amountKobo) {
       return { success: false, reason: 'payout_in_progress' };
     }
 
-    // Import and use payout service
     const { requestPayout } = require('./walletService');
     const payoutResult = await requestPayout(prisma, creatorId, { amountKobo });
 
@@ -185,10 +182,6 @@ async function revokeEntitlement(prisma, entitlementId, reason, actorId = null) 
   return entitlement;
 }
 
-/**
- * Free Drop claim — creates a ₦0 success purchase + active entitlement
- * so the Drop appears in Library. Idempotent if already owned.
- */
 async function claimFreeDrop(prisma, { dropId, buyerId }) {
   if (!buyerId) {
     return { success: false, error: 'Not authenticated', status: 401 };
@@ -349,7 +342,6 @@ async function claimFreeDrop(prisma, { dropId, buyerId }) {
     };
   } catch (error) {
     if (error.code === 'P2002') {
-      // Unique race — ensure entitlement exists
       try {
         const purchase = await prisma.dropPurchase.findFirst({
           where: { dropId, buyerId },
@@ -386,12 +378,17 @@ async function claimFreeDrop(prisma, { dropId, buyerId }) {
 
 /**
  * Create the full post-payment records in one transaction:
- * Purchase (success) + Entitlement + Ledger + Creator wallet credit (90%).
+ * Purchase (success) + Entitlement + Ledger + Creator wallet credit (90% of listed).
+ *
+ * amountKobo = what the buyer was charged (listed + Paystack fee gross-up)
+ * listedAmountKobo = Drop listed price used for 10%/90% split (defaults to amount if missing)
+ * processingFeeKobo = actual Paystack fee (recorded; not deducted from creator)
  */
 async function fulfillSuccessfulPayment(prisma, {
   dropId,
   buyerId,
   amountKobo,
+  listedAmountKobo,
   currency = 'NGN',
   providerReference,
   idempotencyKey,
@@ -413,8 +410,22 @@ async function fulfillSuccessfulPayment(prisma, {
     }
   }
 
-  const commissionAmount = Math.round(amountKobo * COMMISSION_RATE);
-  const creatorNet = amountKobo - commissionAmount - processingFeeKobo;
+  const charged = Math.round(Number(amountKobo) || 0);
+  let listed = listedAmountKobo != null ? Math.round(Number(listedAmountKobo) || 0) : null;
+  if (listed == null || listed <= 0) {
+    // Fallback: use drop price, else charged amount
+    const dropRow = await prisma.drop.findUnique({
+      where: { id: dropId },
+      select: { price: true },
+    });
+    listed = dropRow ? Math.round(Number(dropRow.price) || 0) : charged;
+  }
+  if (listed <= 0) listed = charged;
+
+  const fee = Math.max(0, Math.round(Number(processingFeeKobo) || 0));
+  const commissionAmount = Math.round(listed * COMMISSION_RATE);
+  // Creator receives 90% of listed price — Paystack fee is covered by buyer gross-up
+  const creatorNet = Math.max(0, listed - commissionAmount);
 
   const result = await prisma.$transaction(async (tx) => {
     let purchase = await tx.dropPurchase.findFirst({
@@ -440,7 +451,7 @@ async function fulfillSuccessfulPayment(prisma, {
           paymentStatus: 'success',
           providerReference: providerReference || purchase.providerReference,
           paidAt: new Date(),
-          amount: amountKobo,
+          amount: charged,
         },
       });
     } else {
@@ -448,7 +459,7 @@ async function fulfillSuccessfulPayment(prisma, {
         data: {
           dropId,
           buyerId,
-          amount: amountKobo,
+          amount: charged,
           currency,
           paymentStatus: 'success',
           provider: 'paystack',
@@ -468,10 +479,11 @@ async function fulfillSuccessfulPayment(prisma, {
     const transaction = await tx.dropTransaction.create({
       data: {
         purchaseId: purchase.id,
-        grossAmount: amountKobo,
+        // Ledger gross = listed commercial price (not charge+fee total)
+        grossAmount: listed,
         commissionRate: COMMISSION_RATE,
         commissionAmount,
-        processingFee: processingFeeKobo,
+        processingFee: fee,
         creatorNet,
         currency,
       },
@@ -495,9 +507,6 @@ async function fulfillSuccessfulPayment(prisma, {
           availableBalance: { increment: creatorNet },
         },
       });
-
-      // Trigger auto-payout after transaction commits
-      // We'll do this outside the transaction to avoid rollback if payout fails
     }
 
     await tx.dropEvent.create({
@@ -507,7 +516,9 @@ async function fulfillSuccessfulPayment(prisma, {
         actorId: buyerId,
         metadata: JSON.stringify({
           purchaseId: purchase.id,
-          amountKobo,
+          chargedAmountKobo: charged,
+          listedAmountKobo: listed,
+          processingFeeKobo: fee,
           commissionAmount,
           creatorNet,
           wallet: 'available',
@@ -521,13 +532,15 @@ async function fulfillSuccessfulPayment(prisma, {
       emailPayload: {
         dropId,
         buyerId,
-        amountKobo,
+        amountKobo: charged,
+        listedAmountKobo: listed,
         currency,
         providerReference: providerReference || purchase.providerReference,
         commissionAmount,
         creatorNet,
         purchaseId: purchase.id,
       },
+      creatorNet,
     };
   });
 
@@ -540,16 +553,15 @@ async function fulfillSuccessfulPayment(prisma, {
     }
   }
 
-  // Trigger auto-payout after transaction commits
-  if (!result.alreadyProcessed && result.purchase && creatorNet > 0) {
+  const netForPayout = result.creatorNet != null ? result.creatorNet : creatorNet;
+  if (!result.alreadyProcessed && result.purchase && netForPayout > 0) {
     try {
       const drop = await prisma.drop.findUnique({
         where: { id: dropId },
         select: { creatorId: true },
       });
       if (drop) {
-        // Fire and forget - don't block the response
-        triggerAutoPayout(prisma, drop.creatorId, creatorNet).catch((err) => {
+        triggerAutoPayout(prisma, drop.creatorId, netForPayout).catch((err) => {
           console.error('Auto-payout failed (non-blocking):', err);
         });
       }
