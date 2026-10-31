@@ -200,8 +200,8 @@ const DropDetailPage = () => {
     const sales = drop._count?.purchases || drop.salesCount || 0;
     const msg =
       sales > 0
-        ? `Remove “${drop.title}”? It will leave public listings. Existing buyers keep access.`
-        : `Delete “${drop.title}” permanently? This cannot be undone.`;
+        ? `Remove "${drop.title}"? It will leave public listings. Existing buyers keep access.`
+        : `Delete "${drop.title}" permanently? This cannot be undone.`;
     if (!window.confirm(msg)) return;
 
     setOwnerBusy(true);
@@ -359,19 +359,19 @@ const DropDetailPage = () => {
 
             {contentAssets.length > 0 && !photoSet && (
               <div className="drop-includes">
-                <h3>What’s included</h3>
+                <h3>What is included</h3>
                 <ul>
                   {contentAssets.map((a) => (
                     <li key={a.id}>
                       <FaLock className="lock-icon" />
                       <span className="drop-includes-name">{a.fileName}</span>
-                      {a.fileSize && (
+                      {a.fileSize ? (
                         <span className="drops-muted drop-includes-size">
                           {(a.fileSize / (1024 * 1024)).toFixed(1)} MB
                         </span>
-                      )}
+                      ) : null}
                     </li>
-                  )}
+                  ))}
                 </ul>
               </div>
             )}
@@ -382,8 +382,8 @@ const DropDetailPage = () => {
             </div>
 
             <p className="drop-rights-note">
-              Buying grants personal access under the creator’s stated licence. Video & audio play
-              on KRE8 only (no downloads).
+              Buying grants personal access under the creator licence. Video and audio play on KRE8
+              only (no downloads).
             </p>
           </div>
         </div>
