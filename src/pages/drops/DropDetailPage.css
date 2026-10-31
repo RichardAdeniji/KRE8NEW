@@ -170,6 +170,34 @@
   max-width: 100%;
 }
 
+/* Owner manage actions (Edit / Delete) — profile → own drop */
+.drop-owner-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+@media (min-width: 480px) {
+  .drop-owner-actions {
+    flex-direction: row;
+  }
+
+  .drop-owner-actions .drop-cta-btn {
+    flex: 1;
+  }
+}
+
+.drop-cta-btn--danger {
+  color: #b91c1c !important;
+  border-color: #b91c1c !important;
+  background: #fff !important;
+}
+
+.drop-cta-btn--danger:hover:not(:disabled) {
+  background: #fef2f2 !important;
+}
+
 .drop-includes h3,
 .drop-description h3 {
   font-size: 0.78rem;
@@ -238,7 +266,7 @@
   line-height: 1.5;
 }
 
-/* Sticky purchase bar — phones only; full-width CTA (no second price) */
+/* Sticky purchase bar — phones only */
 .drop-sticky-bar {
   position: fixed;
   left: 0;
