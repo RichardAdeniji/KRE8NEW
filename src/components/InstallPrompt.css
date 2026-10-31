@@ -1,0 +1,111 @@
+.kre8-install {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  z-index: 90;
+  background: #fff;
+  border: 2px solid var(--color-ink, #1c1c1c);
+  border-radius: 16px;
+  box-shadow: 4px 4px 0 rgba(36, 132, 79, 0.18);
+  padding: 12px;
+  box-sizing: border-box;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+/* Only meaningful on phones; hide on wide screens as a safety net */
+@media (min-width: 768px) {
+  .kre8-install {
+    display: none !important;
+  }
+}
+
+.kre8-install-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.kre8-install-logo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  flex-shrink: 0;
+  border-radius: 10px;
+}
+
+.kre8-install-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kre8-install-copy strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-ink, #1c1c1c);
+  line-height: 1.2;
+}
+
+.kre8-install-copy span {
+  font-size: 12px;
+  color: var(--color-muted, #6b6a66);
+  line-height: 1.3;
+}
+
+.kre8-install-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.kre8-install-btn {
+  border: 2px solid var(--color-ink, #1c1c1c);
+  background: var(--color-leaf, #24844f);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kre8-install-btn:active {
+  transform: translateY(1px);
+}
+
+.kre8-install-x {
+  border: none;
+  background: transparent;
+  color: var(--color-muted, #6b6a66);
+  font-size: 22px;
+  line-height: 1;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+
+.kre8-install-ios-steps {
+  margin: 10px 0 0;
+  padding: 10px 10px 10px 28px;
+  background: #f4f1ec;
+  border-radius: 12px;
+  font-size: 13px;
+  color: var(--color-ink, #1c1c1c);
+  line-height: 1.45;
+}
+
+.kre8-install-ios-steps li + li {
+  margin-top: 6px;
+}
+
+.kre8-install-share {
+  display: inline-block;
+  font-size: 14px;
+  transform: rotate(90deg);
+  margin: 0 2px;
+}
