@@ -25,7 +25,6 @@ function xmlEscape(s) {
     .replace(/'/g, APOS);
 }
 
-/** loc + optional lastmod only (Google ignores changefreq/priority). */
 function urlEntry(loc, lastmod) {
   let out = '  <url>\n    <loc>' + xmlEscape(loc) + '</loc>\n';
   if (lastmod) {
@@ -53,7 +52,6 @@ function sitemapEntry(loc, lastmod) {
 function sendXml(res, body, maxAgeSec) {
   res.set('Content-Type', 'application/xml; charset=utf-8');
   res.set('Cache-Control', 'public, max-age=' + String(maxAgeSec || 3600));
-  // Allow Googlebot / tools to fetch without CORS issues from browser validators
   res.set('Access-Control-Allow-Origin', '*');
   res.send(body);
 }
@@ -83,7 +81,6 @@ function isValidHandle(username) {
   if (!handle) return null;
   if (handle.length < 2 || handle.length > 40) return null;
   if (handle.includes('@') || handle.includes('/') || handle.includes(' ')) return null;
-  // Prefer simple public handles
   if (!/^[a-zA-Z0-9._-]+$/.test(handle)) return null;
   return handle;
 }
@@ -95,9 +92,8 @@ function isValidSlug(slug) {
   return s;
 }
 
-// --- simple in-memory cache ---
 const cache = new Map();
-const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+const CACHE_TTL_MS = 60 * 60 * 1000;
 
 function getCache(key) {
   const hit = cache.get(key);
@@ -125,9 +121,6 @@ const STATIC_PATHS = [
   '/privacy',
 ];
 
-/**
- * GET /api/seo/sitemap.xml — sitemap index pointing at child sitemaps
- */
 router.get('/sitemap.xml', (req, res) => {
   const cached = getCache('index');
   if (cached) return sendXml(res, cached, 3600);
@@ -144,9 +137,6 @@ router.get('/sitemap.xml', (req, res) => {
   return sendXml(res, xml, 3600);
 });
 
-/**
- * Static public marketing / legal pages only.
- */
 router.get('/sitemaps/static.xml', (req, res) => {
   const cached = getCache('static');
   if (cached) return sendXml(res, cached, 86400);
@@ -161,9 +151,6 @@ router.get('/sitemaps/static.xml', (req, res) => {
   return sendXml(res, xml, 86400);
 });
 
-/**
- * Published blog articles only.
- */
 router.get('/sitemaps/blog.xml', async (req, res) => {
   try {
     const cached = getCache('blog');
@@ -201,10 +188,6 @@ router.get('/sitemaps/blog.xml', async (req, res) => {
   }
 });
 
-/**
- * Public creator profiles: valid username, active account, meaningful public surface.
- * Excludes suspended/banned and empty handles.
- */
 router.get('/sitemaps/profiles.xml', async (req, res) => {
   try {
     const cached = getCache('profiles');
@@ -212,29 +195,19 @@ router.get('/sitemaps/profiles.xml', async (req, res) => {
 
     let entries = '';
     try {
-      // Prefer users who look public: username set, not suspended, optional bio/avatar signal
+      // Public handles only. Skip suspended/banned when status is set.
       const users = await prisma.user.findMany({
         where: {
           username: { not: null },
           NOT: [{ username: '' }],
-          AND: [
-            {
-              OR: [{ status: 'active' }, { status: null }],
-            },
-            {
-              OR: [
-                { bio: { not: null } },
-                { profilePicture: { not: null } },
-                { userType: { in: ['creative', 'staff', 'admin', 'super_admin'] } },
-              ],
-            },
-          ],
+          OR: [{ status: 'active' }, { status: null }],
         },
         select: {
           username: true,
           updatedAt: true,
           bio: true,
           profilePicture: true,
+          fullName: true,
         },
         take: 10000,
         orderBy: { updatedAt: 'desc' },
@@ -246,10 +219,15 @@ router.get('/sitemaps/profiles.xml', async (req, res) => {
         if (!handle) continue;
         const key = handle.toLowerCase();
         if (seen.has(key)) continue;
-        seen.add(key);
 
-        // Skip ultra-empty profiles (no bio and no photo) unless they still match userType filter above
-        // The OR in the query already keeps creatives; still allow them.
+        // Prefer profiles with some public signal (name, bio, or avatar)
+        const hasSignal =
+          Boolean(String(u.bio || '').trim()) ||
+          Boolean(u.profilePicture) ||
+          Boolean(String(u.fullName || '').trim());
+        if (!hasSignal) continue;
+
+        seen.add(key);
         entries += urlEntry(SITE + '/profile/' + encodeURIComponent(handle), u.updatedAt);
       }
     } catch (e) {
@@ -265,10 +243,6 @@ router.get('/sitemaps/profiles.xml', async (req, res) => {
   }
 });
 
-/**
- * Public Drops: live or closed (still publicly viewable landing pages).
- * Excludes draft, scheduled, suspended, removed, missing slug.
- */
 router.get('/sitemaps/drops.xml', async (req, res) => {
   try {
     const cached = getCache('drops');
@@ -286,7 +260,6 @@ router.get('/sitemaps/drops.xml', async (req, res) => {
           slug: true,
           updatedAt: true,
           createdAt: true,
-          publishedAt: true,
         },
         take: 20000,
         orderBy: { updatedAt: 'desc' },
@@ -300,7 +273,7 @@ router.get('/sitemaps/drops.xml', async (req, res) => {
         seen.add(slug);
         entries += urlEntry(
           SITE + '/drops/' + encodeURIComponent(slug),
-          d.updatedAt || d.publishedAt || d.createdAt
+          d.updatedAt || d.createdAt
         );
       }
     } catch (e) {
@@ -316,7 +289,6 @@ router.get('/sitemaps/drops.xml', async (req, res) => {
   }
 });
 
-/** Debug/stats — not for Google */
 router.get('/sitemap-stats', async (req, res) => {
   try {
     let blog = 0;
