@@ -18,8 +18,16 @@ import RequireAuth from './components/RequireAuth';
 import Navbar from './components/Navbar';
 import BottomNav from './components/BottomNav';
 import InstallPrompt from './components/InstallPrompt';
+import SeoJsonLd from './components/SeoJsonLd';
 import { wakeBackend } from './utils/wakeBackend';
 import { loginPath } from './utils/authRedirect';
+import {
+  DEFAULT_TITLE,
+  DEFAULT_DESCRIPTION,
+  DEFAULT_OG_IMAGE,
+  SITE_URL,
+  TWITTER_HANDLE,
+} from './seo/siteSeo';
 
 const Profile = lazy(() => import('./pages/Profile'));
 const AuthCallback = lazy(() => import('./pages/AuthCallback'));
@@ -190,9 +198,6 @@ function authOnly(element) {
   return <RequireAuth>{element}</RequireAuth>;
 }
 
-const DEFAULT_DESC =
-  'KRE8 helps Nigerian creators turn music, videos and other digital work into income. Share exclusive content and get paid by the people who want it.';
-
 function App() {
   useEffect(() => {
     wakeBackend();
@@ -201,30 +206,31 @@ function App() {
   return (
     <HelmetProvider>
       <Helmet
-        defaultTitle="KRE8 — Create. Share. Get Paid."
+        defaultTitle={DEFAULT_TITLE}
         titleTemplate="%s | KRE8"
       >
         <html lang="en" />
-        <meta name="description" content={DEFAULT_DESC} />
+        <meta name="description" content={DEFAULT_DESCRIPTION} />
         <meta
           name="keywords"
           content="KRE8, Nigerian creators, content monetisation, sell digital content, music, videos, Drops, Create Share Get Paid"
         />
-        <meta name="robots" content="index, follow, max-image-preview:large" />
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="KRE8" />
         <meta property="og:locale" content="en_NG" />
-        <meta property="og:title" content="KRE8 — Create. Share. Get Paid." />
-        <meta property="og:description" content={DEFAULT_DESC} />
-        <meta property="og:url" content="https://kre8.ng/" />
-        <meta property="og:image" content="https://kre8.ng/og-image.png" />
+        <meta property="og:title" content={DEFAULT_TITLE} />
+        <meta property="og:description" content={DEFAULT_DESCRIPTION} />
+        <meta property="og:url" content={`${SITE_URL}/`} />
+        <meta property="og:image" content={DEFAULT_OG_IMAGE} />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:site" content="@usekre8" />
-        <meta name="twitter:title" content="KRE8 — Create. Share. Get Paid." />
-        <meta name="twitter:description" content={DEFAULT_DESC} />
-        <meta name="twitter:image" content="https://kre8.ng/og-image.png" />
-        <link rel="canonical" href="https://kre8.ng/" />
+        <meta name="twitter:site" content={TWITTER_HANDLE} />
+        <meta name="twitter:title" content={DEFAULT_TITLE} />
+        <meta name="twitter:description" content={DEFAULT_DESCRIPTION} />
+        <meta name="twitter:image" content={DEFAULT_OG_IMAGE} />
+        <link rel="canonical" href={`${SITE_URL}/`} />
       </Helmet>
+      <SeoJsonLd />
       <UserProvider>
         <NotificationProvider>
           <Router>
