@@ -43,7 +43,6 @@ const DropDetailPage = lazy(() => import('./pages/drops/DropDetailPage'));
 const DropSuccessPage = lazy(() => import('./pages/drops/DropSuccessPage'));
 const LibraryPage = lazy(() => import('./pages/drops/LibraryPage'));
 const CreateDropPage = lazy(() => import('./pages/drops/CreateDropPage'));
-const MyDropsPage = lazy(() => import('./pages/drops/MyDropsPage'));
 const DropsPage = lazy(() => import('./pages/drops/DropsPage'));
 const EditDropPage = lazy(() => import('./pages/drops/EditDropPage'));
 const WalletPage = lazy(() => import('./pages/drops/WalletPage'));
@@ -171,7 +170,7 @@ const ConditionalFooter = () => {
     '/login', '/signup', '/register', '/auth', '/forgot-password', '/reset-password',
     '/complete-profile', '/choose-type', '/auth/callback', '/admin/login', '/admin/signup',
     '/admin/dashboard', '/admin/drop-sales', '/terms', '/privacy', '/contact', '/about',
-    '/founders', '/browse-creatives', '/blog', '/error', '/library', '/drops', '/my-drops', '/home', '/wallet',
+    '/founders', '/browse-creatives', '/blog', '/error', '/library', '/drops', '/home', '/wallet',
     '/profile', '/p/',
   ];
   if (isMobile || noFooterPages.some(page => pathname.startsWith(page))) return null;
@@ -265,7 +264,7 @@ function App() {
                 <Route path="/drops" element={staffOnly(<DropsPage />)} />
                 <Route path="/drops/create" element={staffOnly(<CreateDropPage />)} />
                 <Route path="/drops/:id/edit" element={staffOnly(<EditDropPage />)} />
-                <Route path="/my-drops" element={staffOnly(<MyDropsPage />)} />
+                <Route path="/my-drops" element={<Navigate to="/profile" replace />} />
                 <Route path="/wallet" element={staffOnly(<WalletPage />)} />
                 <Route path="/drops/:slug/success" element={authOnly(<DropSuccessPage />)} />
                 <Route path="/drops/:slug" element={<DropDetailPage />} />
