@@ -11,7 +11,8 @@ import {
   startCheckout,
   canPurchase,
   claimFreeDrop,
-  getAssetDownloadUrl,
+  getAssetStreamUrl,
+  deleteDrop,
 } from '../../utils/dropsApi';
 import { formatDropPrice } from '../../utils/money';
 import { loginPath } from '../../utils/authRedirect';
@@ -70,8 +71,9 @@ function DetailPhotoGallery({ drop, hasAccess }) {
       if (canSee && assets.length) {
         for (const a of assets) {
           try {
-            const dl = await getAssetDownloadUrl(drop.id, a.id);
-            if (dl?.success && dl.url) resolved.push(dl.url);
+            const stream = await getAssetStreamUrl(drop.id, a.id);
+            if (stream?.success && stream.url) resolved.push(stream.url);
+            else if (a.thumbnailUrl) resolved.push(a.thumbnailUrl);
           } catch {
             /* skip */
           }
@@ -108,6 +110,7 @@ const DropDetailPage = () => {
   const [drop, setDrop] = useState(null);
   const [loading, setLoading] = useState(true);
   const [buying, setBuying] = useState(false);
+  const [ownerBusy, setOwnerBusy] = useState(false);
   const [purchaseState, setPurchaseState] = useState(null);
 
   const load = useCallback(async () => {
@@ -192,6 +195,32 @@ const DropDetailPage = () => {
     }
   };
 
+  const handleOwnerDelete = async () => {
+    if (!drop) return;
+    const sales = drop._count?.purchases || drop.salesCount || 0;
+    const msg =
+      sales > 0
+        ? `Remove “${drop.title}”? It will leave public listings. Existing buyers keep access.`
+        : `Delete “${drop.title}” permanently? This cannot be undone.`;
+    if (!window.confirm(msg)) return;
+
+    setOwnerBusy(true);
+    try {
+      const data = await deleteDrop(drop.id);
+      if (data.success) {
+        toast.success(data.message || 'Drop deleted');
+        navigate('/profile', { replace: true });
+      } else {
+        toast.error(data.error || data.message || 'Delete failed');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Delete failed');
+    } finally {
+      setOwnerBusy(false);
+    }
+  };
+
   if (loading || authLoading) {
     return (
       <div className="drops-page drop-detail-page">
@@ -208,6 +237,7 @@ const DropDetailPage = () => {
   const priceLabel = formatDropPrice(drop.price);
   const isFree = !(Number(drop.price) > 0);
   const photoSet = isPhotoDrop(drop);
+  const isOwner = purchaseState === 'own';
 
   const primaryLabel = buying
     ? isFree
@@ -224,10 +254,25 @@ const DropDetailPage = () => {
           <FaCheckCircle /> View in Library
         </Link>
       )}
-      {purchaseState === 'own' && (
-        <button type="button" className="drops-btn drops-btn-secondary drop-cta-btn" disabled>
-          This is your Drop
-        </button>
+      {isOwner && (
+        <div className="drop-owner-actions">
+          {drop.status !== 'removed' && (
+            <Link
+              to={`/drops/${drop.id}/edit`}
+              className="drops-btn drops-btn-primary drop-cta-btn"
+            >
+              Edit Drop
+            </Link>
+          )}
+          <button
+            type="button"
+            className="drops-btn drops-btn-secondary drop-cta-btn drop-cta-btn--danger"
+            onClick={handleOwnerDelete}
+            disabled={ownerBusy}
+          >
+            {ownerBusy ? 'Deleting…' : 'Delete'}
+          </button>
+        </div>
       )}
       {purchaseState === 'closed' && (
         <button type="button" className="drops-btn drops-btn-secondary drop-cta-btn" disabled>
@@ -326,7 +371,7 @@ const DropDetailPage = () => {
                         </span>
                       )}
                     </li>
-                  ))}
+                  )}
                 </ul>
               </div>
             )}
@@ -338,14 +383,13 @@ const DropDetailPage = () => {
 
             <p className="drop-rights-note">
               Buying grants personal access under the creator’s stated licence. Video & audio play
-              on KRE8 only (no downloads). Photo sets can be viewed as a gallery; downloads follow
-              KRE8 policy.
+              on KRE8 only (no downloads).
             </p>
           </div>
         </div>
       </div>
 
-      <div className="drop-sticky-bar" aria-label="Purchase">
+      <div className="drop-sticky-bar" aria-label={isOwner ? 'Manage Drop' : 'Purchase'}>
         <div className="drop-sticky-cta">{cta}</div>
       </div>
     </div>
