@@ -31,6 +31,6 @@ Disallow: /auth?
 # Prefer canonical host
 Host: https://kre8.ng
 
-# Sitemaps
+# Primary sitemap index (lists static + blog + profiles + drops children)
 Sitemap: https://kre8.ng/sitemap.xml
 Sitemap: https://kre8-backend.onrender.com/api/seo/sitemap.xml
