@@ -1,6 +1,11 @@
 User-agent: *
 Allow: /
 
+# Assets must remain crawlable (logos, OG image, CSS/JS)
+Allow: /Logo.png
+Allow: /og-image.png
+Allow: /static/
+
 # Private app shells and authenticated surfaces
 Disallow: /admin
 Disallow: /admin/
@@ -21,11 +26,11 @@ Disallow: /signup
 Disallow: /register
 Disallow: /forgot-password
 Disallow: /reset-password
+Disallow: /auth?
 
 # Prefer canonical host
 Host: https://kre8.ng
 
-# Static core URLs
+# Sitemaps
 Sitemap: https://kre8.ng/sitemap.xml
-# Dynamic: blog posts, public profiles, live drops
 Sitemap: https://kre8-backend.onrender.com/api/seo/sitemap.xml
