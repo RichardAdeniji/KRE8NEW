@@ -45,7 +45,7 @@ function pillHeader() {
           </a>
         </td>
         <td align="right" style="padding:10px 18px;vertical-align:middle;font-size:13px;">
-          <a href="https://kre8.ng/gigs" style="color:${COLORS.muted};text-decoration:none;">Browse Jobs</a>
+          <a href="https://kre8.ng/browse-creatives" style="color:${COLORS.muted};text-decoration:none;">Browse creators</a>
         </td>
       </tr>
     </table>
@@ -61,15 +61,15 @@ function footerBlock(unsubscribeEmail) {
     <p style="margin:0 0 8px;font-size:13px;color:${COLORS.muted};">
       <a href="https://kre8.ng/about" style="color:${COLORS.muted};text-decoration:none;">About</a>
       &nbsp;·&nbsp;
-      <a href="https://kre8.ng/gigs" style="color:${COLORS.muted};text-decoration:none;">Jobs</a>
+      <a href="https://kre8.ng/browse-creatives" style="color:${COLORS.muted};text-decoration:none;">Creators</a>
       &nbsp;·&nbsp;
-      <a href="https://kre8.ng/settings" style="color:${COLORS.muted};text-decoration:none;">Preferences</a>
+      <a href="https://kre8.ng/home" style="color:${COLORS.muted};text-decoration:none;">Feed</a>
       &nbsp;·&nbsp;
       ${unsub}
     </p>
     <p style="margin:0;font-size:12px;line-height:1.5;color:${COLORS.faint};">
       © 2026 KRE8 by MONARCHLTD. All rights reserved.<br>
-      You received this because you have a KRE8 account.
+      Create. Share. Get Paid. — You received this because you have a KRE8 account.
     </p>
   `;
 }
@@ -340,7 +340,7 @@ async function sendApplicationRejectedEmail(application) {
       <p style="margin:0 0 16px;font-size:22px;line-height:1.25;letter-spacing:-0.03em;font-weight:800;color:${COLORS.ink};">An update on ${escapeHtml(application.gig.title)}.</p>
       ${infoCard(`<strong>Gig:</strong> ${escapeHtml(application.gig.title)}`)}
       <p style="margin:0 0 8px;">They went with someone else for this one.</p>
-      ${primaryButton('https://kre8.ng/gigs', 'Browse more gigs')}
+      ${primaryButton('https://kre8.ng/browse-creatives', 'Browse creators')}
     `;
     const html = createKRE8EmailTemplate(content, applicant.fullName, {
       previewText: `Update on your application for ${application.gig.title}.`,
