@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { FaInstagram, FaXTwitter, FaEnvelope, FaWhatsapp } from 'react-icons/fa6';
+import { DEFAULT_TITLE, DEFAULT_DESCRIPTION, SITE_URL, DEFAULT_OG_IMAGE } from '../seo/siteSeo';
 import './Landing.css';
 
 const LOGO_SRC = '/Logo.png?v=20261029';
@@ -13,16 +14,16 @@ const Landing = () => {
   return (
     <div className="lp">
       <Helmet>
-        <title>Create. Share. Get Paid. Monetise content in Nigeria</title>
-        <meta
-          name="description"
-          content="KRE8 is building a content monetisation platform for Nigerian content creators. Share exclusive music, videos and other content and get paid by fans who want access."
-        />
-        <meta property="og:title" content="KRE8 | Create what they love. Get paid for it." />
-        <meta
-          property="og:description"
-          content="A simpler way for Nigerian creators to share exclusive music, videos and other content with fans who want access."
-        />
+        <title>{DEFAULT_TITLE}</title>
+        <meta name="description" content={DEFAULT_DESCRIPTION} />
+        <link rel="canonical" href={`${SITE_URL}/`} />
+        <meta property="og:title" content={DEFAULT_TITLE} />
+        <meta property="og:description" content={DEFAULT_DESCRIPTION} />
+        <meta property="og:url" content={`${SITE_URL}/`} />
+        <meta property="og:image" content={DEFAULT_OG_IMAGE} />
+        <meta name="twitter:title" content={DEFAULT_TITLE} />
+        <meta name="twitter:description" content={DEFAULT_DESCRIPTION} />
+        <meta name="twitter:image" content={DEFAULT_OG_IMAGE} />
       </Helmet>
 
       <nav className="lp-nav" aria-label="Landing">
@@ -44,7 +45,7 @@ const Landing = () => {
               Create what they love. <em>Get paid for it.</em>
             </h1>
             <p className="lp-lead">
-              Is that idea or concept to good for people to experience for free? Give them a way to pay for it. KRE8 has built
+              Is that idea or concept too good for people to experience for free? Give them a way to pay for it. KRE8 has built
               a simpler way for creators to share exclusive music, videos and other content with fans
               who want access.
             </p>
@@ -266,9 +267,6 @@ const Landing = () => {
           <nav className="lp-fg-col" aria-label="Explore">
             <h4>Explore</h4>
             <ul>
-              <li>
-                <Link to="/gigs">Find Work</Link>
-              </li>
               <li>
                 <Link to="/browse-creatives">Browse Creatives</Link>
               </li>
