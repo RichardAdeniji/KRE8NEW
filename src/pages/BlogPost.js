@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useUser } from '../context/UserContext';
 import { buildApiUrl } from '../utils/api';
+import { SITE_URL, ORGANIZATION_ID } from '../seo/siteSeo';
 import './Blog.css';
 
 const TOPICS = {
@@ -24,7 +25,6 @@ const authHeaders = () => {
   };
 };
 
-/** Turn plain-text body into readable paragraphs (keeps intentional blank lines). */
 function renderBody(body) {
   const text = String(body || '').trim();
   if (!text) {
@@ -88,10 +88,39 @@ const BlogPost = () => {
     : '';
 
   const postPath = post ? `/blog/${post.slug || post.id}` : `/blog/${slug || ''}`;
-  const postUrl = `https://kre8.ng${postPath}`;
+  const postUrl = `${SITE_URL}${postPath}`;
   const desc =
     (post && (post.excerpt || String(post.body || '').slice(0, 155))) ||
     'Stories and tips for Nigerian creators on KRE8.';
+
+  const articleLd =
+    post && post.status !== 'draft'
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'Article',
+          headline: post.title,
+          description: desc,
+          image: post.cover ? [post.cover] : undefined,
+          datePublished: post.publishedAt || post.date || undefined,
+          dateModified: post.updatedAt || post.publishedAt || post.date || undefined,
+          author: post.author
+            ? { '@type': 'Person', name: post.author }
+            : { '@type': 'Organization', name: 'KRE8' },
+          publisher: {
+            '@type': 'Organization',
+            '@id': ORGANIZATION_ID,
+            name: 'KRE8',
+            logo: {
+              '@type': 'ImageObject',
+              url: `${SITE_URL}/Logo.png`,
+            },
+          },
+          mainEntityOfPage: {
+            '@type': 'WebPage',
+            '@id': postUrl,
+          },
+        }
+      : null;
 
   return (
     <div className="blog-page">
@@ -117,6 +146,9 @@ const BlogPost = () => {
             <meta name="twitter:description" content={desc} />
             {post.cover && <meta name="twitter:image" content={post.cover} />}
           </>
+        )}
+        {articleLd && (
+          <script type="application/ld+json">{JSON.stringify(articleLd)}</script>
         )}
       </Helmet>
 
@@ -177,8 +209,8 @@ const BlogPost = () => {
               <Link to="/blog" className="blog-btn blog-btn--alt">
                 ← More stories
               </Link>
-              <Link to="/gigs" className="blog-btn">
-                Browse jobs
+              <Link to="/browse-creatives" className="blog-btn">
+                Browse creators
               </Link>
             </footer>
           </article>
