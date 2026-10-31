@@ -14,10 +14,15 @@
   margin: 0 auto;
 }
 
-/* Only meaningful on phones; hide on wide screens as a safety net */
+/* Desktop: bottom-right, clear of bottom nav */
 @media (min-width: 768px) {
   .kre8-install {
-    display: none !important;
+    left: auto;
+    right: 24px;
+    bottom: 24px;
+    margin: 0;
+    width: 380px;
+    max-width: calc(100vw - 48px);
   }
 }
 
@@ -101,11 +106,4 @@
 
 .kre8-install-ios-steps li + li {
   margin-top: 6px;
-}
-
-.kre8-install-share {
-  display: inline-block;
-  font-size: 14px;
-  transform: rotate(90deg);
-  margin: 0 2px;
 }
