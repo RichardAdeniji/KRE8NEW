@@ -17,6 +17,7 @@ import RequireStaff from './components/RequireStaff';
 import RequireAuth from './components/RequireAuth';
 import Navbar from './components/Navbar';
 import BottomNav from './components/BottomNav';
+import InstallPrompt from './components/InstallPrompt';
 import { wakeBackend } from './utils/wakeBackend';
 import { loginPath } from './utils/authRedirect';
 
@@ -275,6 +276,7 @@ function App() {
               </Suspense>
               </RequireProfile>
               <ConditionalBottomNav />
+              <InstallPrompt />
             </div>
             <ConditionalFooter />
           </Router>
