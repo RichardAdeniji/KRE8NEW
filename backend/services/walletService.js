@@ -1,8 +1,9 @@
 /**
  * KRE8 Drops — Creator wallet (bank + Paystack Transfer payouts)
  *
- * Purchase flow already credits CreatorBalance (see entitlementService).
- * This module: saved bank account, name enquiry, withdraw to NGN account.
+ * On each paid sale, entitlementService triggers an auto-transfer of the
+ * creator's 90% to their saved bank (when amount ≥ min and bank is set).
+ * Manual withdraw remains a fallback for residual balance.
  */
 
 const axios = require('axios');
@@ -11,7 +12,7 @@ const { getOrCreateBalance } = require('./creatorEarningsService');
 
 const PAYSTACK_BASE = 'https://api.paystack.co';
 
-/** Minimum withdrawal in kobo (₦100). Override with DROPS_MIN_WITHDRAWAL_KOBO. */
+/** Minimum withdrawal / auto-payout in kobo (₦100). Override with DROPS_MIN_WITHDRAWAL_KOBO. */
 const MIN_WITHDRAWAL_KOBO = parseInt(process.env.DROPS_MIN_WITHDRAWAL_KOBO || '10000', 10);
 
 function getSecretKey() {
@@ -34,9 +35,6 @@ async function paystack(method, path, body) {
   return res.data;
 }
 
-/**
- * List Nigerian banks from Paystack (cached lightly by caller if needed).
- */
 async function listBanks() {
   try {
     const data = await paystack('GET', '/bank?country=nigeria&perPage=100');
@@ -58,9 +56,6 @@ async function listBanks() {
   }
 }
 
-/**
- * Resolve account name (Paystack resolve account number).
- */
 async function resolveAccount({ accountNumber, bankCode }) {
   if (!accountNumber || !bankCode) {
     return { success: false, error: 'accountNumber and bankCode are required', status: 400 };
@@ -94,9 +89,6 @@ async function resolveAccount({ accountNumber, bankCode }) {
   }
 }
 
-/**
- * Save / update creator bank account + create Paystack transfer recipient.
- */
 async function saveBankAccount(prisma, creatorId, { bankCode, bankName, accountNumber, accountName }) {
   const resolved = await resolveAccount({ accountNumber, bankCode });
   if (!resolved.success) return resolved;
@@ -158,9 +150,11 @@ async function getBankAccount(prisma, creatorId) {
 }
 
 /**
- * Request withdrawal of available balance to saved bank account.
+ * Request payout of available balance to saved bank account.
+ * @param {{ amountKobo?: number, allowConcurrent?: boolean, reason?: string }} options
+ *   allowConcurrent — true for per-sale auto-payouts (skip single-open-payout lock)
  */
-async function requestPayout(prisma, creatorId, { amountKobo } = {}) {
+async function requestPayout(prisma, creatorId, { amountKobo, allowConcurrent = false, reason } = {}) {
   const balance = await getOrCreateBalance(prisma, creatorId);
   const bank = await prisma.creatorBankAccount.findUnique({ where: { creatorId } });
 
@@ -169,6 +163,7 @@ async function requestPayout(prisma, creatorId, { amountKobo } = {}) {
       success: false,
       error: 'Add and verify a Nigerian bank account before withdrawing',
       status: 400,
+      reason: 'no_bank_account',
     };
   }
 
@@ -183,8 +178,9 @@ async function requestPayout(prisma, creatorId, { amountKobo } = {}) {
   if (amount < MIN_WITHDRAWAL_KOBO) {
     return {
       success: false,
-      error: `Minimum withdrawal is ₦${(MIN_WITHDRAWAL_KOBO / 100).toLocaleString()}`,
+      error: `Minimum payout is ₦${(MIN_WITHDRAWAL_KOBO / 100).toLocaleString()}`,
       status: 400,
+      reason: 'below_minimum',
     };
   }
   if (amount > balance.availableBalance) {
@@ -195,24 +191,26 @@ async function requestPayout(prisma, creatorId, { amountKobo } = {}) {
     };
   }
 
-  // Only one open payout at a time
-  const open = await prisma.creatorPayout.findFirst({
-    where: {
-      creatorId,
-      status: { in: ['pending', 'processing'] },
-    },
-  });
-  if (open) {
-    return {
-      success: false,
-      error: 'You already have a payout in progress',
-      status: 400,
-    };
+  if (!allowConcurrent) {
+    const open = await prisma.creatorPayout.findFirst({
+      where: {
+        creatorId,
+        status: { in: ['pending', 'processing'] },
+      },
+    });
+    if (open) {
+      return {
+        success: false,
+        error: 'You already have a payout in progress',
+        status: 400,
+        reason: 'payout_in_progress',
+      };
+    }
   }
 
   const reference = `kre8_po_${creatorId.slice(0, 8)}_${randomUUID().slice(0, 10)}`;
+  const transferReason = reason || 'KRE8 Drops creator payout';
 
-  // Lock funds: available → reserved via payout row + decrement available
   const payout = await prisma.$transaction(async (tx) => {
     const bal = await tx.creatorBalance.findUnique({ where: { creatorId } });
     if (!bal || bal.availableBalance < amount) {
@@ -248,14 +246,13 @@ async function requestPayout(prisma, creatorId, { amountKobo } = {}) {
     return { success: false, error: 'Insufficient available balance', status: 400 };
   }
 
-  // Call Paystack Transfer
   try {
     const transfer = await paystack('POST', '/transfer', {
       source: 'balance',
       amount,
       reference,
       recipient: bank.paystackRecipientCode,
-      reason: 'KRE8 Drops creator payout',
+      reason: transferReason,
     });
 
     if (!transfer.status) {
@@ -270,9 +267,7 @@ async function requestPayout(prisma, creatorId, { amountKobo } = {}) {
     const transferCode = transfer.data?.transfer_code || transfer.data?.reference || reference;
     const statusFromProvider = (transfer.data?.status || '').toLowerCase();
 
-    // Paystack may return success | pending | otp etc.
     if (statusFromProvider === 'success' || statusFromProvider === 'pending' || transfer.status) {
-      // Keep processing until webhook/confirm; for success mark paid
       if (statusFromProvider === 'success') {
         await prisma.$transaction(async (tx) => {
           await tx.creatorPayout.update({
@@ -330,7 +325,6 @@ async function failPayout(prisma, payoutId, creatorId, amount, reason) {
         processedAt: new Date(),
       },
     });
-    // Return funds to available
     await tx.creatorBalance.update({
       where: { creatorId },
       data: { availableBalance: { increment: amount } },
