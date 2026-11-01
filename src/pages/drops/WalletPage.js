@@ -25,7 +25,7 @@ const WalletPage = () => {
   const [banks, setBanks] = useState([]);
   const [bank, setBank] = useState(null);
   const [payouts, setPayouts] = useState([]);
-  const [minWithdrawal, setMinWithdrawal] = useState(100000);
+  const [minWithdrawal, setMinWithdrawal] = useState(10000);
   const [bankForm, setBankForm] = useState({
     bankCode: '',
     bankName: '',
@@ -158,8 +158,8 @@ const WalletPage = () => {
   };
 
   const handleWithdraw = async () => {
-    const available = earnings?.balance?.availableBalance || 0;
-    if (available < minWithdrawal) {
+    const residual = earnings?.balance?.availableBalance || 0;
+    if (residual < minWithdrawal) {
       toast.error(`Minimum withdrawal is ${formatNaira(minWithdrawal)}`);
       return;
     }
@@ -169,7 +169,7 @@ const WalletPage = () => {
     }
     if (
       !window.confirm(
-        `Withdraw ${formatNaira(available)} to ${bank.accountName} (${bank.accountNumber})?`
+        `Withdraw ${formatNaira(residual)} to ${bank.accountName} (${bank.accountNumber})?`
       )
     ) {
       return;
@@ -188,11 +188,22 @@ const WalletPage = () => {
     }
   };
 
-  const available = earnings?.balance?.availableBalance || 0;
-  const canWithdraw = !walletBusy && !!bank && available >= minWithdrawal;
+  const residualAvailable = earnings?.balance?.availableBalance || 0;
+  const totalEarned =
+    earnings?.lifetime?.creatorNet != null
+      ? Number(earnings.lifetime.creatorNet) || 0
+      : Number(earnings?.balance?.totalEarned) ||
+        (Number(earnings?.balance?.pendingBalance) || 0) +
+          residualAvailable +
+          (Number(earnings?.balance?.paidBalance) || 0);
+  const canWithdraw = !walletBusy && !!bank && residualAvailable >= minWithdrawal;
   let why = '';
-  if (!bank) why = 'Save a bank account to withdraw.';
-  else if (available < minWithdrawal) why = `Minimum withdrawal is ${formatNaira(minWithdrawal)}.`;
+  if (!bank) why = 'Save a bank account so sales can be paid out automatically.';
+  else if (residualAvailable < minWithdrawal && residualAvailable > 0) {
+    why = `Residual balance is below the ${formatNaira(minWithdrawal)} minimum.`;
+  } else if (residualAvailable <= 0) {
+    why = 'Sales are paid to your bank automatically when a bank account is saved.';
+  }
 
   if (authLoading || loading) {
     return (
@@ -215,34 +226,30 @@ const WalletPage = () => {
           Your <span className="drops-headline-highlight">Wallet</span>
         </h1>
         <p className="drops-lead">
-          Earnings from your Drops. You keep 90% of every sale, and you can withdraw to a Nigerian
-          bank account.
+          You keep 90% of every Drop sale. With a bank account saved, your share is sent to your bank
+          automatically after each sale.
         </p>
 
         <div className="wallet-bal" role="list" aria-label="Balances">
-          <div className="wallet-earn" role="listitem">
-            <div className="wallet-earn-l">Pending</div>
-            <div className="wallet-earn-v">
-              {formatNaira(earnings?.balance?.pendingBalance || 0)}
-            </div>
-          </div>
           <div className="wallet-earn wallet-earn--av" role="listitem">
-            <div className="wallet-earn-l">Available</div>
-            <div className="wallet-earn-v">{formatNaira(available)}</div>
+            <div className="wallet-earn-l">Total earned</div>
+            <div className="wallet-earn-v">{formatNaira(totalEarned)}</div>
+          </div>
+          <div className="wallet-earn" role="listitem">
+            <div className="wallet-earn-l">Sales</div>
+            <div className="wallet-earn-v">{earnings?.lifetime?.salesCount || 0}</div>
           </div>
           <div className="wallet-earn wallet-earn--life" role="listitem">
-            <div className="wallet-earn-l">Lifetime sales</div>
-            <div className="wallet-earn-v">
-              {earnings?.lifetime?.salesCount || 0} ·{' '}
-              {formatNaira(earnings?.lifetime?.creatorNet || 0)}
-            </div>
+            <div className="wallet-earn-l">In wallet</div>
+            <div className="wallet-earn-v">{formatNaira(residualAvailable)}</div>
           </div>
         </div>
 
         <section className="wallet-sec" aria-labelledby="h-bank">
           <h2 id="h-bank">Bank account</h2>
           <p className="wallet-help">
-            Use a Nigerian account number (NUBAN). Your name is verified with Paystack.
+            Save a Nigerian account (NUBAN) so KRE8 can pay your 90% share after each sale. Your name
+            is verified with Paystack.
           </p>
           <div className="wallet-card">
             <label className="wallet-fl bank-search-label" ref={bankSearchRef}>
@@ -338,23 +345,26 @@ const WalletPage = () => {
           </div>
         </section>
 
-        <section className="wallet-sec" aria-labelledby="h-wd">
-          <h2 id="h-wd">Withdraw</h2>
-          <p className="wallet-help">
-            Withdrawals are requested manually. The minimum is {formatNaira(minWithdrawal)}.
-          </p>
-          <div className="wallet-card">
-            <button
-              type="button"
-              className="wallet-btn wallet-btn--p wallet-btn--big"
-              onClick={handleWithdraw}
-              disabled={!canWithdraw}
-            >
-              Withdraw {formatNaira(available)}
-            </button>
-            {why ? <p className="wallet-why">{why}</p> : null}
-          </div>
-        </section>
+        {residualAvailable > 0 ? (
+          <section className="wallet-sec" aria-labelledby="h-wd">
+            <h2 id="h-wd">Residual balance</h2>
+            <p className="wallet-help">
+              Amount still in your KRE8 wallet (for example before a bank was saved, or under the
+              auto-payout minimum). You can withdraw when it reaches {formatNaira(minWithdrawal)}.
+            </p>
+            <div className="wallet-card">
+              <button
+                type="button"
+                className="wallet-btn wallet-btn--p wallet-btn--big"
+                onClick={handleWithdraw}
+                disabled={!canWithdraw}
+              >
+                Withdraw {formatNaira(residualAvailable)}
+              </button>
+              {why ? <p className="wallet-why">{why}</p> : null}
+            </div>
+          </section>
+        ) : null}
 
         {payouts.length > 0 ? (
           <section className="wallet-sec" aria-labelledby="h-ph">
@@ -381,7 +391,7 @@ const WalletPage = () => {
         ) : null}
 
         <p className="wallet-foot">
-          Manage listings on <Link to="/my-drops">My Drops</Link>.
+          Manage your Drops from your <Link to="/profile">profile</Link>.
         </p>
       </div>
     </div>
