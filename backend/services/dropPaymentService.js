@@ -4,6 +4,10 @@
  * Buyer is charged listed price + estimated Paystack local fee so that
  * settlement ≈ listed price. Platform 10% and creator 90% are computed on
  * the listed price (not eroded by gateway fees).
+ *
+ * Webhooks:
+ * - charge.success → grant access + credit creator + auto-transfer
+ * - transfer.success / transfer.failed / transfer.reversed → update CreatorPayout
  */
 
 const crypto = require('crypto');
@@ -292,6 +296,131 @@ async function processSuccessfulCharge(prisma, {
   });
 }
 
+/**
+ * Update CreatorPayout from Paystack transfer.* webhooks.
+ * Reference is the one we set when initiating the transfer (kre8_sale_* or kre8_po_*).
+ */
+async function handleTransferWebhook(prisma, event, data) {
+  const reference = data.reference || data.transfer_code;
+  if (!reference) {
+    return { success: true, message: 'Transfer event without reference — ignored' };
+  }
+
+  const payout = await prisma.creatorPayout.findFirst({
+    where: {
+      OR: [
+        { providerReference: reference },
+        { providerReference: data.transfer_code || undefined },
+        { providerReference: data.reference || undefined },
+      ].filter((c) => c.providerReference),
+    },
+  });
+
+  // Fallback: Paystack sometimes returns our reference only on data.reference
+  let row = payout;
+  if (!row && data.reference) {
+    row = await prisma.creatorPayout.findFirst({
+      where: { providerReference: data.reference },
+    });
+  }
+  if (!row && data.transfer_code) {
+    row = await prisma.creatorPayout.findFirst({
+      where: { providerReference: data.transfer_code },
+    });
+  }
+
+  if (!row) {
+    console.warn('Transfer webhook: no CreatorPayout for', reference, event);
+    return { success: true, message: 'No matching payout record' };
+  }
+
+  if (event === 'transfer.success') {
+    if (row.status === 'paid') {
+      return { success: true, message: 'Payout already marked paid', alreadyProcessed: true };
+    }
+    await prisma.$transaction(async (tx) => {
+      const current = await tx.creatorPayout.findUnique({ where: { id: row.id } });
+      if (!current || current.status === 'paid') return;
+
+      await tx.creatorPayout.update({
+        where: { id: row.id },
+        data: {
+          status: 'paid',
+          providerReference: data.transfer_code || data.reference || row.providerReference,
+          processedAt: new Date(),
+          failureReason: null,
+        },
+      });
+
+      // If still processing, funds were already decremented from available;
+      // move into paidBalance only once.
+      if (current.status === 'processing' || current.status === 'pending') {
+        await tx.creatorBalance.update({
+          where: { creatorId: row.creatorId },
+          data: { paidBalance: { increment: row.amount } },
+        });
+      }
+    });
+    return { success: true, message: 'Payout marked paid' };
+  }
+
+  if (event === 'transfer.failed' || event === 'transfer.reversed') {
+    if (row.status === 'failed') {
+      return { success: true, message: 'Payout already failed', alreadyProcessed: true };
+    }
+    const reason =
+      data.reason ||
+      data.gateway_response ||
+      data.message ||
+      event;
+
+    await prisma.$transaction(async (tx) => {
+      const current = await tx.creatorPayout.findUnique({ where: { id: row.id } });
+      if (!current || current.status === 'failed') return;
+      if (current.status === 'paid' && event === 'transfer.failed') {
+        // rare: was paid then failed — reverse paidBalance and restore available
+        await tx.creatorPayout.update({
+          where: { id: row.id },
+          data: {
+            status: 'failed',
+            failureReason: String(reason).slice(0, 500),
+            processedAt: new Date(),
+          },
+        });
+        await tx.creatorBalance.update({
+          where: { creatorId: row.creatorId },
+          data: {
+            paidBalance: { decrement: row.amount },
+            availableBalance: { increment: row.amount },
+          },
+        });
+        return;
+      }
+
+      await tx.creatorPayout.update({
+        where: { id: row.id },
+        data: {
+          status: 'failed',
+          failureReason: String(reason).slice(0, 500),
+          processedAt: new Date(),
+        },
+      });
+
+      // Return funds that were locked from available when transfer was initiated
+      if (current.status === 'processing' || current.status === 'pending') {
+        await tx.creatorBalance.update({
+          where: { creatorId: row.creatorId },
+          data: { availableBalance: { increment: row.amount } },
+        });
+      }
+    });
+
+    return { success: true, message: `Payout marked failed (${event})` };
+  }
+
+  return { success: true, message: `Unhandled transfer event: ${event}` };
+}
+
 async function handlePaystackWebhook(prisma, { rawBody, signatureHeader, parsedBody }) {
   if (!verifyPaystackSignature(rawBody, signatureHeader)) {
     return { success: false, error: 'Invalid signature', status: 401 };
@@ -331,7 +460,7 @@ async function handlePaystackWebhook(prisma, { rawBody, signatureHeader, parsedB
     return { success: true, message: 'Payment fulfilled', purchase: result.purchase };
   }
 
-  if (event === 'charge.failed' || event === 'transfer.failed') {
+  if (event === 'charge.failed') {
     const reference = data.reference;
     if (reference) {
       await prisma.dropPurchase.updateMany({
@@ -342,7 +471,15 @@ async function handlePaystackWebhook(prisma, { rawBody, signatureHeader, parsedB
         data: { paymentStatus: 'failed' },
       });
     }
-    return { success: true, message: `Marked failed: ${event}` };
+    return { success: true, message: 'Purchase marked failed' };
+  }
+
+  if (
+    event === 'transfer.success' ||
+    event === 'transfer.failed' ||
+    event === 'transfer.reversed'
+  ) {
+    return handleTransferWebhook(prisma, event, data);
   }
 
   return { success: true, message: `Ignored event: ${event}` };
@@ -394,6 +531,7 @@ module.exports = {
   verifyTransaction,
   processSuccessfulCharge,
   handlePaystackWebhook,
+  handleTransferWebhook,
   verifyAndFulfill,
   expireStalePendingPurchases,
   PENDING_TTL_MS,
