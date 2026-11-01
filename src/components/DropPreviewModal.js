@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import DropMediaPreview, { isAudioUrl, isVideoUrl } from './drops/DropMediaPreview';
 import DropPhotoCarousel from './drops/DropPhotoCarousel';
-import { formatDropPrice } from '../utils/money';
 import { isPhotoDrop } from '../utils/feedClassify';
-import { getAssetDownloadUrl, getAssetStreamUrl } from '../utils/dropsApi';
+import { getAssetDownloadUrl, getAssetStreamUrl, deleteDrop } from '../utils/dropsApi';
 import './DropPreviewModal.css';
 
 function resolveImagePoster(drop) {
@@ -52,14 +53,19 @@ function photoAssetList(drop) {
   });
 }
 
-const DropPreviewModal = ({ isOpen, onClose, drop, user }) => {
+/**
+ * Fullscreen drop viewer (home-feed style).
+ * Used from profile for free / owned content. Owner gets Edit + Delete.
+ */
+const DropPreviewModal = ({ isOpen, onClose, drop, user, isOwner = false, onDeleted }) => {
+  const navigate = useNavigate();
   const [streamSrc, setStreamSrc] = useState('');
-  const [streamKind, setStreamKind] = useState(null);
   const [photoUrls, setPhotoUrls] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [ownerBusy, setOwnerBusy] = useState(false);
 
   const free = drop?.isFree === true || !(Number(drop?.price) > 0);
-  const hasAccess = drop?.hasAccess || free;
+  const hasAccess = !!(drop?.hasAccess || free || isOwner);
   const playFull = hasAccess;
   const photoDrop = isPhotoDrop(drop);
   const videoDrop = isVideoDrop(drop);
@@ -70,10 +76,9 @@ const DropPreviewModal = ({ isOpen, onClose, drop, user }) => {
   useEffect(() => {
     if (!isOpen || !drop) {
       setStreamSrc('');
-      setStreamKind(null);
       setPhotoUrls([]);
       setLoading(false);
-      return;
+      return undefined;
     }
 
     setLoading(true);
@@ -88,12 +93,18 @@ const DropPreviewModal = ({ isOpen, onClose, drop, user }) => {
             try {
               const dl = await getAssetDownloadUrl(drop.id, a.id);
               if (dl?.success && dl.url) resolved.push(dl.url);
+              else if (a.thumbnailUrl) resolved.push(a.thumbnailUrl);
             } catch {
               /* skip */
             }
           }
         }
-        if (!resolved.length && drop.coverImage && !isVideoUrl(drop.coverImage) && !isAudioUrl(drop.coverImage)) {
+        if (
+          !resolved.length &&
+          drop.coverImage &&
+          !isVideoUrl(drop.coverImage) &&
+          !isAudioUrl(drop.coverImage)
+        ) {
           resolved.push(drop.coverImage);
         }
         if (!cancelled) {
@@ -108,7 +119,6 @@ const DropPreviewModal = ({ isOpen, onClose, drop, user }) => {
         if (publicSrc) {
           if (!cancelled) {
             setStreamSrc(publicSrc);
-            setStreamKind('video');
             setLoading(false);
           }
           return;
@@ -119,7 +129,6 @@ const DropPreviewModal = ({ isOpen, onClose, drop, user }) => {
             const data = await getAssetStreamUrl(drop.id, primary.id);
             if (!cancelled && data?.success && data.url) {
               setStreamSrc(data.url);
-              setStreamKind(data.mediaKind || primary.mediaKind);
             }
           } catch (e) {
             console.error('Failed to load stream:', e);
@@ -134,7 +143,6 @@ const DropPreviewModal = ({ isOpen, onClose, drop, user }) => {
           const data = await getAssetStreamUrl(drop.id, primary.id);
           if (!cancelled && data?.success && data.url) {
             setStreamSrc(data.url);
-            setStreamKind(data.mediaKind || primary.mediaKind);
           }
         } catch (e) {
           console.error('Failed to load stream:', e);
@@ -151,119 +159,145 @@ const DropPreviewModal = ({ isOpen, onClose, drop, user }) => {
     };
   }, [isOpen, drop, photoDrop, videoDrop, audioDrop, hasAccess, primary]);
 
-  const handleBackdropClick = (e) => {
-    if (e.target === e.currentTarget) {
-      onClose();
-    }
-  };
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [isOpen]);
 
   const handleKeyDown = (e) => {
-    if (e.key === 'Escape') {
-      onClose();
+    if (e.key === 'Escape') onClose();
+  };
+
+  const handleEdit = () => {
+    if (!drop?.id) return;
+    onClose();
+    navigate(`/drops/${drop.id}/edit`);
+  };
+
+  const handleDelete = async () => {
+    if (!drop?.id || ownerBusy) return;
+    const sales = drop._count?.purchases || drop.salesCount || 0;
+    const msg =
+      sales > 0
+        ? `Remove “${drop.title}”? It will leave public listings. Existing buyers keep access.`
+        : `Delete “${drop.title}” permanently? This cannot be undone.`;
+    if (!window.confirm(msg)) return;
+
+    setOwnerBusy(true);
+    try {
+      const data = await deleteDrop(drop.id);
+      if (data.success) {
+        toast.success(data.message || 'Drop deleted');
+        onClose();
+        if (typeof onDeleted === 'function') onDeleted(drop.id);
+      } else {
+        toast.error(data.error || data.message || 'Delete failed');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Delete failed');
+    } finally {
+      setOwnerBusy(false);
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || !drop) return null;
+
+  const caption =
+    drop.description && drop.description.length > 140
+      ? drop.description.slice(0, 140).trim() + '…'
+      : drop.description;
 
   return (
     <div
-      className="drop-preview-modal-overlay"
-      onClick={handleBackdropClick}
+      className="dpv"
       onKeyDown={handleKeyDown}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="drop-preview-title"
+      aria-label={drop.title || 'Drop'}
+      tabIndex={-1}
     >
-      <div className="drop-preview-modal-content">
-        <button
-          type="button"
-          className="drop-preview-modal-close"
-          onClick={onClose}
-          aria-label="Close"
-        >
-          <svg viewBox="0 0 24 24" width="24" height="24">
-            <path d="M18 6L6 18M6 6l12 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-        </button>
+      <button type="button" className="dpv-close" onClick={onClose} aria-label="Close">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
+          <path
+            d="M18 6L6 18M6 6l12 12"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+        </svg>
+      </button>
 
-        <div className="drop-preview-modal-header">
-          <h2 id="drop-preview-title" className="drop-preview-modal-title">
-            {drop?.title || 'Drop'}
-          </h2>
-          {!free && (
-            <span className="drop-preview-modal-price">
-              {formatDropPrice(drop?.price)}
-            </span>
-          )}
-        </div>
-
-        <div className="drop-preview-modal-media">
-          {loading ? (
-            <div className="drop-preview-modal-loading">Loading...</div>
-          ) : photoDrop ? (
-            photoUrls.length > 0 ? (
-              <DropPhotoCarousel
-                images={photoUrls}
-                alt={drop?.title}
-                aspect="detail"
-                lockedCount={hasAccess ? 0 : Math.max(0, photoAssetList(drop).length - photoUrls.length)}
-              />
-            ) : (
-              <div className="drop-preview-modal-empty">No images available</div>
-            )
-          ) : videoDrop ? (
-            streamSrc ? (
-              <DropMediaPreview
-                src={streamSrc}
-                poster={imagePoster}
-                mediaKind="video"
-                alt={drop?.title}
-                price={drop?.price}
-                hasAccess={playFull}
-                autoplayFull={free || playFull}
-                aspect="detail"
-              />
-            ) : (
-              <div className="drop-preview-modal-empty">Video not available</div>
-            )
-          ) : audioDrop ? (
-            streamSrc ? (
-              <DropMediaPreview
-                src={streamSrc}
-                poster={free ? '' : imagePoster}
-                mediaKind="audio"
-                alt={drop?.title}
-                price={drop?.price}
-                hasAccess={playFull}
-                autoplayFull={playFull}
-                aspect="detail"
-              />
-            ) : (
-              <div className="drop-preview-modal-empty">Audio not available</div>
-            )
+      <div className="dpv-media">
+        {loading ? (
+          <div className="dpv-loading">Loading…</div>
+        ) : photoDrop ? (
+          photoUrls.length > 0 ? (
+            <DropPhotoCarousel images={photoUrls} alt={drop.title} aspect="feed" lockedCount={0} />
           ) : (
-            <div className="drop-preview-modal-empty">Content not available</div>
-          )}
-        </div>
-
-        {drop?.description && (
-          <div className="drop-preview-modal-description">
-            <p>{drop.description}</p>
-          </div>
+            <div className="dpv-loading">No images available</div>
+          )
+        ) : videoDrop ? (
+          streamSrc ? (
+            <DropMediaPreview
+              src={streamSrc}
+              poster={imagePoster}
+              mediaKind="video"
+              alt={drop.title}
+              price={drop.price}
+              hasAccess={playFull}
+              autoplayFull
+              aspect="feed"
+            />
+          ) : (
+            <div className="dpv-loading">Video not available</div>
+          )
+        ) : audioDrop ? (
+          streamSrc ? (
+            <DropMediaPreview
+              src={streamSrc}
+              poster={imagePoster}
+              mediaKind="audio"
+              alt={drop.title}
+              price={drop.price}
+              hasAccess={playFull}
+              autoplayFull
+              aspect="feed"
+            />
+          ) : (
+            <div className="dpv-loading">Audio not available</div>
+          )
+        ) : (
+          <div className="dpv-loading">Content not available</div>
         )}
+      </div>
 
-        <div className="drop-preview-modal-footer">
-          <button
-            type="button"
-            className="drop-preview-modal-btn drop-preview-modal-btn--primary"
-            onClick={() => {
-              onClose();
-              window.location.href = `/drops/${drop?.slug || drop?.id}`;
-            }}
-          >
-            {free ? 'View Drop' : `Buy for ${formatDropPrice(drop?.price)}`}
-          </button>
-        </div>
+      <div className="dpv-caption">
+        <p className="dpv-title">{drop.title}</p>
+        {caption ? <p className="dpv-body">{caption}</p> : null}
+
+        {isOwner ? (
+          <div className="dpv-owner-actions">
+            {drop.status !== 'removed' ? (
+              <button type="button" className="dpv-btn dpv-btn--primary" onClick={handleEdit}>
+                Edit
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="dpv-btn dpv-btn--danger"
+              onClick={handleDelete}
+              disabled={ownerBusy}
+            >
+              {ownerBusy ? 'Deleting…' : 'Delete'}
+            </button>
+          </div>
+        ) : null}
       </div>
     </div>
   );
