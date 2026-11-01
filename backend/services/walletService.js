@@ -11,8 +11,8 @@ const { getOrCreateBalance } = require('./creatorEarningsService');
 
 const PAYSTACK_BASE = 'https://api.paystack.co';
 
-/** Minimum withdrawal in kobo (₦1,000) */
-const MIN_WITHDRAWAL_KOBO = parseInt(process.env.DROPS_MIN_WITHDRAWAL_KOBO || '100000', 10);
+/** Minimum withdrawal in kobo (₦100). Override with DROPS_MIN_WITHDRAWAL_KOBO. */
+const MIN_WITHDRAWAL_KOBO = parseInt(process.env.DROPS_MIN_WITHDRAWAL_KOBO || '10000', 10);
 
 function getSecretKey() {
   const key = process.env.PAYSTACK_SECRET_KEY;
