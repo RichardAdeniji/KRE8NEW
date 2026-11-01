@@ -595,6 +595,11 @@ const Profile = function Profile() {
           onClose={function () { setPreviewDrop(null); }}
           drop={previewDrop}
           user={currentUser}
+          isOwner={isCurrentUser}
+          onDeleted={function () {
+            setPreviewDrop(null);
+            loadDrops();
+          }}
         />
       ) : null}
     </div>
