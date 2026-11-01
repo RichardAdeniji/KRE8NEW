@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { FaHome, FaWallet } from 'react-icons/fa';
 import { useUser } from '../context/UserContext';
@@ -361,18 +361,9 @@ const HomeFeedPage = function HomeFeedPage() {
     );
   }
 
+  // Guests: send to marketing landing instead of a login gate on /home
   if (!isAuthenticated) {
-    return (
-      <div className="home-feed-page">
-        <div className="tt-gate">
-          <h1 className="drops-headline">Sign in to open your feed</h1>
-          <p className="drops-lead">Your home is where new Drops land.</p>
-          <Link to="/auth?mode=login" className="drops-btn drops-btn-primary">
-            Log in
-          </Link>
-        </div>
-      </div>
-    );
+    return <Navigate to="/" replace />;
   }
 
   if (!dropsUser) {
