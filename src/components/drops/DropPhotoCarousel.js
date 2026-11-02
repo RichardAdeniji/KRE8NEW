@@ -109,15 +109,6 @@ const DropPhotoCarousel = ({
     );
   }
 
-  const go = (dir) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const w = el.clientWidth;
-    const next = Math.max(0, Math.min(list.length - 1, index + dir));
-    el.scrollTo({ left: next * w, behavior: 'smooth' });
-    setIndex(next);
-  };
-
   return (
     <div
       className={`drop-photo-carousel drop-photo-carousel--${aspect}`}
@@ -151,30 +142,6 @@ const DropPhotoCarousel = ({
 
       {list.length > 1 && (
         <>
-          <button
-            type="button"
-            className="drop-photo-nav drop-photo-nav--prev"
-            onClick={(e) => {
-              e.stopPropagation();
-              go(-1);
-            }}
-            aria-label="Previous photo"
-            disabled={index === 0}
-          >
-            ‹
-          </button>
-          <button
-            type="button"
-            className="drop-photo-nav drop-photo-nav--next"
-            onClick={(e) => {
-              e.stopPropagation();
-              go(1);
-            }}
-            aria-label="Next photo"
-            disabled={index >= list.length - 1}
-          >
-            ›
-          </button>
           <div className="drop-photo-dots" aria-hidden>
             {list.map((_, i) => (
               <span key={i} className={i === index ? 'is-active' : ''} />
