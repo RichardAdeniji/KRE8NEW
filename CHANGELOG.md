@@ -15,14 +15,14 @@ _Nothing staged yet — next batch goes here._
 
 ---
 
-## [2026-11-03] — Bank gate, money health, publish-only Drops, toast audiences
+## [2026-11-03] — Bank gate, money health, publish-only Drops, safe toast copy
 
 ### Added
 - **Bank required before first Drop:** creators must save and verify a Nigerian bank account (bank + 10-digit account number, Paystack name check + recipient) before creating or publishing any Drop.
 - Create Drop UI: bank modal on entry if no bank is saved; form disabled until bank is verified.
 - **Admin finance reconciliation:** `GET /api/admin/finance/reconciliation` compares live **Paystack NGN balance** with KRE8 internal money (creator balances, open payouts, lifetime sales ledger) and flags whether Paystack can cover what is still owed to creators.
 - Ops script: `backend/scripts/clear-all-drops.js` (guarded wipe of all drops + related sale data; users kept).
-- **Toast audiences:** product toasts for users/creators vs compact dark **Staff** toasts for admins (auto by role and `/admin` routes).
+- **Toast wording by account type:** non-staff see friendly product messages; staff (admin/moderator or `/admin` routes) still see full technical errors. Same visual design for everyone.
 
 ### Changed
 - Wallet / payout story remains automatic: 90% of each sale to the creator’s saved bank when amount ≥ ₦100.
@@ -30,6 +30,7 @@ _Nothing staged yet — next batch goes here._
 
 ### Removed
 - **Save draft** on Create Drop.
+- Dual visual toast themes (user vs staff look) — design is unified again; only the **text** differs by audience.
 
 ---
 
@@ -103,7 +104,7 @@ _Nothing staged yet — next batch goes here._
 | Min transfer | ₦100 |
 | Bank before Drop | Required (verified Nigerian bank) before create |
 | Drop drafts | Not supported — publish only |
-| Toasts | User = paper/ink product style; Staff = dark ops style |
+| Toasts | Same look for all; staff see full errors, users see friendly wording |
 | Money health check | Admin: `GET /api/admin/finance/reconciliation` |
 | Paid video preview | First ~5s on feed, then lock |
 | Sitemap | `https://kre8.ng/sitemap.xml` (index → child sitemaps) |
