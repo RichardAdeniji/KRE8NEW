@@ -18,7 +18,6 @@ const prisma = new PrismaClient();
 
 app.set('trust proxy', 1);
 
-// Gzip JSON and text responses (major win on mobile networks)
 app.use(
   compression({
     threshold: 1024,
@@ -249,6 +248,12 @@ app.use('/api', require('./routes/contact'));
 
 app.use('/api/blog', publicApiLimiter, require('./routes/blog'));
 
+// Creators must have a verified bank before create/publish (swap dropService exports)
+{
+  const dropServicePath = require.resolve('./services/dropService');
+  require('./services/dropService');
+  require.cache[dropServicePath].exports = require('./services/dropServiceWithBank');
+}
 app.use('/api/drops', publicApiLimiter, require('./routes/drops'));
 
 app.use('/api/seo', publicApiLimiter, require('./routes/seo'));
