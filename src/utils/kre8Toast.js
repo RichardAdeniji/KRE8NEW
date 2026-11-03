@@ -1,8 +1,12 @@
 /**
  * KRE8 toast notifications (site-wide)
- * Matches design: paper card, ink border, variant disc, top mobile / top-right desktop
- * API: toast.success|error|info|warning|loading(title, { message, duration, icon })
- * Loading handle: t.success / t.error / t.info / t.warning / t.dismiss
+ *
+ * Audiences:
+ * - user  — product / creators / buyers (paper card)
+ * - staff — admin & ops (compact dark surface + STAFF tag)
+ *
+ * API: toast.success|error|info|warning|loading(title, { message, duration, icon, audience })
+ * Default audience from document.documentElement.dataset.kre8ToastAudience
  */
 
 const PATHS = {
@@ -36,12 +40,31 @@ function esc(s) {
   });
 }
 
-function root() {
-  if (wrap && document.body.contains(wrap)) return wrap;
+function resolveAudience(o) {
+  var a = o && o.audience;
+  if (a === 'staff' || a === 'user') return a;
+  try {
+    var d =
+      typeof document !== 'undefined' &&
+      document.documentElement &&
+      document.documentElement.dataset
+        ? document.documentElement.dataset.kre8ToastAudience
+        : '';
+    if (d === 'staff' || d === 'user') return d;
+  } catch (e) {}
+  return 'user';
+}
+
+function root(audience) {
+  if (wrap && document.body.contains(wrap)) {
+    wrap.setAttribute('data-audience', audience || 'user');
+    return wrap;
+  }
   wrap = document.createElement('div');
   wrap.className = 'kt-wrap';
   wrap.setAttribute('role', 'region');
   wrap.setAttribute('aria-label', 'Notifications');
+  wrap.setAttribute('data-audience', audience || 'user');
   document.body.appendChild(wrap);
   return wrap;
 }
@@ -60,17 +83,25 @@ function normalizeArgs(title, opts) {
   };
 }
 
-function fill(el, type, title, o) {
-  el.className = 'kt ' + type;
+function fill(el, type, title, o, audience) {
+  el.className = 'kt ' + audience + ' ' + type;
   el.setAttribute('role', type === 'error' ? 'alert' : 'status');
-  el._k = type + '|' + title;
+  el.setAttribute('data-audience', audience);
+  el._k = audience + '|' + type + '|' + title;
   el._o = o;
+  el._audience = audience;
   var icon = o.icon && PATHS[o.icon] ? o.icon : type;
   var glyph = PATHS[icon] || PATHS.info;
+  var tag =
+    audience === 'staff'
+      ? '<div class="kt-tag">Staff</div>'
+      : '';
   el.innerHTML =
     '<span class="kt-i"><svg viewBox="0 0 24 24" aria-hidden="true">' +
     glyph +
-    '</svg></span><div class="kt-b"><div class="kt-t">' +
+    '</svg></span><div class="kt-b">' +
+    tag +
+    '<div class="kt-t">' +
     esc(title) +
     '</div>' +
     (o.message ? '<div class="kt-m">' + esc(o.message) + '</div>' : '') +
@@ -120,9 +151,9 @@ function close(el) {
   }, 190);
 }
 
-function make(type, title, o) {
+function make(type, title, o, audience) {
   var el = document.createElement('div');
-  fill(el, type, title, o);
+  fill(el, type, title, o, audience);
   el._type = type;
   return el;
 }
@@ -177,7 +208,8 @@ function handle(el) {
     update: function (type, title, o) {
       if (el._out) return h;
       o = o || {};
-      fill(el, type, title, o);
+      var audience = resolveAudience(o) || el._audience || 'user';
+      fill(el, type, title, o, audience);
       el._type = type;
       run(el, o.duration === 0 ? 0 : o.duration != null ? o.duration : DUR[type]);
       return h;
@@ -193,9 +225,10 @@ function handle(el) {
 
 function show(type, title, o) {
   o = o || {};
-  var w = root();
+  var audience = resolveAudience(o);
+  var w = root(audience);
   var existing = Array.prototype.slice.call(w.children).find(function (e) {
-    return !e._out && e._k === type + '|' + title;
+    return !e._out && e._k === audience + '|' + type + '|' + title;
   });
   if (existing) {
     existing.classList.remove('shake');
@@ -204,7 +237,7 @@ function show(type, title, o) {
     run(existing, o.duration != null ? o.duration : DUR[type]);
     return existing._h;
   }
-  var el = make(type, title, o);
+  var el = make(type, title, o, audience);
   wire(el);
   w.insertBefore(el, w.firstChild);
   while (
@@ -236,6 +269,17 @@ if (typeof document !== 'undefined') {
   });
 }
 
+/** Call when auth / route changes so default toast chrome matches audience. */
+export function setToastAudience(audience) {
+  var a = audience === 'staff' ? 'staff' : 'user';
+  try {
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.dataset.kre8ToastAudience = a;
+    }
+    if (wrap) wrap.setAttribute('data-audience', a);
+  } catch (e) {}
+}
+
 export var kre8Toast = {
   success: function (title, opts) {
     var n = normalizeArgs(title, opts);
@@ -261,6 +305,7 @@ export var kre8Toast = {
     if (!wrap) return;
     Array.prototype.slice.call(wrap.children).forEach(close);
   },
+  setAudience: setToastAudience,
 };
 
 /** Redirect react-toastify toast.* to KRE8 UI for all existing imports. */
