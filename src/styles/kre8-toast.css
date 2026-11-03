@@ -1,4 +1,4 @@
-/* KRE8 toast notifications — paper / ink / leaf */
+/* KRE8 toast notifications — audience: user (default) | staff */
 
 .kt-wrap {
   position: fixed;
@@ -22,8 +22,15 @@
     align-items: flex-end;
     padding: 0;
   }
+
+  /* Staff: denser stack, slightly lower so it stays out of admin chrome */
+  .kt-wrap[data-audience='staff'] {
+    top: 16px;
+    right: 16px;
+  }
 }
 
+/* —— Shared shell —— */
 .kt {
   --kt-c: #24844f;
   --kt-i: #fff;
@@ -36,45 +43,122 @@
   display: flex;
   gap: 12px;
   align-items: flex-start;
+  cursor: pointer;
+  touch-action: pan-x;
+  animation: kt-in 0.22s ease-out both;
+}
+
+/* —— USER: paper / ink / leaf (product) —— */
+.kt.user {
   background: #f4f1ec;
   color: #1c1c1c;
   border: 2px solid #1c1c1c;
   border-radius: 18px;
   padding: 12px 14px 12px 12px;
-  cursor: pointer;
   box-shadow: 4px 4px 0 var(--kt-sh);
   font: 400 14px/1.4 Figtree, system-ui, sans-serif;
-  touch-action: pan-x;
-  animation: kt-in 0.22s ease-out both;
 }
 
-.kt.error {
+.kt.user.error {
   --kt-c: #b3261e;
   --kt-sh: rgba(179, 38, 30, 0.3);
 }
 
-.kt.info,
-.kt.loading {
+.kt.user.info,
+.kt.user.loading {
   --kt-c: #1c1c1c;
   --kt-sh: rgba(28, 28, 28, 0.22);
 }
 
-.kt.warning {
+.kt.user.warning {
   --kt-c: #c9a875;
   --kt-i: #1c1c1c;
   --kt-sh: rgba(201, 168, 117, 0.55);
 }
 
+.kt.user .kt-t {
+  font: 700 15px/1.3 Figtree, system-ui, sans-serif;
+}
+
+.kt.user .kt-m {
+  color: #4a4a47;
+  margin-top: 2px;
+}
+
+/* —— STAFF: compact ops surface —— */
+.kt.staff {
+  --kt-c: #22c55e;
+  --kt-i: #0a0a0a;
+  --kt-sh: rgba(0, 0, 0, 0.35);
+  background: #141414;
+  color: #f5f5f4;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  padding: 10px 12px 10px 10px;
+  box-shadow: 0 8px 24px var(--kt-sh);
+  font: 400 13px/1.35 ui-sans-serif, system-ui, sans-serif;
+  max-width: 360px;
+}
+
+.kt.staff.error {
+  --kt-c: #f87171;
+  border-color: #3f1d1d;
+}
+
+.kt.staff.info,
+.kt.staff.loading {
+  --kt-c: #a3a3a3;
+  --kt-i: #0a0a0a;
+}
+
+.kt.staff.warning {
+  --kt-c: #fbbf24;
+  --kt-i: #0a0a0a;
+  border-color: #3f3510;
+}
+
+.kt.staff .kt-t {
+  font: 600 13px/1.3 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+}
+
+.kt.staff .kt-m {
+  color: #a8a29e;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.kt.staff .kt-tag {
+  display: inline-block;
+  font: 600 9px/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #737373;
+  margin-bottom: 4px;
+}
+
+/* Icons */
 .kt-i {
   flex: none;
   width: 28px;
   height: 28px;
   border-radius: 50%;
   background: var(--kt-c);
-  border: 2px solid #1c1c1c;
   display: grid;
   place-items: center;
   margin-top: 1px;
+}
+
+.kt.user .kt-i {
+  border: 2px solid #1c1c1c;
+}
+
+.kt.staff .kt-i {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
 }
 
 .kt-i svg {
@@ -87,6 +171,12 @@
   stroke-linejoin: round;
 }
 
+.kt.staff .kt-i svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.5;
+}
+
 .kt.loading .kt-i svg {
   animation: kt-sp 0.8s linear infinite;
 }
@@ -94,17 +184,11 @@
 .kt-b {
   flex: 1;
   min-width: 0;
-  padding-top: 3px;
+  padding-top: 2px;
 }
 
 .kt-t {
-  font: 700 15px/1.3 Figtree, system-ui, sans-serif;
   overflow-wrap: anywhere;
-}
-
-.kt-m {
-  color: #4a4a47;
-  margin-top: 2px;
 }
 
 .kt.out {
