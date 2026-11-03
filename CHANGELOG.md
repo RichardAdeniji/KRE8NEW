@@ -15,13 +15,14 @@ _Nothing staged yet — next batch goes here._
 
 ---
 
-## [2026-11-03] — Bank gate, money health, publish-only Drops
+## [2026-11-03] — Bank gate, money health, publish-only Drops, toast audiences
 
 ### Added
 - **Bank required before first Drop:** creators must save and verify a Nigerian bank account (bank + 10-digit account number, Paystack name check + recipient) before creating or publishing any Drop.
 - Create Drop UI: bank modal on entry if no bank is saved; form disabled until bank is verified.
 - **Admin finance reconciliation:** `GET /api/admin/finance/reconciliation` compares live **Paystack NGN balance** with KRE8 internal money (creator balances, open payouts, lifetime sales ledger) and flags whether Paystack can cover what is still owed to creators.
 - Ops script: `backend/scripts/clear-all-drops.js` (guarded wipe of all drops + related sale data; users kept).
+- **Toast audiences:** product toasts for users/creators vs compact dark **Staff** toasts for admins (auto by role and `/admin` routes).
 
 ### Changed
 - Wallet / payout story remains automatic: 90% of each sale to the creator’s saved bank when amount ≥ ₦100.
@@ -102,6 +103,7 @@ _Nothing staged yet — next batch goes here._
 | Min transfer | ₦100 |
 | Bank before Drop | Required (verified Nigerian bank) before create |
 | Drop drafts | Not supported — publish only |
+| Toasts | User = paper/ink product style; Staff = dark ops style |
 | Money health check | Admin: `GET /api/admin/finance/reconciliation` |
 | Paid video preview | First ~5s on feed, then lock |
 | Sitemap | `https://kre8.ng/sitemap.xml` (index → child sitemaps) |
