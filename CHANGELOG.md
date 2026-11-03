@@ -15,6 +15,19 @@ _Nothing staged yet — next batch goes here._
 
 ---
 
+## [2026-11-03] — Bank gate + money health check
+
+### Added
+- **Bank required before first Drop:** creators must save and verify a Nigerian bank account (bank + 10-digit account number, Paystack name check + recipient) before creating or publishing any Drop (draft or live).
+- Create Drop UI: bank modal on entry if no bank is saved; form disabled until bank is verified.
+- **Admin finance reconciliation:** `GET /api/admin/finance/reconciliation` compares live **Paystack NGN balance** with KRE8 internal money (creator balances, open payouts, lifetime sales ledger) and flags whether Paystack can cover what is still owed to creators.
+- Ops script: `backend/scripts/clear-all-drops.js` (guarded wipe of all drops + related sale data; users kept).
+
+### Changed
+- Wallet / payout story remains automatic: 90% of each sale to the creator’s saved bank when amount ≥ ₦100.
+
+---
+
 ## [2026-11-02] — Feed polish
 
 ### Fixed
@@ -81,8 +94,10 @@ _Nothing staged yet — next batch goes here._
 | Topic | Current behaviour |
 |--------|-------------------|
 | Creator payout | Automatic bank transfer after sale when bank + recipient are set |
-| Platform share | ~10% after fee compensation on listed prices |
+| Platform share | ~10% of listed price (buyer pays gateway fee on top) |
 | Min transfer | ₦100 |
+| Bank before Drop | Required (verified Nigerian bank) before create or publish |
+| Money health check | Admin: `GET /api/admin/finance/reconciliation` |
 | Paid video preview | First ~5s on feed, then lock |
 | Sitemap | `https://kre8.ng/sitemap.xml` (index → child sitemaps) |
 
