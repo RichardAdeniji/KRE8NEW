@@ -126,7 +126,7 @@ const CreateDropPage = () => {
     return false;
   };
 
-  const createDraft = async () => {
+  const createDropRecord = async () => {
     if (!requireBankOrBlock()) return null;
     if (!form.title.trim() || !form.description.trim()) {
       toast.error('Title and description are required');
@@ -192,13 +192,13 @@ const CreateDropPage = () => {
     e.target.value = '';
   };
 
-  const handleSubmit = async (publishAfter) => {
+  const handlePublish = async () => {
     if (!requireBankOrBlock()) return;
 
     const hasPhotos = photoFiles.length > 0;
     const hasAv = !!contentFile;
 
-    if (publishAfter && !hasPhotos && !hasAv) {
+    if (!hasPhotos && !hasAv) {
       toast.error('Add a video, audio, or photos before publishing');
       return;
     }
@@ -207,7 +207,7 @@ const CreateDropPage = () => {
     try {
       let dropId = createdId;
       if (!dropId) {
-        const drop = await createDraft();
+        const drop = await createDropRecord();
         if (!drop) return;
         dropId = drop.id;
         setCreatedId(dropId);
@@ -234,29 +234,24 @@ const CreateDropPage = () => {
 
       setUploading(false);
 
-      if (publishAfter) {
-        const res = await fetch(buildApiUrl(`/drops/${dropId}/publish`), {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${localStorage.getItem('kre8_token')}`,
-          },
-        });
-        const data = await res.json();
-        if (!data.success) {
-          if (data.code === 'BANK_REQUIRED') {
-            setHasBankAccount(false);
-            setShowBankModal(true);
-          }
-          toast.error(data.error || data.message || 'Publish failed');
-          return;
+      const res = await fetch(buildApiUrl(`/drops/${dropId}/publish`), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('kre8_token')}`,
+        },
+      });
+      const data = await res.json();
+      if (!data.success) {
+        if (data.code === 'BANK_REQUIRED') {
+          setHasBankAccount(false);
+          setShowBankModal(true);
         }
-        toast.success(isFree ? 'Free Drop is live' : 'Drop is live');
-        navigate(`/drops/${data.drop.slug || data.drop.id}`);
-      } else {
-        toast.success('Draft saved');
-        navigate('/profile');
+        toast.error(data.error || data.message || 'Publish failed');
+        return;
       }
+      toast.success(isFree ? 'Free Drop is live' : 'Drop is live');
+      navigate(`/drops/${data.drop.slug || data.drop.id}`);
     } catch (err) {
       console.error(err);
       toast.error('Something went wrong');
@@ -435,19 +430,11 @@ const CreateDropPage = () => {
           <div className="drops-form-actions">
             <button
               type="button"
-              className="drops-btn drops-btn-secondary"
-              disabled={submitting || uploading || !hasBankAccount}
-              onClick={() => handleSubmit(false)}
-            >
-              Save draft
-            </button>
-            <button
-              type="button"
               className="drops-btn drops-btn-primary"
               disabled={submitting || uploading || !hasBankAccount}
-              onClick={() => handleSubmit(true)}
+              onClick={() => handlePublish()}
             >
-              {submitting || uploading ? 'Working…' : 'Publish Drop'}
+              {submitting || uploading ? 'Publishing…' : 'Publish Drop'}
             </button>
           </div>
 
