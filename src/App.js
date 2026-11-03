@@ -19,6 +19,7 @@ import Navbar from './components/Navbar';
 import BottomNav from './components/BottomNav';
 import InstallPrompt from './components/InstallPrompt';
 import SeoJsonLd from './components/SeoJsonLd';
+import ToastAudienceSync from './components/ToastAudienceSync';
 import { wakeBackend } from './utils/wakeBackend';
 import { loginPath } from './utils/authRedirect';
 import {
@@ -236,6 +237,7 @@ function App() {
           <Router>
             <div className="App">
               <ScrollToTop />
+              <ToastAudienceSync />
               <ConditionalNavbar />
               <RequireProfile>
               <Suspense fallback={<RouteFallback />}>
