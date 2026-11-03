@@ -31,6 +31,7 @@ const CreateDropPage = () => {
   const [photoFiles, setPhotoFiles] = useState([]);
 
   const [showBankModal, setShowBankModal] = useState(false);
+  const [bankChecked, setBankChecked] = useState(false);
   const [banks, setBanks] = useState([]);
   const [bankForm, setBankForm] = useState({
     bankCode: '',
@@ -55,7 +56,8 @@ const CreateDropPage = () => {
         const [banksRes, bankRes] = await Promise.all([fetchBanks(), getSavedBank()]);
         if (banksRes.success) setBanks(banksRes.banks || []);
         if (bankRes.success) {
-          setHasBankAccount(!!bankRes.bank);
+          const ok = !!(bankRes.bank && bankRes.bank.accountNumber && bankRes.bank.bankCode);
+          setHasBankAccount(ok);
           if (bankRes.bank) {
             setBankForm({
               bankCode: bankRes.bank.bankCode || '',
@@ -65,9 +67,15 @@ const CreateDropPage = () => {
             });
             setBankQuery(bankRes.bank.bankName || '');
           }
+          if (!ok) setShowBankModal(true);
+        } else {
+          setShowBankModal(true);
         }
       } catch (err) {
         console.error('Failed to load bank info:', err);
+        setShowBankModal(true);
+      } finally {
+        setBankChecked(true);
       }
     };
     loadBankInfo();
@@ -111,7 +119,15 @@ const CreateDropPage = () => {
       : Math.max(0, Number(form.priceNaira) || 0);
   const isFree = resolvedPriceNaira === 0;
 
+  const requireBankOrBlock = () => {
+    if (hasBankAccount) return true;
+    setShowBankModal(true);
+    toast.error('Verify and save your bank account before creating a Drop');
+    return false;
+  };
+
   const createDraft = async () => {
+    if (!requireBankOrBlock()) return null;
     if (!form.title.trim() || !form.description.trim()) {
       toast.error('Title and description are required');
       return null;
@@ -140,6 +156,10 @@ const CreateDropPage = () => {
     });
     const data = await res.json();
     if (!data.success) {
+      if (data.code === 'BANK_REQUIRED') {
+        setHasBankAccount(false);
+        setShowBankModal(true);
+      }
       toast.error(data.error || data.message || 'Could not create Drop');
       return null;
     }
@@ -173,10 +193,7 @@ const CreateDropPage = () => {
   };
 
   const handleSubmit = async (publishAfter) => {
-    if (publishAfter && !hasBankAccount) {
-      setShowBankModal(true);
-      return;
-    }
+    if (!requireBankOrBlock()) return;
 
     const hasPhotos = photoFiles.length > 0;
     const hasAv = !!contentFile;
@@ -227,15 +244,18 @@ const CreateDropPage = () => {
         });
         const data = await res.json();
         if (!data.success) {
+          if (data.code === 'BANK_REQUIRED') {
+            setHasBankAccount(false);
+            setShowBankModal(true);
+          }
           toast.error(data.error || data.message || 'Publish failed');
-          navigate('/my-drops');
           return;
         }
         toast.success(isFree ? 'Free Drop is live' : 'Drop is live');
         navigate(`/drops/${data.drop.slug || data.drop.id}`);
       } else {
         toast.success('Draft saved');
-        navigate('/my-drops');
+        navigate('/profile');
       }
     } catch (err) {
       console.error(err);
@@ -275,9 +295,8 @@ const CreateDropPage = () => {
       const data = await saveBank(bankForm);
       if (data.success) {
         setHasBankAccount(true);
-        toast.success('Bank account saved');
+        toast.success('Bank account verified and saved');
         setShowBankModal(false);
-        handleSubmit(true);
       } else toast.error(data.error || data.message || 'Could not save bank');
     } catch {
       toast.error('Save failed');
@@ -286,7 +305,7 @@ const CreateDropPage = () => {
     }
   };
 
-  if (authLoading) {
+  if (authLoading || !bankChecked) {
     return (
       <div className="drops-page">
         <div className="drops-container drops-empty">Loading…</div>
@@ -302,8 +321,8 @@ const CreateDropPage = () => {
         <title>Create Drop</title>
       </Helmet>
       <div className="drops-container drops-container--form">
-        <Link to="/my-drops" className="drops-back">
-          ← My Drops
+        <Link to="/profile" className="drops-back">
+          ← Profile
         </Link>
         <h1 className="drops-headline">
           Create a <span className="drops-headline-highlight">Drop</span>
@@ -314,7 +333,31 @@ const CreateDropPage = () => {
             : 'Paid Drops use Paystack (platform keeps 10%). Video/audio: first 5 seconds on the feed, then locked. Photos: locked from the start. No separate cover upload.'}
         </p>
 
-        <div className="drops-form">
+        {!hasBankAccount && (
+          <div
+            style={{
+              marginBottom: '1rem',
+              padding: '12px 14px',
+              borderRadius: 12,
+              border: '1.5px solid rgba(36, 132, 79, 0.35)',
+              background: 'rgba(36, 132, 79, 0.08)',
+              fontSize: '0.9rem',
+            }}
+          >
+            You must verify a Nigerian bank account before creating a Drop so sales can pay you
+            automatically.{' '}
+            <button
+              type="button"
+              className="drops-btn drops-btn-primary"
+              style={{ marginLeft: 8, padding: '6px 12px' }}
+              onClick={() => setShowBankModal(true)}
+            >
+              Add bank
+            </button>
+          </div>
+        )}
+
+        <div className="drops-form" style={{ opacity: hasBankAccount ? 1 : 0.55, pointerEvents: hasBankAccount ? 'auto' : 'none' }}>
           <label>
             Title
             <input
@@ -393,7 +436,7 @@ const CreateDropPage = () => {
             <button
               type="button"
               className="drops-btn drops-btn-secondary"
-              disabled={submitting || uploading}
+              disabled={submitting || uploading || !hasBankAccount}
               onClick={() => handleSubmit(false)}
             >
               Save draft
@@ -401,7 +444,7 @@ const CreateDropPage = () => {
             <button
               type="button"
               className="drops-btn drops-btn-primary"
-              disabled={submitting || uploading}
+              disabled={submitting || uploading || !hasBankAccount}
               onClick={() => handleSubmit(true)}
             >
               {submitting || uploading ? 'Working…' : 'Publish Drop'}
@@ -415,18 +458,24 @@ const CreateDropPage = () => {
       </div>
 
       {showBankModal && (
-        <div className="modal-overlay" onClick={() => setShowBankModal(false)}>
+        <div className="modal-overlay">
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h2>Add Bank Account</h2>
-              <button type="button" className="modal-close" onClick={() => setShowBankModal(false)}>
-                ×
-              </button>
+              <h2>Verify bank account</h2>
+              {hasBankAccount ? (
+                <button type="button" className="modal-close" onClick={() => setShowBankModal(false)}>
+                  ×
+                </button>
+              ) : (
+                <Link to="/wallet" className="modal-close" style={{ textDecoration: 'none' }} title="Open wallet">
+                  ×
+                </Link>
+              )}
             </div>
             <div className="modal-body">
               <p className="modal-description">
-                To receive payments for your Drops, add a Nigerian bank account. Your earnings (90% of
-                each sale) will be sent here.
+                Before your first Drop, add a Nigerian bank account (bank + 10-digit number). We verify
+                the account name with Paystack so 90% of each sale can be paid to you automatically.
               </p>
               <div className="bank-form">
                 <label ref={bankSearchRef} className="bank-search-label">
@@ -504,7 +553,7 @@ const CreateDropPage = () => {
                     onClick={handleSaveBank}
                     disabled={bankLoading || !bankForm.accountName}
                   >
-                    Save & Publish
+                    Save bank
                   </button>
                 </div>
               </div>
