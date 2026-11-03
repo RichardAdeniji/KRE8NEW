@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { PrismaClient } = require('@prisma/client');
 const { authenticateToken } = require('../middleware/auth');
+const { reconcilePaystackVsKre8 } = require('../services/financeReconciliationService');
 const prisma = new PrismaClient();
 
 const requireAdmin = async (req, res, next) => {
@@ -22,7 +23,23 @@ router.use(authenticateToken, requireAdmin);
 // Drop sales — most recent first regardless of status
 router.use(require('./adminDropSales'));
 
-// Minimal stats so dashboard does not fully break
+/**
+ * GET /api/admin/finance/reconciliation
+ * Live Paystack NGN balance vs KRE8 creator liabilities and ledger totals.
+ */
+router.get('/finance/reconciliation', async (req, res) => {
+  try {
+    const report = await reconcilePaystackVsKre8(prisma);
+    if (!report.success) {
+      return res.status(502).json(report);
+    }
+    res.json(report);
+  } catch (error) {
+    console.error('Finance reconciliation error:', error);
+    res.status(500).json({ success: false, message: 'Reconciliation failed' });
+  }
+});
+
 router.get('/stats', async (req, res) => {
   try {
     const totalUsers = await prisma.user.count();
