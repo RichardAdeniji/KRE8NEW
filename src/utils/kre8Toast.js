@@ -1,12 +1,13 @@
 /**
  * KRE8 toast notifications (site-wide)
+ * Matches design: paper card, ink border, variant disc, top mobile / top-right desktop
  *
- * Audiences:
- * - user  — product / creators / buyers (paper card)
- * - staff — admin & ops (compact dark surface + STAFF tag)
+ * Wording:
+ * - Staff (admin/moderator or /admin routes): full technical messages
+ * - Users / creators: friendly copy; technical or ops-only text is rewritten
  *
  * API: toast.success|error|info|warning|loading(title, { message, duration, icon, audience })
- * Default audience from document.documentElement.dataset.kre8ToastAudience
+ * audience override: 'user' | 'staff'  (default from document.documentElement.dataset.kre8ToastAudience)
  */
 
 const PATHS = {
@@ -29,6 +30,79 @@ const DUR = {
 
 const MAX = 3;
 let wrap = null;
+
+/** Patterns / phrases that should not surface to end users. */
+var STAFF_ONLY = [
+  /prisma/i,
+  /validationerror/i,
+  /ECONNREFUSED/i,
+  /ENOTFOUND/i,
+  /ETIMEDOUT/i,
+  /stack trace/i,
+  /at\s+[\w.]+\s*\(/i,
+  /node_modules/i,
+  /\/opt\/render\//i,
+  /migration/i,
+  /webhook/i,
+  /recipient code/i,
+  /transfer\.success/i,
+  /idempotenc/i,
+  /sourceReference/i,
+  /SQLSTATE/i,
+  /relation\s+"/i,
+  /column\s+"/i,
+  /foreign key/i,
+  /unique constraint/i,
+  /PAYSTACK_/i,
+  /API key/i,
+  /secret/i,
+  /Bearer\s/i,
+  /status code\s*\d{3}/i,
+  /Request failed with status/i,
+  /Internal Server Error/i,
+  /\b500\b.*server/i,
+  /Unhandled/i,
+  /TypeError/i,
+  /ReferenceError/i,
+  /Cannot read propert/i,
+  /undefined is not/i,
+  /null is not/i,
+  /JSON\.parse/i,
+  /cors/i,
+  /Origin/i,
+  /reconciliation/i,
+  /NGN balance/i,
+  /admin\/finance/i,
+];
+
+var USER_FALLBACK = {
+  success: 'Done',
+  error: 'Something went wrong. Please try again.',
+  info: 'Update',
+  warning: 'Please check and try again.',
+  loading: 'Working…',
+};
+
+/** Friendly rewrites for common product strings (partial match, case-insensitive). */
+var USER_REWRITE = [
+  { test: /bank_required|verify.*bank|bank account before/i, text: 'Add and verify your bank account to continue.' },
+  { test: /could not create drop/i, text: 'Could not create your Drop. Please try again.' },
+  { test: /publish failed/i, text: 'Could not publish. Please try again.' },
+  { test: /content upload failed|photo \d+ upload failed/i, text: 'Upload failed. Check your connection and try again.' },
+  { test: /network error|failed to fetch/i, text: 'Network error. Check your connection and try again.' },
+  { test: /unauthorized|401|not authenticated|please log in|sign in/i, text: 'Please sign in to continue.' },
+  { test: /forbidden|403|not allowed|permission/i, text: 'You don’t have permission to do that.' },
+  { test: /not found|404/i, text: 'We couldn’t find that.' },
+  { test: /payment.*(fail|error|cancel)|paystack/i, text: 'Payment didn’t go through. You can try again.' },
+  { test: /already purchased|already own/i, text: 'You already have access to this Drop.' },
+  { test: /rate limit|too many request/i, text: 'Slow down a bit and try again.' },
+  { test: /file too large|payload too large/i, text: 'That file is too large. Try a smaller one.' },
+  { test: /invalid file|unsupported (type|format)/i, text: 'That file type isn’t supported.' },
+  { test: /title and description are required/i, text: 'Add a title and description to continue.' },
+  { test: /price cannot be negative/i, text: 'Price can’t be negative.' },
+  { test: /add a video, audio, or photos before publishing/i, text: 'Add a video, audio, or photos before publishing.' },
+  { test: /draft saved/i, text: 'Saved.' },
+];
 
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -55,16 +129,54 @@ function resolveAudience(o) {
   return 'user';
 }
 
-function root(audience) {
-  if (wrap && document.body.contains(wrap)) {
-    wrap.setAttribute('data-audience', audience || 'user');
-    return wrap;
+function looksStaffOnly(text) {
+  var s = String(text || '');
+  if (!s.trim()) return false;
+  for (var i = 0; i < STAFF_ONLY.length; i++) {
+    if (STAFF_ONLY[i].test(s)) return true;
   }
+  // Long raw exception dumps
+  if (s.length > 180 && /Error:|Exception|\bat\s/.test(s)) return true;
+  return false;
+}
+
+function rewriteForUser(type, text) {
+  var s = String(text == null ? '' : text).trim();
+  if (!s) return USER_FALLBACK[type] || USER_FALLBACK.info;
+
+  for (var i = 0; i < USER_REWRITE.length; i++) {
+    if (USER_REWRITE[i].test.test(s)) return USER_REWRITE[i].text;
+  }
+
+  if (looksStaffOnly(s)) return USER_FALLBACK[type] || USER_FALLBACK.error;
+
+  // Strip trailing HTTP codes / bracketed codes for consumers
+  s = s.replace(/\s*\[(BANK_REQUIRED|E\d+)\]\s*$/i, '').trim();
+  s = s.replace(/\s*\(\d{3}\)\s*$/g, '').trim();
+
+  return s || USER_FALLBACK[type] || USER_FALLBACK.info;
+}
+
+function shapeCopy(type, title, o, audience) {
+  if (audience === 'staff') {
+    return {
+      title: String(title == null ? '' : title),
+      message: o && o.message != null ? String(o.message) : '',
+    };
+  }
+  var t = rewriteForUser(type, title);
+  var m = o && o.message != null ? rewriteForUser(type, o.message) : '';
+  // Avoid duplicate title/message for users
+  if (m && m.toLowerCase() === t.toLowerCase()) m = '';
+  return { title: t, message: m };
+}
+
+function root() {
+  if (wrap && document.body.contains(wrap)) return wrap;
   wrap = document.createElement('div');
   wrap.className = 'kt-wrap';
   wrap.setAttribute('role', 'region');
   wrap.setAttribute('aria-label', 'Notifications');
-  wrap.setAttribute('data-audience', audience || 'user');
   document.body.appendChild(wrap);
   return wrap;
 }
@@ -84,27 +196,21 @@ function normalizeArgs(title, opts) {
 }
 
 function fill(el, type, title, o, audience) {
-  el.className = 'kt ' + audience + ' ' + type;
+  var copy = shapeCopy(type, title, o, audience);
+  el.className = 'kt ' + type;
   el.setAttribute('role', type === 'error' ? 'alert' : 'status');
-  el.setAttribute('data-audience', audience);
-  el._k = audience + '|' + type + '|' + title;
+  el._k = type + '|' + copy.title;
   el._o = o;
   el._audience = audience;
   var icon = o.icon && PATHS[o.icon] ? o.icon : type;
   var glyph = PATHS[icon] || PATHS.info;
-  var tag =
-    audience === 'staff'
-      ? '<div class="kt-tag">Staff</div>'
-      : '';
   el.innerHTML =
     '<span class="kt-i"><svg viewBox="0 0 24 24" aria-hidden="true">' +
     glyph +
-    '</svg></span><div class="kt-b">' +
-    tag +
-    '<div class="kt-t">' +
-    esc(title) +
+    '</svg></span><div class="kt-b"><div class="kt-t">' +
+    esc(copy.title) +
     '</div>' +
-    (o.message ? '<div class="kt-m">' + esc(o.message) + '</div>' : '') +
+    (copy.message ? '<div class="kt-m">' + esc(copy.message) + '</div>' : '') +
     '</div>';
 }
 
@@ -226,9 +332,11 @@ function handle(el) {
 function show(type, title, o) {
   o = o || {};
   var audience = resolveAudience(o);
-  var w = root(audience);
+  var w = root();
+  var shaped = shapeCopy(type, title, o, audience);
+  var key = type + '|' + shaped.title;
   var existing = Array.prototype.slice.call(w.children).find(function (e) {
-    return !e._out && e._k === audience + '|' + type + '|' + title;
+    return !e._out && e._k === key;
   });
   if (existing) {
     existing.classList.remove('shake');
@@ -269,14 +377,13 @@ if (typeof document !== 'undefined') {
   });
 }
 
-/** Call when auth / route changes so default toast chrome matches audience. */
+/** Call when auth / route changes so wording mode matches audience. */
 export function setToastAudience(audience) {
   var a = audience === 'staff' ? 'staff' : 'user';
   try {
     if (typeof document !== 'undefined' && document.documentElement) {
       document.documentElement.dataset.kre8ToastAudience = a;
     }
-    if (wrap) wrap.setAttribute('data-audience', a);
   } catch (e) {}
 }
 
