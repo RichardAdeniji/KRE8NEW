@@ -1,9 +1,13 @@
-/* Drop upload progress — neo-brutalist (paper / ink / leaf) */
+/* Drop upload progress — neo-brutalist (paper / ink / leaf)
+   Mobile-first: full-width within form, tight tray above bottom nav */
 
 .dup-list {
   display: grid;
-  gap: 12px;
-  margin-top: 12px;
+  gap: 10px;
+  margin-top: 10px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .dup-empty {
@@ -16,11 +20,15 @@
 
 .dup-row {
   border: 2px solid var(--color-ink, #1c1c1c);
-  border-radius: 20px;
+  border-radius: 16px;
   background: #fff;
-  padding: 14px;
-  box-shadow: 4px 4px 0 rgba(36, 132, 79, 0.22);
+  padding: 12px;
+  box-shadow: 3px 3px 0 rgba(36, 132, 79, 0.22);
   animation: dup-in 0.22s ease-out both;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 @keyframes dup-in {
@@ -32,20 +40,22 @@
 
 .dup-row--err {
   border-color: #b3261e;
-  box-shadow: 4px 4px 0 rgba(179, 38, 30, 0.25);
+  box-shadow: 3px 3px 0 rgba(179, 38, 30, 0.25);
 }
 
 .dup-top {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
+  width: 100%;
 }
 
 .dup-tile {
   flex: none;
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
   border: 2px solid var(--color-ink, #1c1c1c);
   display: grid;
   place-items: center;
@@ -72,17 +82,18 @@
 }
 
 .dup-tile svg {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
 }
 
 .dup-info {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
 }
 
 .dup-name {
-  font: 700 15px/1.25 'Figtree', system-ui, sans-serif;
+  font: 700 14px/1.25 'Figtree', system-ui, sans-serif;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -90,13 +101,14 @@
 }
 
 .dup-meta {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--color-muted, #6b6a66);
   margin-top: 1px;
   display: flex;
-  gap: 6px;
+  gap: 4px;
   align-items: center;
   flex-wrap: wrap;
+  line-height: 1.3;
 }
 
 .dup-meta-err {
@@ -107,32 +119,33 @@
 .dup-done {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   color: #177a45;
   font-weight: 700;
 }
 
 .dup-pct {
-  font: 800 22px/1 'Bricolage Grotesque', Georgia, sans-serif;
+  font: 800 18px/1 'Bricolage Grotesque', Georgia, sans-serif;
   letter-spacing: -0.03em;
-  min-width: 3.2ch;
+  min-width: 2.8ch;
   text-align: right;
   color: var(--color-ink, #1c1c1c);
+  flex: none;
 }
 
 .dup-act {
   flex: none;
-  min-width: 40px;
-  height: 40px;
+  min-width: 36px;
+  height: 36px;
   border: 0;
   border-radius: 99px;
   background: transparent;
   color: var(--color-ink, #1c1c1c);
-  font: 700 13px 'Figtree', system-ui, sans-serif;
+  font: 700 12px 'Figtree', system-ui, sans-serif;
   cursor: pointer;
   display: grid;
   place-items: center;
-  padding: 0 10px;
+  padding: 0 8px;
 }
 
 .dup-act:hover {
@@ -143,8 +156,8 @@
   border: 2px solid var(--color-ink, #1c1c1c);
   background: #24844f;
   color: #fff;
-  padding: 0 16px;
-  height: 38px;
+  padding: 0 12px;
+  height: 34px;
 }
 
 .dup-act--retry:hover {
@@ -153,12 +166,14 @@
 
 .dup-bar {
   position: relative;
-  height: 14px;
-  margin-top: 12px;
+  height: 12px;
+  margin-top: 10px;
   border: 2px solid var(--color-ink, #1c1c1c);
   border-radius: 99px;
   background: #f4f1ec;
   overflow: hidden;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .dup-bar-fill {
@@ -211,23 +226,26 @@
   background: #b3261e;
 }
 
+/* Publish tray — full width on mobile, sits above bottom nav */
 .dup-tray {
   position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  left: 10px;
+  right: 10px;
+  bottom: calc(56px + env(safe-area-inset-bottom, 0px));
   z-index: 90;
+  width: auto;
+  max-width: none;
+  box-sizing: border-box;
   background: #fff;
   border: 2px solid var(--color-ink, #1c1c1c);
-  border-radius: 18px;
-  padding: 10px 14px 12px;
+  border-radius: 14px;
+  padding: 10px 12px 11px;
   box-shadow: 3px 3px 0 rgba(36, 132, 79, 0.3);
   cursor: pointer;
   text-align: left;
   font: inherit;
   color: var(--color-ink, #1c1c1c);
-  max-width: 480px;
-  margin: 0 auto;
+  margin: 0;
 }
 
 .dup-tray-row {
@@ -235,15 +253,21 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
+  min-width: 0;
 }
 
 .dup-tray-row b {
-  font: 700 14px 'Figtree', system-ui, sans-serif;
+  font: 700 13px/1.2 'Figtree', system-ui, sans-serif;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 .dup-tray-row span {
-  font: 800 18px 'Bricolage Grotesque', Georgia, sans-serif;
+  font: 800 16px/1 'Bricolage Grotesque', Georgia, sans-serif;
   letter-spacing: -0.02em;
+  flex: none;
 }
 
 .dup-tray .dup-bar {
@@ -257,6 +281,61 @@
   width: 1px;
   height: 1px;
   overflow: hidden;
+}
+
+/* Slightly roomier on wider phones / tablets */
+@media (min-width: 480px) {
+  .dup-row {
+    padding: 14px;
+    border-radius: 18px;
+  }
+
+  .dup-tile {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+  }
+
+  .dup-tile svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .dup-name {
+    font-size: 15px;
+  }
+
+  .dup-meta {
+    font-size: 13px;
+  }
+
+  .dup-pct {
+    font-size: 22px;
+    min-width: 3.2ch;
+  }
+
+  .dup-bar {
+    height: 14px;
+    margin-top: 12px;
+  }
+
+  .dup-tray {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(420px, calc(100vw - 24px));
+    max-width: 420px;
+    border-radius: 16px;
+    padding: 10px 14px 12px;
+  }
+
+  .dup-tray-row b {
+    font-size: 14px;
+  }
+
+  .dup-tray-row span {
+    font-size: 18px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
