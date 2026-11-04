@@ -14,6 +14,7 @@ import {
 } from '../../utils/dropsApi';
 import { loginPath } from '../../utils/authRedirect';
 import './HomeFeedLike.css';
+import '../../pages/tt-search-tab.css';
 
 function trackQuiet(payload) {
   trackDropInteraction(payload).catch(function () {});
