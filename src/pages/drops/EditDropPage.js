@@ -20,7 +20,6 @@ const EditDropPage = () => {
     title: '',
     description: '',
     priceNaira: '',
-    saleEndsAt: '',
   });
 
   useEffect(() => {
@@ -36,18 +35,18 @@ const EditDropPage = () => {
         const data = await fetchDrop(id);
         if (!data.success || !data.drop) {
           toast.error('Drop not found');
-          navigate('/my-drops');
+          navigate('/profile');
           return;
         }
         const d = data.drop;
         if (user && d.creatorId && d.creatorId !== user.id && d.creator?.id !== user.id) {
           toast.error('Not your Drop');
-          navigate('/my-drops');
+          navigate('/profile');
           return;
         }
         if (d.status === 'removed') {
           toast.error('Removed Drops cannot be edited');
-          navigate('/my-drops');
+          navigate('/profile');
           return;
         }
         setStatus(d.status || '');
@@ -56,9 +55,6 @@ const EditDropPage = () => {
           title: d.title || '',
           description: d.description || '',
           priceNaira: naira > 0 ? String(naira) : '',
-          saleEndsAt: d.saleEndsAt
-            ? new Date(d.saleEndsAt).toISOString().slice(0, 16)
-            : '',
         });
       } catch (e) {
         console.error(e);
@@ -89,7 +85,7 @@ const EditDropPage = () => {
           title: form.title.trim(),
           description: form.description.trim(),
           price: resolvedPriceNaira,
-          saleEndsAt: form.saleEndsAt || null,
+          saleEndsAt: null,
         }),
       });
       const data = await res.json();
@@ -98,7 +94,7 @@ const EditDropPage = () => {
         return;
       }
       toast.success('Drop updated');
-      navigate('/my-drops');
+      navigate('/profile');
     } catch (e) {
       console.error(e);
       toast.error('Save failed');
@@ -121,13 +117,12 @@ const EditDropPage = () => {
         <title>Edit Drop</title>
       </Helmet>
       <div className="drops-container drops-container--form">
-        <Link to="/my-drops" className="drops-back">
-          ← My Drops
+        <Link to="/profile" className="drops-back">
+          ← Profile
         </Link>
         <h1 className="drops-headline">Update Drop</h1>
         <p className="drops-lead">
-          Status: {status || '—'}. Live and closed Drops can be edited. Price changes apply to new
-          buyers only. Leave price blank for Free.
+          Status: {status || '—'}. Price changes apply to new buyers only. Leave price blank for Free.
         </p>
 
         <div className="drops-form">
@@ -156,16 +151,8 @@ const EditDropPage = () => {
               Lists as {formatNaira(nairaToKobo(resolvedPriceNaira))}
             </span>
           </label>
-          <label>
-            Sale ends
-            <input
-              type="datetime-local"
-              value={form.saleEndsAt}
-              onChange={(e) => update('saleEndsAt', e.target.value)}
-            />
-          </label>
           <div className="drops-form-actions">
-            <Link to="/my-drops" className="drops-btn drops-btn-secondary drops-btn-sm">
+            <Link to="/profile" className="drops-btn drops-btn-secondary drops-btn-sm">
               Cancel
             </Link>
             <button
