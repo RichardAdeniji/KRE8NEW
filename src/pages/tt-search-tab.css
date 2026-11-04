@@ -1,0 +1,19 @@
+/* Browse creatives search icon next to Resources */
+.tt-tab--search {
+  flex: 0 0 auto;
+  min-width: 40px;
+  padding: 8px 10px;
+  opacity: 0.85;
+}
+.tt-tab--search svg {
+  width: 16px;
+  height: 16px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.75));
+}
+.tt-tab--search:hover {
+  opacity: 1;
+}
+.tt-tab--search.tt-tab--active::after,
+.tt-tab--search::after {
+  display: none;
+}
