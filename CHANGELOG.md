@@ -11,20 +11,26 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 
 ## [Unreleased]
 
-- Homepage feed: buy/unlock → direct Paystack checkout (no detail hop); search icon next to Resources → Browse Creatives; audio always autoplays in-feed.
-- Admin dashboard bug fixes (in progress — specific issues TBD).
-
 ---
 
-## [2026-11-04] — Drop deadlines off, detail → home, audio cover
+## [2026-11-04] — Upload progress, home-first Drops, admin fixes
 
 ### Added
+- **Create Drop upload progress:** neo-brutalist per-file bars (MB / ETA / %, Cancel / Retry / Remove).
+- Real **XHR progress** on `POST /drops/:id/assets` with uploading → processing → done / failed / rejected states.
+- **200 MB** per-file limit, type checks, a11y announcements at 25% / 50% / 75% / done / fail.
+- **Mini tray** above bottom nav while uploads run; `beforeunload` warn on tab close.
+- Publish stays disabled until every file is done.
 - **Audio-only cover photo** on Create Drop (optional image when the main file is audio).
+- **Search icon** next to Resources on the home top tabs → `/browse-creatives`.
 - **Drop deep links → home:** `/drops/:slug` redirects to `/home?focus=…` (detail page removed from routing).
 
 ### Changed
 - After publish, creators land on **Home** focused on the new Drop (not a detail page).
-- Edit Drop saves without a sale end date; form no longer shows deadline.
+- Paid **buy / unlock** from the feed goes straight to Paystack (no detail hop).
+- **Audio autoplay** when the feed card is active; paid still gated at ~5s preview.
+- Admin **Users** search + type/status filters fixed (DB `userType` values: creative / admin / super_admin; legacy labels mapped).
+- Admin **Overview** stats expanded (users, creatives, gigs, applications, reports, pending verifications, period revenue).
 
 ### Removed
 - **Sale ends / deadline** option on create and edit Drop (no timed sales).
@@ -77,5 +83,7 @@ See prior entries for auto-payouts, SEO, profile viewer, performance, and remova
 | Drop drafts | Not supported — publish only |
 | Sale deadline | Removed |
 | Drop detail URL | Redirects to home feed |
+| Paid media preview | ~5 seconds on feed, then locked |
+| Upload progress | Per-file bar on Create Drop |
 | Toasts | Same look; wording by audience |
 | Sitemap | `https://kre8.ng/sitemap.xml` |
