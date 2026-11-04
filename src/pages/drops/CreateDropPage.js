@@ -15,6 +15,10 @@ function isImageFile(file) {
   return file && file.type && String(file.type).startsWith('image/');
 }
 
+function isAudioFile(file) {
+  return file && file.type && String(file.type).startsWith('audio/');
+}
+
 const CreateDropPage = () => {
   const navigate = useNavigate();
   const { isAuthenticated, loading: authLoading } = useUser();
@@ -25,10 +29,10 @@ const CreateDropPage = () => {
     title: '',
     description: '',
     priceNaira: '',
-    saleEndsAt: '',
   });
   const [contentFile, setContentFile] = useState(null);
   const [photoFiles, setPhotoFiles] = useState([]);
+  const [coverFile, setCoverFile] = useState(null);
 
   const [showBankModal, setShowBankModal] = useState(false);
   const [bankChecked, setBankChecked] = useState(false);
@@ -118,6 +122,7 @@ const CreateDropPage = () => {
       ? 0
       : Math.max(0, Number(form.priceNaira) || 0);
   const isFree = resolvedPriceNaira === 0;
+  const isAudio = !!(contentFile && isAudioFile(contentFile));
 
   const requireBankOrBlock = () => {
     if (hasBankAccount) return true;
@@ -143,7 +148,6 @@ const CreateDropPage = () => {
       category: DROP_CATEGORY_DEFAULT,
       price: resolvedPriceNaira,
       rightsConfirmed: true,
-      saleEndsAt: form.saleEndsAt || null,
     };
 
     const res = await fetch(buildApiUrl('/drops'), {
@@ -186,8 +190,10 @@ const CreateDropPage = () => {
     if (file && isImageFile(file)) {
       setPhotoFiles([file]);
       setContentFile(null);
+      setCoverFile(null);
     } else if (file) {
       setPhotoFiles([]);
+      if (!isAudioFile(file)) setCoverFile(null);
     }
     e.target.value = '';
   };
@@ -230,6 +236,13 @@ const CreateDropPage = () => {
           toast.error(up.message || 'Content upload failed');
           return;
         }
+        if (isAudioFile(contentFile) && coverFile && isImageFile(coverFile)) {
+          const coverUp = await uploadAsset(dropId, coverFile, 'cover', 'public');
+          if (!coverUp.success) {
+            toast.error(coverUp.message || 'Cover upload failed');
+            return;
+          }
+        }
       }
 
       setUploading(false);
@@ -251,7 +264,8 @@ const CreateDropPage = () => {
         return;
       }
       toast.success(isFree ? 'Free Drop is live' : 'Drop is live');
-      navigate(`/drops/${data.drop.slug || data.drop.id}`);
+      const focus = data.drop?.id || data.drop?.slug || dropId;
+      navigate(`/home?focus=${encodeURIComponent(focus)}`);
     } catch (err) {
       console.error(err);
       toast.error('Something went wrong');
@@ -325,7 +339,7 @@ const CreateDropPage = () => {
         <p className="drops-lead">
           {isFree
             ? 'Free Drops play or open on KRE8 — add video, audio, or photos to publish.'
-            : 'Paid Drops use Paystack (platform keeps 10%). Video/audio: first 5 seconds on the feed, then locked. Photos: locked from the start. No separate cover upload.'}
+            : 'Paid Drops use Paystack (platform keeps 10%). Video/audio: first 5 seconds on the feed, then locked. Photos: locked from the start. Cover image is only for audio.'}
         </p>
 
         {!hasBankAccount && (
@@ -392,15 +406,6 @@ const CreateDropPage = () => {
           </label>
 
           <label>
-            Sale ends (optional)
-            <input
-              type="datetime-local"
-              value={form.saleEndsAt}
-              onChange={(e) => update('saleEndsAt', e.target.value)}
-            />
-          </label>
-
-          <label>
             Video or audio file
             <input
               type="file"
@@ -413,6 +418,25 @@ const CreateDropPage = () => {
             )}
           </label>
 
+          {isAudio && (
+            <label>
+              Cover photo (audio only)
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const f = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+                  setCoverFile(f && isImageFile(f) ? f : null);
+                  e.target.value = '';
+                }}
+                disabled={submitting || uploading}
+              />
+              {coverFile && (
+                <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>{coverFile.name}</span>
+              )}
+            </label>
+          )}
+
           <div>
             <p style={{ fontSize: '0.85rem', margin: '0 0 0.5rem', color: 'var(--color-muted, #6B6A66)' }}>
               Or photos (up to 5). Order is kept as you set it.
@@ -421,7 +445,10 @@ const CreateDropPage = () => {
               photos={photoFiles}
               onChange={(files) => {
                 setPhotoFiles(files);
-                if (files && files.length) setContentFile(null);
+                if (files && files.length) {
+                  setContentFile(null);
+                  setCoverFile(null);
+                }
               }}
               disabled={submitting || uploading}
             />
