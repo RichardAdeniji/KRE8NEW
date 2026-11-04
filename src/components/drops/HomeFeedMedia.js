@@ -16,10 +16,22 @@ function isFreeDrop(drop) {
   return drop?.isFree === true || !(Number(drop?.price) > 0);
 }
 
+function isAudioDrop(drop) {
+  if (isPhotoDrop(drop)) return false;
+  const primary = drop.primaryContent;
+  if (primary?.mediaKind === 'audio') return true;
+  if (primary?.contentType && String(primary.contentType).startsWith('audio/')) return true;
+  const assets = drop.assets || [];
+  return assets.some(
+    (a) =>
+      a.mediaKind === 'audio' ||
+      (a.contentType && String(a.contentType).startsWith('audio/')) ||
+      isAudioUrl(a.fileName || '')
+  );
+}
+
 /**
- * Poster for feed: only generated asset thumbnails (e.g. first video frame).
- * Do NOT use legacy drop.coverImage / previewUrl — those were separate upload fields
- * and must not appear on the homepage after cover was removed from posting.
+ * Poster for feed: asset thumbnails, and cover images for audio drops only.
  */
 function resolveImagePoster(drop) {
   const primary = drop.primaryContent;
@@ -31,6 +43,21 @@ function resolveImagePoster(drop) {
     return primary.thumbnailUrl;
   }
   const assets = drop.assets || [];
+
+  if (isAudioDrop(drop)) {
+    for (let i = 0; i < assets.length; i++) {
+      const a = assets[i];
+      const t = String(a.assetType || '').toLowerCase();
+      if (t === 'cover' || t === 'preview') {
+        const u = a.thumbnailUrl || a.url || a.publicUrl;
+        if (u && !isVideoUrl(u) && !isAudioUrl(u)) return u;
+      }
+    }
+    if (drop.coverImage && !isVideoUrl(drop.coverImage) && !isAudioUrl(drop.coverImage)) {
+      return drop.coverImage;
+    }
+  }
+
   for (let i = 0; i < assets.length; i++) {
     const t = assets[i] && assets[i].thumbnailUrl;
     if (t && !isVideoUrl(t) && !isAudioUrl(t)) return t;
@@ -56,20 +83,6 @@ function isVideoDrop(drop) {
       a.mediaKind === 'video' ||
       (a.contentType && String(a.contentType).startsWith('video/')) ||
       isVideoUrl(a.fileName || '')
-  );
-}
-
-function isAudioDrop(drop) {
-  if (isPhotoDrop(drop)) return false;
-  const primary = drop.primaryContent;
-  if (primary?.mediaKind === 'audio') return true;
-  if (primary?.contentType && String(primary.contentType).startsWith('audio/')) return true;
-  const assets = drop.assets || [];
-  return assets.some(
-    (a) =>
-      a.mediaKind === 'audio' ||
-      (a.contentType && String(a.contentType).startsWith('audio/')) ||
-      isAudioUrl(a.fileName || '')
   );
 }
 
@@ -107,7 +120,6 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, 
 
     (async () => {
       const resolved = [];
-      // Unlocked photos: signed stream URLs for on-platform viewing only (no download API)
       if (canSeeAll && assets.length) {
         const results = await Promise.all(
           assets.map(async (a) => {
@@ -332,7 +344,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
         alt={drop.title}
         price={drop.price}
         hasAccess={playFull || free}
-        autoplayFull={free || playFull}
+        autoplayFull
         aspect="reel"
         onMediaClick={openHandler}
         onUnlockClick={openHandler}
@@ -349,7 +361,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
       alt={drop.title}
       price={drop.price}
       hasAccess={playFull}
-      autoplayFull={false}
+      autoplayFull={audioDrop}
       aspect="reel"
       onMediaClick={openHandler}
       onUnlockClick={openHandler}
