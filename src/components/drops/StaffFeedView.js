@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FaHome, FaPlus, FaHeart, FaRegHeart, FaShare, FaWallet, FaSearch, FaBookmark } from 'react-icons/fa';
+import { FaHome, FaPlus, FaHeart, FaRegHeart, FaShare, FaWallet, FaBookmark } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { FEED_TABS } from '../../utils/feedClassify';
 import { initials, isFreeDrop, FeedMediaCard, resolveImagePoster } from './HomeFeedMedia';
@@ -500,17 +500,6 @@ const StaffFeedView = React.memo(function StaffFeedView({
               </button>
             );
           })}
-          <button
-            type="button"
-            className="tt-tab tt-tab--search"
-            aria-label="Browse creatives"
-            title="Browse creatives"
-            onClick={function () {
-              go('/browse-creatives');
-            }}
-          >
-            <FaSearch aria-hidden />
-          </button>
         </nav>
       </div>
 

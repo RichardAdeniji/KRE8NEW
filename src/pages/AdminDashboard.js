@@ -6,9 +6,6 @@ import { buildApiUrl } from '../utils/api';
 import EditProfileModal from '../components/EditProfileModal';
 import LocationDropdown from '../components/LocationDropdown';
 import EngagementOverTime from '../components/admin/EngagementOverTime';
-import GigCategories from '../components/admin/GigCategories';
-import GigEngagement from '../components/admin/GigEngagement';
-import ClickActivity from '../components/admin/ClickActivity';
 import MetricsPeriodFilter from '../components/admin/MetricsPeriodFilter';
 import { AdminDashboardSkeleton } from '../components/Skeleton';
 import AdminDropSales from '../components/admin/AdminDropSales';
@@ -324,7 +321,7 @@ const AdminDashboard = () => {
   };
 
   const deleteUser = async (targetUserId) => {
-    const confirmed = window.confirm('Are you sure you want to delete this user account? This action cannot be undone and will permanently delete all user data including profile, gigs, applications, and messages.');
+    const confirmed = window.confirm('Delete this account? This cannot be undone.');
     if (!confirmed) return;
     try {
       const token = localStorage.getItem('kre8_token');
@@ -640,14 +637,10 @@ const AdminDashboard = () => {
       </header>
       <div className="stats-grid">
         <div className="stat-card"><div className="stat-icon-wrapper blue"><LuUsers /></div><span className="stat-value">{stats?.totalUsers || 0}</span><span className="stat-label">Total Users</span></div>
-        <div className="stat-card"><div className="stat-icon-wrapper green"><LuBriefcase /></div><span className="stat-value">{stats?.activeGigs || 0}</span><span className="stat-label">Active Gigs</span></div>
-        <div className="stat-card"><div className="stat-icon-wrapper purple"><LuFileText /></div><span className="stat-value">{stats?.applications || 0}</span><span className="stat-label">Applications</span></div>
+        <div className="stat-card"><div className="stat-icon-wrapper green"><LuUsers /></div><span className="stat-value">{stats?.creatives || 0}</span><span className="stat-label">Creatives</span></div>
         <div className="stat-card"><div className="stat-icon-wrapper orange"><LuFlag /></div><span className="stat-value">{stats?.newReports || 0}</span><span className="stat-label">New Reports</span></div>
       </div>
       <EngagementOverTime data={engagementData} period={metricsPeriod} />
-      <GigCategories data={gigCategoriesData} />
-      <GigEngagement topClickedGigs={gigEngagementData} />
-      <ClickActivity dailyData={clickActivityData.dailyData} hourlyData={clickActivityData.hourlyData} />
     </>
   );
 
@@ -952,8 +945,6 @@ const AdminDashboard = () => {
             <div className="admin-dropdown-menu">
               <button onClick={() => { setActiveTab('overview'); setMenuOpen(false); }} className={`dropdown-item ${activeTab === 'overview' ? 'active' : ''}`}><LuLayoutDashboard className="dropdown-icon" /><span>Overview</span></button>
               <button onClick={() => { setActiveTab('users'); setMenuOpen(false); }} className={`dropdown-item ${activeTab === 'users' ? 'active' : ''}`}><LuUsers className="dropdown-icon" /><span>Users</span></button>
-              <button onClick={() => { setActiveTab('gigs'); setMenuOpen(false); }} className={`dropdown-item ${activeTab === 'gigs' ? 'active' : ''}`}><LuBriefcase className="dropdown-icon" /><span>Gigs</span></button>
-              <button onClick={() => { setActiveTab('applications'); setMenuOpen(false); }} className={`dropdown-item ${activeTab === 'applications' ? 'active' : ''}`}><LuFileText className="dropdown-icon" /><span>Applications</span></button>
               <button onClick={() => { setActiveTab('moderation'); setMenuOpen(false); }} className={`dropdown-item ${activeTab === 'moderation' ? 'active' : ''}`}><LuFlag className="dropdown-icon" /><span>Moderation</span></button>
               <button onClick={() => { setActiveTab('newsletter'); setMenuOpen(false); }} className={`dropdown-item ${activeTab === 'newsletter' ? 'active' : ''}`}><LuMail className="dropdown-icon" /><span>Newsletter</span></button>
               <button onClick={() => { setActiveTab('drops-sales'); setMenuOpen(false); }} className={`dropdown-item ${activeTab === 'drops-sales' ? 'active' : ''}`}><LuPackage className="dropdown-icon" /><span>Drop sales</span></button>
@@ -968,8 +959,6 @@ const AdminDashboard = () => {
           <>
             {activeTab === 'overview' && renderOverview()}
             {activeTab === 'users' && renderUsers()}
-            {activeTab === 'gigs' && renderGigs()}
-            {activeTab === 'applications' && renderApplications()}
             {activeTab === 'moderation' && renderModeration()}
             {activeTab === 'newsletter' && renderNewsletter()}
             {activeTab === 'drops-sales' && <AdminDropSales />}

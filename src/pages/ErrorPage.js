@@ -89,8 +89,7 @@ const ErrorPage = () => {
               </div>
 
               <nav className="error-chips" aria-label="Helpful links">
-                <Link to="/gigs" className="error-chip">Browse Jobs</Link>
-                <Link to="/browse-creatives" className="error-chip">Browse Creatives</Link>
+                <Link to="/home" className="error-chip">Home</Link>
                 <Link to="/about" className="error-chip">About</Link>
                 <Link to="/contact" className="error-chip">Contact</Link>
               </nav>

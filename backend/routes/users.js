@@ -288,13 +288,7 @@ router.put('/profile', authenticateToken, async (req, res) => {
     }
 
     const mergedUser = { ...currentUser, ...updateData };
-
-    const mergedType = String(mergedUser.userType || '');
-    if (mergedType === 'admin' || mergedType === 'super_admin') {
-      updateData.profileComplete = !!(mergedUser.fullName && mergedUser.userType);
-    } else {
-      updateData.profileComplete = !!(mergedUser.fullName && mergedUser.primarySkill);
-    }
+    updateData.profileComplete = !!(mergedUser.fullName);
 
     const user = await prisma.user.update({
       where: { id: req.user.userId },

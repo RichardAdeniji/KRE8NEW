@@ -25,9 +25,6 @@ const Footer = () => {
             <h3 className="footer-col-title">Explore</h3>
             <ul className="footer-links-list">
               <li>
-                <Link to="/browse-creatives" className="footer-link">Browse Creatives</Link>
-              </li>
-              <li>
                 <Link to="/blog" className="footer-link">Blog</Link>
               </li>
               <li>

@@ -8,7 +8,6 @@ const fs = require('fs').promises;
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const compression = require('compression');
-const { authenticateToken, isAdmin } = require('./middleware/auth');
 require('dotenv').config();
 
 const passport = require('./config/passport');
@@ -61,14 +60,6 @@ const writeOperationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,
   message: 'Too many write operations! Please try again later.',
-  standardHeaders: true,
-  legacyHeaders: false,
-});
-
-const importLimiter = rateLimit({
-  windowMs: 10 * 60 * 1000,
-  limit: 1,
-  message: 'Import already ran recently! Please try again after 10 minutes.',
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -234,12 +225,9 @@ app.use('/api/auth/admin/login', authLimiter);
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/users', authenticatedLimiter, require('./routes/users'));
 app.use('/api/stats', authenticatedLimiter, require('./routes/stats'));
-app.use('/api/gigs', publicApiLimiter, authenticatedLimiter, require('./routes/gigs'));
-app.use('/api/saved-gigs', authenticatedLimiter, require('./routes/savedGigs'));
 app.use('/api/notifications', authenticatedLimiter, require('./routes/notifications'));
 app.use('/api/messages', authenticatedLimiter, require('./routes/messages'));
 app.use('/api/admin', authenticatedLimiter, require('./routes/admin'));
-app.use('/api/import', importLimiter, authenticateToken, isAdmin, require('./routes/import'));
 
 app.use(require('./routes/newsletter'));
 

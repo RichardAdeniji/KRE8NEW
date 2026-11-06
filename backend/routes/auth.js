@@ -199,13 +199,7 @@ router.post('/register', async (req, res) => {
     const finalUserType = DEFAULT_PUBLIC_USER_TYPE;
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const isComplete = !!(
-      fullName &&
-      phoneNumber &&
-      primarySkill &&
-      secondarySkill &&
-      finalUserType
-    );
+    const isComplete = !!(fullName && finalUserType);
 
     const user = await prisma.user.create({
       data: {

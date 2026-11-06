@@ -40,7 +40,6 @@ const TermsOfService = lazy(() => import('./pages/TermsOfService'));
 const Contact = lazy(() => import('./pages/Contact'));
 const About = lazy(() => import('./pages/About'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
-const BrowseCreatives = lazy(() => import('./pages/BrowseCreatives'));
 const MeetTheTeam = lazy(() => import('./pages/Founders'));
 const Blog = lazy(() => import('./pages/Blog'));
 const BlogPost = lazy(() => import('./pages/BlogPost'));
@@ -253,7 +252,8 @@ function App() {
                 <Route path="/choose-type" element={<ChooseAccountType />} />
                 <Route path="/complete-profile" element={<Navigate to="/choose-type" replace />} />
                 <Route path="/complete-profile/:type" element={<CompleteProfile />} />
-                <Route path="/browse-creatives" element={<BrowseCreatives />} />
+                <Route path="/browse-creatives" element={<Navigate to="/" replace />} />
+                <Route path="/gigs/*" element={<Navigate to="/" replace />} />
                 <Route path="/founders" element={<MeetTheTeam />} />
                 <Route path="/meet-the-team" element={<MeetTheTeam />} />
                 <Route path="/blog" element={<Blog />} />

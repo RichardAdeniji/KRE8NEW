@@ -209,8 +209,8 @@ const BlogPost = () => {
               <Link to="/blog" className="blog-btn blog-btn--alt">
                 ← More stories
               </Link>
-              <Link to="/browse-creatives" className="blog-btn">
-                Browse creators
+              <Link to="/home" className="blog-btn">
+                Open the feed
               </Link>
             </footer>
           </article>

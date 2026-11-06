@@ -83,29 +83,12 @@ function normalizeMap(raw) {
  *   affinityByCreator: Record<string, number>
  * }}
  */
-function buildInterestProfile(interactions, { primarySkill, secondarySkill } = {}) {
+function buildInterestProfile(interactions) {
   const now = Date.now();
   const catRaw = Object.create(null);
   const tagRaw = Object.create(null);
   const hireRaw = Object.create(null);
   const affRaw = Object.create(null);
-
-  if (primarySkill) {
-    const s = decay(
-      INTEREST_SIGNAL_STRENGTH.explicit_interest,
-      0,
-      ONBOARDING_INTEREST_HALF_LIFE_DAYS
-    );
-    catRaw[primarySkill] = (catRaw[primarySkill] || 0) + s;
-  }
-  if (secondarySkill) {
-    const s = decay(
-      INTEREST_SIGNAL_STRENGTH.explicit_interest * 0.7,
-      0,
-      ONBOARDING_INTEREST_HALF_LIFE_DAYS
-    );
-    catRaw[secondarySkill] = (catRaw[secondarySkill] || 0) + s;
-  }
 
   for (const row of interactions || []) {
     const base = signalForEvent(row.eventType);
@@ -173,10 +156,7 @@ async function getUserRecommendationContext(prisma, user) {
     };
   }
   const rows = await loadUserInteractions(prisma, user.id);
-  return buildInterestProfile(rows, {
-    primarySkill: user.primarySkill,
-    secondarySkill: user.secondarySkill,
-  });
+  return buildInterestProfile(rows);
 }
 
 module.exports = {

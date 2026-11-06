@@ -125,8 +125,6 @@ const CompleteProfile = () => {
         updateData = {
           ...updateData,
           phoneNumber: formData.phoneNumber,
-          primarySkill: formData.primarySkill,
-          secondarySkill: formData.secondarySkill,
           location: formData.location,
           bio: formData.bio,
           portfolioLinks: JSON.stringify(portfolioArray),
@@ -178,13 +176,9 @@ const CompleteProfile = () => {
     <div className="complete-profile-page">
       <div className="complete-profile-container">
         <div className="complete-profile-header">
-          <h1 className="complete-profile-heading">
-            {type === 'freelancer' ? 'Complete Your Freelancer Profile' : 'Complete Your Company Profile'}
-          </h1>
+          <h1 className="complete-profile-heading">Complete your profile</h1>
           <p className="complete-profile-subtext">
-            {type === 'freelancer'
-              ? 'Finish setting up your freelancer profile to start finding opportunities.'
-              : 'Finish setting up your company profile to start hiring talent.'}
+            Add a short bio so people know what you create.
           </p>
         </div>
 
@@ -199,22 +193,6 @@ const CompleteProfile = () => {
                 <div className="form-group">
                   <label htmlFor="location">Location</label>
                   <input type="text" id="location" name="location" value={formData.location} onChange={handleChange} placeholder="Lagos, Nigeria" className="profile-input" />
-                </div>
-              </div>
-              <div className="form-row">
-                <div className="form-group">
-                  <label htmlFor="primarySkill">Primary Skill *</label>
-                  <select id="primarySkill" name="primarySkill" value={formData.primarySkill} onChange={handleChange} required className="profile-input profile-select">
-                    <option value="">Select your primary skill</option>
-                    {skillOptions.map(skill => (<option key={skill} value={skill}>{skill}</option>))}
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label htmlFor="secondarySkill">Secondary Skill</label>
-                  <select id="secondarySkill" name="secondarySkill" value={formData.secondarySkill} onChange={handleChange} className="profile-input profile-select">
-                    <option value="">Select your secondary skill</option>
-                    {skillOptions.map(skill => (<option key={skill} value={skill}>{skill}</option>))}
-                  </select>
                 </div>
               </div>
               <div className="form-group">

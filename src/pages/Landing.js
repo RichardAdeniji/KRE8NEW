@@ -53,9 +53,6 @@ const Landing = () => {
               <Link to="/auth?mode=signup" className="lp-btn">
                 Start Creating
               </Link>
-              <Link to="/browse-creatives" className="lp-btn lp-btn-o">
-                Explore Creators
-              </Link>
             </div>
           </div>
 
@@ -207,9 +204,6 @@ const Landing = () => {
               <Link to="/auth?mode=signup" className="lp-btn">
                 Start Creating
               </Link>
-              <Link to="/browse-creatives" className="lp-btn lp-btn-o">
-                Explore Creators
-              </Link>
             </div>
           </section>
         </div>
@@ -267,9 +261,6 @@ const Landing = () => {
           <nav className="lp-fg-col" aria-label="Explore">
             <h4>Explore</h4>
             <ul>
-              <li>
-                <Link to="/browse-creatives">Browse Creatives</Link>
-              </li>
               <li>
                 <Link to="/blog">Blog</Link>
               </li>
