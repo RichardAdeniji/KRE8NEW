@@ -104,7 +104,7 @@ const LibraryPage = () => {
         {!loading && items.length === 0 && (
           <div className="drops-empty">
             <p>No purchases yet.</p>
-            <Link to="/drops" className="drops-btn drops-btn-primary" style={{ marginTop: 12 }}>
+            <Link to="/home" className="drops-btn drops-btn-primary" style={{ marginTop: 12 }}>
               Browse Drops
             </Link>
           </div>
@@ -142,7 +142,7 @@ const LibraryPage = () => {
                         <FaPlay /> {busyId === drop.id ? 'Loading…' : 'Watch / Listen'}
                       </button>
                       <Link
-                        to={`/drops/${drop.slug || drop.id}`}
+                        to={`/home?focus=${encodeURIComponent(drop.id || drop.slug || '')}`}
                         className="drops-btn drops-btn-secondary drops-btn-sm"
                       >
                         <FaExternalLinkAlt /> View

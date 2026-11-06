@@ -63,7 +63,12 @@ const CreateDropPage = () => {
         const [banksRes, bankRes] = await Promise.all([fetchBanks(), getSavedBank()]);
         if (banksRes.success) setBanks(banksRes.banks || []);
         if (bankRes.success) {
-          const ok = !!(bankRes.bank && bankRes.bank.accountNumber && bankRes.bank.bankCode);
+          const ok = !!(
+            bankRes.bank &&
+            bankRes.bank.accountNumber &&
+            bankRes.bank.bankCode &&
+            (bankRes.bank.payoutReady || bankRes.bank.paystackRecipientCode)
+          );
           setHasBankAccount(ok);
           if (bankRes.bank) {
             setBankForm({
@@ -429,7 +434,14 @@ const CreateDropPage = () => {
                     setBankLoading(true);
                     try {
                       const data = await saveBank(bankForm);
-                      if (data.success) { setHasBankAccount(true); setShowBankModal(false); toast.success('Bank saved'); }
+                      if (data.success && data.bank && (data.bank.payoutReady || data.bank.paystackRecipientCode)) {
+                        setHasBankAccount(true);
+                        setShowBankModal(false);
+                        toast.success('Bank saved');
+                      } else if (data.success) {
+                        setHasBankAccount(false);
+                        toast.error('Bank was saved, but payout setup is not finished yet. Try saving again.');
+                      }
                       else toast.error(data.error || 'Could not save');
                     } catch { toast.error('Save failed'); }
                     finally { setBankLoading(false); }

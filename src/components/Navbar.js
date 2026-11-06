@@ -50,6 +50,11 @@ const Navbar = () => {
         Profile
       </button>
       {dropsUser && (
+        <button type="button" className="navbar-dropdown-item" role="menuitem" onClick={() => go('/library')}>
+          Library
+        </button>
+      )}
+      {dropsUser && (
         <button type="button" className="navbar-dropdown-item" role="menuitem" onClick={() => go('/wallet')}>
           Wallet
         </button>
@@ -165,6 +170,11 @@ const Navbar = () => {
                 <button type="button" className="mobile-nav-link mobile-nav-link--button" onClick={() => go('/profile')}>
                   Profile
                 </button>
+                {dropsUser && (
+                  <button type="button" className="mobile-nav-link mobile-nav-link--button" onClick={() => go('/library')}>
+                    Library
+                  </button>
+                )}
                 {dropsUser && (
                   <button type="button" className="mobile-nav-link mobile-nav-link--button" onClick={() => go('/wallet')}>
                     Wallet

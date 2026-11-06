@@ -261,20 +261,20 @@ const AuthPage = () => {
       <div className="auth-container">
         <div className="auth-left-panel">
           <div className="auth-left-content">
-            <h1 className="auth-headline">Become Visible</h1>
+            <h1 className="auth-headline">Create. Share. Get Paid</h1>
 
             <div className="auth-benefits">
               <div className="benefit-item">
                 <svg className="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
-                <span>Over 100 categories</span>
+                <span>Turn Creativity Into Income</span>
               </div>
               <div className="benefit-item">
                 <svg className="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
-                <span>Quality jobs found faster</span>
+                <span>Reach Beyond Your Audience</span>
               </div>
               <div className="benefit-item">
                 <svg className="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">

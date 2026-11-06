@@ -40,10 +40,16 @@ router.post('/wallet/resolve-account', async (req, res) => {
   }
 });
 
+function bankForClient(bank) {
+  if (!bank) return null;
+  const { paystackRecipientCode, ...rest } = bank;
+  return { ...rest, payoutReady: !!paystackRecipientCode };
+}
+
 router.get('/wallet/bank', async (req, res) => {
   try {
     const result = await getBankAccount(req.prisma, req.user.userId);
-    res.json(result);
+    res.json({ ...result, bank: bankForClient(result.bank) });
   } catch (error) {
     console.error('Get bank error:', error);
     res.status(500).json({ success: false, message: 'Failed to load bank account' });
@@ -68,7 +74,7 @@ router.put('/wallet/bank', async (req, res) => {
     if (!result.success) {
       return res.status(result.status || 400).json(result);
     }
-    res.json(result);
+    res.json({ ...result, bank: bankForClient(result.bank) });
   } catch (error) {
     console.error('Save bank error:', error);
     res.status(500).json({ success: false, message: 'Failed to save bank account' });

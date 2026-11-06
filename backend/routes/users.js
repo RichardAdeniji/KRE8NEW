@@ -281,28 +281,19 @@ router.put('/profile', authenticateToken, async (req, res) => {
     if (portfolioFileUrl !== undefined) {
       updateData.portfolioFileUrl = portfolioFileUrl;
     }
-    if (userType !== undefined) {
-      updateData.userType = userType;
+    const currentType = String(currentUser.userType || '');
+    const staffType = currentType === 'admin' || currentType === 'super_admin';
+    if (!staffType && userType === 'creative') {
+      updateData.userType = 'creative';
     }
 
     const mergedUser = { ...currentUser, ...updateData };
 
-    let isComplete = false;
-
-    if (mergedUser.userType === 'creative') {
-      isComplete = !!(
-        mergedUser.fullName &&
-        mergedUser.primarySkill
-      );
+    const mergedType = String(mergedUser.userType || '');
+    if (mergedType === 'admin' || mergedType === 'super_admin') {
+      updateData.profileComplete = !!(mergedUser.fullName && mergedUser.userType);
     } else {
-      isComplete = !!(
-        mergedUser.fullName &&
-        mergedUser.userType
-      );
-    }
-
-    if (req.body.profileComplete !== undefined) {
-      updateData.profileComplete = req.body.profileComplete;
+      updateData.profileComplete = !!(mergedUser.fullName && mergedUser.primarySkill);
     }
 
     const user = await prisma.user.update({

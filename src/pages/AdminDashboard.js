@@ -39,10 +39,7 @@ import './AdminDashboard.css';
 import { GIG_CATEGORY_SUGGESTIONS } from '../constants/gigCategories';
 
 const ACCOUNT_TYPES = [
-  'freelancer',
-  'company',
-  'professional',
-  'client',
+  'creative',
   'admin',
   'super_admin'
 ];
@@ -52,10 +49,9 @@ const GIGS_PAGE_SIZE = 50;
 
 function hasAdminDashboardAccess(u) {
   if (!u) return false;
-  return (
-    u.role === 'admin' ||
-    (u.userType && ['admin', 'super_admin'].includes(u.userType))
-  );
+  const role = String(u.role || '').toLowerCase();
+  const userType = String(u.userType || '').toLowerCase();
+  return role === 'admin' || role === 'super_admin' || userType === 'admin' || userType === 'super_admin';
 }
 
 function isSuperAdmin(u) {
@@ -204,7 +200,7 @@ const AdminDashboard = () => {
         const usersParams = new URLSearchParams();
         usersParams.set('page', usersPage.toString());
         usersParams.set('limit', '50');
-        if (userTypeFilter !== 'all') usersParams.set('role', userTypeFilter);
+        if (userTypeFilter !== 'all') usersParams.set('userType', userTypeFilter);
         if (statusFilter !== 'all') usersParams.set('status', statusFilter);
         if (debouncedSearchQuery) usersParams.set('search', debouncedSearchQuery);
         const res = await fetch(buildApiUrl(`/admin/users?${usersParams}`), {
@@ -536,7 +532,7 @@ const AdminDashboard = () => {
 
   const textToHtml = (text) => {
     if (!text) return '';
-    const escaped = text.replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
+    const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const paragraphs = escaped.split(/\n\n+/);
     return paragraphs.map(para => para.replace(/\n/g, '<br>')).map(para => `<p>${para}</p>`).join('');
   };
@@ -715,7 +711,10 @@ const AdminDashboard = () => {
                     <td>
                       <select className="admin-role-select" value={u.userType || ''} disabled={updatingRolesUserId === u.id || loading || !canEditUserRoles(u)} aria-label={`Account type for ${u.fullName}`} onChange={(e) => { const next = e.target.value; if (!next) return; patchUserRoles(u.id, { userType: next }); }}>
                         <option value="" disabled>Not set</option>
-                        {(isSuperAdmin(user) && targetHasAdminAccess(u) ? ACCOUNT_TYPES : editableAccountTypes).map((t) => (<option key={t} value={t}>{formatRoleLabel(t)}</option>))}
+                        {(function () {
+                          const base = isSuperAdmin(user) && targetHasAdminAccess(u) ? ACCOUNT_TYPES : editableAccountTypes;
+                          return u.userType && !base.includes(u.userType) ? [u.userType].concat(base) : base;
+                        })().map((t) => (<option key={t} value={t}>{formatRoleLabel(t)}</option>))}
                       </select>
                     </td>
                     <td>

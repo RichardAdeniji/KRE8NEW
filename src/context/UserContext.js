@@ -1,4 +1,5 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
+import { toast } from 'react-toastify';
 import { API_URL, buildApiUrl } from '../utils/api';
 import { normalizeUserFields } from '../utils/helpers';
 
@@ -26,6 +27,17 @@ export const UserProvider = ({ children }) => {
     }
   }, []);
 
+  useEffect(() => {
+    const onInactive = () => {
+      localStorage.removeItem('kre8_token');
+      setUser(null);
+      setIsAuthenticated(false);
+      toast.error('This account is suspended. Please contact support.');
+    };
+    window.addEventListener('kre8:account-inactive', onInactive);
+    return () => window.removeEventListener('kre8:account-inactive', onInactive);
+  }, []);
+
   const fetchUserProfile = async (token) => {
     try {
       const response = await fetch(buildApiUrl('/users/profile'), {
@@ -39,8 +51,14 @@ export const UserProvider = ({ children }) => {
         setUser(normalizeUserFields(data.user));
         setIsAuthenticated(true);
       } else {
+        let data = {};
+        try { data = await response.json(); } catch (e) { /* ignore */ }
         localStorage.removeItem('kre8_token');
+        setUser(null);
         setIsAuthenticated(false);
+        if (data.code === 'ACCOUNT_INACTIVE') {
+          toast.error('This account is suspended. Please contact support.');
+        }
       }
     } catch (error) {
       console.error('Error fetching profile:', error);

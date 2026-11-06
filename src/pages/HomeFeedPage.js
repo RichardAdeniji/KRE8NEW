@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, Navigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { FaHome, FaWallet } from 'react-icons/fa';
 import { useUser } from '../context/UserContext';
 import { canAccessDrops } from '../utils/staff';
-import { fetchDrops } from '../utils/dropsApi';
+import { fetchDrops, fetchDrop } from '../utils/dropsApi';
+import { loginPath } from '../utils/authRedirect';
 import { filterByTab } from '../utils/feedClassify';
 import { prefersReducedData } from '../utils/feedPreload';
 import StaffFeedView from '../components/drops/StaffFeedView';
@@ -57,6 +58,10 @@ function isAbortError(err) {
 
 const HomeFeedPage = function HomeFeedPage() {
   var navigate = useNavigate();
+  var location = useLocation();
+  var focus = new URLSearchParams(location.search).get('focus');
+  var focusHandledRef = useRef('');
+  var focusRequestedRef = useRef('');
   var userCtx = useUser();
   var user = userCtx.user;
   var isAuthenticated = userCtx.isAuthenticated;
@@ -346,6 +351,43 @@ const HomeFeedPage = function HomeFeedPage() {
     [dropsUser, hasMore, page, initialLoad, loadPage, drops.length]
   );
 
+  useEffect(
+    function () {
+      if (!focus || !dropsUser || initialLoad) return;
+      if (focusHandledRef.current === focus) return;
+      var match = drops.find(function (d) {
+        return String(d.id) === focus || String(d.slug || '') === focus;
+      });
+      if (match) {
+        focusHandledRef.current = focus;
+        window.requestAnimationFrame(function () {
+          var el = document.querySelector('[data-drop-id="' + match.id + '"]');
+          if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' });
+        });
+        return;
+      }
+      if (focusRequestedRef.current === focus) return;
+      focusRequestedRef.current = focus;
+      var cancelled = false;
+      fetchDrop(focus).then(function (res) {
+        if (cancelled || !res || !res.success || !res.drop) return;
+        focusHandledRef.current = focus;
+        setDrops(function (prev) {
+          if (prev.some(function (d) { return d.id === res.drop.id; })) return prev;
+          return [res.drop].concat(prev);
+        });
+        window.setTimeout(function () {
+          var el = document.querySelector('[data-drop-id="' + res.drop.id + '"]');
+          if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' });
+        }, 50);
+      });
+      return function () {
+        cancelled = true;
+      };
+    },
+    [focus, drops, dropsUser, initialLoad]
+  );
+
   var visible = useMemo(
     function () {
       return filterByTab(drops, tab);
@@ -361,9 +403,9 @@ const HomeFeedPage = function HomeFeedPage() {
     );
   }
 
-  // Guests: send to marketing landing instead of a login gate on /home
   if (!isAuthenticated) {
-    return <Navigate to="/" replace />;
+    var next = location.pathname + (location.search || '');
+    return <Navigate to={loginPath(next)} replace />;
   }
 
   if (!dropsUser) {

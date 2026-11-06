@@ -22,15 +22,45 @@ const authenticateToken = (req, res, next) => {
     });
   }
 
-  jwt.verify(token, SECRET_KEY, (err, user) => {
+  jwt.verify(token, SECRET_KEY, async (err, payload) => {
     if (err) {
       return res.status(403).json({
         success: false,
         message: 'Invalid or expired token',
       });
     }
-    req.user = user;
-    next();
+
+    try {
+      const prisma = req.prisma;
+      const userId = payload.userId || payload.id;
+      if (prisma && userId) {
+        const row = await prisma.user.findUnique({
+          where: { id: String(userId) },
+          select: { id: true, status: true, role: true, userType: true },
+        });
+        if (!row || (row.status && row.status !== 'active')) {
+          return res.status(403).json({
+            success: false,
+            code: 'ACCOUNT_INACTIVE',
+            message: 'This account is suspended or inactive.',
+          });
+        }
+        req.user = {
+          ...payload,
+          id: row.id,
+          userId: row.id,
+          role: row.role,
+          userType: row.userType,
+          status: row.status,
+        };
+      } else {
+        req.user = payload;
+      }
+      next();
+    } catch (error) {
+      console.error('Auth user lookup failed:', error);
+      return res.status(500).json({ success: false, message: 'Authentication failed' });
+    }
   });
 };
 
@@ -57,7 +87,8 @@ function userIsStaff(payload) {
 function userIsCreative(payload) {
   if (!payload) return false;
   const userType = String(payload.userType || '').toLowerCase();
-  return userType === 'creative' || userType === 'freelancer';
+  if (userType === 'admin' || userType === 'super_admin') return false;
+  return true;
 }
 
 /** Drops product surface — staff + creative/freelancer. */

@@ -546,7 +546,7 @@ const Profile = function Profile() {
                 var date = drop.createdAt ? new Date(drop.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : '';
                 var dropHandle = displayUsername((drop.creator && drop.creator.username) || (profileUser && profileUser.username));
                 return (
-                  <Link key={item.id || drop.id} to={'/drops/' + (drop.slug || drop.id)} className="cp-rw">
+                  <Link key={item.id || drop.id} to={'/home?focus=' + encodeURIComponent(drop.id || drop.slug || '')} className="cp-rw">
                     <div className="cp-th">
                       <DropThumb drop={drop} />
                     </div>

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FaHome, FaPlus, FaHeart, FaRegHeart, FaShare, FaWallet, FaSearch } from 'react-icons/fa';
+import { FaHome, FaPlus, FaHeart, FaRegHeart, FaShare, FaWallet, FaSearch, FaBookmark } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { FEED_TABS } from '../../utils/feedClassify';
 import { initials, isFreeDrop, FeedMediaCard, resolveImagePoster } from './HomeFeedMedia';
@@ -11,6 +11,7 @@ import {
   likeDrop,
   unlikeDrop,
   startCheckout,
+  claimFreeDrop,
 } from '../../utils/dropsApi';
 import { loginPath } from '../../utils/authRedirect';
 import './HomeFeedLike.css';
@@ -55,6 +56,7 @@ const FeedPost = React.memo(function FeedPost({
   const [likePop, setLikePop] = useState(false);
   const popTimerRef = useRef(null);
   const checkoutBusyRef = useRef(false);
+  const claimStartedRef = useRef(!!drop.hasAccess);
 
   const placeholderPoster = resolveImagePoster(drop);
 
@@ -164,6 +166,15 @@ const FeedPost = React.memo(function FeedPost({
     },
     [free, playFull, isOwner, user, navigate, href, drop.id, successPath]
   );
+
+  useEffect(function () {
+    if (!mediaActive || !free || !drop.id || isOwner || claimStartedRef.current) return;
+    if (!user || !user.id) return;
+    claimStartedRef.current = true;
+    claimFreeDrop(drop.id).catch(function () {
+      claimStartedRef.current = false;
+    });
+  }, [mediaActive, free, drop.id, isOwner, user]);
 
   const openDrop = free ? undefined : startPaidCheckout;
 
@@ -573,6 +584,15 @@ const StaffFeedView = React.memo(function StaffFeedView({
         >
           <FaPlus className="tt-nav-icon" aria-hidden />
           <span className="tt-nav-label">Create</span>
+        </button>
+        <button
+          type="button"
+          className="tt-nav-item"
+          onClick={function () { go('/library'); }}
+          aria-label="Library"
+        >
+          <FaBookmark className="tt-nav-icon" aria-hidden />
+          <span className="tt-nav-label">Library</span>
         </button>
         <button
           type="button"

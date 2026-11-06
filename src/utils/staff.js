@@ -20,11 +20,16 @@ export function isStaff(user) {
   return false;
 }
 
-/** Talent side. Signup often uses freelancer; product uses creative. */
+/**
+ * Public accounts use the Drops feed.
+ * Blank and older labels (freelancer, company, client, professional) count.
+ * Staff account types do not.
+ */
 export function isCreative(user) {
   if (!user) return false;
   const userType = String(user.userType || '').toLowerCase();
-  return userType === 'creative' || userType === 'freelancer';
+  if (userType === 'admin' || userType === 'super_admin') return false;
+  return true;
 }
 
 /**

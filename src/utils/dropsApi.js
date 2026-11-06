@@ -9,11 +9,17 @@ function authHeaders() {
 }
 
 async function parseJson(res) {
+  let data;
   try {
-    return await res.json();
+    data = await res.json();
   } catch {
-    return { success: false, message: 'Invalid response from server' };
+    data = { success: false, message: 'Invalid response from server' };
   }
+  if (res.status === 403 && data && data.code === 'ACCOUNT_INACTIVE') {
+    try { localStorage.removeItem('kre8_token'); } catch (e) { /* ignore */ }
+    window.dispatchEvent(new CustomEvent('kre8:account-inactive'));
+  }
+  return data;
 }
 
 const inflightDrops = new Map();
