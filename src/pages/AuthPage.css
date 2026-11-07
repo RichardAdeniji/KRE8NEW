@@ -38,6 +38,20 @@
   z-index: 1;
 }
 
+.auth-logo {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-bottom: 1.5rem;
+}
+
+.auth-logo img {
+  height: 42px;
+  width: auto;
+  display: block;
+  filter: brightness(0) invert(1);
+}
+
 .auth-headline {
   color: #fff;
   font-family: 'Bricolage Grotesque', Georgia, sans-serif;

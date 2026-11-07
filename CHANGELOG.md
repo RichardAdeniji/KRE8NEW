@@ -12,7 +12,9 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 ## [Unreleased]
 
 ### Added
-- **Library** in the account menu and on the home feed bar. Opening an item scrolls the feed to that Drop.
+- **Library** in the account menu and on your profile. Opening an item scrolls the feed to that Drop.
+- A **search** icon on the home feed, to the right of Resources, opens Browse Creatives.
+- **Browse Creatives** on the homepage: the opening and closing buttons, and the Explore links.
 - After Paystack, **Back to Drop** opens that Drop, and **Try again** starts checkout again.
 - **Free Drops** play on the feed and are not added to Library. Library is for paid unlocks.
 - Admin can **search, filter, suspend, activate, delete, and change roles**. Overview counts are live (users, creatives, reports, drop sales).
@@ -37,6 +39,7 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 - Admin **Gigs** and **Applications** tabs, and the gig charts on Overview.
 - **`/drops` catalog page.** Create, edit, payment return, and a shared Drop link stay. `/drops` itself opens the home feed.
 - **`/complete-profile/company`.** That address returns to the homepage.
+- **Library** from the home feed bottom bar. It remains in the account menu and on the profile.
 
 ---
 

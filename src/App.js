@@ -54,6 +54,7 @@ const LibraryPage = lazy(() => import('./pages/drops/LibraryPage'));
 const CreateDropPage = lazy(() => import('./pages/drops/CreateDropPage'));
 const EditDropPage = lazy(() => import('./pages/drops/EditDropPage'));
 const WalletPage = lazy(() => import('./pages/drops/WalletPage'));
+const BrowseCreatives = lazy(() => import('./pages/BrowseCreatives'));
 
 bindKre8ToToastify(toast);
 
@@ -252,7 +253,7 @@ function App() {
                 <Route path="/complete-profile" element={<Navigate to="/choose-type" replace />} />
                 <Route path="/complete-profile/company" element={<Navigate to="/" replace />} />
                 <Route path="/complete-profile/:type" element={<CompleteProfile />} />
-                <Route path="/browse-creatives" element={<Navigate to="/" replace />} />
+                <Route path="/browse-creatives" element={<BrowseCreatives />} />
                 <Route path="/gigs/*" element={<Navigate to="/" replace />} />
                 <Route path="/founders" element={<MeetTheTeam />} />
                 <Route path="/meet-the-team" element={<MeetTheTeam />} />

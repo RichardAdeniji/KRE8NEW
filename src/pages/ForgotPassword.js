@@ -41,6 +41,9 @@ const ForgotPassword = () => {
       <div className="auth-container">
         <div className="auth-left-panel">
           <div className="auth-left-content">
+            <Link to="/" className="auth-logo" aria-label="KRE8 home">
+              <img src="/Logo.png?v=20261029" alt="KRE8" />
+            </Link>
             <h1 className="auth-headline">Reset your password</h1>
             <div className="auth-benefits">
               <div className="benefit-item">
