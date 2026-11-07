@@ -17,6 +17,12 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 - **Free Drops** play on the feed and are not added to Library. Library is for paid unlocks.
 - Admin can **search, filter, suspend, activate, delete, and change roles**. Overview counts are live (users, creatives, reports, drop sales).
 
+### Fixed
+- Scrolling onto a Drop starts it. Video, audio, and photo sets play on their own. A tap is only needed if the browser is still holding the sound.
+- The next Drop on the home feed buffers before it is reached. Further pages load as you near the end, and the list no longer downloads itself in one burst.
+- A Drop you bought, or one you created, plays in full on the home feed. A paid Drop you have not bought plays a short preview, then locks.
+- Cancelling a feed load no longer leaves the feed stuck. A double-tap like the server rejects no longer stays on screen.
+
 ### Changed
 - New accounts still land on the **home feed**.
 - Older account labels (company, client, professional, or blank) can use the feed.

@@ -50,7 +50,8 @@ export function getCachedStream(dropId, assetId) {
   var key = streamCacheKey(dropId, assetId);
   var entry = streamCache.get(key);
   if (!entry) return null;
-  if (Date.now() - entry.at > STREAM_TTL_MS) {
+  var ttl = entry.ttl || STREAM_TTL_MS;
+  if (Date.now() - entry.at > ttl) {
     streamCache.delete(key);
     return null;
   }
@@ -60,7 +61,12 @@ export function getCachedStream(dropId, assetId) {
 export function setCachedStream(dropId, assetId, data) {
   if (!data || !data.url) return;
   var key = streamCacheKey(dropId, assetId);
-  streamCache.set(key, { at: Date.now(), data: data });
+  var ttl = STREAM_TTL_MS;
+  var expiresIn = Number(data.expiresIn);
+  if (expiresIn > 0) {
+    ttl = Math.min(STREAM_TTL_MS, Math.max(15, expiresIn - 30) * 1000);
+  }
+  streamCache.set(key, { at: Date.now(), ttl: ttl, data: data });
   if (streamCache.size > MAX_STREAM_CACHE) {
     var oldest = streamCache.keys().next().value;
     streamCache.delete(oldest);

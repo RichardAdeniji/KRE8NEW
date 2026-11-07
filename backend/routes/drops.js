@@ -70,7 +70,9 @@ router.get('/', async (req, res) => {
       const excludeIds = String(req.query.exclude || '').split(',').map((s) => s.trim()).filter(Boolean);
       return res.json(await getRankedFeed(req.prisma, { user, page, limit, excludeIds }));
     }
-    res.json(await listPublicDrops(req.prisma, { page, limit, category, search, creatorId: creatorId || undefined }));
+    res.json(await listPublicDrops(req.prisma, {
+      page, limit, category, search, creatorId: creatorId || undefined, viewerId: req.user.userId,
+    }));
   } catch (error) {
     console.error('List public drops error:', error);
     res.status(500).json({ success: false, message: 'Failed to list drops' });
@@ -372,15 +374,24 @@ router.get('/:id/assets/:assetId/stream', async (req, res) => {
     if (!asset) return res.status(404).json({ success: false, message: 'Asset not found' });
     const isOwner = asset.drop.creatorId === userId;
     const free = isFreePrice(asset.drop.price);
+    const kind = mediaKind(asset);
     const isPublicish = asset.accessLevel === 'public' || asset.accessLevel === 'preview';
+    let previewOnly = false;
+    let expiresIn = 3600;
     if (!isPublicish && !isOwner && !free) {
       const entitled = await hasEntitlement(req.prisma, userId, dropId);
-      if (!entitled) return res.status(403).json({ success: false, message: 'Purchase required to play this content' });
+      if (!entitled) {
+        if (kind !== 'video' && kind !== 'audio') {
+          return res.status(403).json({ success: false, message: 'Purchase required to play this content' });
+        }
+        previewOnly = true;
+        expiresIn = 180;
+      }
     }
-    const signedUrl = await getSignedR2Url(asset.storageKey, 3600);
+    const signedUrl = await getSignedR2Url(asset.storageKey, expiresIn);
     res.json({
-      success: true, url: signedUrl, expiresIn: 3600, fileName: asset.fileName, contentType: asset.contentType,
-      mediaKind: mediaKind(asset), streamOnly: true, allowDownload: false, isFree: free,
+      success: true, url: signedUrl, expiresIn, fileName: asset.fileName, contentType: asset.contentType,
+      mediaKind: kind, streamOnly: true, allowDownload: false, isFree: free, previewOnly,
     });
   } catch (error) {
     console.error('Stream URL error:', error);

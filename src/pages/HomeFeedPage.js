@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { FaHome, FaWallet } from 'react-icons/fa';
 import { useUser } from '../context/UserContext';
 import { canAccessDrops } from '../utils/staff';
-import { fetchDrops, fetchDrop } from '../utils/dropsApi';
+import { fetchDrops, fetchDrop, fetchLibrary } from '../utils/dropsApi';
 import { loginPath } from '../utils/authRedirect';
 import { filterByTab } from '../utils/feedClassify';
 import { prefersReducedData } from '../utils/feedPreload';
@@ -14,7 +14,6 @@ import './HomeFeedPage.css';
 import './feed-perf.css';
 
 const PAGE_SIZE = 12;
-const PREFETCH_REMAINING = 5;
 const MAX_BUFFERED_ITEMS = 48;
 const MAX_RETRIES = 2;
 const RETRY_BASE_MS = 700;
@@ -26,14 +25,15 @@ function initials(name) {
   return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
-function mergeUniqueById(prev, batch) {
-  if (!batch || !batch.length) return prev;
+function mergeUniqueById(prev, batch, activeIndex) {
+  var base = prev || [];
+  if (!batch || !batch.length) return { items: base, dropped: 0 };
   var seen = new Set(
-    prev.map(function (d) {
+    base.map(function (d) {
       return String(d.id);
     })
   );
-  var next = prev.slice();
+  var next = base.slice();
   for (var i = 0; i < batch.length; i++) {
     var item = batch[i];
     var id = String(item.id);
@@ -41,10 +41,16 @@ function mergeUniqueById(prev, batch) {
     seen.add(id);
     next.push(item);
   }
+  var dropped = 0;
   if (next.length > MAX_BUFFERED_ITEMS) {
-    return next.slice(next.length - MAX_BUFFERED_ITEMS);
+    var overflow = next.length - MAX_BUFFERED_ITEMS;
+    var keepFrom = Math.min(overflow, Math.max(0, (activeIndex || 0) - 1));
+    if (keepFrom > 0) {
+      dropped = keepFrom;
+      next = next.slice(keepFrom);
+    }
   }
-  return next;
+  return { items: next, dropped: dropped };
 }
 
 function isAbortError(err) {
@@ -103,6 +109,14 @@ const HomeFeedPage = function HomeFeedPage() {
   var pageRef = useRef(1);
   var abortRef = useRef(null);
   var retryCountRef = useRef({});
+  var loadGenRef = useRef(0);
+  var trimRef = useRef(0);
+  var activeIndexRef = useRef(0);
+  var ownedState = useState(function () {
+    return new Set();
+  });
+  var ownedIds = ownedState[0];
+  var setOwnedIds = ownedState[1];
 
   var go = useCallback(
     function (path) {
@@ -177,9 +191,15 @@ const HomeFeedPage = function HomeFeedPage() {
     [dropsUser, drops.length, tab]
   );
 
+  var onActiveIndex = useCallback(function (index) {
+    activeIndexRef.current = index;
+  }, []);
+
   var loadPage = useCallback(async function (pageNum, append) {
     if (loadingRef.current) return;
     if (requestedPagesRef.current.has(pageNum) && append) return;
+
+    var gen = ++loadGenRef.current;
 
     if (abortRef.current) {
       try {
@@ -196,74 +216,85 @@ const HomeFeedPage = function HomeFeedPage() {
     setLoading(true);
     setError('');
 
-    var attempt = 0;
-    var maxAttempts = MAX_RETRIES + 1;
+    try {
+      var attempt = 0;
+      var maxAttempts = MAX_RETRIES + 1;
 
-    while (attempt < maxAttempts) {
-      attempt += 1;
-      try {
-        var data = await fetchDrops({
-          page: pageNum,
-          limit: PAGE_SIZE,
-          ranked: true,
-          signal: controller ? controller.signal : undefined,
-        });
+      while (attempt < maxAttempts) {
+        if (loadGenRef.current !== gen) return;
+        attempt += 1;
+        try {
+          var data = await fetchDrops({
+            page: pageNum,
+            limit: PAGE_SIZE,
+            ranked: true,
+            signal: controller ? controller.signal : undefined,
+          });
 
-        if (controller && controller.signal.aborted) return;
+          if (loadGenRef.current !== gen || (controller && controller.signal.aborted)) return;
 
-        if (!data.success) {
-          setError(data.message || 'Could not load feed');
+          if (!data.success) {
+            setError(data.message || 'Could not load feed');
+            setHasMore(false);
+            hasMoreRef.current = false;
+            requestedPagesRef.current.delete(pageNum);
+            break;
+          }
+
+          var batch = data.drops || [];
+          setDrops(function (prev) {
+            if (!append) {
+              trimRef.current = 0;
+              return batch;
+            }
+            var merged = mergeUniqueById(prev, batch, activeIndexRef.current);
+            trimRef.current = merged.dropped || 0;
+            return merged.items;
+          });
+
+          var more =
+            batch.length >= PAGE_SIZE &&
+            (data.pagination && data.pagination.totalPages
+              ? pageNum < data.pagination.totalPages
+              : data.totalPages
+                ? pageNum < data.totalPages
+                : batch.length === PAGE_SIZE);
+          setHasMore(more);
+          hasMoreRef.current = more;
+          setPage(pageNum);
+          pageRef.current = pageNum;
+          retryCountRef.current[pageNum] = 0;
+          break;
+        } catch (e) {
+          if (isAbortError(e) || loadGenRef.current !== gen) {
+            if (loadGenRef.current === gen) requestedPagesRef.current.delete(pageNum);
+            return;
+          }
+          console.error(e);
+          if (attempt < maxAttempts) {
+            var delay = RETRY_BASE_MS * attempt;
+            await new Promise(function (r) {
+              window.setTimeout(r, delay);
+            });
+            if (loadGenRef.current !== gen || (controller && controller.signal.aborted)) {
+              if (loadGenRef.current === gen) requestedPagesRef.current.delete(pageNum);
+              return;
+            }
+            continue;
+          }
+          setError('Network error loading feed');
           setHasMore(false);
           hasMoreRef.current = false;
           requestedPagesRef.current.delete(pageNum);
-          break;
         }
-
-        var batch = data.drops || [];
-        setDrops(function (prev) {
-          return append ? mergeUniqueById(prev, batch) : batch;
-        });
-
-        var more =
-          batch.length >= PAGE_SIZE &&
-          (data.pagination && data.pagination.totalPages
-            ? pageNum < data.pagination.totalPages
-            : data.totalPages
-              ? pageNum < data.totalPages
-              : batch.length === PAGE_SIZE);
-        setHasMore(more);
-        hasMoreRef.current = more;
-        setPage(pageNum);
-        pageRef.current = pageNum;
-        retryCountRef.current[pageNum] = 0;
-        break;
-      } catch (e) {
-        if (isAbortError(e)) {
-          requestedPagesRef.current.delete(pageNum);
-          return;
-        }
-        console.error(e);
-        if (attempt < maxAttempts) {
-          var delay = RETRY_BASE_MS * attempt;
-          await new Promise(function (r) {
-            window.setTimeout(r, delay);
-          });
-          if (controller && controller.signal.aborted) {
-            requestedPagesRef.current.delete(pageNum);
-            return;
-          }
-          continue;
-        }
-        setError('Network error loading feed');
-        setHasMore(false);
-        hasMoreRef.current = false;
-        requestedPagesRef.current.delete(pageNum);
+      }
+    } finally {
+      if (loadGenRef.current === gen) {
+        loadingRef.current = false;
+        setLoading(false);
+        setInitialLoad(false);
       }
     }
-
-    loadingRef.current = false;
-    setLoading(false);
-    setInitialLoad(false);
   }, []);
 
   useEffect(
@@ -283,6 +314,8 @@ const HomeFeedPage = function HomeFeedPage() {
       loadPage(1, false);
 
       return function () {
+        loadGenRef.current += 1;
+        loadingRef.current = false;
         if (abortRef.current) {
           try {
             abortRef.current.abort();
@@ -293,6 +326,43 @@ const HomeFeedPage = function HomeFeedPage() {
       };
     },
     [authLoading, isAuthenticated, dropsUser, loadPage]
+  );
+
+  useEffect(
+    function () {
+      if (!isAuthenticated || !dropsUser) return undefined;
+      var cancelled = false;
+      fetchLibrary({ page: 1, limit: 50 })
+        .then(function (data) {
+          if (cancelled || !data || !data.success) return;
+          var ids = new Set();
+          (data.items || []).forEach(function (item) {
+            var id = item.dropId || (item.drop && item.drop.id);
+            if (id) ids.add(String(id));
+          });
+          setOwnedIds(ids);
+        })
+        .catch(function () {});
+      return function () {
+        cancelled = true;
+      };
+    },
+    [isAuthenticated, dropsUser]
+  );
+
+  useLayoutEffect(
+    function () {
+      var dropped = trimRef.current;
+      if (!dropped) return;
+      trimRef.current = 0;
+      var el = feedRef.current;
+      if (!el) return;
+      var h = el.clientHeight || 0;
+      if (!h) return;
+      el.scrollTop = Math.max(0, el.scrollTop - dropped * h);
+      activeIndexRef.current = Math.max(0, activeIndexRef.current - dropped);
+    },
+    [drops]
   );
 
   useEffect(
@@ -310,18 +380,6 @@ const HomeFeedPage = function HomeFeedPage() {
       };
     },
     [initialLoad, dropsUser, hasMore, loadPage]
-  );
-
-  useEffect(
-    function () {
-      if (initialLoad || !dropsUser || !hasMore) return;
-      if (drops.length < PREFETCH_REMAINING) return;
-      var next = pageRef.current + 1;
-      if (requestedPagesRef.current.has(next)) return;
-      if (loadingRef.current) return;
-      loadPage(next, true);
-    },
-    [drops.length, initialLoad, dropsUser, hasMore, loadPage]
   );
 
   useEffect(
@@ -470,6 +528,8 @@ const HomeFeedPage = function HomeFeedPage() {
         sentinelRef={sentinelRef}
         go={go}
         navigate={navigate}
+        ownedIds={ownedIds}
+        onActiveIndex={onActiveIndex}
       />
     </div>
   );

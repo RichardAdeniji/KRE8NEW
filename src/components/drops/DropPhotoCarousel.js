@@ -16,6 +16,7 @@ const DropPhotoCarousel = ({
   lockedCount = 0,
   locked = false,
   price = 0,
+  playing = false,
 }) => {
   const trackRef = useRef(null);
   const [index, setIndex] = useState(0);
@@ -41,6 +42,19 @@ const DropPhotoCarousel = ({
     setIndex(0);
     if (trackRef.current) trackRef.current.scrollLeft = 0;
   }, [list.join('|')]);
+
+  useEffect(() => {
+    if (!playing || locked || list.length < 2) return undefined;
+    const timer = window.setInterval(() => {
+      const el = trackRef.current;
+      if (!el) return;
+      const w = el.clientWidth || 1;
+      const i = Math.round(el.scrollLeft / w);
+      const next = (i + 1) % list.length;
+      el.scrollTo({ left: next * w, behavior: 'smooth' });
+    }, 2800);
+    return () => window.clearInterval(timer);
+  }, [playing, locked, list.length]);
 
   const handleActivate = (e) => {
     if (typeof onOpen !== 'function') return;

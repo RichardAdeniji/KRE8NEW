@@ -526,7 +526,42 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
   };
 }
 
-async function listPublicDrops(prisma, { page = 1, limit = 12, category, search, creatorId } = {}) {
+async function applyViewerAccess(prisma, viewerId, drops) {
+  const list = Array.isArray(drops) ? drops : [];
+  if (!list.length) return list;
+
+  const paidIds = [];
+  for (const d of list) {
+    if (!d || d.isFree || !d.id) continue;
+    const owner =
+      viewerId &&
+      (d.creatorId === viewerId || (d.creator && d.creator.id === viewerId));
+    if (owner) continue;
+    paidIds.push(d.id);
+  }
+
+  let entitled = new Set();
+  if (viewerId && paidIds.length) {
+    const rows = await prisma.dropEntitlement.findMany({
+      where: { buyerId: viewerId, dropId: { in: paidIds }, status: 'active' },
+      select: { dropId: true },
+    });
+    entitled = new Set(rows.map((r) => r.dropId));
+  }
+
+  return list.map((d) => {
+    if (!d) return d;
+    const owner =
+      viewerId &&
+      (d.creatorId === viewerId || (d.creator && d.creator.id === viewerId));
+    return {
+      ...d,
+      hasAccess: !!(d.isFree || owner || entitled.has(d.id)),
+    };
+  });
+}
+
+async function listPublicDrops(prisma, { page = 1, limit = 12, category, search, creatorId, viewerId } = {}) {
   await runDropLifecycleThrottled(prisma, {
     autoCloseExpiredDrops,
     autoPublishScheduledDrops,
@@ -580,50 +615,52 @@ async function listPublicDrops(prisma, { page = 1, limit = 12, category, search,
     prisma.drop.count({ where }),
   ]);
 
+  const mapped = items.map((d) => {
+    const free = isFreePrice(d.price);
+    const primaryContent = pickPrimaryContentAsset(d.assets);
+    const photos = pickPhotoAssets(d.assets);
+    const coverImage = resolveCoverImage(d, d.assets || []) || d.coverImage;
+    const { assets, ...rest } = d;
+    return {
+      ...rest,
+      coverImage,
+      onSale: isDropOnSale(d),
+      isFree: free,
+      hasAccess: free,
+      photos,
+      assets: photos.length
+        ? photos
+        : assets.map((a) => ({
+            id: a.id,
+            fileName: a.fileName,
+            contentType: a.contentType,
+            assetType: a.assetType,
+            accessLevel: a.accessLevel,
+            sortOrder: a.sortOrder,
+            thumbnailUrl: a.thumbnailUrl,
+          })),
+      primaryContent:
+        free ||
+        primaryContent?.accessLevel === 'public' ||
+        primaryContent?.accessLevel === 'preview'
+          ? primaryContent
+          : primaryContent
+            ? {
+                id: primaryContent.id,
+                mediaKind: primaryContent.mediaKind,
+                assetType: primaryContent.assetType,
+                accessLevel: primaryContent.accessLevel,
+                fileName: primaryContent.fileName,
+                contentType: primaryContent.contentType,
+                thumbnailUrl: primaryContent.thumbnailUrl,
+              }
+            : null,
+    };
+  });
+
   return {
     success: true,
-    drops: items.map((d) => {
-      const free = isFreePrice(d.price);
-      const primaryContent = pickPrimaryContentAsset(d.assets);
-      const photos = pickPhotoAssets(d.assets);
-      const coverImage = resolveCoverImage(d, d.assets || []) || d.coverImage;
-      const { assets, ...rest } = d;
-      return {
-        ...rest,
-        coverImage,
-        onSale: isDropOnSale(d),
-        isFree: free,
-        hasAccess: free,
-        photos,
-        assets: photos.length
-          ? photos
-          : assets.map((a) => ({
-              id: a.id,
-              fileName: a.fileName,
-              contentType: a.contentType,
-              assetType: a.assetType,
-              accessLevel: a.accessLevel,
-              sortOrder: a.sortOrder,
-              thumbnailUrl: a.thumbnailUrl,
-            })),
-        primaryContent:
-          free ||
-          primaryContent?.accessLevel === 'public' ||
-          primaryContent?.accessLevel === 'preview'
-            ? primaryContent
-            : primaryContent
-              ? {
-                  id: primaryContent.id,
-                  mediaKind: primaryContent.mediaKind,
-                  assetType: primaryContent.assetType,
-                  accessLevel: primaryContent.accessLevel,
-                  fileName: primaryContent.fileName,
-                  contentType: primaryContent.contentType,
-                  thumbnailUrl: primaryContent.thumbnailUrl,
-                }
-              : null,
-      };
-    }),
+    drops: await applyViewerAccess(prisma, viewerId, mapped),
     pagination: {
       total,
       page,
@@ -699,4 +736,5 @@ module.exports = {
   getDropByIdOrSlug,
   listPublicDrops,
   listCreatorDrops,
+  applyViewerAccess,
 };

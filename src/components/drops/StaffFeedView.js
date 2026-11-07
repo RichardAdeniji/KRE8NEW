@@ -4,9 +4,8 @@ import { FaHome, FaPlus, FaHeart, FaRegHeart, FaShare, FaWallet, FaBookmark } fr
 import { toast } from 'react-toastify';
 import { FEED_TABS } from '../../utils/feedClassify';
 import { initials, isFreeDrop, FeedMediaCard, resolveImagePoster } from './HomeFeedMedia';
-import { mediaWindowSize, prefersReducedData, preloadVideo } from '../../utils/feedPreload';
+import { prefersReducedData } from '../../utils/feedPreload';
 import {
-  getAssetStreamUrl,
   trackDropInteraction,
   likeDrop,
   unlikeDrop,
@@ -25,7 +24,8 @@ const FeedPost = React.memo(function FeedPost({
   user,
   navigate,
   mediaActive,
-  prefetchMedia,
+  warm,
+  ownedIds,
 }) {
   const href = '/home?focus=' + encodeURIComponent(drop.id || drop.slug || '');
   const successPath = '/drops/' + (drop.slug || drop.id) + '/success?reference={reference}';
@@ -37,11 +37,15 @@ const FeedPost = React.memo(function FeedPost({
       : null;
 
   const free = isFreeDrop(drop);
-  const playFull = free || !!drop.hasAccess;
   const isOwner =
     user &&
     (String(user.id) === String(drop.creatorId) ||
       String(user.id) === String(creator.id));
+  const playFull =
+    free ||
+    !!drop.hasAccess ||
+    isOwner ||
+    !!(ownedIds && ownedIds.has(String(drop.id)));
 
   const [liked, setLiked] = useState(!!drop.likedByMe);
   const [likeCount, setLikeCount] = useState(
@@ -89,9 +93,17 @@ const FeedPost = React.memo(function FeedPost({
         if (res && res.success) {
           if (typeof res.likeCount === 'number') setLikeCount(res.likeCount);
           if (typeof res.liked === 'boolean') setLiked(res.liked);
+        } else {
+          setLiked(false);
+          setLikeCount(function (c) {
+            return Math.max(0, c - 1);
+          });
         }
       } catch (err) {
-        /* keep optimistic like */
+        setLiked(false);
+        setLikeCount(function (c) {
+          return Math.max(0, c - 1);
+        });
       }
       setLikeBusy(false);
     },
@@ -226,6 +238,8 @@ const FeedPost = React.memo(function FeedPost({
             drop={drop}
             free={free}
             playFull={playFull}
+            warm={!!warm}
+            playing={!!mediaActive && !warm}
             onOpen={openDrop}
             onDoubleActivate={onDoubleActivate}
           />
@@ -235,12 +249,11 @@ const FeedPost = React.memo(function FeedPost({
               <img
                 src={placeholderPoster}
                 alt=""
-                loading={prefetchMedia ? 'eager' : 'lazy'}
+                loading="lazy"
                 decoding="async"
                 className="tt-post-poster"
               />
             ) : null}
-            {prefetchMedia ? <StreamWarmer drop={drop} free={free} playFull={playFull} /> : null}
           </div>
         )}
       </div>
@@ -318,31 +331,6 @@ const FeedPost = React.memo(function FeedPost({
   );
 });
 
-function StreamWarmer({ drop, free, playFull }) {
-  useEffect(
-    function () {
-      if (prefersReducedData()) return undefined;
-      var primary = drop && drop.primaryContent;
-      if (!primary || !primary.id) return undefined;
-      if (primary.mediaKind !== 'video' && primary.mediaKind !== 'audio') return undefined;
-      if (!(free || playFull || primary.mediaKind === 'video' || primary.mediaKind === 'audio'))
-        return undefined;
-
-      getAssetStreamUrl(drop.id, primary.id)
-        .then(function (data) {
-          if (data && data.success && data.url && primary.mediaKind === 'video') {
-            preloadVideo(data.url);
-          }
-        })
-        .catch(function () {});
-
-      return function () {};
-    },
-    [drop, free, playFull]
-  );
-  return null;
-}
-
 const StaffFeedView = React.memo(function StaffFeedView({
   user,
   isAdmin,
@@ -357,20 +345,16 @@ const StaffFeedView = React.memo(function StaffFeedView({
   sentinelRef,
   go,
   navigate,
+  ownedIds,
+  onActiveIndex,
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [windowSize, setWindowSize] = useState(function () {
-    return mediaWindowSize();
-  });
   const postRefs = useRef([]);
   const activeIndexRef = useRef(0);
+  const activeDropIdRef = useRef(null);
   const impressedRef = useRef(new Set());
   const qualifiedRef = useRef(new Set());
   const dwellTimerRef = useRef(null);
-
-  useEffect(function () {
-    setWindowSize(mediaWindowSize());
-  }, [visible.length]);
 
   const setPostRef = useCallback(function (index) {
     return function (el) {
@@ -380,9 +364,36 @@ const StaffFeedView = React.memo(function StaffFeedView({
 
   useEffect(function () {
     activeIndexRef.current = 0;
+    activeDropIdRef.current = null;
     setActiveIndex(0);
     postRefs.current = [];
   }, [tab]);
+
+  useEffect(
+    function () {
+      var id = activeDropIdRef.current;
+      if (!id) return;
+      var idx = -1;
+      for (var i = 0; i < visible.length; i++) {
+        if (visible[i] && visible[i].id === id) {
+          idx = i;
+          break;
+        }
+      }
+      if (idx >= 0 && idx !== activeIndexRef.current) {
+        activeIndexRef.current = idx;
+        setActiveIndex(idx);
+      }
+    },
+    [visible]
+  );
+
+  useEffect(
+    function () {
+      if (typeof onActiveIndex === 'function') onActiveIndex(activeIndex);
+    },
+    [activeIndex, onActiveIndex]
+  );
 
   useEffect(
     function () {
@@ -454,6 +465,7 @@ const StaffFeedView = React.memo(function StaffFeedView({
             });
           }
           activeIndexRef.current = best;
+          activeDropIdRef.current = visible[best] && visible[best].id;
           setActiveIndex(best);
         }
       },
@@ -524,9 +536,10 @@ const StaffFeedView = React.memo(function StaffFeedView({
         )}
 
         {visible.map(function (drop, index) {
-          var mediaActive = Math.abs(index - activeIndex) <= windowSize;
-          var prefetchMedia =
-            !mediaActive && index === activeIndex + 1 && !prefersReducedData();
+          var warm =
+            !prefersReducedData() &&
+            (index === activeIndex - 1 || index === activeIndex + 1);
+          var mediaActive = index === activeIndex || warm;
           return (
             <div
               key={drop.id}
@@ -539,7 +552,8 @@ const StaffFeedView = React.memo(function StaffFeedView({
                 user={user}
                 navigate={navigate}
                 mediaActive={mediaActive}
-                prefetchMedia={prefetchMedia}
+                warm={warm && index !== activeIndex}
+                ownedIds={ownedIds}
               />
             </div>
           );

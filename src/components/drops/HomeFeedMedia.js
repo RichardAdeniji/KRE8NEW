@@ -108,7 +108,7 @@ function photoAssetList(drop) {
   });
 }
 
-const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, onOpen, onDoubleActivate }) {
+const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, onOpen, onDoubleActivate, playing }) {
   const [urls, setUrls] = useState([]);
   const [lockedCount, setLockedCount] = useState(0);
   const canSeeAll = free || playFull;
@@ -164,6 +164,7 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, 
         locked
         price={drop.price}
         lockedCount={lockedCount}
+        playing={!!playing}
       />
     );
   }
@@ -182,6 +183,7 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, 
         aspect="reel"
         onOpen={open}
         lockedCount={0}
+        playing={!!playing}
       />
       {photoCount > 1 && (
         <div className="tt-carousel-indicator" aria-hidden>
@@ -202,6 +204,8 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
   playFull,
   onOpen,
   onDoubleActivate,
+  warm,
+  playing,
 }) {
   const primary = drop.primaryContent;
   const photoDrop = isPhotoDrop(drop);
@@ -279,6 +283,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
         playFull={playFull}
         onOpen={openHandler}
         onDoubleActivate={onDoubleActivate}
+        playing={!!playing}
       />
     );
   }
@@ -298,6 +303,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
           onMediaClick={openHandler}
           onUnlockClick={openHandler}
           onDoubleActivate={onDoubleActivate}
+          playing={!!playing}
         />
       );
     }
@@ -314,6 +320,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
           onMediaClick={openHandler}
           onUnlockClick={openHandler}
           onDoubleActivate={onDoubleActivate}
+          playing={!!playing}
         />
       );
     }
@@ -327,6 +334,8 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
         price={drop.price}
         hasAccess={playFull}
         autoplayFull={free || playFull}
+        warm={!!warm}
+        playing={!!playing}
         aspect="reel"
         onMediaClick={openHandler}
         onUnlockClick={openHandler}
@@ -345,6 +354,8 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
         price={drop.price}
         hasAccess={playFull || free}
         autoplayFull
+        warm={!!warm}
+        playing={!!playing}
         aspect="reel"
         onMediaClick={openHandler}
         onUnlockClick={openHandler}
@@ -362,6 +373,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
       price={drop.price}
       hasAccess={playFull}
       autoplayFull={audioDrop}
+      playing={!!playing}
       aspect="reel"
       onMediaClick={openHandler}
       onUnlockClick={openHandler}

@@ -7,8 +7,6 @@
   flex-shrink: 0;
   scroll-snap-align: start;
   scroll-snap-stop: always;
-  content-visibility: auto;
-  contain-intrinsic-size: 100vw 100dvh;
 }
 
 .tt-post-media-placeholder {

@@ -10,6 +10,7 @@ const {
   resolveCoverImage,
   autoCloseExpiredDrops,
   autoPublishScheduledDrops,
+  applyViewerAccess,
 } = require('../dropService');
 const { runDropLifecycleThrottled } = require('../dropLifecycle');
 const { CANDIDATE } = require('./rankingConfig');
@@ -233,12 +234,12 @@ async function getRankedFeed(prisma, {
   const total = scored.length;
   const start = (pageNum - 1) * pageSize;
   const pageItems = scored.slice(start, start + pageSize);
+  const mapped = pageItems.map((item) => mapPublicDrop(item.drop));
+  const drops = await applyViewerAccess(prisma, user && user.id, mapped);
 
   return {
     success: true,
-    drops: pageItems.map((item) => ({
-      ...mapPublicDrop(item.drop),
-    })),
+    drops,
     pagination: {
       total,
       page: pageNum,
