@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { buildApiUrl } from '../utils/api';
+import { formatNaira } from '../utils/money';
 import EditProfileModal from '../components/EditProfileModal';
 import LocationDropdown from '../components/LocationDropdown';
 import EngagementOverTime from '../components/admin/EngagementOverTime';
@@ -30,7 +31,8 @@ import {
   LuDatabase,
   LuChevronDown,
   LuMail,
-  LuPackage
+  LuPackage,
+  LuWallet
 } from 'react-icons/lu';
 import './AdminDashboard.css';
 import { GIG_CATEGORY_SUGGESTIONS } from '../constants/gigCategories';
@@ -118,9 +120,6 @@ const AdminDashboard = () => {
   const [loadingHistory, setLoadingHistory] = useState(false);
 
   const [engagementData, setEngagementData] = useState([]);
-  const [gigCategoriesData, setGigCategoriesData] = useState([]);
-  const [gigEngagementData, setGigEngagementData] = useState([]);
-  const [clickActivityData, setClickActivityData] = useState({ dailyData: [], hourlyData: [] });
   const [metricsPeriod, setMetricsPeriod] = useState('30d');
 
   useEffect(() => {
@@ -166,31 +165,11 @@ const AdminDashboard = () => {
       if (statsData.success) setStats(statsData.stats);
 
       if (activeTab === 'overview') {
-        const [engagementRes, categoriesRes, engagementGigsRes, clickRes] = await Promise.all([
-          fetch(buildApiUrl(`/admin/engagement-over-time?period=${metricsPeriod}`), {
-            headers: { 'Authorization': `Bearer ${token}` }
-          }),
-          fetch(buildApiUrl(`/admin/gig-categories?period=${metricsPeriod}`), {
-            headers: { 'Authorization': `Bearer ${token}` }
-          }),
-          fetch(buildApiUrl(`/admin/gig-engagement?period=${metricsPeriod}`), {
-            headers: { 'Authorization': `Bearer ${token}` }
-          }),
-          fetch(buildApiUrl(`/admin/click-activity?period=${metricsPeriod}`), {
-            headers: { 'Authorization': `Bearer ${token}` }
-          })
-        ]);
+        const engagementRes = await fetch(buildApiUrl(`/admin/engagement-over-time?period=${metricsPeriod}`), {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
         const engagementJson = await engagementRes.json();
         if (engagementJson.success) setEngagementData(engagementJson.data);
-        const categoriesJson = await categoriesRes.json();
-        if (categoriesJson.success) setGigCategoriesData(categoriesJson.data);
-        const gigsJson = await engagementGigsRes.json();
-        if (gigsJson.success) setGigEngagementData(gigsJson.data);
-        const clickJson = await clickRes.json();
-        if (clickJson.success) setClickActivityData({
-          dailyData: clickJson.dailyData,
-          hourlyData: clickJson.hourlyData
-        });
       }
 
       if (activeTab === 'users') {
@@ -636,9 +615,56 @@ const AdminDashboard = () => {
         </div>
       </header>
       <div className="stats-grid">
-        <div className="stat-card"><div className="stat-icon-wrapper blue"><LuUsers /></div><span className="stat-value">{stats?.totalUsers || 0}</span><span className="stat-label">Total Users</span></div>
-        <div className="stat-card"><div className="stat-icon-wrapper green"><LuUsers /></div><span className="stat-value">{stats?.creatives || 0}</span><span className="stat-label">Creatives</span></div>
-        <div className="stat-card"><div className="stat-icon-wrapper orange"><LuFlag /></div><span className="stat-value">{stats?.newReports || 0}</span><span className="stat-label">New Reports</span></div>
+        <div className="stat-card">
+          <div className="stat-icon-wrapper blue"><LuUsers /></div>
+          <span className="stat-value">{stats?.newUsers ?? 0}</span>
+          <span className="stat-label">New users</span>
+          <span className="stat-note">{stats?.totalUsers ?? 0} total accounts</span>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon-wrapper green"><LuUsers /></div>
+          <span className="stat-value">{stats?.newCreators ?? 0}</span>
+          <span className="stat-label">New creators</span>
+          <span className="stat-note">{stats?.creatives ?? 0} total creators</span>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon-wrapper purple"><LuPackage /></div>
+          <span className="stat-value">{stats?.dropsPublished ?? 0}</span>
+          <span className="stat-label">Drops published</span>
+          <span className="stat-note">{stats?.liveDrops ?? 0} live now</span>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon-wrapper orange"><LuCircleCheck /></div>
+          <span className="stat-value">{stats?.paidUnlocks ?? 0}</span>
+          <span className="stat-label">Paid unlocks</span>
+          <span className="stat-note">{stats?.qualifiedViews ?? 0} qualified views</span>
+        </div>
+      </div>
+      <div className="stats-grid">
+        <div className="stat-card">
+          <div className="stat-icon-wrapper blue"><LuWallet /></div>
+          <span className="stat-value">{formatNaira(stats?.grossRevenueKobo || 0)}</span>
+          <span className="stat-label">Gross volume</span>
+          <span className="stat-note">{stats?.salesCount ?? 0} paid unlocks</span>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon-wrapper green"><LuWallet /></div>
+          <span className="stat-value">{formatNaira(stats?.commissionKobo || 0)}</span>
+          <span className="stat-label">Platform commission</span>
+          <span className="stat-note">KRE8 take-home</span>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon-wrapper purple"><LuWallet /></div>
+          <span className="stat-value">{formatNaira(stats?.creatorNetKobo || 0)}</span>
+          <span className="stat-label">Creator earnings</span>
+          <span className="stat-note">Gross minus fees</span>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon-wrapper orange"><LuClock /></div>
+          <span className="stat-value">{formatNaira(stats?.pendingPayoutsKobo || 0)}</span>
+          <span className="stat-label">Pending payouts</span>
+          <span className="stat-note">Awaiting processing</span>
+        </div>
       </div>
       <EngagementOverTime data={engagementData} period={metricsPeriod} />
     </>

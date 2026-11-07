@@ -1,11 +1,15 @@
 const express = require('express');
 const { PrismaClient } = require('@prisma/client');
+const { parsePeriod } = require('../utils/metricsPeriod');
 
 const router = express.Router();
 const fallbackPrisma = new PrismaClient();
 
 const ACCOUNT_TYPES = ['creative', 'admin', 'super_admin'];
 const PLATFORM_ROLES = ['user', 'admin', 'moderator'];
+
+/** Drop lifecycle events that count as "published" on the Drops feed. */
+const DROP_PUBLISH_EVENTS = ['published', 'auto_published'];
 
 function db(req) {
   return req.prisma || fallbackPrisma;
@@ -51,32 +55,54 @@ function eachDay(start, end) {
 router.get('/stats', async (req, res) => {
   try {
     const prisma = db(req);
+    const { since } = parsePeriod(req.query.period);
+    const userWindow = since ? { createdAt: { gte: since } } : {};
+    const publishWindow = {
+      eventType: { in: DROP_PUBLISH_EVENTS },
+      ...(since ? { createdAt: { gte: since } } : {}),
+    };
+    const paidWindow = {
+      paymentStatus: 'success',
+      ...(since ? { paidAt: { gte: since } } : {}),
+    };
+    const viewWindow = {
+      eventType: 'qualified_view',
+      ...(since ? { createdAt: { gte: since } } : {}),
+    };
+
     const [
       totalUsers,
       creatives,
       admins,
-      totalGigs,
-      activeGigs,
-      completedGigs,
-      applications,
-      applicationsPending,
-      applicationsAccepted,
-      applicationsRejected,
+      newUsers,
+      newCreators,
+      liveDrops,
+      dropsPublished,
+      paidUnlocks,
+      qualifiedViews,
       newReports,
       revenue,
+      pendingPayouts,
     ] = await Promise.all([
       prisma.user.count(),
       prisma.user.count({ where: { userType: 'creative' } }),
       prisma.user.count({ where: { userType: { in: ['admin', 'super_admin'] } } }),
-      prisma.gig.count(),
-      prisma.gig.count({ where: { status: 'active' } }),
-      prisma.gig.count({ where: { status: 'completed' } }),
-      prisma.gigApplication.count(),
-      prisma.gigApplication.count({ where: { status: 'pending' } }),
-      prisma.gigApplication.count({ where: { status: 'accepted' } }),
-      prisma.gigApplication.count({ where: { status: 'rejected' } }),
+      prisma.user.count({ where: userWindow }),
+      prisma.user.count({ where: { userType: 'creative', ...userWindow } }),
+      prisma.drop.count({ where: { status: 'live' } }),
+      prisma.dropEvent.count({ where: publishWindow }),
+      prisma.dropPurchase.count({ where: paidWindow }),
+      prisma.dropInteraction.count({ where: viewWindow }),
       prisma.report.count({ where: { status: 'pending' } }),
-      prisma.dropTransaction.aggregate({ _sum: { grossAmount: true, commissionAmount: true } }),
+      prisma.dropTransaction.aggregate({
+        where: { purchase: paidWindow },
+        _sum: { grossAmount: true, commissionAmount: true, creatorNet: true, processingFee: true },
+        _count: true,
+      }),
+      prisma.creatorPayout.aggregate({
+        where: { status: { in: ['pending', 'processing'] } },
+        _sum: { amount: true },
+      }),
     ]);
 
     const grossKobo = revenue._sum.grossAmount || 0;
@@ -85,30 +111,27 @@ router.get('/stats', async (req, res) => {
     res.json({
       success: true,
       stats: {
+        // Growth
         totalUsers,
         creatives,
-        clients: 0,
-        freelancers: creatives,
         admins,
-        totalGigs,
-        postedGigs: totalGigs,
-        activeGigs,
-        openGigs: activeGigs,
-        completedGigs,
-        applications,
-        applicationsPending,
-        applicationsAccepted,
-        applicationsRejected,
-        totalRevenue: Math.round(grossKobo / 100),
-        commission: Math.round(commissionKobo / 100),
-        withdrawals: 0,
-        growthRate: 0,
-        weeklyGrowth: 0,
-        monthlyGrowth: 0,
-        pendingVerifications: 0,
-        flaggedContent: newReports,
+        newUsers,
+        newCreators,
+        // Drops funnel
+        liveDrops,
+        dropsPublished,
+        paidUnlocks,
+        qualifiedViews,
+        salesCount: revenue._count || 0,
+        // Money (kobo)
+        grossRevenueKobo: grossKobo,
+        commissionKobo,
+        creatorNetKobo: revenue._sum.creatorNet || 0,
+        processingFeeKobo: revenue._sum.processingFee || 0,
+        pendingPayoutsKobo: pendingPayouts._sum.amount || 0,
+        // Moderation
         newReports,
-        recentActivity: [],
+        flaggedContent: newReports,
       },
     });
   } catch (error) {
@@ -406,27 +429,38 @@ router.get('/reports', async (req, res) => {
 router.get('/engagement-over-time', async (req, res) => {
   try {
     const prisma = db(req);
-    const start = windowStart(req.query.period);
+    const { since } = parsePeriod(req.query.period);
+    // "All time" would produce an enormous series, so cap the chart at 90 days.
+    const start = since || new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
     const end = new Date();
-    const [users, gigs, applications, clicks] = await Promise.all([
+    const [users, publishes, purchases, views] = await Promise.all([
       prisma.user.findMany({ where: { createdAt: { gte: start } }, select: { createdAt: true } }),
-      prisma.gig.findMany({ where: { createdAt: { gte: start } }, select: { createdAt: true } }),
-      prisma.gigApplication.findMany({ where: { createdAt: { gte: start } }, select: { createdAt: true } }),
-      prisma.gigClick.findMany({ where: { createdAt: { gte: start } }, select: { createdAt: true } }),
+      prisma.dropEvent.findMany({
+        where: { eventType: { in: DROP_PUBLISH_EVENTS }, createdAt: { gte: start } },
+        select: { createdAt: true },
+      }),
+      prisma.dropPurchase.findMany({
+        where: { paymentStatus: 'success', paidAt: { gte: start } },
+        select: { paidAt: true },
+      }),
+      prisma.dropInteraction.findMany({
+        where: { eventType: 'qualified_view', createdAt: { gte: start } },
+        select: { createdAt: true },
+      }),
     ]);
     const buckets = new Map(eachDay(start, end).map((day) => [day, {
-      date: day, newUsers: 0, newGigs: 0, newApplications: 0, clicks: 0,
+      date: day, newUsers: 0, dropsPublished: 0, paidUnlocks: 0, qualifiedViews: 0,
     }]));
-    const add = (rows, field) => {
+    const add = (rows, field, dateOf = (row) => row.createdAt) => {
       for (const row of rows) {
-        const bucket = buckets.get(dayKey(row.createdAt));
+        const bucket = buckets.get(dayKey(dateOf(row)));
         if (bucket) bucket[field] += 1;
       }
     };
     add(users, 'newUsers');
-    add(gigs, 'newGigs');
-    add(applications, 'newApplications');
-    add(clicks, 'clicks');
+    add(publishes, 'dropsPublished');
+    add(purchases, 'paidUnlocks', (row) => row.paidAt);
+    add(views, 'qualifiedViews');
     res.json({ success: true, data: Array.from(buckets.values()) });
   } catch (error) {
     console.error('Engagement chart error:', error);
