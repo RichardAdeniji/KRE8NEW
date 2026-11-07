@@ -668,6 +668,13 @@
   font-weight: 600;
 }
 
+.stat-note {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--color-muted, #6B6A66);
+  font-weight: 500;
+}
+
 .stat-change {
   font-size: 0.75rem;
   color: var(--color-muted, #6B6A66);
