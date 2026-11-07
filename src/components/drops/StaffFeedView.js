@@ -28,6 +28,8 @@ import { formatNaira } from '../../utils/money';
 import './HomeFeedLike.css';
 import '../../pages/tt-search-tab.css';
 
+const LOGO_SRC = '/logo.png';
+
 function trackQuiet(payload) {
   trackDropInteraction(payload).catch(function () {});
 }
@@ -357,8 +359,8 @@ const DesktopNav = React.memo(function DesktopNav({ go }) {
 
   return (
     <nav className="tt-sidenav" aria-label="Primary">
-      <Link to="/home" className="tt-sidenav-brand">
-        KRE8
+      <Link to="/home" className="tt-sidenav-brand" aria-label="KRE8 home">
+        <img src={LOGO_SRC} alt="KRE8" className="tt-sidenav-logo" />
       </Link>
       {items.map(function (item) {
         var Icon = item.icon;

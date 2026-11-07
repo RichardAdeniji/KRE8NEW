@@ -731,12 +731,15 @@
     display: flex;
     align-items: center;
     padding: 8px 12px 24px;
-    font-family: 'Bricolage Grotesque', Georgia, sans-serif;
-    font-weight: 800;
-    font-size: 24px;
-    letter-spacing: -0.5px;
-    color: var(--color-leaf, #24844F);
     text-decoration: none;
+  }
+
+  .tt-sidenav-logo {
+    height: 40px;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    display: block;
   }
 
   .tt-sidenav-item {
