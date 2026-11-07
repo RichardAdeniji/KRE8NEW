@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { FaInstagram, FaXTwitter, FaEnvelope, FaWhatsapp } from 'react-icons/fa6';
 import './Footer.css';
 
-const LOGO_SRC = '/Logo.png?v=20261029';
+const LOGO_SRC = '/logo.png?v=20261029';
 
 const Footer = () => {
   const year = new Date().getFullYear();

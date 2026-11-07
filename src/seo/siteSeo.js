@@ -12,7 +12,7 @@ export const DEFAULT_DESCRIPTION =
   'KRE8 helps creators turn their creativity into income. Sell exclusive music, videos and digital content directly to your audience. Create value, sell it and earn from it.';
 
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`;
-export const LOGO_URL = `${SITE_URL}/Logo.png`;
+export const LOGO_URL = `${SITE_URL}/logo.png`;
 
 export const TWITTER_HANDLE = '@usekre8';
 

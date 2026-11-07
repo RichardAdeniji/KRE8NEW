@@ -112,7 +112,7 @@ const BlogPost = () => {
             name: 'KRE8',
             logo: {
               '@type': 'ImageObject',
-              url: `${SITE_URL}/Logo.png`,
+              url: `${SITE_URL}/logo.png`,
             },
           },
           mainEntityOfPage: {

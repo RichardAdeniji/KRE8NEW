@@ -144,7 +144,7 @@ export default function InstallPrompt() {
     <div className="kre8-install" role="dialog" aria-label="Install KRE8">
       <div className="kre8-install-inner">
         <img
-          src="/Logo.png?v=20261029"
+          src="/logo.png?v=20261029"
           alt=""
           className="kre8-install-logo"
           width={40}
