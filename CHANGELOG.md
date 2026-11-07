@@ -11,6 +11,27 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 
 ## [Unreleased]
 
+### Added
+- **Library** in the account menu and on the home feed bar. Opening an item scrolls the feed to that Drop.
+- After Paystack, **Back to Drop** opens that Drop, and **Try again** starts checkout again.
+- **Free Drops** play on the feed and are not added to Library. Library is for paid unlocks.
+- Admin can **search, filter, suspend, activate, delete, and change roles**. Overview counts are live (users, creatives, reports, drop sales).
+
+### Changed
+- New accounts still land on the **home feed**.
+- Older account labels (company, client, professional, or blank) can use the feed.
+- A guest who opens Home or a shared Drop link is sent to **log in** and brought back to that page.
+- Creating a Drop stays locked until the bank is ready for **payouts**, not only when an account number is typed.
+- Saving a profile cannot turn an account into an admin. A suspended account is logged out.
+- Newsletter text is escaped before it is sent.
+
+### Removed
+- **Gigs, job applications, job import, and skill pickers.**
+- **Browse Creatives / Explore Creators**, including the feed search shortcut and footer links. `/gigs` and `/browse-creatives` return to the homepage.
+- Admin **Gigs** and **Applications** tabs, and the gig charts on Overview.
+- **`/drops` catalog page.** Create, edit, payment return, and a shared Drop link stay. `/drops` itself opens the home feed.
+- **`/complete-profile/company`.** That address returns to the homepage.
+
 ---
 
 ## [2026-11-04] — Upload progress, home-first Drops, admin fixes
@@ -79,10 +100,11 @@ See prior entries for auto-payouts, SEO, profile viewer, performance, and remova
 | Creator payout | Automatic bank transfer after sale when bank + recipient are set |
 | Platform share | ~10% of listed price (buyer pays gateway fee on top) |
 | Min transfer | ₦100 |
-| Bank before Drop | Required before create |
+| Bank before Drop | Required before create, including a payout recipient |
+| Jobs and skills | Removed from the product. Old rows remain in the database |
 | Drop drafts | Not supported — publish only |
 | Sale deadline | Removed |
-| Drop detail URL | Redirects to home feed |
+| Drop detail URL | Opens the home feed on that Drop |
 | Paid media preview | ~5 seconds on feed, then locked |
 | Upload progress | Per-file bar on Create Drop |
 | Toasts | Same look; wording by audience |

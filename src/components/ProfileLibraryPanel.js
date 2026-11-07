@@ -88,7 +88,7 @@ const ProfileLibraryPanel = () => {
     return (
       <div className="profile-lib-empty">
         <p>No purchases yet.</p>
-        <Link to="/drops" className="drops-btn drops-btn-primary drops-btn-sm" style={{ marginTop: 10 }}>
+        <Link to="/home" className="drops-btn drops-btn-primary drops-btn-sm" style={{ marginTop: 10 }}>
           Browse Drops
         </Link>
       </div>

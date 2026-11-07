@@ -11,7 +11,6 @@ import {
   likeDrop,
   unlikeDrop,
   startCheckout,
-  claimFreeDrop,
 } from '../../utils/dropsApi';
 import { loginPath } from '../../utils/authRedirect';
 import './HomeFeedLike.css';
@@ -56,7 +55,6 @@ const FeedPost = React.memo(function FeedPost({
   const [likePop, setLikePop] = useState(false);
   const popTimerRef = useRef(null);
   const checkoutBusyRef = useRef(false);
-  const claimStartedRef = useRef(!!drop.hasAccess);
 
   const placeholderPoster = resolveImagePoster(drop);
 
@@ -166,15 +164,6 @@ const FeedPost = React.memo(function FeedPost({
     },
     [free, playFull, isOwner, user, navigate, href, drop.id, successPath]
   );
-
-  useEffect(function () {
-    if (!mediaActive || !free || !drop.id || isOwner || claimStartedRef.current) return;
-    if (!user || !user.id) return;
-    claimStartedRef.current = true;
-    claimFreeDrop(drop.id).catch(function () {
-      claimStartedRef.current = false;
-    });
-  }, [mediaActive, free, drop.id, isOwner, user]);
 
   const openDrop = free ? undefined : startPaidCheckout;
 

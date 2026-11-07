@@ -10,7 +10,6 @@ import {
   fetchDrop,
   startCheckout,
   canPurchase,
-  claimFreeDrop,
   getAssetStreamUrl,
   deleteDrop,
 } from '../../utils/dropsApi';
@@ -159,22 +158,8 @@ const DropDetailPage = () => {
     if (!drop) return;
 
     if (!drop.price || drop.price <= 0) {
-      setBuying(true);
-      try {
-        const result = await claimFreeDrop(drop.id);
-        if (!result.success) {
-          toast.error(result.message || result.error || 'Could not add to Library');
-          return;
-        }
-        toast.success(result.message || 'Added to Library');
-        setPurchaseState('already');
-        setDrop((d) => (d ? { ...d, hasAccess: true } : d));
-      } catch (err) {
-        console.error(err);
-        toast.error('Could not add to Library. Try again.');
-      } finally {
-        setBuying(false);
-      }
+      setPurchaseState('already');
+      setDrop((d) => (d ? { ...d, hasAccess: true } : d));
       return;
     }
 

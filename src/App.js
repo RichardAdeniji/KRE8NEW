@@ -52,7 +52,6 @@ const DropHomeRedirect = lazy(() => import('./pages/drops/DropHomeRedirect'));
 const DropSuccessPage = lazy(() => import('./pages/drops/DropSuccessPage'));
 const LibraryPage = lazy(() => import('./pages/drops/LibraryPage'));
 const CreateDropPage = lazy(() => import('./pages/drops/CreateDropPage'));
-const DropsPage = lazy(() => import('./pages/drops/DropsPage'));
 const EditDropPage = lazy(() => import('./pages/drops/EditDropPage'));
 const WalletPage = lazy(() => import('./pages/drops/WalletPage'));
 
@@ -251,6 +250,7 @@ function App() {
                 <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/choose-type" element={<ChooseAccountType />} />
                 <Route path="/complete-profile" element={<Navigate to="/choose-type" replace />} />
+                <Route path="/complete-profile/company" element={<Navigate to="/" replace />} />
                 <Route path="/complete-profile/:type" element={<CompleteProfile />} />
                 <Route path="/browse-creatives" element={<Navigate to="/" replace />} />
                 <Route path="/gigs/*" element={<Navigate to="/" replace />} />
@@ -270,7 +270,7 @@ function App() {
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/profile/:username" element={<Profile />} />
                 <Route path="/p/:username" element={<Profile />} />
-                <Route path="/drops" element={staffOnly(<DropsPage />)} />
+                <Route path="/drops" element={<Navigate to="/home" replace />} />
                 <Route path="/drops/create" element={staffOnly(<CreateDropPage />)} />
                 <Route path="/drops/:id/edit" element={staffOnly(<EditDropPage />)} />
                 <Route path="/my-drops" element={<Navigate to="/profile" replace />} />
