@@ -670,19 +670,295 @@
   color: rgba(244, 241, 236, 0.55);
 }
 
+/* Desktop-only chrome — never rendered on mobile */
+.tt-sidenav,
+.tt-aside {
+  display: none;
+}
+
 @media (min-width: 768px) {
   .home-feed-page,
   .home-feed-page.drops-page {
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    gap: 48px;
+    padding: 0 24px 0 264px;
     background: var(--color-paper, #F4F1EC);
     color: var(--color-ink, #1C1C1C);
     overflow: hidden;
   }
 
   .tt-shell {
+    flex: 0 0 auto;
+    width: 480px;
+    max-width: 480px;
+    margin: 0;
     background: var(--color-paper, #F4F1EC);
     border-left: 1px solid var(--color-line, #E2DDD3);
     border-right: 1px solid var(--color-line, #E2DDD3);
     box-shadow: 0 0 0 1px rgba(28, 28, 28, 0.04);
+  }
+
+  /* Left rail */
+  .tt-sidenav {
+    display: flex;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 232px;
+    flex-direction: column;
+    gap: 2px;
+    padding: 20px 12px;
+    background: var(--color-paper, #F4F1EC);
+    border-right: 1px solid var(--color-line, #E2DDD3);
+    overflow-y: auto;
+    z-index: 40;
+    scrollbar-width: none;
+  }
+
+  .tt-sidenav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tt-sidenav-brand {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px 24px;
+    font-family: 'Bricolage Grotesque', Georgia, sans-serif;
+    font-weight: 800;
+    font-size: 24px;
+    letter-spacing: -0.5px;
+    color: var(--color-leaf, #24844F);
+    text-decoration: none;
+  }
+
+  .tt-sidenav-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    padding: 12px;
+    margin: 2px 0;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--color-ink, #1C1C1C);
+    font-family: 'Figtree', system-ui, sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .tt-sidenav-item:hover {
+    background: #ebe7e0;
+  }
+
+  .tt-sidenav-item--active {
+    font-weight: 700;
+  }
+
+  .tt-sidenav-item svg {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  /* Right column layout (shown from 1180px) */
+  .tt-aside {
+    flex: 0 0 auto;
+    flex-direction: column;
+    width: 312px;
+    height: 100%;
+    padding: 24px 0 32px;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .tt-aside::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tt-aside-me {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .tt-aside-me-meta {
+    min-width: 0;
+  }
+
+  .tt-aside-me-meta b {
+    display: block;
+    font-size: 15px;
+    color: var(--color-ink, #1C1C1C);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tt-aside-me-meta small {
+    color: var(--color-muted, #6B6A66);
+    font-size: 12px;
+  }
+
+  .tt-aside-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: var(--color-leaf, #24844F);
+    color: #fff;
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-weight: 800;
+    font-size: 16px;
+  }
+
+  .tt-aside-avatar--sm {
+    width: 40px;
+    height: 40px;
+    font-size: 14px;
+  }
+
+  .tt-aside-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .tt-aside-link {
+    margin-left: auto;
+    border: none;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+    color: var(--color-leaf, #24844F);
+    font-family: 'Figtree', system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+  }
+
+  .tt-aside-wallet {
+    background: rgba(36, 132, 79, 0.1);
+    border: 1px solid rgba(36, 132, 79, 0.18);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 24px;
+  }
+
+  .tt-aside-wallet small {
+    color: var(--color-muted, #6B6A66);
+    font-size: 12px;
+  }
+
+  .tt-aside-wallet .n {
+    font-family: 'Bricolage Grotesque', Georgia, sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin: 2px 0 10px;
+    color: var(--color-ink, #1C1C1C);
+  }
+
+  .tt-aside-wallet button {
+    background: var(--color-leaf, #24844F);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+    font-family: 'Figtree', system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  .tt-aside-hd {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    color: var(--color-muted, #6B6A66);
+    font-family: 'Figtree', system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  .tt-aside-hd .tt-aside-link {
+    margin-left: 0;
+  }
+
+  .tt-aside-sug {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 8px 6px;
+    margin: 2px 0;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .tt-aside-sug:hover {
+    background: #ebe7e0;
+  }
+
+  .tt-aside-sug-meta {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .tt-aside-sug-meta b {
+    display: block;
+    font-size: 14px;
+    color: var(--color-ink, #1C1C1C);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tt-aside-sug-meta .t {
+    font-size: 12px;
+    color: var(--color-muted, #6B6A66);
+  }
+
+  .tt-aside-sug-arrow {
+    width: 12px;
+    height: 12px;
+    color: var(--color-muted, #6B6A66);
+    flex-shrink: 0;
+  }
+
+  .tt-aside-fine {
+    margin-top: 28px;
+    color: var(--color-muted, #6B6A66);
+    font-size: 12px;
+    line-height: 1.9;
+  }
+
+  .tt-aside-fine a {
+    color: var(--color-muted, #6B6A66);
+    text-decoration: none;
+  }
+
+  .tt-aside-fine a:hover {
+    text-decoration: underline;
+  }
+
+  .home-feed-page > .tt-empty {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .tt-empty {
@@ -782,5 +1058,12 @@
 
   .tt-settings-item--muted {
     color: var(--color-muted, #6B6A66);
+  }
+}
+
+/* Right column only appears when there is room beside the rail + feed */
+@media (min-width: 1180px) {
+  .tt-aside {
+    display: flex;
   }
 }

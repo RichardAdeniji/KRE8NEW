@@ -1,6 +1,17 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FaHome, FaPlus, FaHeart, FaRegHeart, FaShare, FaWallet, FaSearch } from 'react-icons/fa';
+import {
+  FaHome,
+  FaPlus,
+  FaHeart,
+  FaRegHeart,
+  FaShare,
+  FaWallet,
+  FaSearch,
+  FaUser,
+  FaBookmark,
+  FaChevronRight,
+} from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { FEED_TABS } from '../../utils/feedClassify';
 import { initials, isFreeDrop, FeedMediaCard, resolveImagePoster } from './HomeFeedMedia';
@@ -10,8 +21,10 @@ import {
   likeDrop,
   unlikeDrop,
   startCheckout,
+  fetchEarnings,
 } from '../../utils/dropsApi';
 import { loginPath } from '../../utils/authRedirect';
+import { formatNaira } from '../../utils/money';
 import './HomeFeedLike.css';
 import '../../pages/tt-search-tab.css';
 
@@ -331,6 +344,206 @@ const FeedPost = React.memo(function FeedPost({
   );
 });
 
+/* Desktop-only left rail. CSS keeps it hidden below the desktop breakpoint. */
+const DesktopNav = React.memo(function DesktopNav({ go }) {
+  var items = [
+    { key: 'home', label: 'Home', icon: FaHome, active: true },
+    { key: 'search', label: 'Search', icon: FaSearch, to: '/browse-creatives' },
+    { key: 'create', label: 'Create', icon: FaPlus, to: '/drops/create' },
+    { key: 'earnings', label: 'Earnings', icon: FaWallet, to: '/wallet' },
+    { key: 'library', label: 'Library', icon: FaBookmark, to: '/library' },
+    { key: 'profile', label: 'Profile', icon: FaUser, to: '/profile' },
+  ];
+
+  return (
+    <nav className="tt-sidenav" aria-label="Primary">
+      <Link to="/home" className="tt-sidenav-brand">
+        KRE8
+      </Link>
+      {items.map(function (item) {
+        var Icon = item.icon;
+        return (
+          <button
+            key={item.key}
+            type="button"
+            className={'tt-sidenav-item' + (item.active ? ' tt-sidenav-item--active' : '')}
+            aria-current={item.active ? 'page' : undefined}
+            onClick={function () {
+              if (!item.active && item.to) go(item.to);
+            }}
+          >
+            <Icon aria-hidden />
+            <span>{item.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+});
+
+function AsideAvatar({ src, name, small }) {
+  return (
+    <span className={'tt-aside-avatar' + (small ? ' tt-aside-avatar--sm' : '')}>
+      {src ? (
+        <img src={src} alt="" loading="lazy" decoding="async" />
+      ) : (
+        initials(name)
+      )}
+    </span>
+  );
+}
+
+/** Tracks a media query so desktop-only data work skips mobile entirely. */
+function useMinWidth(query) {
+  const [match, setMatch] = useState(function () {
+    return typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia(query).matches
+      : false;
+  });
+
+  useEffect(
+    function () {
+      if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+      var mq = window.matchMedia(query);
+      var onChange = function (e) {
+        setMatch(e.matches);
+      };
+      setMatch(mq.matches);
+      if (mq.addEventListener) mq.addEventListener('change', onChange);
+      else mq.addListener(onChange);
+      return function () {
+        if (mq.removeEventListener) mq.removeEventListener('change', onChange);
+        else mq.removeListener(onChange);
+      };
+    },
+    [query]
+  );
+
+  return match;
+}
+
+/* Desktop-only right column: account, wallet, top creators, footer. */
+const DesktopAside = React.memo(function DesktopAside({ user, drops, go }) {
+  const [earnings, setEarnings] = useState(null);
+  const showAside = useMinWidth('(min-width: 1180px)');
+
+  useEffect(
+    function () {
+      if (!user || !showAside) return undefined;
+      var cancelled = false;
+      fetchEarnings()
+        .then(function (res) {
+          if (!cancelled && res && res.success) setEarnings(res);
+        })
+        .catch(function () {});
+      return function () {
+        cancelled = true;
+      };
+    },
+    [user, showAside]
+  );
+
+  const creators = useMemo(
+    function () {
+      var seen = new Set();
+      var out = [];
+      (drops || []).forEach(function (drop) {
+        var creator = drop.creator || {};
+        var key = creator.username || creator.id || drop.creatorId;
+        if (!key || seen.has(String(key))) return;
+        seen.add(String(key));
+        out.push({
+          key: String(key),
+          username: creator.username,
+          id: creator.id || drop.creatorId,
+          name: creator.fullName || creator.username || 'Creator',
+          avatar: creator.profilePicture,
+        });
+      });
+      return out.slice(0, 4);
+    },
+    [drops]
+  );
+
+  var available =
+    earnings && earnings.balance ? Number(earnings.balance.availableBalance) || 0 : 0;
+  var displayName = (user && (user.username || user.fullName)) || 'You';
+
+  return (
+    <aside className="tt-aside" aria-label="Account and suggestions">
+      <div className="tt-aside-me">
+        <AsideAvatar src={user && user.profilePicture} name={user && user.fullName} />
+        <div className="tt-aside-me-meta">
+          <b>{displayName}</b>
+          <small>{(user && user.fullName) || 'KRE8 member'}</small>
+        </div>
+        <button
+          type="button"
+          className="tt-aside-link"
+          onClick={function () {
+            go('/profile');
+          }}
+        >
+          Profile
+        </button>
+      </div>
+
+      <div className="tt-aside-wallet">
+        <small>Available balance</small>
+        <div className="n">{formatNaira(available)}</div>
+        <button
+          type="button"
+          onClick={function () {
+            go('/wallet');
+          }}
+        >
+          Withdraw
+        </button>
+      </div>
+
+      <div className="tt-aside-hd">
+        <span>Top creators</span>
+        <button
+          type="button"
+          className="tt-aside-link"
+          onClick={function () {
+            go('/browse-creatives');
+          }}
+        >
+          See all
+        </button>
+      </div>
+
+      {creators.map(function (c) {
+        return (
+          <button
+            key={c.key}
+            type="button"
+            className="tt-aside-sug"
+            onClick={function () {
+              go('/profile/' + (c.username || c.id));
+            }}
+          >
+            <AsideAvatar src={c.avatar} name={c.name} small />
+            <span className="tt-aside-sug-meta">
+              <b>{c.name}</b>
+              <span className="t">Posts paid drops</span>
+            </span>
+            <FaChevronRight className="tt-aside-sug-arrow" aria-hidden />
+          </button>
+        );
+      })}
+
+      <div className="tt-aside-fine">
+        <Link to="/about">About</Link> · <Link to="/contact">Help</Link> ·{' '}
+        <span>Creator terms</span> · <span>Payouts</span> · <Link to="/privacy">Privacy</Link> ·{' '}
+        <Link to="/terms">Terms</Link>
+        <br />© {new Date().getFullYear()} KRE8 · Create. Share. Get paid.
+      </div>
+    </aside>
+  );
+});
+
 const StaffFeedView = React.memo(function StaffFeedView({
   user,
   isAdmin,
@@ -482,7 +695,10 @@ const StaffFeedView = React.memo(function StaffFeedView({
   }, [visible, feedRef, tab]);
 
   return (
-    <div className="tt-shell">
+    <React.Fragment>
+      <DesktopNav go={go} />
+
+      <div className="tt-shell">
       <div className="tt-topbar">
         <nav className="tt-tabs" aria-label="Home sections">
           {FEED_TABS.map(function (t) {
@@ -605,7 +821,10 @@ const StaffFeedView = React.memo(function StaffFeedView({
           <span className="tt-nav-label">Profile</span>
         </button>
       </nav>
-    </div>
+      </div>
+
+      <DesktopAside user={user} drops={drops} go={go} />
+    </React.Fragment>
   );
 });
 
