@@ -18,7 +18,7 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 - Admin can **search, filter, suspend, activate, delete, and change roles**. Overview counts are live (users, creatives, reports, drop sales).
 
 ### Fixed
-- Scrolling onto a Drop starts it. Video, audio, and photo sets play on their own. A tap is only needed if the browser is still holding the sound.
+- Scrolling onto a Drop starts it, with sound. The touch that begins the scroll opens the volume, so a separate sound tap is not required. A mouse wheel, before any click, is the one gesture browsers still refuse.
 - The next Drop on the home feed buffers before it is reached. Further pages load as you near the end, and the list no longer downloads itself in one burst.
 - A Drop you bought, or one you created, plays in full on the home feed. A paid Drop you have not bought plays a short preview, then locks.
 - Cancelling a feed load no longer leaves the feed stuck. A double-tap like the server rejects no longer stays on screen.

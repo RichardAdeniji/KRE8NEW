@@ -1,6 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FaLock, FaPlay, FaMusic, FaPause, FaVolumeUp } from 'react-icons/fa';
 import { formatDropPrice } from '../../utils/money';
+import {
+  applyUnmuted,
+  isSessionUnlocked,
+  onSessionUnlock,
+  registerFeedMedia,
+} from '../../utils/soundUnlock';
 import './DropMediaPreview.css';
 
 const PREVIEW_SECONDS = 5;
@@ -10,54 +16,6 @@ const TIMEUPDATE_THROTTLE_MS = 250;
 const MIN_RATIO = 0.25;
 const MAX_RATIO = 4.0;
 const FALLBACK_RATIO = 9 / 16;
-
-/** After any trusted user gesture, unmuted playback is allowed for the session. */
-var sessionUnlocked = false;
-var unlockListenersBound = false;
-var unlockWaiters = [];
-
-function notifyUnlocked() {
-  sessionUnlocked = true;
-  var list = unlockWaiters.slice();
-  unlockWaiters = [];
-  for (var i = 0; i < list.length; i++) {
-    try {
-      list[i]();
-    } catch (e) {
-      /* ignore */
-    }
-  }
-}
-
-function onSessionUnlock(cb) {
-  if (sessionUnlocked) {
-    cb();
-    return function () {};
-  }
-  unlockWaiters.push(cb);
-  return function () {
-    unlockWaiters = unlockWaiters.filter(function (fn) {
-      return fn !== cb;
-    });
-  };
-}
-
-function bindGlobalUnlock() {
-  if (unlockListenersBound || typeof window === 'undefined') return;
-  unlockListenersBound = true;
-  var unlock = function () {
-    notifyUnlocked();
-  };
-  // Capture early gestures anywhere on the page (nav, like, scroll container, etc.)
-  window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
-  window.addEventListener('touchstart', unlock, { capture: true, passive: true });
-  window.addEventListener('keydown', unlock, { capture: true });
-  window.addEventListener('click', unlock, { capture: true, passive: true });
-}
-
-if (typeof window !== 'undefined') {
-  bindGlobalUnlock();
-}
 
 function isVideoUrl(url) {
   if (!url) return false;
@@ -97,18 +55,6 @@ function orientationFromRatio(r) {
   return 'square';
 }
 
-function applyUnmuted(m) {
-  if (!m) return;
-  m.volume = 1;
-  m.muted = false;
-  m.defaultMuted = false;
-  try {
-    m.removeAttribute('muted');
-  } catch (e) {
-    /* ignore */
-  }
-}
-
 const DropMediaPreview = React.memo(function DropMediaPreview({
   src,
   poster,
@@ -146,6 +92,8 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
   var [inView, setInView] = useState(aspect !== 'feed' && aspect !== 'reel');
   var active = typeof playing === 'boolean' ? !!playing : inView;
   var prevActiveRef = useRef(false);
+  var roleRef = useRef('idle');
+  roleRef.current = active ? 'active' : warm ? 'warm' : 'idle';
   var [ratio, setRatio] = useState(FALLBACK_RATIO);
   var [ratioKnown, setRatioKnown] = useState(false);
   var [userPaused, setUserPaused] = useState(false);
@@ -343,42 +291,35 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
       var startPlayback = async function () {
         if (cancelled || !mediaRef.current) return;
         var el = mediaRef.current;
-        if (!el.paused && !el.muted && sessionUnlocked) {
+        if (!el.paused && !el.muted) {
           setNeedsSoundTap(false);
           return;
         }
 
         el.playsInline = true;
+
+        if (isSessionUnlocked()) {
+          applyUnmuted(el);
+          try {
+            await el.play();
+            if (cancelled || !mediaRef.current) return;
+            if (!el.muted) {
+              setNeedsSoundTap(false);
+              return;
+            }
+          } catch (err) {
+            /* this browser still wants a gesture before sound */
+          }
+        }
+
+        if (cancelled || !mediaRef.current) return;
         el.muted = true;
         el.defaultMuted = true;
         try {
           await el.play();
-        } catch (err) {
-          return;
-        }
-        if (cancelled || !mediaRef.current) return;
-
-        if (!sessionUnlocked) {
-          setNeedsSoundTap(true);
-          return;
-        }
-
-        applyUnmuted(el);
-        try {
-          await el.play();
-          if (!el.muted) {
-            setNeedsSoundTap(false);
-            return;
-          }
+          if (!cancelled && !isSessionUnlocked()) setNeedsSoundTap(true);
         } catch (err2) {
-          el.muted = true;
-          el.defaultMuted = true;
-          try {
-            await el.play();
-          } catch (err3) {
-            /* keep trying from the interval */
-          }
-          if (!cancelled) setNeedsSoundTap(true);
+          /* retry from the interval */
         }
       };
 
@@ -402,7 +343,7 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
           startPlayback();
           return;
         }
-        if (sessionUnlocked && v.muted) {
+        if (isSessionUnlocked() && v.muted) {
           applyUnmuted(v);
           setNeedsSoundTap(false);
           v.play().catch(function () {
@@ -421,6 +362,17 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
       };
     },
     [isPlayable, mediaSrc, fullPlayback, shouldGate, locked, active, kind, userPaused]
+  );
+
+  useEffect(
+    function () {
+      var el = mediaRef.current;
+      if (!el || !isPlayable || !mediaSrc) return undefined;
+      return registerFeedMedia(el, function () {
+        return roleRef.current;
+      });
+    },
+    [isPlayable, mediaSrc]
   );
 
   useEffect(
@@ -452,7 +404,6 @@ const DropMediaPreview = React.memo(function DropMediaPreview({
   };
 
   var forceUnmute = function (m) {
-    notifyUnlocked();
     applyUnmuted(m);
     setNeedsSoundTap(false);
   };
