@@ -35,7 +35,9 @@
   display: flex;
   flex: 1;
   min-width: 0;
-  gap: 4px;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
   background: transparent;
   border: none;
   border-radius: 0;
@@ -46,12 +48,12 @@
 }
 
 .tt-tab {
-  flex: 1;
+  flex: 0 0 auto;
   min-width: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 6px;
+  padding: 8px 10px;
   border-radius: 0;
   font-family: 'Bricolage Grotesque', Georgia, sans-serif;
   font-weight: 800;

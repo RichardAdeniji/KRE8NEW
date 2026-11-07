@@ -1,8 +1,11 @@
 /* Browse creatives search icon next to Resources */
-.tt-tab--search {
+.tt-tab.tt-tab--search {
   flex: 0 0 auto;
-  min-width: 40px;
-  padding: 8px 10px;
+  width: 26px;
+  min-width: 0;
+  height: 26px;
+  margin-left: 2px;
+  padding: 0;
   opacity: 0.85;
 }
 .tt-tab--search svg {
