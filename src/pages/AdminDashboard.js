@@ -958,7 +958,7 @@ const AdminDashboard = () => {
       <nav className="admin-top-nav">
         <div className="admin-nav-brand" onClick={() => navigate('/')} style={{ cursor: 'pointer' }}>
           <div className="admin-brand-mark">
-            <img src="/logo.png" alt="" className="admin-brand-logo-img" />
+            <img src="/Logo.png" alt="" className="admin-brand-logo-img" />
           </div>
           <div className="admin-nav-brand-text">
             <span className="logo-text">KRE8</span>

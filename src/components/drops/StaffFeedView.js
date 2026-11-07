@@ -28,7 +28,7 @@ import { formatNaira } from '../../utils/money';
 import './HomeFeedLike.css';
 import '../../pages/tt-search-tab.css';
 
-const LOGO_SRC = '/logo.png';
+const LOGO_SRC = '/Logo.png';
 
 function trackQuiet(payload) {
   trackDropInteraction(payload).catch(function () {});

@@ -5,7 +5,7 @@ import { useUser } from '../context/UserContext';
 import { canAccessDrops } from '../utils/staff';
 import './Navbar.css';
 
-const LOGO_SRC = '/logo.png?v=20261029';
+const LOGO_SRC = '/Logo.png?v=20261029';
 
 const Navbar = () => {
   const navigate = useNavigate();

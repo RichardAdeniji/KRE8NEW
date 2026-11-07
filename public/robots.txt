@@ -2,7 +2,7 @@ User-agent: *
 Allow: /
 
 # Assets must remain crawlable (logos, OG image, CSS/JS)
-Allow: /logo.png
+Allow: /Logo.png
 Allow: /og-image.png
 Allow: /static/
 

@@ -65,7 +65,7 @@ const ResetPassword = () => {
         <div className="auth-left-panel">
           <div className="auth-left-content">
             <Link to="/" className="auth-logo" aria-label="KRE8 home">
-              <img src="/logo.png?v=20261029" alt="KRE8" />
+              <img src="/Logo.png?v=20261029" alt="KRE8" />
             </Link>
             <h1 className="auth-headline">Choose a new password</h1>
           </div>
