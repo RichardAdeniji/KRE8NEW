@@ -16,6 +16,7 @@ import RequireProfile from './components/RequireProfile';
 import RequireStaff from './components/RequireStaff';
 import RequireAuth from './components/RequireAuth';
 import Navbar from './components/Navbar';
+import DesktopSidebar from './components/DesktopSidebar';
 import BottomNav from './components/BottomNav';
 import InstallPrompt from './components/InstallPrompt';
 import CookieConsent from './components/CookieConsent';
@@ -109,18 +110,56 @@ function isProfilePath(pathname) {
   );
 }
 
-const ConditionalNavbar = () => {
-  const { pathname } = useLocation();
-  const { isAuthenticated, loading } = useUser();
-  const [isMobile, setIsMobile] = React.useState(
-    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+function useIsDesktop() {
+  const [isDesktop, setIsDesktop] = React.useState(
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : false
   );
-
   React.useEffect(() => {
-    const onResize = () => setIsMobile(window.innerWidth < 768);
+    const onResize = () => setIsDesktop(window.innerWidth >= 768);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
+  return isDesktop;
+}
+
+/** Paths where the desktop rail should not appear */
+function isSidebarExcluded(pathname) {
+  const excluded = [
+    '/',
+    '/auth',
+    '/login',
+    '/signup',
+    '/register',
+    '/forgot-password',
+    '/reset-password',
+    '/complete-profile',
+    '/choose-type',
+    '/admin',
+    '/unsubscribe',
+  ];
+  return excluded.some((p) => pathname === p || pathname.startsWith(p + '/'));
+}
+
+const ConditionalDesktopSidebar = () => {
+  const { pathname } = useLocation();
+  const { isAuthenticated, loading } = useUser();
+  const isDesktop = useIsDesktop();
+
+  if (!isDesktop || loading || !isAuthenticated) return null;
+  if (isSidebarExcluded(pathname)) return null;
+  return <DesktopSidebar />;
+};
+
+const ConditionalNavbar = () => {
+  const { pathname } = useLocation();
+  const { isAuthenticated, loading } = useUser();
+  const isDesktop = useIsDesktop();
+  const isMobile = !isDesktop;
+
+  // Desktop + authenticated → sidebar replaces top navbar
+  if (isDesktop && !loading && isAuthenticated && !isSidebarExcluded(pathname)) {
+    return null;
+  }
 
   if (pathname === '/') return null;
   const noNavbarPrefixes = [
@@ -147,17 +186,9 @@ const ConditionalNavbar = () => {
 const ConditionalBottomNav = () => {
   const { pathname } = useLocation();
   const { isAuthenticated, loading } = useUser();
-  const [isMobile, setIsMobile] = React.useState(
-    typeof window !== 'undefined' ? window.innerWidth < 768 : false
-  );
+  const isDesktop = useIsDesktop();
 
-  React.useEffect(() => {
-    const onResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-
-  if (!isMobile) return null;
+  if (isDesktop) return null;
   if (loading || !isAuthenticated) return null;
   if (pathname === '/') return null;
   const noBottomNavPrefixes = [
@@ -205,6 +236,20 @@ const ConditionalFooter = () => {
   );
 };
 
+function AppShell({ children }) {
+  const { pathname } = useLocation();
+  const { isAuthenticated, loading } = useUser();
+  const isDesktop = useIsDesktop();
+  const withSidebar =
+    isDesktop && !loading && isAuthenticated && !isSidebarExcluded(pathname);
+
+  return (
+    <div className={'App' + (withSidebar ? ' app-with-sidebar' : '')}>
+      {children}
+    </div>
+  );
+}
+
 function staffOnly(element) {
   return <RequireStaff>{element}</RequireStaff>;
 }
@@ -249,9 +294,10 @@ function App() {
       <UserProvider>
         <NotificationProvider>
           <Router>
-            <div className="App">
+            <AppShell>
               <ScrollToTop />
               <ToastAudienceSync />
+              <ConditionalDesktopSidebar />
               <ConditionalNavbar />
               <RequireProfile>
               <Suspense fallback={<RouteFallback />}>
@@ -312,7 +358,7 @@ function App() {
               <ConditionalBottomNav />
               <InstallPrompt />
               <CookieConsent />
-            </div>
+            </AppShell>
             <ConditionalFooter />
           </Router>
         </NotificationProvider>
