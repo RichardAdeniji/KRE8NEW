@@ -117,9 +117,6 @@ const EditDropPage = () => {
         <title>Edit Drop</title>
       </Helmet>
       <div className="drops-container drops-container--form">
-        <Link to="/profile" className="drops-back">
-          ← Profile
-        </Link>
         <h1 className="drops-headline">Update Drop</h1>
         <p className="drops-lead">
           Status: {status || '—'}. Price changes apply to new buyers only. Leave price blank for Free.
