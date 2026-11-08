@@ -65,6 +65,7 @@ const CreateDropPage = lazy(() => import('./pages/drops/CreateDropPage'));
 const EditDropPage = lazy(() => import('./pages/drops/EditDropPage'));
 const WalletPage = lazy(() => import('./pages/drops/WalletPage'));
 const BrowseCreatives = lazy(() => import('./pages/BrowseCreatives'));
+const UnsubscribePage = lazy(() => import('./pages/UnsubscribePage'));
 
 bindKre8ToToastify(toast);
 
@@ -133,6 +134,7 @@ const ConditionalNavbar = () => {
     '/choose-type',
     '/admin',
     '/home',
+    '/unsubscribe',
   ];
   if (noNavbarPrefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
     return null;
@@ -169,6 +171,7 @@ const ConditionalBottomNav = () => {
     '/complete-profile',
     '/choose-type',
     '/admin',
+    '/unsubscribe',
   ];
   if (noBottomNavPrefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
     return null;
@@ -192,7 +195,7 @@ const ConditionalFooter = () => {
     '/guidelines', '/creator-agreement', '/copyright', '/cookies',
     '/refunds', '/age-policy', '/payouts', '/grievance', '/security',
     '/founders', '/browse-creatives', '/blog', '/error', '/library', '/drops', '/home', '/wallet',
-    '/profile', '/p/',
+    '/profile', '/p/', '/unsubscribe',
   ];
   if (isMobile || noFooterPages.some(page => pathname.startsWith(page))) return null;
   return (
@@ -289,6 +292,7 @@ function App() {
                 <Route path="/payouts" element={<PayoutsPolicy />} />
                 <Route path="/grievance" element={<GrievancePolicy />} />
                 <Route path="/security" element={<SecurityPolicy />} />
+                <Route path="/unsubscribe" element={<UnsubscribePage />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/profile/:username" element={<Profile />} />
                 <Route path="/p/:username" element={<Profile />} />
