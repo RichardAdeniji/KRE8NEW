@@ -36,6 +36,7 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 - Cancelling a feed load no longer leaves the feed stuck. A double-tap like the server rejects no longer stays on screen.
 
 ### Changed
+- **Hero (mobile landing):** copy and sample cards switched to Drops — Create. Share. Get Paid.; no job board language. Same layout and CSS classes.
 - **About page** rewritten for the current product: Drops, feed discovery, Paystack + bank payouts, Nigeria-first — no job-board language.
 - New accounts still land on the **home feed**.
 - Older account labels (company, client, professional, or blank) can use the feed.
