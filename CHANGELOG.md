@@ -11,6 +11,9 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 
 ## [Unreleased]
 
+### Fixed
+- **Newsletter unsubscribe is live:** `https://kre8.ng/unsubscribe?email=…` opens a page that calls the API and sets `emailSubscribed = false`. Backend also serves `GET /api/unsubscribe` (JSON) and keeps `GET /unsubscribe` (HTML).
+
 ### Security
 - **Dependabot pass (critical / high / medium):** npm `overrides` on backend, frontend, and shared so installs resolve patched versions.
 - Backend: `proxy-addr@2.0.8` (critical IP spoofing), `qs@6.17.1`, `body-parser@1.20.9`, `brace-expansion@2.1.7`, `follow-redirects@1.16.2`, `undici@6.29.1`, `ip-address@10.7.4`, `axios@1.21.0`; Express bumped to `^4.22.3`, compression to `^1.8.2`.
@@ -123,5 +126,6 @@ See prior entries for auto-payouts, SEO, profile viewer, performance, and remova
 | Drop detail URL | Opens the home feed on that Drop |
 | Paid media preview | ~5 seconds on feed, then locked |
 | Upload progress | Per-file bar on Create Drop |
+| Newsletter unsubscribe | `kre8.ng/unsubscribe?email=…` |
 | Toasts | Same look; wording by audience |
 | Sitemap | `https://kre8.ng/sitemap.xml` |
