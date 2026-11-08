@@ -148,31 +148,9 @@
   color: var(--color-paper, #F4F1EC);
 }
 
-/* Back links: hidden on mobile, shown from tablet up */
+/* Page back links removed — global DesktopSidebar + mobile bottom nav handle nav */
 .drops-back {
-  display: none;
-  align-items: center;
-  gap: 0.4rem;
-  color: var(--color-muted, #6B6A66);
-  text-decoration: none;
-  font-weight: 500;
-  font-size: 0.95rem;
-  margin-bottom: 1.25rem;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 0;
-  font-family: inherit;
-}
-
-@media (min-width: 720px) {
-  .drops-back {
-    display: inline-flex;
-  }
-}
-
-.drops-back:hover {
-  color: var(--color-leaf, #24844F);
+  display: none !important;
 }
 
 .drops-muted {
@@ -219,7 +197,7 @@
 .drops-form textarea,
 .drops-form select {
   font-weight: 400;
-  font-size: 16px; /* avoid iOS zoom */
+  font-size: 16px;
   color: var(--color-ink, #1C1C1C);
   border: 2px solid var(--color-line, #E2DDD3);
   border-radius: 12px;
@@ -283,7 +261,6 @@
   color: var(--color-muted, #6B6A66);
 }
 
-/* Performance optimizations for mobile scrolling */
 .tt-feed {
   -webkit-overflow-scrolling: touch;
   will-change: scroll-position;
@@ -294,14 +271,12 @@
   backface-visibility: hidden;
 }
 
-/* Optimize video rendering */
 .drop-media-video {
   transform: translateZ(0);
   backface-visibility: hidden;
   -webkit-transform: translateZ(0);
 }
 
-/* Modal styles */
 .modal-overlay {
   position: fixed;
   inset: 0;
