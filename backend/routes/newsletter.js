@@ -37,44 +37,81 @@ function unsubPage({ title, heading, body, email }) {
 </html>`;
 }
 
-router.get('/unsubscribe', async (req, res) => {
+function wantsJson(req) {
+  if (String(req.query.format || '').toLowerCase() === 'json') return true;
+  const accept = String(req.headers.accept || '');
+  return accept.includes('application/json') && !accept.includes('text/html');
+}
+
+async function handleUnsubscribe(req, res) {
   try {
-    const { email } = req.query;
+    const email = typeof req.query.email === 'string' ? req.query.email.trim() : '';
+    const asJson = wantsJson(req);
 
     if (!email) {
+      if (asJson) {
+        return res.status(400).json({
+          success: false,
+          message: 'Use the unsubscribe link from the KRE8 email. The address has to be in the link.',
+        });
+      }
       return res.status(400).send(unsubPage({
         title: 'Unsubscribe',
         heading: 'Email missing',
-        body: 'Use the unsubscribe link from the KRE8 email. The address has to be in the link.'
+        body: 'Use the unsubscribe link from the KRE8 email. The address has to be in the link.',
       }));
     }
 
     const result = await unsubscribeUser(email);
 
     if (!result.success) {
+      if (asJson) {
+        return res.status(404).json({
+          success: false,
+          message: `No KRE8 account matched ${email}. If that looks wrong, contact support.`,
+        });
+      }
       return res.status(404).send(unsubPage({
         title: 'Unsubscribe',
         heading: 'Account not found',
         body: `No KRE8 account matched ${email}. If that looks wrong, contact support.`,
-        email
+        email,
       }));
+    }
+
+    if (asJson) {
+      return res.json({
+        success: true,
+        message: 'Successfully unsubscribed from newsletter',
+      });
     }
 
     res.send(unsubPage({
       title: 'Unsubscribed',
       heading: 'You are off the list.',
       body: 'You will not get KRE8 newsletters at this address. You can turn them back on from profile settings.',
-      email
+      email,
     }));
   } catch (error) {
     console.error('Unsubscribe error:', error);
+    if (wantsJson(req)) {
+      return res.status(500).json({
+        success: false,
+        message: 'The unsubscribe request did not complete. Try the link again or contact support.',
+      });
+    }
     res.status(500).send(unsubPage({
       title: 'Unsubscribe',
       heading: 'Something broke',
-      body: 'The unsubscribe request did not complete. Try the link again or contact support.'
+      body: 'The unsubscribe request did not complete. Try the link again or contact support.',
     }));
   }
-});
+}
+
+// Direct API host: /unsubscribe
+router.get('/unsubscribe', handleUnsubscribe);
+// Frontend buildApiUrl('/unsubscribe') → …/api/unsubscribe
+router.get('/api/unsubscribe', handleUnsubscribe);
 
 router.post('/api/admin/send-newsletter', authenticateToken, isAdmin, async (req, res) => {
   try {
