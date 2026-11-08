@@ -34,7 +34,7 @@ const About = () => {
               <div className="contact-subtitle">
                 <p>
                   KRE8 is a creator-first marketplace for Nigeria. You publish a{' '}
-                  <strong>Drop</strong> — music, video, photos, or other digital work — and people buy
+                  <strong>Drop</strong> music, video, photos, or other digital work and people buy
                   it on the feed. We handle checkout and pay you out to your bank.
                 </p>
 
@@ -42,7 +42,7 @@ const About = () => {
 
                 <p>
                   This is not a job board. It is a place to sell what you already make to the audience
-                  you are building — without waiting on a brief or a middleman.
+                  you are building without waiting on a brief or a middleman.
                 </p>
               </div>
 
@@ -116,7 +116,7 @@ const About = () => {
                       <div className="feature-content">
                         <h4>Feed-first discovery</h4>
                         <p>
-                          Drops live on the home feed. Share a link and it opens that Drop in context —
+                          Drops live on the home feed. Share a link and it opens that Drop in context
                           no dead catalog page in the way.
                         </p>
                       </div>
