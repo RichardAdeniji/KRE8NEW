@@ -36,6 +36,7 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 - Cancelling a feed load no longer leaves the feed stuck. A double-tap like the server rejects no longer stays on screen.
 
 ### Changed
+- **About page** rewritten for the current product: Drops, feed discovery, Paystack + bank payouts, Nigeria-first — no job-board language.
 - New accounts still land on the **home feed**.
 - Older account labels (company, client, professional, or blank) can use the feed.
 - A guest who opens Home or a shared Drop link is sent to **log in** and brought back to that page.
