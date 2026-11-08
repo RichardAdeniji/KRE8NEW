@@ -6,35 +6,35 @@ const Hero = () => {
   const navigate = useNavigate();
 
   const popularCategories = [
-    { label: 'Design', slug: 'design' },
-    { label: 'Development', slug: 'development' },
-    { label: 'Management', slug: 'management' },
-    { label: 'Marketing', slug: 'marketing' },
-    { label: 'Video Editing', slug: 'video' },
+    { label: 'Music', slug: 'music' },
+    { label: 'Video', slug: 'video' },
     { label: 'Photography', slug: 'photography' },
+    { label: 'Design', slug: 'design' },
+    { label: 'Tutorials', slug: 'tutorials' },
+    { label: 'Presets', slug: 'presets' },
   ];
 
-  const gigs = [
+  const drops = [
     {
-      title: 'Video Editor / Cinematographer',
-      company: 'Nollywood Studios',
+      title: 'Late Night LUT Pack',
+      creator: 'Amaka Visuals',
       location: 'Lagos, NG',
-      rate: '₦180,000',
-      type: 'Contract',
+      rate: '₦3,500',
+      type: 'Photos',
     },
     {
-      title: 'Product Designer',
-      company: 'Fintech Co.',
+      title: 'Afrobeats Type Beat',
+      creator: 'Kofi Beats',
       location: 'Abuja, NG',
-      rate: '₦95,000',
-      type: 'Full-time',
+      rate: '₦2,000',
+      type: 'Audio',
     },
     {
-      title: 'Senior Full-Stack Developer',
-      company: 'Tech4Dev',
+      title: 'Edit Masterclass Cut',
+      creator: 'Studio North',
       location: 'Remote (NG)',
-      rate: '₦250,000',
-      type: 'Remote',
+      rate: '₦5,000',
+      type: 'Video',
     },
   ];
 
@@ -47,26 +47,26 @@ const Hero = () => {
             {/* Kicker with green rule */}
             <div className="hero-kicker">
               <span className="hero-kicker-rule" aria-hidden />
-              <span className="hero-kicker-text">Looking for a Job?</span>
+              <span className="hero-kicker-text">For creators ready to earn</span>
             </div>
 
             {/* Stacked headline */}
             <h1 id="hero-heading" className="hero-headline">
               <span className="hero-headline-line">Create.</span>
-              <span className="hero-headline-line hero-headline--leaf">Collaborate.</span>
-              <span className="hero-headline-line">Cash Out.</span>
+              <span className="hero-headline-line hero-headline--leaf">Share.</span>
+              <span className="hero-headline-line">Get Paid.</span>
             </h1>
 
             {/* Description */}
             <p className="hero-description">
-              KRE8 is the premium marketplace where Nigerian creators and job seekers connect with companies. 
-              Browse curated opportunities, build your portfolio, collaborate with teams, and grow your career.
+              KRE8 is where Nigerian creators publish Drops — music, video, photos, and other digital
+              work — and sell them on the feed. Set your price, unlock for fans, and get paid to your bank.
             </p>
 
             {/* Action buttons */}
             <div className="hero-actions">
-              <Link to="/gigs" className="hero-btn hero-btn--leaf">
-                Find Work
+              <Link to="/auth?mode=signup" className="hero-btn hero-btn--leaf">
+                Start Creating
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <line x1="5" y1="12" x2="19" y2="12" />
                   <polyline points="12 5 19 12 12 19" />
@@ -78,20 +78,20 @@ const Hero = () => {
             </div>
 
             {/* Inline stats */}
-            <div className="hero-stats" aria-label="Platform statistics">
+            <div className="hero-stats" aria-label="Platform highlights">
               <div className="hero-stat">
-                <span className="hero-stat-number">10k+</span>
-                <span className="hero-stat-label">Users</span>
+                <span className="hero-stat-number">Drops</span>
+                <span className="hero-stat-label">Sell on the feed</span>
               </div>
               <span className="hero-stat-dot" aria-hidden>·</span>
               <div className="hero-stat">
-                <span className="hero-stat-number">5k+</span>
-                <span className="hero-stat-label">Jobs</span>
+                <span className="hero-stat-number">Paystack</span>
+                <span className="hero-stat-label">Checkout</span>
               </div>
               <span className="hero-stat-dot" aria-hidden>·</span>
               <div className="hero-stat">
-                <span className="hero-stat-number">50+</span>
-                <span className="hero-stat-label">Companies</span>
+                <span className="hero-stat-number">NGN</span>
+                <span className="hero-stat-label">Bank payouts</span>
               </div>
             </div>
 
@@ -102,7 +102,7 @@ const Hero = () => {
                 {popularCategories.map((cat) => (
                   <Link
                     key={cat.slug}
-                    to={`/gigs?category=${cat.slug}`}
+                    to="/auth?mode=signup"
                     className="hero-chip"
                     role="listitem"
                   >
@@ -130,8 +130,8 @@ const Hero = () => {
             </figure>
           </div>
 
-          {/* ========== RIGHT COLUMN - DARK JOB BOARD CARD ========== */}
-          <aside className="hero-right" aria-label="Open gigs this week">
+          {/* ========== RIGHT COLUMN - DROP BOARD CARD (same layout as before) ========== */}
+          <aside className="hero-right" aria-label="Example Drops">
             <div className="gig-board-card">
               {/* Card header with live dot */}
               <div className="gig-board-header">
@@ -139,10 +139,10 @@ const Hero = () => {
                   <span className="live-dot" aria-hidden>
                     <span className="live-dot-pulse" />
                   </span>
-                  <h2 className="gig-board-title">Open this week</h2>
+                  <h2 className="gig-board-title">Live on the feed</h2>
                 </div>
-                <Link to="/gigs" className="gig-board-seeall">
-                  See all
+                <Link to="/auth?mode=signup" className="gig-board-seeall">
+                  Start Creating
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                     <line x1="5" y1="12" x2="19" y2="12" />
                     <polyline points="12 5 19 12 12 19" />
@@ -150,26 +150,26 @@ const Hero = () => {
                 </Link>
               </div>
 
-              {/* Gig list */}
+              {/* Drop list — same item structure as former gig list */}
               <ul className="gig-board-list">
-                {gigs.map((gig, idx) => (
+                {drops.map((drop, idx) => (
                   <li key={idx} className="gig-item">
                     <button
                       type="button"
                       className="gig-item-btn"
-                      onClick={() => navigate('/gigs')}
+                      onClick={() => navigate('/auth?mode=signup')}
                     >
                       <div className="gig-item-main">
-                        <h3 className="gig-item-title">{gig.title}</h3>
+                        <h3 className="gig-item-title">{drop.title}</h3>
                         <p className="gig-item-meta">
-                          <span className="gig-item-company">{gig.company}</span>
+                          <span className="gig-item-company">{drop.creator}</span>
                           <span className="gig-item-sep" aria-hidden>•</span>
-                          <span className="gig-item-location">{gig.location}</span>
+                          <span className="gig-item-location">{drop.location}</span>
                         </p>
                       </div>
                       <div className="gig-item-side">
-                        <span className="gig-item-rate">{gig.rate}</span>
-                        <span className="gig-item-type">{gig.type}</span>
+                        <span className="gig-item-rate">{drop.rate}</span>
+                        <span className="gig-item-type">{drop.type}</span>
                       </div>
                     </button>
                   </li>
@@ -179,7 +179,7 @@ const Hero = () => {
               {/* Card footer */}
               <div className="gig-board-footer">
                 <span className="gig-board-footnote">
-                  Rates shown are monthly estimates. Terms vary by role.
+                  Examples only. Publish your own Drop and set your price.
                 </span>
               </div>
             </div>
