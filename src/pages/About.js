@@ -8,13 +8,22 @@ const About = () => {
   return (
     <div className="contact-page-wrapper">
       <Helmet>
-        <title>About KRE8 - Creator Marketplace</title>
-        <meta name="description" content="Learn about KRE8 - the dynamic career ecosystem connecting skilled individuals, freelancers, and job seekers with companies in Nigeria and worldwide." />
-        <meta property="og:title" content="About KRE8 - Creator Marketplace" />
-        <meta property="og:description" content="Learn about KRE8 - the dynamic career ecosystem connecting skilled individuals, freelancers, and job seekers with companies in Nigeria and worldwide." />
+        <title>About KRE8 — Create. Share. Get Paid.</title>
+        <meta
+          name="description"
+          content="KRE8 is a creator-first marketplace in Nigeria. Publish Drops — music, video, photos, and digital work — sell to your audience, and get paid."
+        />
+        <meta property="og:title" content="About KRE8 — Create. Share. Get Paid." />
+        <meta
+          property="og:description"
+          content="KRE8 is a creator-first marketplace in Nigeria. Publish Drops, sell to your audience, and get paid."
+        />
         <meta property="og:url" content="https://kre8.ng/about" />
-        <meta name="twitter:title" content="About KRE8 - Creator Marketplace" />
-        <meta name="twitter:description" content="Learn about KRE8 - the dynamic career ecosystem connecting skilled individuals, freelancers, and job seekers with companies in Nigeria and worldwide." />
+        <meta name="twitter:title" content="About KRE8 — Create. Share. Get Paid." />
+        <meta
+          name="twitter:description"
+          content="KRE8 is a creator-first marketplace in Nigeria. Publish Drops, sell to your audience, and get paid."
+        />
       </Helmet>
       <main className="contact-main">
         <div className="contact-container">
@@ -23,11 +32,18 @@ const About = () => {
               <h1 className="contact-title">About KRE8</h1>
 
               <div className="contact-subtitle">
-                <p>We’re building a dynamic career ecosystem where skilled individuals, freelancers, and job seekers can showcase their talents, discover real opportunities, and connect with companies that actually need them.</p>
+                <p>
+                  KRE8 is a creator-first marketplace for Nigeria. You publish a{' '}
+                  <strong>Drop</strong> — music, video, photos, or other digital work — and people buy
+                  it on the feed. We handle checkout and pay you out to your bank.
+                </p>
 
-                <p>This isn't just another job board.</p>
+                <p>Create. Share. Get Paid.</p>
 
-                <p>It’s a space where people turn their skills into income, grow their careers, and find work that moves them forward.</p>
+                <p>
+                  This is not a job board. It is a place to sell what you already make to the audience
+                  you are building — without waiting on a brief or a middleman.
+                </p>
               </div>
 
               <div className="contact-info-list">
@@ -37,7 +53,10 @@ const About = () => {
                   </div>
                   <div className="info-text">
                     <label>Our Mission</label>
-                    <span>To connect companies and clients with jobseekers and freelancers, creating a seamless ecosystem where businesses access skilled talent and individuals earn income through their abilities.</span>
+                    <span>
+                      Give Nigerian creators a simple way to monetise digital work: publish a Drop,
+                      get paid in naira, and keep control of price and content.
+                    </span>
                   </div>
                 </div>
 
@@ -46,8 +65,12 @@ const About = () => {
                     <LuUsers />
                   </div>
                   <div className="info-text">
-                    <label>Community</label>
-                    <span>A dynamic career ecosystem where talented individuals, jobseekers, freelancers, and companies connect, collaborate, and grow together.</span>
+                    <label>Who it’s for</label>
+                    <span>
+                      Musicians, video editors, photographers, designers, and anyone shipping digital
+                      work. Buyers discover Drops on the home feed, preview what is public, and unlock
+                      the rest after payment.
+                    </span>
                   </div>
                 </div>
 
@@ -56,8 +79,12 @@ const About = () => {
                     <LuRocket />
                   </div>
                   <div className="info-text">
-                    <label>Innovation</label>
-                    <span>Powered by modern technology that simplifies how people connect, collaborate, and get work done faster, smarter, and without unnecessary barriers.</span>
+                    <label>How money works</label>
+                    <span>
+                      Checkout runs on Paystack. Creators verify a Nigerian bank account before their
+                      first Drop. After a sale, the bulk of the list price is paid out to that account;
+                      the platform keeps a small share to run the product.
+                    </span>
                   </div>
                 </div>
               </div>
@@ -66,7 +93,7 @@ const About = () => {
             <div className="contact-form-col">
               <div className="contact-card">
                 <div className="contact-form-styled">
-                  <h3 className="features-title">Why Choose KRE8?</h3>
+                  <h3 className="features-title">Why KRE8</h3>
 
                   <div className="features-list">
                     <div className="feature-item">
@@ -74,8 +101,11 @@ const About = () => {
                         <LuStar />
                       </div>
                       <div className="feature-content">
-                        <h4>Efficient Value Exchange</h4>
-                        <p>Get access to opportunities and talent without inflated costs or unnecessary middlemen.</p>
+                        <h4>Your work, your price</h4>
+                        <p>
+                          Set free or paid Drops. Paid media can preview on the feed, then lock until
+                          the buyer unlocks.
+                        </p>
                       </div>
                     </div>
 
@@ -84,8 +114,11 @@ const About = () => {
                         <LuUsers />
                       </div>
                       <div className="feature-content">
-                        <h4>Collaboration-Driven System</h4>
-                        <p>Built to support ongoing partnerships, not just one-time transactions.</p>
+                        <h4>Feed-first discovery</h4>
+                        <p>
+                          Drops live on the home feed. Share a link and it opens that Drop in context —
+                          no dead catalog page in the way.
+                        </p>
                       </div>
                     </div>
 
@@ -94,8 +127,11 @@ const About = () => {
                         <LuZap />
                       </div>
                       <div className="feature-content">
-                        <h4>Precision Matching Engine</h4>
-                        <p>Find the right jobs or the right people quickly, based on real skills and needs.</p>
+                        <h4>Built for Nigeria</h4>
+                        <p>
+                          Naira pricing, local bank payouts, and a product designed around how creators
+                          here actually ship and get paid.
+                        </p>
                       </div>
                     </div>
                   </div>
