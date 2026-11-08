@@ -19,7 +19,7 @@
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
-    "postinstall": "test -d shared && (cd shared && npm install) || true"
+    "postinstall": "node -e \"const fs=require('fs');const{spawnSync}=require('child_process');if(fs.existsSync('shared')){const r=spawnSync('npm',['install'],{cwd:'shared',stdio:'inherit',shell:true});process.exit(r.status||0)}\""
   },
   "eslintConfig": {
     "extends": [
