@@ -123,6 +123,11 @@ const STATIC_PATHS = [
   '/creator-agreement',
   '/copyright',
   '/cookies',
+  '/refunds',
+  '/age-policy',
+  '/payouts',
+  '/grievance',
+  '/security',
 ];
 
 router.get('/sitemap.xml', (req, res) => {

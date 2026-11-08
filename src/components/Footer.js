@@ -64,10 +64,25 @@ const Footer = () => {
                 <Link to="/creator-agreement" className="footer-link">Creator Agreement</Link>
               </li>
               <li>
+                <Link to="/refunds" className="footer-link">Refund Policy</Link>
+              </li>
+              <li>
+                <Link to="/payouts" className="footer-link">Payout &amp; Fees</Link>
+              </li>
+              <li>
                 <Link to="/copyright" className="footer-link">Copyright Policy</Link>
               </li>
               <li>
+                <Link to="/age-policy" className="footer-link">Age Policy</Link>
+              </li>
+              <li>
                 <Link to="/cookies" className="footer-link">Cookie Policy</Link>
+              </li>
+              <li>
+                <Link to="/security" className="footer-link">Security Policy</Link>
+              </li>
+              <li>
+                <Link to="/grievance" className="footer-link">Contact &amp; Grievance</Link>
               </li>
             </ul>
           </nav>

@@ -45,6 +45,11 @@ const AcceptableUsePolicy = lazy(() => import('./pages/AcceptableUsePolicy'));
 const CreatorAgreement = lazy(() => import('./pages/CreatorAgreement'));
 const CopyrightPolicy = lazy(() => import('./pages/CopyrightPolicy'));
 const CookiePolicy = lazy(() => import('./pages/CookiePolicy'));
+const RefundPolicy = lazy(() => import('./pages/RefundPolicy'));
+const AgePolicy = lazy(() => import('./pages/AgePolicy'));
+const PayoutsPolicy = lazy(() => import('./pages/PayoutsPolicy'));
+const GrievancePolicy = lazy(() => import('./pages/GrievancePolicy'));
+const SecurityPolicy = lazy(() => import('./pages/SecurityPolicy'));
 const MeetTheTeam = lazy(() => import('./pages/Founders'));
 const Blog = lazy(() => import('./pages/Blog'));
 const BlogPost = lazy(() => import('./pages/BlogPost'));
@@ -185,6 +190,7 @@ const ConditionalFooter = () => {
     '/complete-profile', '/choose-type', '/auth/callback', '/admin/login', '/admin/signup',
     '/admin/dashboard', '/admin/drop-sales', '/terms', '/privacy', '/contact', '/about',
     '/guidelines', '/creator-agreement', '/copyright', '/cookies',
+    '/refunds', '/age-policy', '/payouts', '/grievance', '/security',
     '/founders', '/browse-creatives', '/blog', '/error', '/library', '/drops', '/home', '/wallet',
     '/profile', '/p/',
   ];
@@ -278,6 +284,11 @@ function App() {
                 <Route path="/creator-agreement" element={<CreatorAgreement />} />
                 <Route path="/copyright" element={<CopyrightPolicy />} />
                 <Route path="/cookies" element={<CookiePolicy />} />
+                <Route path="/refunds" element={<RefundPolicy />} />
+                <Route path="/age-policy" element={<AgePolicy />} />
+                <Route path="/payouts" element={<PayoutsPolicy />} />
+                <Route path="/grievance" element={<GrievancePolicy />} />
+                <Route path="/security" element={<SecurityPolicy />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/profile/:username" element={<Profile />} />
                 <Route path="/p/:username" element={<Profile />} />
