@@ -11,6 +11,13 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 
 ## [Unreleased]
 
+### Security
+- **Dependabot pass (critical / high / medium):** npm `overrides` on backend, frontend, and shared so installs resolve patched versions.
+- Backend: `proxy-addr@2.0.8` (critical IP spoofing), `qs@6.17.1`, `body-parser@1.20.9`, `brace-expansion@2.1.7`, `follow-redirects@1.16.2`, `undici@6.29.1`, `ip-address@10.7.4`, `axios@1.21.0`; Express bumped to `^4.22.3`, compression to `^1.8.2`.
+- Frontend (CRA): same qs / body-parser / brace-expansion pins, plus `webpack-dev-middleware@7.4.6`, `launch-editor@2.14.2`, `serialize-javascript@7.1.4`, `source-map-js@1.2.2`, `fast-uri@4.2.3`, `postcss-selector-parser@7.1.7`, `node-forge@1.4.3`, `compression@1.8.2`.
+- Shared: `brace-expansion@2.1.7` override for jest/eslint tree.
+- **Follow-up:** after deploy, run `npm install` in root + backend so lockfiles refresh; re-check Dependabot. `deepmerge` still has no upstream patch (low severity).
+
 ### Added
 - **Library** in the account menu and on your profile. Opening an item scrolls the feed to that Drop.
 - A **search** icon on the home feed, to the right of Resources, opens Browse Creatives.
