@@ -76,8 +76,7 @@
     "brace-expansion": "2.1.7",
     "follow-redirects": "1.16.2",
     "undici": "6.29.1",
-    "ip-address": "10.7.4",
-    "axios": "1.21.0"
+    "ip-address": "10.7.4"
   },
   "jest": {
     "testEnvironment": "node",
