@@ -11,6 +11,15 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 
 ## [Unreleased]
 
+### Added
+- **Global desktop sidebar** for authenticated users on app pages (Home, Search, Create, Wallet, Library, Profile, Admin). Neo-brutalist rail matches the home feed.
+- Desktop top **Navbar is hidden** when the sidebar is shown (guests still get Login / Sign up on public pages).
+
+### Changed
+- Create Drop and Edit Drop no longer show **← Profile** back links — sidebar and mobile bottom nav handle navigation.
+- `.drops-back` styles forced hidden so leftover back links do not reappear.
+- Home feed left padding no longer doubles the sidebar offset.
+
 ### Fixed
 - **Newsletter unsubscribe is live:** `https://kre8.ng/unsubscribe?email=…` opens a page that calls the API and sets `emailSubscribed = false`. Backend also serves `GET /api/unsubscribe` (JSON) and keeps `GET /unsubscribe` (HTML).
 
@@ -21,7 +30,7 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 - Shared: `brace-expansion@2.1.7` override for jest/eslint tree.
 - **Follow-up:** after deploy, run `npm install` in root + backend so lockfiles refresh; re-check Dependabot. `deepmerge` still has no upstream patch (low severity).
 
-### Added
+### Previously added (still current)
 - **Library** in the account menu and on your profile. Opening an item scrolls the feed to that Drop.
 - A **search** icon on the home feed, to the right of Resources, opens Browse Creatives.
 - **Browse Creatives** on the homepage: the opening and closing buttons, and the Explore links.
@@ -29,13 +38,13 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 - **Free Drops** play on the feed and are not added to Library. Library is for paid unlocks.
 - Admin can **search, filter, suspend, activate, delete, and change roles**. Overview counts are live (users, creatives, reports, drop sales).
 
-### Fixed
+### Fixed (feed)
 - Scrolling onto a Drop starts it, with sound. The touch that begins the scroll opens the volume, so a separate sound tap is not required. A mouse wheel, before any click, is the one gesture browsers still refuse.
 - The next Drop on the home feed buffers before it is reached. Further pages load as you near the end, and the list no longer downloads itself in one burst.
 - A Drop you bought, or one you created, plays in full on the home feed. A paid Drop you have not bought plays a short preview, then locks.
 - Cancelling a feed load no longer leaves the feed stuck. A double-tap like the server rejects no longer stays on screen.
 
-### Changed
+### Changed (product)
 - **Hero (mobile landing):** copy and sample cards switched to Drops — Create. Share. Get Paid.; no job board language. Same layout and CSS classes.
 - **About page** rewritten for the current product: Drops, feed discovery, Paystack + bank payouts, Nigeria-first — no job-board language.
 - New accounts still land on the **home feed**.
@@ -47,11 +56,11 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 
 ### Removed
 - **Gigs, job applications, job import, and skill pickers.**
-- **Browse Creatives / Explore Creators**, including the feed search shortcut and footer links. `/gigs` and `/browse-creatives` return to the homepage.
 - Admin **Gigs** and **Applications** tabs, and the gig charts on Overview.
 - **`/drops` catalog page.** Create, edit, payment return, and a shared Drop link stay. `/drops` itself opens the home feed.
 - **`/complete-profile/company`.** That address returns to the homepage.
 - **Library** from the home feed bottom bar. It remains in the account menu and on the profile.
+- Create / Edit Drop **← Profile** back links (sidebar replaces them).
 
 ---
 
@@ -129,5 +138,6 @@ See prior entries for auto-payouts, SEO, profile viewer, performance, and remova
 | Paid media preview | ~5 seconds on feed, then locked |
 | Upload progress | Per-file bar on Create Drop |
 | Newsletter unsubscribe | `kre8.ng/unsubscribe?email=…` |
+| Desktop nav | Global sidebar for signed-in users; top navbar for guests |
 | Toasts | Same look; wording by audience |
 | Sitemap | `https://kre8.ng/sitemap.xml` |
