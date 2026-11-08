@@ -18,6 +18,7 @@ import RequireAuth from './components/RequireAuth';
 import Navbar from './components/Navbar';
 import BottomNav from './components/BottomNav';
 import InstallPrompt from './components/InstallPrompt';
+import CookieConsent from './components/CookieConsent';
 import SeoJsonLd from './components/SeoJsonLd';
 import ToastAudienceSync from './components/ToastAudienceSync';
 import { wakeBackend } from './utils/wakeBackend';
@@ -40,6 +41,10 @@ const TermsOfService = lazy(() => import('./pages/TermsOfService'));
 const Contact = lazy(() => import('./pages/Contact'));
 const About = lazy(() => import('./pages/About'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
+const AcceptableUsePolicy = lazy(() => import('./pages/AcceptableUsePolicy'));
+const CreatorAgreement = lazy(() => import('./pages/CreatorAgreement'));
+const CopyrightPolicy = lazy(() => import('./pages/CopyrightPolicy'));
+const CookiePolicy = lazy(() => import('./pages/CookiePolicy'));
 const MeetTheTeam = lazy(() => import('./pages/Founders'));
 const Blog = lazy(() => import('./pages/Blog'));
 const BlogPost = lazy(() => import('./pages/BlogPost'));
@@ -179,6 +184,7 @@ const ConditionalFooter = () => {
     '/login', '/signup', '/register', '/auth', '/forgot-password', '/reset-password',
     '/complete-profile', '/choose-type', '/auth/callback', '/admin/login', '/admin/signup',
     '/admin/dashboard', '/admin/drop-sales', '/terms', '/privacy', '/contact', '/about',
+    '/guidelines', '/creator-agreement', '/copyright', '/cookies',
     '/founders', '/browse-creatives', '/blog', '/error', '/library', '/drops', '/home', '/wallet',
     '/profile', '/p/',
   ];
@@ -268,6 +274,10 @@ function App() {
                 <Route path="/about" element={<About />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/privacy" element={<PrivacyPolicy />} />
+                <Route path="/guidelines" element={<AcceptableUsePolicy />} />
+                <Route path="/creator-agreement" element={<CreatorAgreement />} />
+                <Route path="/copyright" element={<CopyrightPolicy />} />
+                <Route path="/cookies" element={<CookiePolicy />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/profile/:username" element={<Profile />} />
                 <Route path="/p/:username" element={<Profile />} />
@@ -286,6 +296,7 @@ function App() {
               </RequireProfile>
               <ConditionalBottomNav />
               <InstallPrompt />
+              <CookieConsent />
             </div>
             <ConditionalFooter />
           </Router>

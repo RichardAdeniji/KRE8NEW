@@ -3,7 +3,7 @@ Allow: /
 
 # Assets must remain crawlable (logos, OG image, CSS/JS)
 Allow: /Logo.png
-Allow: /og-image.png
+Allow: /og-image.jpg
 Allow: /static/
 
 # Private app shells and authenticated surfaces

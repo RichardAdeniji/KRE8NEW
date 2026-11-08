@@ -57,6 +57,18 @@ const Footer = () => {
               <li>
                 <Link to="/privacy" className="footer-link">Privacy Policy</Link>
               </li>
+              <li>
+                <Link to="/guidelines" className="footer-link">Community Guidelines</Link>
+              </li>
+              <li>
+                <Link to="/creator-agreement" className="footer-link">Creator Agreement</Link>
+              </li>
+              <li>
+                <Link to="/copyright" className="footer-link">Copyright Policy</Link>
+              </li>
+              <li>
+                <Link to="/cookies" className="footer-link">Cookie Policy</Link>
+              </li>
             </ul>
           </nav>
 

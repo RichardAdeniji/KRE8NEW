@@ -7,6 +7,8 @@ import { wakeBackend, waitForBackend } from '../utils/wakeBackend';
 import { rememberAuthNext, resolvePostAuthPath } from '../utils/authRedirect';
 import './AuthPage.css';
 
+const AGE_CONFIRM_MESSAGE = 'You must confirm that you are 18 years of age or older to create an account.';
+
 const AuthPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -29,6 +31,8 @@ const AuthPage = () => {
   const [checkingEmail, setCheckingEmail] = useState(false);
   const [checkingUsername, setCheckingUsername] = useState(false);
   const [passwordError, setPasswordError] = useState('');
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [ageError, setAgeError] = useState('');
 
   useEffect(() => {
     wakeBackend();
@@ -178,6 +182,12 @@ const AuthPage = () => {
   };
 
   const handleGoogleAuth = async () => {
+    if (!isLogin && !ageConfirmed) {
+      setAgeError(AGE_CONFIRM_MESSAGE);
+      toast.error(AGE_CONFIRM_MESSAGE);
+      return;
+    }
+
     setIsLoading(true);
     toast.info('Logging you in.... this can take a few seconds');
     rememberAuthNext(nextPath);
@@ -187,7 +197,8 @@ const AuthPage = () => {
       setIsLoading(false);
       return;
     }
-    window.location.href = buildApiUrl('/auth/google');
+    // The 18+ and terms confirmations ride along to the callback so they can be recorded.
+    window.location.href = buildApiUrl(isLogin ? '/auth/google' : '/auth/google?age=1&terms=1');
   };
 
   const handleEmailAuth = async (e) => {
@@ -205,6 +216,13 @@ const AuthPage = () => {
           toast.error(result.message || 'Login failed');
         }
       } else {
+        if (!ageConfirmed) {
+          setAgeError(AGE_CONFIRM_MESSAGE);
+          toast.error(AGE_CONFIRM_MESSAGE);
+          setIsLoading(false);
+          return;
+        }
+
         if (emailAvailable === false) {
           toast.error('This email is already registered');
           setIsLoading(false);
@@ -226,7 +244,8 @@ const AuthPage = () => {
         const registrationData = {
           ...formData,
           username: formData.username.toLowerCase(),
-          agreeToTerms: true
+          agreeToTerms: true,
+          ageConfirmed: true
         };
 
         const result = await register(registrationData);
@@ -254,6 +273,8 @@ const AuthPage = () => {
       fullName: '',
       username: ''
     });
+    setAgeConfirmed(false);
+    setAgeError('');
   };
 
   return (
@@ -308,6 +329,23 @@ const AuthPage = () => {
                 </>
               )}
             </p>
+
+            {!isLogin && (
+              <>
+                <label className="auth-age-check">
+                  <input
+                    type="checkbox"
+                    checked={ageConfirmed}
+                    onChange={(e) => {
+                      setAgeConfirmed(e.target.checked);
+                      if (e.target.checked) setAgeError('');
+                    }}
+                  />
+                  <span>I confirm that I am 18 years of age or older.</span>
+                </label>
+                {ageError && <span className="auth-age-error">{ageError}</span>}
+              </>
+            )}
 
             <div className="auth-buttons">
               <button

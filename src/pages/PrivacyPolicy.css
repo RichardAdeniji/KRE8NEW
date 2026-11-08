@@ -64,6 +64,12 @@
   max-width: 520px;
 }
 
+.privacy-updated {
+  font-size: 0.85rem;
+  margin: 0.5rem auto 0;
+  opacity: 0.75;
+}
+
 .privacy-main {
   padding: 2.5rem 0 4rem;
 }

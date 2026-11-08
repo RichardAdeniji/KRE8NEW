@@ -76,6 +76,9 @@ model User {
   primarySkill    String?
   secondarySkill  String?
   agreeToTerms    Boolean @default(false)
+  ageVerifiedAt   DateTime?
+  termsAcceptedAt DateTime?
+  termsVersion    String?
   profileComplete Boolean @default(false)
 
   googleId String? @unique

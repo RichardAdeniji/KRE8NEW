@@ -122,6 +122,17 @@
   font-weight: 700;
 }
 
+.terms-content a {
+  color: var(--color-leaf, #24844F);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.terms-content a:hover {
+  color: var(--color-ink, #1C1C1C);
+  text-decoration: underline;
+}
+
 .contact-info {
   background: #faf9f7;
   border: 2px solid var(--color-line, #E2DDD3);

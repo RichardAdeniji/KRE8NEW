@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { LuShield, LuEye, LuDatabase, LuUserCheck, LuClock, LuMail } from 'react-icons/lu';
 import './PrivacyPolicy.css';
 
+const LAST_UPDATED = 'November 8, 2026';
+
 const PrivacyPolicy = () => {
   return (
     <div className="privacy-policy-container">
@@ -15,6 +17,7 @@ const PrivacyPolicy = () => {
           <div className="privacy-title-section">
             <h1>Privacy Policy</h1>
             <p className="privacy-subtitle">Your privacy is our priority. Learn how we collect, use, and protect your information.</p>
+            <p className="privacy-updated">Last updated: {LAST_UPDATED}</p>
           </div>
         </div>
       </header>
@@ -34,9 +37,11 @@ const PrivacyPolicy = () => {
               <p>When you create an account or use our services, we collect information that identifies you, including:</p>
               <ul>
                 <li>Full name, email address, and phone number</li>
-                <li>Profile information (skills, portfolio, bio, location)</li>
-                <li>Payment information for transactions (processed securely)</li>
-                <li>Communication history with other users</li>
+                <li>Profile information (username, bio, profile picture, location, social links)</li>
+                <li>Content you publish or unlock, and your purchase history on the Platform</li>
+                <li>Payout details such as your bank account name, number, and bank code (creators only)</li>
+                <li>Payment information for transactions (processed securely by our payment provider)</li>
+                <li>Communication history with other users and with our support team</li>
                 <li>Usage data and preferences</li>
               </ul>
 
@@ -62,12 +67,12 @@ const PrivacyPolicy = () => {
               
               <div className="use-case">
                 <h4>Service Provision</h4>
-                <p>Create and manage your profile, connect you with opportunities, process payments, and facilitate communications between users.</p>
+                <p>Create and manage your profile, publish and unlock Drops, process payments, credit creator balances, and facilitate communications between users.</p>
               </div>
 
               <div className="use-case">
                 <h4>Personalization</h4>
-                <p>Customize your experience, show relevant gigs and creators, and provide personalized recommendations.</p>
+                <p>Customize your experience, show relevant Drops and creators, and provide personalized recommendations.</p>
               </div>
 
               <div className="use-case">
@@ -99,15 +104,36 @@ const PrivacyPolicy = () => {
               </ul>
 
               <h3>Service Providers</h3>
+              <p>We share information with service providers who process it on our behalf, including:</p>
               <ul>
-                <li>Payment processors for transaction handling</li>
-                <li>Cloud hosting providers for data storage</li>
-                <li>Analytics providers for platform optimization</li>
-                <li>Communication services for user notifications</li>
+                <li><strong>Paystack</strong> — payment processing and bank payouts</li>
+                <li><strong>Cloudflare R2</strong> — media and asset storage</li>
+                <li><strong>Render</strong> — cloud hosting and infrastructure</li>
+                <li>Email delivery and analytics providers that support platform operations</li>
               </ul>
 
               <h3>Legal Requirements</h3>
               <p>We may disclose information when required by law or to protect our rights, property, or safety.</p>
+
+              <h3>Business Transfers</h3>
+              <p>If the business is reorganised, merged, or sold, information may be transferred as part of that transaction, subject to this policy.</p>
+            </div>
+          </section>
+
+          {/* Cookies & Tracking */}
+          <section className="privacy-section">
+            <div className="section-header">
+              <LuShield className="section-icon" />
+              <h2>Cookies &amp; Tracking</h2>
+            </div>
+            <div className="section-content">
+              <p>We use cookies and similar technologies to keep you signed in, remember your preferences, measure how the Platform is used, and keep it secure.</p>
+              <ul>
+                <li><strong>Essential cookies:</strong> required for authentication, security, and core functionality</li>
+                <li><strong>Preference cookies:</strong> remember settings such as your session choices</li>
+                <li><strong>Analytics cookies:</strong> help us understand usage so we can improve the Platform</li>
+              </ul>
+              <p>On your first visit we show a notice seeking your acknowledgement of our use of cookies. You can also control or delete cookies through your browser settings, though disabling essential cookies may affect platform functionality.</p>
             </div>
           </section>
 
@@ -124,7 +150,7 @@ const PrivacyPolicy = () => {
                 <li><strong>Access Controls:</strong> Limited access to user data on need-to-know basis</li>
                 <li><strong>Regular Audits:</strong> Security assessments and vulnerability testing</li>
                 <li><strong>Secure Infrastructure:</strong> Protected servers and network security</li>
-                <li><strong>Payment Security:</strong> PCI-compliant payment processing</li>
+                <li><strong>Payment Security:</strong> Payments are handled by a PCI-compliant payment processor</li>
               </ul>
             </div>
           </section>
@@ -136,14 +162,22 @@ const PrivacyPolicy = () => {
               <h2>Your Rights & Choices</h2>
             </div>
             <div className="section-content">
+              <p>Subject to applicable law, including the Nigeria Data Protection Act, you have the right to:</p>
+
               <h3>Access and Correction</h3>
               <p>You can access, update, or delete your personal information through your account settings at any time.</p>
 
               <h3>Data Portability</h3>
               <p>You can request a copy of your data in a machine-readable format.</p>
 
+              <h3>Objection and Restriction</h3>
+              <p>You can object to or request that we restrict certain processing of your personal information.</p>
+
               <h3>Marketing Communications</h3>
               <p>You can opt out of marketing emails while receiving essential account communications.</p>
+
+              <h3>Lodge a Complaint</h3>
+              <p>You have the right to lodge a complaint with the Nigeria Data Protection Commission (NDPC) if you believe your data has been handled unlawfully.</p>
 
               <h3>Cookies</h3>
               <p>You can control cookies through your browser settings, though this may affect platform functionality.</p>
@@ -174,7 +208,7 @@ const PrivacyPolicy = () => {
               <h2>Children's Privacy</h2>
             </div>
             <div className="section-content">
-              <p>Our services are not intended for children under 18. We do not knowingly collect personal information from children under 18. If we become aware that we have collected information from a child under 18, we will take steps to delete such information immediately.</p>
+              <p>Our services are not intended for anyone under 18. Registration requires you to confirm that you are 18 years of age or older, and we record that confirmation on your account. We do not knowingly collect personal information from anyone under 18. If we become aware that we have collected information from a person under 18, we will take steps to delete such information and close the account.</p>
             </div>
           </section>
 
@@ -191,7 +225,7 @@ const PrivacyPolicy = () => {
                 <li>Sending email notifications to registered users</li>
                 <li>Displaying prominent notices on our platform</li>
               </ul>
-              <p>Your continued use of our services after any changes constitutes acceptance of the updated policy.</p>
+              <p>The "Last updated" date at the top of this page shows the current version. Your continued use of our services after any changes constitutes acceptance of the updated policy.</p>
             </div>
           </section>
 
@@ -204,6 +238,9 @@ const PrivacyPolicy = () => {
             <div className="section-content">
               <p>If you have questions about this Privacy Policy or our data practices, please contact us:</p>
               <div className="contact-info">
+                <div className="contact-item">
+                  <strong>Data Controller:</strong> MONARCHLTD Limited (trading as KRE8), Abuja, Nigeria
+                </div>
                 <div className="contact-item">
                   <strong>Email:</strong> <a href="mailto:use.kre8@gmail.com">use.kre8@gmail.com</a>
                 </div>

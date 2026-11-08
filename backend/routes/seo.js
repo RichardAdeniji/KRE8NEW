@@ -119,6 +119,10 @@ const STATIC_PATHS = [
   '/contact',
   '/terms',
   '/privacy',
+  '/guidelines',
+  '/creator-agreement',
+  '/copyright',
+  '/cookies',
 ];
 
 router.get('/sitemap.xml', (req, res) => {

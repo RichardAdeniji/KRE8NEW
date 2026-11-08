@@ -30,6 +30,13 @@ const STAFF_USER_TYPES = ['admin', 'super_admin'];
 const GENERIC_FORGOT_MESSAGE = 'If an account exists for that email, we sent a reset link.';
 const RESET_TTL_MS = 30 * 60 * 1000;
 const forgotAttempts = new Map();
+// Current version of the legal documents users accept when they register.
+// Bump this whenever the Terms of Service or Privacy Policy materially change.
+const TERMS_VERSION = '2026-11-08';
+// Consent flags are carried through the OAuth round-trip so we can record the
+// 18+ confirmation and terms acceptance on accounts created via Google.
+// Encoded as `kre8-consent:<age><terms>`, e.g. "kre8-consent:11".
+const OAUTH_CONSENT_PREFIX = 'kre8-consent:';
 
 const frontendBaseUrl = () => {
   const raw = process.env.FRONTEND_URL || 'http://localhost:3000';
@@ -60,16 +67,51 @@ function isStrongPassword(password) {
 }
 
 router.get('/google', (req, res, next) => {
-  passport.authenticate('google', { scope: ['profile', 'email'] })(req, res, next);
+  const options = { scope: ['profile', 'email'] };
+  const age = req.query.age === '1';
+  const terms = req.query.terms === '1';
+  if (age || terms) {
+    options.state = `${OAUTH_CONSENT_PREFIX}${age ? '1' : '0'}${terms ? '1' : '0'}`;
+  }
+  passport.authenticate('google', options)(req, res, next);
 });
 
 router.get('/google/callback', (req, res, next) => {
-  passport.authenticate('google', { session: false, failureMessage: true }, (err, user) => {
+  const state = typeof req.query.state === 'string' ? req.query.state : '';
+  const consentFlags = state.startsWith(OAUTH_CONSENT_PREFIX)
+    ? state.slice(OAUTH_CONSENT_PREFIX.length)
+    : '';
+  const ageConfirmed = consentFlags[0] === '1';
+  const termsConfirmed = consentFlags[1] === '1';
+
+  passport.authenticate('google', { session: false, failureMessage: true }, async (err, user) => {
     const frontendUrl = frontendBaseUrl();
 
     if (err || !user) {
       const code = !user && !err ? 'no-user' : 'google-auth-failed';
       return res.redirect(`${frontendUrl}/auth?error=${code}`);
+    }
+
+    // Record the consents the user gave before starting the Google round-trip.
+    const consentData = {};
+    if (ageConfirmed && !user.ageVerifiedAt) {
+      consentData.ageVerifiedAt = new Date();
+    }
+    if (termsConfirmed && !user.termsAcceptedAt) {
+      consentData.termsAcceptedAt = new Date();
+      consentData.termsVersion = TERMS_VERSION;
+    }
+
+    if (Object.keys(consentData).length > 0) {
+      try {
+        const prisma = req.prisma || new PrismaClient();
+        user = await prisma.user.update({
+          where: { id: user.id },
+          data: consentData
+        });
+      } catch (consentError) {
+        console.error('Failed to record OAuth consents for Google user:', consentError.message);
+      }
     }
 
     try {
@@ -149,13 +191,31 @@ router.get('/check-username', async (req, res) => {
 
 router.post('/register', async (req, res) => {
   try {
-    const { fullName, username, email, phoneNumber, password, primarySkill, secondarySkill, agreeToTerms } = req.body;
+    const { fullName, username, email, phoneNumber, password, primarySkill, secondarySkill, agreeToTerms, ageConfirmed } = req.body;
     const prisma = req.prisma || new PrismaClient();
 
     if (!email || !password || !username || !fullName) {
       return res.status(400).json({
         success: false,
         message: 'Missing required fields: email, password, username, and full name are required.'
+      });
+    }
+
+    // Age gate: KRE8 is an 18+ platform. Enforced server-side so it cannot be
+    // bypassed by calling the API directly.
+    if (ageConfirmed !== true) {
+      return res.status(400).json({
+        success: false,
+        message: 'You must confirm that you are 18 years of age or older to create an account.'
+      });
+    }
+
+    // Consent gate: the user must have accepted the Terms of Service and
+    // Privacy Policy. Enforced server-side so it cannot be bypassed.
+    if (agreeToTerms !== true) {
+      return res.status(400).json({
+        success: false,
+        message: 'You must agree to the Terms of Service and Privacy Policy to create an account.'
       });
     }
 
@@ -213,7 +273,10 @@ router.post('/register', async (req, res) => {
         status: 'active',
         primarySkill: primarySkill || null,
         secondarySkill: secondarySkill || null,
-        agreeToTerms: !!agreeToTerms,
+        agreeToTerms: true,
+        termsAcceptedAt: new Date(),
+        termsVersion: TERMS_VERSION,
+        ageVerifiedAt: new Date(),
         profileComplete: isComplete
       }
     });

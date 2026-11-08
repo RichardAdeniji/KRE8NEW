@@ -133,6 +133,34 @@
   color: var(--color-ink, #1C1C1C);
 }
 
+.auth-age-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-bottom: 0.85rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--color-ink, #1C1C1C);
+  cursor: pointer;
+}
+
+.auth-age-check input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--color-leaf, #24844F);
+  cursor: pointer;
+}
+
+.auth-age-error {
+  display: block;
+  color: #b91c1c;
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin: -0.5rem 0 0.85rem;
+}
+
 .auth-buttons {
   display: flex;
   flex-direction: column;
