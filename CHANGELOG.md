@@ -12,6 +12,8 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 ## [Unreleased]
 
 ### Fixed
+- **Create Drop queued files:** selecting a video/audio no longer shows a false **“Something went wrong”**. Queued items show **Ready · size · publishes when you press Publish** until upload starts.
+- **Bank modal on network error:** if `getSavedBank` / bank list fails, the modal shows a clear error and **Try again**. × can close the modal on load errors (still blocked only when the user truly has no bank). Banner on the form matches this.
 - **Orphan draft Drops:** lifecycle job purges `status=draft` rows older than **48 hours** (batch of 40), including assets / likes / interactions / events. Runs with the existing throttled feed lifecycle (about once per minute when traffic hits list endpoints).
 - **MemoryStore sessions:** production OAuth/passport sessions now use **`connect-pg-simple`** against `DATABASE_URL` (table `session` auto-created). Survives restarts and multi-instance deploys. MemoryStore remains only as a local fallback without Postgres.
 - **Admin nav trap:** desktop sidebar no longer disappears on `/admin/dashboard` and `/admin/drop-sales` (only admin login is excluded). Mobile bottom nav stays available on admin app pages so staff can leave.
@@ -19,14 +21,15 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 - Admin sidebar item uses a shield icon and correct active state for all `/admin/*` app routes; Create/Edit active match no longer uses a loose `/edit` substring.
 - **Newsletter unsubscribe is live:** `https://kre8.ng/unsubscribe?email=…` opens a page that calls the API and sets `emailSubscribed = false`.
 
-### Added
-- **Global desktop sidebar** for authenticated users on app pages (Home, Search, Create, Wallet, Library, Profile, Admin). Neo-brutalist rail matches the home feed.
-- Desktop top **Navbar is hidden** when the sidebar is shown (guests still get Login / Sign up on public pages).
-
 ### Changed
+- **Browse Creatives** creator cards no longer show the skill/craft tag (`primarySkill` / `secondarySkill`). Tiles show avatar + @username only. Search rows use name, username, and location — not craft labels.
 - Create Drop and Edit Drop no longer show **← Profile** back links — sidebar and mobile bottom nav handle navigation.
 - `.drops-back` styles forced hidden so leftover back links do not reappear.
 - Home feed left padding no longer doubles the sidebar offset.
+
+### Added
+- **Global desktop sidebar** for authenticated users on app pages (Home, Search, Create, Wallet, Library, Profile, Admin). Neo-brutalist rail matches the home feed.
+- Desktop top **Navbar is hidden** when the sidebar is shown (guests still get Login / Sign up on public pages).
 
 ### Security
 - **Dependabot pass (critical / high / medium):** npm `overrides` on backend, frontend, and shared so installs resolve patched versions.
@@ -66,6 +69,7 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 - **`/complete-profile/company`.** That address returns to the homepage.
 - **Library** from the home feed bottom bar. It remains in the account menu and on the profile.
 - Create / Edit Drop **← Profile** back links (sidebar replaces them).
+- Skill/craft **tags on Browse Creatives** creator cards.
 
 ---
 
@@ -135,14 +139,15 @@ See prior entries for auto-payouts, SEO, profile viewer, performance, and remova
 | Creator payout | Automatic bank transfer after sale when bank + recipient are set |
 | Platform share | ~10% of listed price (buyer pays gateway fee on top) |
 | Min transfer | ₦100 |
-| Bank before Drop | Required before create, including a payout recipient |
+| Bank before Drop | Required before create; modal supports Try again on load errors |
 | Jobs and skills | Removed from the product. Old rows remain in the database |
+| Browse cards | No skill/craft tags — avatar + @username |
 | Drop drafts | Abandoned drafts auto-purged after 48h |
 | Sessions | Postgres (`session` table) via connect-pg-simple |
 | Sale deadline | Removed |
 | Drop detail URL | Opens the home feed on that Drop |
 | Paid media preview | ~5 seconds on feed, then locked |
-| Upload progress | Per-file bar on Create Drop |
+| Upload progress | Queued = ready; live upload shows bar / ETA |
 | Upload max size | 200 MB (frontend + backend aligned) |
 | Newsletter unsubscribe | `kre8.ng/unsubscribe?email=…` |
 | Desktop nav | Global sidebar for signed-in users (incl. admin app); top navbar for guests |
