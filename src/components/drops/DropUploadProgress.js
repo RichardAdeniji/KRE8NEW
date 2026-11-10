@@ -166,6 +166,7 @@ function Row({ item, onCancel, onRetry, onRemove }) {
   const live = item.status === 'uploading';
   const pr = item.status === 'processing';
   const dn = item.status === 'done';
+  const queued = item.status === 'queued' || !item.status;
 
   let meta;
   if (live) {
@@ -186,11 +187,20 @@ function Row({ item, onCancel, onRetry, onRemove }) {
         <IconCheck /> Uploaded · {formatBytes(item.size)}
       </span>
     );
-  } else {
+  } else if (queued) {
+    meta = (
+      <span className="dup-meta-ready">
+        Ready · {formatBytes(item.size)} · publishes when you press Publish
+      </span>
+    );
+  } else if (er) {
     meta = <span className="dup-meta-err">{item.msg || 'Something went wrong'}</span>;
+  } else {
+    meta = <span className="dup-meta-ready">{formatBytes(item.size)}</span>;
   }
 
-  const showBar = !(er && !item.pct);
+  // Hide empty progress bar for queued / pure error-with-no-progress
+  const showBar = live || pr || dn || (er && item.pct > 0);
   const barClass =
     'dup-bar' + (live ? ' dup-bar--live' : pr ? ' dup-bar--ind' : er ? ' dup-bar--bad' : '');
 
@@ -245,7 +255,7 @@ function Row({ item, onCancel, onRetry, onRemove }) {
             </button>
           </>
         ) : null}
-        {(dn || (er && !item.retry) || item.status === 'queued') && !live && !pr ? (
+        {(dn || (er && !item.retry) || queued) && !live && !pr ? (
           <button
             type="button"
             className="dup-act"
