@@ -124,6 +124,7 @@ function useIsDesktop() {
 
 /** Paths where the desktop rail should not appear */
 function isSidebarExcluded(pathname) {
+  // Auth / onboarding / public-only shells — not signed-in app chrome
   const excluded = [
     '/',
     '/auth',
@@ -134,10 +135,16 @@ function isSidebarExcluded(pathname) {
     '/reset-password',
     '/complete-profile',
     '/choose-type',
-    '/admin',
     '/unsubscribe',
   ];
-  return excluded.some((p) => pathname === p || pathname.startsWith(p + '/'));
+  if (excluded.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
+    return true;
+  }
+  // Admin login only — keep rail on /admin/dashboard and /admin/drop-sales
+  // so staff are not trapped without chrome after clicking Admin in the sidebar
+  if (pathname === '/admin/login' || pathname.startsWith('/admin/login/')) return true;
+  if (pathname === '/admin/signup' || pathname.startsWith('/admin/signup/')) return true;
+  return false;
 }
 
 const ConditionalDesktopSidebar = () => {
@@ -171,11 +178,18 @@ const ConditionalNavbar = () => {
     '/reset-password',
     '/complete-profile',
     '/choose-type',
-    '/admin',
+    '/admin/login',
+    '/admin/signup',
+    '/admin/dashboard',
+    '/admin/drop-sales',
     '/home',
     '/unsubscribe',
   ];
   if (noNavbarPrefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
+    return null;
+  }
+  // Any other /admin/* app surface: no top navbar when sidebar handles it
+  if (pathname.startsWith('/admin/') && isDesktop && isAuthenticated) {
     return null;
   }
   if (isMobile && isProfilePath(pathname)) return null;
@@ -201,12 +215,14 @@ const ConditionalBottomNav = () => {
     '/reset-password',
     '/complete-profile',
     '/choose-type',
-    '/admin',
+    '/admin/login',
+    '/admin/signup',
     '/unsubscribe',
   ];
   if (noBottomNavPrefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
     return null;
   }
+  // Mobile admin app pages keep bottom nav so staff can leave dashboard
   return <BottomNav />;
 };
 
