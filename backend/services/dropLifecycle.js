@@ -1,7 +1,9 @@
 /**
- * Throttle auto-close / auto-publish so list + ranked feed do not
- * run two full table scans on every request.
+ * Throttle auto-close / auto-publish / draft purge so list + ranked feed
+ * do not run full table work on every request.
  */
+
+const { purgeStaleDraftDrops } = require('./purgeStaleDraftDrops');
 
 const LIFECYCLE_INTERVAL_MS = 60 * 1000;
 
@@ -32,6 +34,7 @@ async function runDropLifecycleThrottled(prisma, {
     typeof autoPublishScheduledDrops === 'function'
       ? autoPublishScheduledDrops(prisma).catch(() => null)
       : Promise.resolve(null),
+    purgeStaleDraftDrops(prisma).catch(() => null),
   ]).finally(() => {
     inFlight = null;
   });
