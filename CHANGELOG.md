@@ -11,6 +11,12 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 
 ## [Unreleased]
 
+### Fixed
+- **Admin nav trap:** desktop sidebar no longer disappears on `/admin/dashboard` and `/admin/drop-sales` (only admin login is excluded). Mobile bottom nav stays available on admin app pages so staff can leave.
+- **Upload size mismatch:** backend multer limit raised from 100 MB to **200 MB** to match Create Drop frontend `MAX_UPLOAD_MB`.
+- Admin sidebar item uses a shield icon and correct active state for all `/admin/*` app routes; Create/Edit active match no longer uses a loose `/edit` substring.
+- **Newsletter unsubscribe is live:** `https://kre8.ng/unsubscribe?email=…` opens a page that calls the API and sets `emailSubscribed = false`.
+
 ### Added
 - **Global desktop sidebar** for authenticated users on app pages (Home, Search, Create, Wallet, Library, Profile, Admin). Neo-brutalist rail matches the home feed.
 - Desktop top **Navbar is hidden** when the sidebar is shown (guests still get Login / Sign up on public pages).
@@ -19,9 +25,6 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 - Create Drop and Edit Drop no longer show **← Profile** back links — sidebar and mobile bottom nav handle navigation.
 - `.drops-back` styles forced hidden so leftover back links do not reappear.
 - Home feed left padding no longer doubles the sidebar offset.
-
-### Fixed
-- **Newsletter unsubscribe is live:** `https://kre8.ng/unsubscribe?email=…` opens a page that calls the API and sets `emailSubscribed = false`. Backend also serves `GET /api/unsubscribe` (JSON) and keeps `GET /unsubscribe` (HTML).
 
 ### Security
 - **Dependabot pass (critical / high / medium):** npm `overrides` on backend, frontend, and shared so installs resolve patched versions.
@@ -137,7 +140,8 @@ See prior entries for auto-payouts, SEO, profile viewer, performance, and remova
 | Drop detail URL | Opens the home feed on that Drop |
 | Paid media preview | ~5 seconds on feed, then locked |
 | Upload progress | Per-file bar on Create Drop |
+| Upload max size | 200 MB (frontend + backend aligned) |
 | Newsletter unsubscribe | `kre8.ng/unsubscribe?email=…` |
-| Desktop nav | Global sidebar for signed-in users; top navbar for guests |
+| Desktop nav | Global sidebar for signed-in users (incl. admin app); top navbar for guests |
 | Toasts | Same look; wording by audience |
 | Sitemap | `https://kre8.ng/sitemap.xml` |
