@@ -12,6 +12,8 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 ## [Unreleased]
 
 ### Fixed
+- **Orphan draft Drops:** lifecycle job purges `status=draft` rows older than **48 hours** (batch of 40), including assets / likes / interactions / events. Runs with the existing throttled feed lifecycle (about once per minute when traffic hits list endpoints).
+- **MemoryStore sessions:** production OAuth/passport sessions now use **`connect-pg-simple`** against `DATABASE_URL` (table `session` auto-created). Survives restarts and multi-instance deploys. MemoryStore remains only as a local fallback without Postgres.
 - **Admin nav trap:** desktop sidebar no longer disappears on `/admin/dashboard` and `/admin/drop-sales` (only admin login is excluded). Mobile bottom nav stays available on admin app pages so staff can leave.
 - **Upload size mismatch:** backend multer limit raised from 100 MB to **200 MB** to match Create Drop frontend `MAX_UPLOAD_MB`.
 - Admin sidebar item uses a shield icon and correct active state for all `/admin/*` app routes; Create/Edit active match no longer uses a loose `/edit` substring.
@@ -135,7 +137,8 @@ See prior entries for auto-payouts, SEO, profile viewer, performance, and remova
 | Min transfer | ₦100 |
 | Bank before Drop | Required before create, including a payout recipient |
 | Jobs and skills | Removed from the product. Old rows remain in the database |
-| Drop drafts | Not supported — publish only |
+| Drop drafts | Abandoned drafts auto-purged after 48h |
+| Sessions | Postgres (`session` table) via connect-pg-simple |
 | Sale deadline | Removed |
 | Drop detail URL | Opens the home feed on that Drop |
 | Paid media preview | ~5 seconds on feed, then locked |
