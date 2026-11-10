@@ -67,10 +67,6 @@ function avatarUrl(user) {
   return p.startsWith('http') ? p : buildApiUrl(p);
 }
 
-function craftOf(user) {
-  return user.primarySkill || user.secondarySkill || 'Creator';
-}
-
 function naira(price) {
   const n = Number(price);
   if (!(n > 0)) return 'Free';
@@ -448,9 +444,8 @@ const BrowseCreatives = () => {
                   <b>{highlight(p.fullName || 'Creator', debouncedQ)}</b>
                   <span>
                     {highlight(p.username ? `@${p.username}` : '', debouncedQ)}
-                    {p.username ? ' · ' : ''}
-                    {highlight(craftOf(p), debouncedQ)}
-                    {p.location ? ` · ${p.location}` : ''}
+                    {p.username && p.location ? ' · ' : ''}
+                    {p.location ? highlight(p.location, debouncedQ) : ''}
                   </span>
                 </span>
               </button>
@@ -498,7 +493,7 @@ const BrowseCreatives = () => {
           <p>
             {any
               ? 'Check another tab, or try a different spelling.'
-              : 'Try a name, craft, or place like Abuja.'}
+              : 'Try a name, @username, or place like Abuja.'}
           </p>
         </div>
       );
@@ -520,7 +515,7 @@ const BrowseCreatives = () => {
         <title>Browse Creatives</title>
         <meta
           name="description"
-          content="Discover Nigerian creators and Drops on KRE8. Search by name, craft, or city."
+          content="Discover Nigerian creators and Drops on KRE8. Search by name, username, or city."
         />
       </Helmet>
 
@@ -529,7 +524,7 @@ const BrowseCreatives = () => {
           Browse <em>creatives</em>
         </h1>
         <p className="bc-lead">
-          Find creators and Drops. Search by name, @username, craft, or place.
+          Find creators and Drops. Search by name, @username, or place.
         </p>
 
         <header className="bc-top">
@@ -617,22 +612,21 @@ const BrowseCreatives = () => {
             <div className="bc-grid">
               {filteredGrid.map((p) => {
                 const av = avatarUrl(p);
-                const craft = craftOf(p);
                 const handle = p.username || p.id;
+                const label = p.username ? `@${p.username}` : p.fullName || 'Creator';
                 return (
                   <Link
                     key={p.id}
                     to={`/profile/${handle}`}
                     className="bc-tile"
-                    aria-label={`${p.fullName}, ${craft}`}
+                    aria-label={label}
                   >
                     {av ? (
                       <img src={av} alt="" loading="lazy" decoding="async" />
                     ) : (
                       <span className="bc-tile-fallback">{initials(p.fullName)}</span>
                     )}
-                    <span className="bc-craft">{craft}</span>
-                    <span className="bc-user">{p.username ? `@${p.username}` : p.fullName}</span>
+                    <span className="bc-user">{label}</span>
                   </Link>
                 );
               })}
