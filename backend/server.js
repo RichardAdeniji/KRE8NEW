@@ -2,6 +2,7 @@ const express = require('express');
 const { PrismaClient } = require('@prisma/client');
 const cors = require('cors');
 const session = require('express-session');
+const pgSession = require('connect-pg-simple')(session);
 const bcrypt = require('bcryptjs');
 const path = require('path');
 const fs = require('fs').promises;
@@ -141,15 +142,45 @@ if (process.env.NODE_ENV === 'production' && !sessionSecret) {
   throw new Error('SESSION_SECRET environment variable is required in production');
 }
 
+const isProd = process.env.NODE_ENV === 'production';
+const databaseUrl = process.env.DATABASE_URL;
+
+/** Postgres-backed sessions (OAuth / passport). Falls back to MemoryStore only in local/test without DATABASE_URL. */
+function buildSessionStore() {
+  if (!databaseUrl || !databaseUrl.startsWith('postgres')) {
+    if (isProd) {
+      console.warn('⚠️ DATABASE_URL is not Postgres — session store will use MemoryStore (not multi-instance safe)');
+    }
+    return undefined;
+  }
+  return new pgSession({
+    conString: databaseUrl,
+    createTableIfMissing: true,
+    tableName: 'session',
+    // Neon / pooler: prune idle rows periodically
+    pruneSessionInterval: 60 * 15,
+  });
+}
+
+const sessionStore = buildSessionStore();
+if (sessionStore) {
+  console.log('✅ Session store: connect-pg-simple (PostgreSQL)');
+} else {
+  console.log('⚠️ Session store: MemoryStore (dev/fallback only)');
+}
+
 app.use(session({
+  store: sessionStore,
   secret: sessionSecret || 'your-session-secret-change-in-production',
   resave: false,
   saveUninitialized: false,
+  name: 'kre8.sid',
   cookie: {
-    secure: process.env.NODE_ENV === 'production',
+    secure: isProd,
     httpOnly: true,
-    maxAge: 24 * 60 * 60 * 1000
-  }
+    sameSite: isProd ? 'none' : 'lax',
+    maxAge: 24 * 60 * 60 * 1000,
+  },
 }));
 
 app.use(passport.initialize());
