@@ -7,6 +7,7 @@ import {
   FaSearch,
   FaUser,
   FaBookmark,
+  FaShieldAlt,
 } from 'react-icons/fa';
 import { useUser } from '../context/UserContext';
 import { canAccessDrops } from '../utils/staff';
@@ -16,7 +17,7 @@ const LOGO_SRC = '/Logo.png';
 
 /**
  * Fixed left rail on desktop (≥768px).
- * Shown for authenticated users on app pages (not auth/admin/landing).
+ * Shown for authenticated users on app pages (not auth / admin login / landing).
  */
 const DesktopSidebar = () => {
   const navigate = useNavigate();
@@ -44,7 +45,7 @@ const DesktopSidebar = () => {
       }
       list.push({ key: 'profile', label: 'Profile', icon: FaUser, to: '/profile' });
       if (isAdmin) {
-        list.push({ key: 'admin', label: 'Admin', icon: FaUser, to: '/admin/dashboard' });
+        list.push({ key: 'admin', label: 'Admin', icon: FaShieldAlt, to: '/admin/dashboard' });
       }
       return list;
     },
@@ -54,9 +55,20 @@ const DesktopSidebar = () => {
   if (loading || !isAuthenticated) return null;
 
   function isActive(to) {
-    if (to === '/home') return pathname === '/home' || pathname.startsWith('/home?');
-    if (to === '/profile') return pathname === '/profile' || pathname.startsWith('/profile/') || pathname.startsWith('/p/');
-    if (to === '/drops/create') return pathname === '/drops/create' || pathname.indexOf('/edit') !== -1;
+    if (to === '/home') return pathname === '/home';
+    if (to === '/profile') {
+      return (
+        pathname === '/profile' ||
+        pathname.startsWith('/profile/') ||
+        pathname.startsWith('/p/')
+      );
+    }
+    if (to === '/drops/create') {
+      return pathname === '/drops/create' || /\/drops\/[^/]+\/edit$/.test(pathname);
+    }
+    if (to === '/admin/dashboard') {
+      return pathname === '/admin/dashboard' || pathname.startsWith('/admin/');
+    }
     return pathname === to || pathname.startsWith(to + '/');
   }
 
