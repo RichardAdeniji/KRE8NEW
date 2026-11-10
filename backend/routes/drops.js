@@ -17,9 +17,12 @@ const { recordInteraction } = require('../services/recommendation/interactionSer
 const { isVideoContentType, generateThumbnail, generateThumbnailKey } = require('../services/thumbnailService');
 const walletRoutes = require('./walletRoutes');
 
+/** Keep in sync with frontend MAX_UPLOAD_MB (DropUploadProgress) */
+const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
+
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 100 * 1024 * 1024 },
+  limits: { fileSize: MAX_UPLOAD_BYTES },
   fileFilter: (req, file, cb) => {
     const allowed = ['image/', 'video/', 'audio/', 'application/pdf', 'application/zip',
       'application/x-zip-compressed', 'application/msword',
