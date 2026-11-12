@@ -1,7 +1,11 @@
 const express = require('express');
 const { PrismaClient } = require('@prisma/client');
 const router = express.Router();
-const { sendToAllUsers, unsubscribeUser } = require('../services/emailService');
+const {
+  sendToAllUsers,
+  unsubscribeUser,
+  NEWSLETTER_AUDIENCES,
+} = require('../services/emailService');
 const { authenticateToken, isAdmin } = require('../middleware/auth');
 const prisma = new PrismaClient();
 
@@ -108,92 +112,116 @@ async function handleUnsubscribe(req, res) {
   }
 }
 
-// Direct API host: /unsubscribe
 router.get('/unsubscribe', handleUnsubscribe);
-// Frontend buildApiUrl('/unsubscribe') → …/api/unsubscribe
 router.get('/api/unsubscribe', handleUnsubscribe);
 
-router.post('/api/admin/send-newsletter', authenticateToken, isAdmin, async (req, res) => {
+async function handleSendNewsletter(req, res) {
   try {
     const { subject, html, userType, previewText } = req.body;
 
     if (!subject || !html) {
       return res.status(400).json({
         success: false,
-        message: 'Missing required fields: subject and html'
+        message: 'Missing required fields: subject and html',
       });
     }
 
     if (typeof subject !== 'string' || typeof html !== 'string') {
       return res.status(400).json({
         success: false,
-        message: 'Invalid input types: subject and html must be strings'
+        message: 'Invalid input types: subject and html must be strings',
       });
     }
 
-    if (userType !== undefined && typeof userType !== 'string') {
+    const audience = String(userType || 'all').toLowerCase();
+    if (!NEWSLETTER_AUDIENCES.includes(audience)) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid input type: userType must be a string'
+        message: `Invalid audience. Use one of: ${NEWSLETTER_AUDIENCES.join(', ')}`,
       });
     }
 
     console.log('Admin newsletter send request received');
     console.log('Subject:', subject);
-    console.log('User type filter:', userType || 'all');
+    console.log('Audience filter:', audience);
     console.log('Sent by admin:', req.user.id);
 
-    const result = await sendToAllUsers(subject, html, userType, previewText);
+    const result = await sendToAllUsers(subject, html, audience, previewText);
 
     try {
       await prisma.newsletter.create({
         data: {
-          subject: subject,
+          subject,
           content: html,
           sentBy: req.user.id,
-          totalSent: result.success
-        }
+          totalSent: result.success,
+        },
       });
       console.log('Newsletter saved to database');
     } catch (saveError) {
       console.error('Error saving newsletter to database:', saveError);
     }
 
+    const audienceLabel =
+      audience === 'test'
+        ? 'test (super admins only)'
+        : audience === 'staff'
+          ? 'staff'
+          : audience === 'creative'
+            ? 'creatives'
+            : 'all subscribers';
+
     res.json({
       success: true,
-      message: 'Newsletter send completed',
-      ...result
+      message: `Newsletter send completed · ${result.success}/${result.total} to ${audienceLabel}`,
+      ...result,
     });
   } catch (error) {
     console.error('Admin send newsletter error:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to send newsletter',
-      error: error.message
+      error: error.message,
     });
   }
-});
+}
 
-router.get('/api/admin/newsletters', authenticateToken, isAdmin, async (req, res) => {
+async function handleNewsletterHistory(req, res) {
   try {
     const newsletters = await prisma.newsletter.findMany({
       orderBy: { sentAt: 'desc' },
       include: {
         sender: {
-          select: { id: true, fullName: true, email: true }
-        }
-      }
+          select: { id: true, fullName: true, email: true },
+        },
+      },
     });
 
-    res.json({ success: true, newsletters });
+    res.json({
+      success: true,
+      newsletters,
+      history: newsletters.map((n) => ({
+        id: n.id,
+        subject: n.subject,
+        createdAt: n.sentAt,
+        recipientCount: n.totalSent,
+        sender: n.sender,
+      })),
+    });
   } catch (error) {
     console.error('Error fetching newsletters:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to fetch newsletters',
-      error: error.message
+      error: error.message,
     });
   }
-});
+}
+
+// Canonical + aliases used by AdminDashboard
+router.post('/api/admin/send-newsletter', authenticateToken, isAdmin, handleSendNewsletter);
+router.post('/api/admin/newsletter/send', authenticateToken, isAdmin, handleSendNewsletter);
+router.get('/api/admin/newsletters', authenticateToken, isAdmin, handleNewsletterHistory);
+router.get('/api/admin/newsletter/history', authenticateToken, isAdmin, handleNewsletterHistory);
 
 module.exports = router;
