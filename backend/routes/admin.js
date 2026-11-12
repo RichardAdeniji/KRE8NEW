@@ -9,6 +9,10 @@ const {
 } = require('../services/emailService');
 const prisma = new PrismaClient();
 
+const ALLOWED_AUDIENCES = Array.isArray(NEWSLETTER_AUDIENCES)
+  ? NEWSLETTER_AUDIENCES
+  : ['all', 'creative', 'staff', 'test'];
+
 const requireAdmin = async (req, res, next) => {
   try {
     const user = req.user;
@@ -27,14 +31,9 @@ const requireAdmin = async (req, res, next) => {
 
 router.use(authenticateToken, requireAdmin);
 
-// Drop sales — most recent first regardless of status
 router.use(require('./adminDropSales'));
 router.use(require('./adminDashboard'));
 
-/**
- * GET /api/admin/finance/reconciliation
- * Live Paystack NGN balance vs KRE8 creator liabilities and ledger totals.
- */
 router.get('/finance/reconciliation', async (req, res) => {
   try {
     const report = await reconcilePaystackVsKre8(prisma);
@@ -48,10 +47,6 @@ router.get('/finance/reconciliation', async (req, res) => {
   }
 });
 
-/**
- * Newsletter — mounted here so /api/admin/newsletter/* is always hit
- * (the standalone newsletter router is easy to miss behind the /api/admin mount).
- */
 async function handleSendNewsletter(req, res) {
   try {
     const { subject, html, userType, previewText } = req.body || {};
@@ -70,28 +65,30 @@ async function handleSendNewsletter(req, res) {
     }
 
     const audience = String(userType || 'all').toLowerCase();
-    if (!NEWSLETTER_AUDIENCES.includes(audience)) {
+    if (!ALLOWED_AUDIENCES.includes(audience)) {
       return res.status(400).json({
         success: false,
-        message: `Invalid audience. Use one of: ${NEWSLETTER_AUDIENCES.join(', ')}`,
+        message: `Invalid audience. Use one of: ${ALLOWED_AUDIENCES.join(', ')}`,
       });
     }
 
-    console.log('Admin newsletter send:', { audience, subject, by: req.user?.id });
+    const senderId = req.user?.id || req.user?.userId || null;
+    console.log('Admin newsletter send:', { audience, subject, by: senderId });
 
-    const result = await sendToAllUsers(subject, html, audience, previewText);
+    const result = await sendToAllUsers(subject, html, audience, previewText || '');
 
+    // Persist history even for zero-recipient tests so you can see the attempt
     try {
       await prisma.newsletter.create({
         data: {
           subject,
           content: html,
-          sentBy: req.user.id,
-          totalSent: result.success,
+          sentBy: senderId,
+          totalSent: Number(result.sent) || 0,
         },
       });
     } catch (saveError) {
-      console.error('Error saving newsletter to database:', saveError);
+      console.error('Error saving newsletter to database:', saveError.message || saveError);
     }
 
     const audienceLabel =
@@ -103,10 +100,36 @@ async function handleSendNewsletter(req, res) {
             ? 'creatives'
             : 'all subscribers';
 
-    res.json({
+    const sent = Number(result.sent) || 0;
+    const total = Number(result.total) || 0;
+    const failed = Number(result.failed) || 0;
+    const errors = Array.isArray(result.errors) ? result.errors : [];
+
+    // Surface config / query problems clearly instead of a bare 500
+    if (total === 0 && errors.length > 0) {
+      return res.status(502).json({
+        success: false,
+        message: typeof errors[0] === 'string' ? errors[0] : errors[0]?.error || 'Send failed',
+        audience,
+        sent,
+        failed,
+        total,
+        errors,
+      });
+    }
+
+    return res.json({
       success: true,
-      message: `Newsletter send completed · ${result.success}/${result.total} to ${audienceLabel}`,
-      ...result,
+      message:
+        total === 0
+          ? `No recipients matched "${audienceLabel}"`
+          : `Newsletter send completed · ${sent}/${total} to ${audienceLabel}` +
+            (failed ? ` (${failed} failed)` : ''),
+      audience,
+      sent,
+      failed,
+      total,
+      errors,
     });
   } catch (error) {
     console.error('Admin send newsletter error:', error);
@@ -148,10 +171,8 @@ async function handleNewsletterHistory(req, res) {
   }
 }
 
-// Dashboard uses these paths:
 router.post('/newsletter/send', handleSendNewsletter);
 router.get('/newsletter/history', handleNewsletterHistory);
-// Legacy alias
 router.post('/send-newsletter', handleSendNewsletter);
 router.get('/newsletters', handleNewsletterHistory);
 
