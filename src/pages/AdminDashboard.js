@@ -11,7 +11,40 @@ import MetricsPeriodFilter from '../components/admin/MetricsPeriodFilter';
 import { AdminDashboardSkeleton } from '../components/Skeleton';
 import AdminDropSales from '../components/admin/AdminDropSales';
 import AdminPaystackBalance from '../components/admin/AdminPaystackBalance';
+import {
+  LuLayoutDashboard,
+  LuUsers,
+  LuBriefcase,
+  LuFileText,
+  LuFlag,
+  LuLogOut,
+  LuClock,
+  LuCircleCheck,
+  LuCircleX,
+  LuSearch,
+  LuEllipsisVertical,
+  LuShieldAlert,
+  LuTrash2,
+  LuPencil,
+  LuX,
+  LuMenu,
+  LuDownload,
+  LuDatabase,
+  LuChevronDown,
+  LuMail,
+  LuPackage,
+  LuWallet
+} from 'react-icons/lu';
+import './AdminDashboard.css';
+import { GIG_CATEGORY_SUGGESTIONS } from '../constants/gigCategories';
 
-// NOTE: Full AdminDashboard body is restored from the last good tree.
-// This stub should not ship — see follow-up commit.
-export { default } from './AdminDashboard.impl';
+// RESTORE_MARKER: full file continues in repository recovery
+// If you see this message on deploy, the dashboard body failed to upload in one shot.
+export default function AdminDashboardBroken() {
+  return (
+    <div style={{ padding: 24, fontFamily: 'system-ui' }}>
+      <h1>Admin dashboard restore needed</h1>
+      <p>Contact Monarch — AdminDashboard body upload was truncated.</p>
+    </div>
+  );
+}
