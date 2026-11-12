@@ -51,6 +51,7 @@ const AgePolicy = lazy(() => import('./pages/AgePolicy'));
 const PayoutsPolicy = lazy(() => import('./pages/PayoutsPolicy'));
 const GrievancePolicy = lazy(() => import('./pages/GrievancePolicy'));
 const SecurityPolicy = lazy(() => import('./pages/SecurityPolicy'));
+const LegalIndex = lazy(() => import('./pages/LegalIndex'));
 const MeetTheTeam = lazy(() => import('./pages/Founders'));
 const Blog = lazy(() => import('./pages/Blog'));
 const BlogPost = lazy(() => import('./pages/BlogPost'));
@@ -124,7 +125,6 @@ function useIsDesktop() {
 
 /** Paths where the desktop rail should not appear */
 function isSidebarExcluded(pathname) {
-  // Auth / onboarding / public-only shells — not signed-in app chrome
   const excluded = [
     '/',
     '/auth',
@@ -140,8 +140,6 @@ function isSidebarExcluded(pathname) {
   if (excluded.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
     return true;
   }
-  // Admin login only — keep rail on /admin/dashboard and /admin/drop-sales
-  // so staff are not trapped without chrome after clicking Admin in the sidebar
   if (pathname === '/admin/login' || pathname.startsWith('/admin/login/')) return true;
   if (pathname === '/admin/signup' || pathname.startsWith('/admin/signup/')) return true;
   return false;
@@ -163,7 +161,6 @@ const ConditionalNavbar = () => {
   const isDesktop = useIsDesktop();
   const isMobile = !isDesktop;
 
-  // Desktop + authenticated → sidebar replaces top navbar
   if (isDesktop && !loading && isAuthenticated && !isSidebarExcluded(pathname)) {
     return null;
   }
@@ -188,7 +185,6 @@ const ConditionalNavbar = () => {
   if (noNavbarPrefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
     return null;
   }
-  // Any other /admin/* app surface: no top navbar when sidebar handles it
   if (pathname.startsWith('/admin/') && isDesktop && isAuthenticated) {
     return null;
   }
@@ -222,7 +218,6 @@ const ConditionalBottomNav = () => {
   if (noBottomNavPrefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
     return null;
   }
-  // Mobile admin app pages keep bottom nav so staff can leave dashboard
   return <BottomNav />;
 };
 
@@ -235,12 +230,12 @@ const ConditionalFooter = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
   if (pathname === '/') return null;
+  // Hide footer on app chrome / auth; keep it on public company + legal pages
+  // so the Legal column is reachable (terms, privacy, /legal hub, about, contact).
   const noFooterPages = [
     '/login', '/signup', '/register', '/auth', '/forgot-password', '/reset-password',
     '/complete-profile', '/choose-type', '/auth/callback', '/admin/login', '/admin/signup',
-    '/admin/dashboard', '/admin/drop-sales', '/terms', '/privacy', '/contact', '/about',
-    '/guidelines', '/creator-agreement', '/copyright', '/cookies',
-    '/refunds', '/age-policy', '/payouts', '/grievance', '/security',
+    '/admin/dashboard', '/admin/drop-sales',
     '/founders', '/browse-creatives', '/blog', '/error', '/library', '/drops', '/home', '/wallet',
     '/profile', '/p/', '/unsubscribe',
   ];
@@ -341,6 +336,7 @@ function App() {
                 <Route path="/admin/dashboard" element={<AdminDashboard />} />
                 <Route path="/admin/drop-sales" element={<AdminDropSalesPage />} />
                 <Route path="/auth/callback" element={<AuthCallback />} />
+                <Route path="/legal" element={<LegalIndex />} />
                 <Route path="/terms" element={<TermsOfService />} />
                 <Route path="/about" element={<About />} />
                 <Route path="/contact" element={<Contact />} />
