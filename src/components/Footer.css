@@ -19,7 +19,7 @@
 /* Main grid: brand | Explore | Company | Legal | Connect */
 .footer-grid {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 1fr auto;
+  grid-template-columns: 1.4fr 1fr 1fr 1.15fr auto;
   gap: 2rem 1.5rem;
   align-items: start;
   margin-bottom: 1.75rem;
@@ -127,6 +127,15 @@
 }
 
 .footer-link:hover {
+  color: var(--color-leaf);
+}
+
+.footer-link--strong {
+  color: rgba(255, 255, 255, 0.95);
+  font-weight: 700;
+}
+
+.footer-link--strong:hover {
   color: var(--color-leaf);
 }
 
