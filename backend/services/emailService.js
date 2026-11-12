@@ -30,18 +30,20 @@ function buildAudienceWhere(userTypeFilter = 'all') {
   const filter = String(userTypeFilter || 'all').toLowerCase();
 
   if (filter === 'test') {
-    return {
-      userType: 'super_admin',
-      email: { not: null },
-    };
+    // Super admins only — no subscription gate so tests always reach you
+    return { userType: 'super_admin' };
   }
 
   if (filter === 'staff') {
     return {
-      emailSubscribed: true,
-      OR: [
-        { userType: { in: ['admin', 'super_admin'] } },
-        { role: { in: ['admin', 'super_admin'] } },
+      AND: [
+        { emailSubscribed: true },
+        {
+          OR: [
+            { userType: { in: ['admin', 'super_admin'] } },
+            { role: { in: ['admin', 'super_admin'] } },
+          ],
+        },
       ],
     };
   }
@@ -55,16 +57,28 @@ function buildAudienceWhere(userTypeFilter = 'all') {
 }
 
 async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', previewText = '') {
+  const filter = String(userTypeFilter || 'all').toLowerCase();
+
   try {
     if (!resend) {
       console.warn('RESEND_API_KEY not set, skipping email send');
-      return { success: 0, failed: 0, total: 0, errors: ['Email service not configured'] };
+      return {
+        sent: 0,
+        failed: 0,
+        total: 0,
+        errors: ['Email service not configured (RESEND_API_KEY missing)'],
+        audience: filter,
+      };
     }
 
-    const filter = String(userTypeFilter || 'all').toLowerCase();
-    if (filter !== 'all' && !NEWSLETTER_AUDIENCES.includes(filter) && filter !== 'creative') {
-      // Allow legacy direct userType values for safety, but prefer known audiences
-      console.warn(`Unknown newsletter audience filter: ${filter}`);
+    if (!NEWSLETTER_AUDIENCES.includes(filter)) {
+      return {
+        sent: 0,
+        failed: 0,
+        total: 0,
+        errors: [`Invalid audience "${filter}". Use: ${NEWSLETTER_AUDIENCES.join(', ')}`],
+        audience: filter,
+      };
     }
 
     console.log('Starting newsletter send process...');
@@ -72,20 +86,30 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
 
     const whereClause = buildAudienceWhere(filter);
 
-    const users = await prisma.user.findMany({
-      where: whereClause,
-      select: { id: true, email: true, fullName: true, userType: true, role: true },
-    });
+    let users;
+    try {
+      users = await prisma.user.findMany({
+        where: whereClause,
+        select: { id: true, email: true, fullName: true, userType: true, role: true },
+      });
+    } catch (queryError) {
+      console.error('Newsletter audience query failed:', queryError);
+      return {
+        sent: 0,
+        failed: 0,
+        total: 0,
+        errors: [`Audience query failed: ${queryError.message}`],
+        audience: filter,
+      };
+    }
 
-    const usersWithEmail = users.filter((user) => user.email);
+    const usersWithEmail = (users || []).filter((user) => user.email && String(user.email).includes('@'));
     const totalUsers = usersWithEmail.length;
-    console.log(
-      `Found ${totalUsers} recipients for audience "${filter}"`
-    );
+    console.log(`Found ${totalUsers} recipients for audience "${filter}"`);
 
     if (totalUsers === 0) {
       return {
-        success: 0,
+        sent: 0,
         failed: 0,
         total: 0,
         errors: [],
@@ -106,7 +130,7 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
             htmlContent,
             user.fullName,
             user.email,
-            previewText
+            previewText || ''
           );
           const result = await resend.emails.send({
             from: FROM_EMAIL,
@@ -114,7 +138,7 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
             subject,
             html: finalHtmlContent,
           });
-          if (result.error) throw new Error(result.error.message);
+          if (result.error) throw new Error(result.error.message || JSON.stringify(result.error));
           console.log(`Email sent to ${user.email} (${user.userType || user.role})`);
           return { success: true, email: user.email };
         } catch (error) {
@@ -136,15 +160,19 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
     }
 
     // Do not stamp lastNewsletterSent for pure test sends
-    if (filter !== 'test') {
-      await prisma.user.updateMany({
-        where: { id: { in: usersWithEmail.map((u) => u.id) } },
-        data: { lastNewsletterSent: new Date() },
-      });
+    if (filter !== 'test' && usersWithEmail.length > 0) {
+      try {
+        await prisma.user.updateMany({
+          where: { id: { in: usersWithEmail.map((u) => u.id) } },
+          data: { lastNewsletterSent: new Date() },
+        });
+      } catch (stampError) {
+        console.error('lastNewsletterSent update failed:', stampError.message);
+      }
     }
 
     return {
-      success: successCount,
+      sent: successCount,
       failed: failedCount,
       total: totalUsers,
       errors,
@@ -152,7 +180,14 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
     };
   } catch (error) {
     console.error('Error in sendToAllUsers:', error);
-    throw new Error(`Failed to send newsletter: ${error.message}`);
+    // Never throw — return structured failure so the route stays 200/4xx with detail
+    return {
+      sent: 0,
+      failed: 0,
+      total: 0,
+      errors: [error.message || 'Unknown send error'],
+      audience: filter,
+    };
   }
 }
 
