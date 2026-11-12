@@ -5,6 +5,21 @@ import './Footer.css';
 
 const LOGO_SRC = '/Logo.png?v=20261029';
 
+const LEGAL_LINKS = [
+  { to: '/legal', label: 'All legal docs', strong: true },
+  { to: '/terms', label: 'Terms of Service' },
+  { to: '/privacy', label: 'Privacy Policy' },
+  { to: '/guidelines', label: 'Community Guidelines' },
+  { to: '/creator-agreement', label: 'Creator Agreement' },
+  { to: '/refunds', label: 'Refund Policy' },
+  { to: '/payouts', label: 'Payout & Fees' },
+  { to: '/copyright', label: 'Copyright Policy' },
+  { to: '/age-policy', label: 'Age Policy' },
+  { to: '/cookies', label: 'Cookie Policy' },
+  { to: '/security', label: 'Security Policy' },
+  { to: '/grievance', label: 'Grievance & Contact' },
+];
+
 const Footer = () => {
   const year = new Date().getFullYear();
 
@@ -48,42 +63,19 @@ const Footer = () => {
             </ul>
           </nav>
 
-          <nav className="footer-nav-col" aria-label="Legal">
+          <nav className="footer-nav-col footer-nav-col--legal" aria-label="Legal">
             <h3 className="footer-col-title">Legal</h3>
             <ul className="footer-links-list">
-              <li>
-                <Link to="/terms" className="footer-link">Terms of Service</Link>
-              </li>
-              <li>
-                <Link to="/privacy" className="footer-link">Privacy Policy</Link>
-              </li>
-              <li>
-                <Link to="/guidelines" className="footer-link">Community Guidelines</Link>
-              </li>
-              <li>
-                <Link to="/creator-agreement" className="footer-link">Creator Agreement</Link>
-              </li>
-              <li>
-                <Link to="/refunds" className="footer-link">Refund Policy</Link>
-              </li>
-              <li>
-                <Link to="/payouts" className="footer-link">Payout &amp; Fees</Link>
-              </li>
-              <li>
-                <Link to="/copyright" className="footer-link">Copyright Policy</Link>
-              </li>
-              <li>
-                <Link to="/age-policy" className="footer-link">Age Policy</Link>
-              </li>
-              <li>
-                <Link to="/cookies" className="footer-link">Cookie Policy</Link>
-              </li>
-              <li>
-                <Link to="/security" className="footer-link">Security Policy</Link>
-              </li>
-              <li>
-                <Link to="/grievance" className="footer-link">Contact &amp; Grievance</Link>
-              </li>
+              {LEGAL_LINKS.map((item) => (
+                <li key={item.to}>
+                  <Link
+                    to={item.to}
+                    className={'footer-link' + (item.strong ? ' footer-link--strong' : '')}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </nav>
 
