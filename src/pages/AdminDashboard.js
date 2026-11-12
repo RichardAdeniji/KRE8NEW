@@ -5,7 +5,6 @@ import { useUser } from '../context/UserContext';
 import { buildApiUrl } from '../utils/api';
 import { formatNaira } from '../utils/money';
 import EditProfileModal from '../components/EditProfileModal';
-import LocationDropdown from '../components/LocationDropdown';
 import EngagementOverTime from '../components/admin/EngagementOverTime';
 import MetricsPeriodFilter from '../components/admin/MetricsPeriodFilter';
 import { AdminDashboardSkeleton } from '../components/Skeleton';
@@ -14,33 +13,24 @@ import AdminPaystackBalance from '../components/admin/AdminPaystackBalance';
 import {
   LuLayoutDashboard,
   LuUsers,
-  LuBriefcase,
-  LuFileText,
   LuFlag,
   LuLogOut,
   LuClock,
   LuCircleCheck,
-  LuCircleX,
   LuSearch,
-  LuEllipsisVertical,
   LuShieldAlert,
   LuTrash2,
   LuPencil,
-  LuX,
   LuMenu,
-  LuDownload,
-  LuDatabase,
   LuChevronDown,
   LuMail,
   LuPackage,
   LuWallet
 } from 'react-icons/lu';
 import './AdminDashboard.css';
-import { GIG_CATEGORY_SUGGESTIONS } from '../constants/gigCategories';
 
 const ACCOUNT_TYPES = ['creative', 'admin', 'super_admin'];
 const PLATFORM_ROLES = ['user', 'admin', 'moderator'];
-const GIGS_PAGE_SIZE = 50;
 
 function hasAdminDashboardAccess(u) {
   if (!u) return false;
@@ -60,6 +50,13 @@ function targetHasAdminAccess(u) {
 function formatRoleLabel(value) {
   if (!value) return 'Not set';
   return value.replace(/_/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+function periodLabel(period) {
+  if (period === '7d') return 'last 7 days';
+  if (period === '90d') return 'last 90 days';
+  if (period === 'all') return 'all time';
+  return 'last 30 days';
 }
 
 const AdminDashboard = () => {
@@ -348,6 +345,12 @@ const AdminDashboard = () => {
 
   const editingUser = editingProfileUserId ? data.find((u) => u.id === editingProfileUserId) : null;
 
+  // Period-scoped user growth (backend: newUsers / newCreators). All-time still available as totalUsers / creatives.
+  const usersInPeriod = stats?.newUsers ?? 0;
+  const creatorsInPeriod = stats?.newCreators ?? 0;
+  const usersAllTime = stats?.totalUsers ?? 0;
+  const creatorsAllTime = stats?.creatives ?? 0;
+
   const renderOverview = () => (
     <>
       <header className="admin-header">
@@ -392,9 +395,12 @@ const AdminDashboard = () => {
       <div className="stats-grid">
         <div className="stat-card">
           <div className="stat-icon-wrapper blue"><LuUsers /></div>
-          <span className="stat-value">{stats?.totalUsers ?? 0}</span>
-          <span className="stat-label">Total users</span>
-          <span className="stat-note">{stats?.creatives ?? 0} total creators</span>
+          <span className="stat-value">{usersInPeriod}</span>
+          <span className="stat-label">New users</span>
+          <span className="stat-note">
+            {creatorsInPeriod} creators · {periodLabel(metricsPeriod)}
+            {usersAllTime ? ` · ${usersAllTime} all-time` : ''}
+          </span>
         </div>
         <div className="stat-card">
           <div className="stat-icon-wrapper purple"><LuPackage /></div>
@@ -437,7 +443,7 @@ const AdminDashboard = () => {
         </div>
         <div className="stat-card">
           <div className="stat-icon-wrapper blue"><LuFlag /></div>
-          <span className="stat-value">{stats?.openReports ?? stats?.reports ?? 0}</span>
+          <span className="stat-value">{stats?.openReports ?? stats?.newReports ?? stats?.reports ?? 0}</span>
           <span className="stat-label">Open reports</span>
           <span className="stat-note">Moderation queue</span>
         </div>
@@ -495,67 +501,71 @@ const AdminDashboard = () => {
                 </tr>
               </thead>
               <tbody>
-                {(data || []).map((u) => (
-                  <tr key={u.id}>
-                    <td>
-                      <div className="user-cell">
-                        <div className="user-avatar-sm">{(u.name || u.username || '?').slice(0, 1).toUpperCase()}</div>
-                        <div>
-                          <div className="user-name-cell">{u.name || '—'}</div>
-                          <div style={{ fontSize: '0.8rem', color: 'var(--color-muted)' }}>@{u.username || '—'} · {u.email}</div>
+                {(data || []).map((u) => {
+                  const displayName = u.fullName || u.name || '—';
+                  const initial = (displayName !== '—' ? displayName : u.username || '?').slice(0, 1).toUpperCase();
+                  return (
+                    <tr key={u.id}>
+                      <td>
+                        <div className="user-cell">
+                          <div className="user-avatar-sm">{initial}</div>
+                          <div>
+                            <div className="user-name-cell">{displayName}</div>
+                            <div style={{ fontSize: '0.8rem', color: 'var(--color-muted)' }}>@{u.username || '—'} · {u.email}</div>
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td>
-                      <select
-                        className="admin-role-select"
-                        value={u.userType || 'creative'}
-                        disabled={updatingRolesUserId === u.id || (!isSuperAdmin(user) && targetHasAdminAccess(u))}
-                        onChange={(e) => patchUserRoles(u.id, { userType: e.target.value })}
-                      >
-                        {editableAccountTypes.map((t) => (
-                          <option key={t} value={t}>{formatRoleLabel(t)}</option>
-                        ))}
-                      </select>
-                    </td>
-                    <td>
-                      <select
-                        className="admin-role-select"
-                        value={u.role || 'user'}
-                        disabled={updatingRolesUserId === u.id || (!isSuperAdmin(user) && targetHasAdminAccess(u))}
-                        onChange={(e) => patchUserRoles(u.id, { role: e.target.value })}
-                      >
-                        {PLATFORM_ROLES.map((r) => (
-                          <option key={r} value={r}>{formatRoleLabel(r)}</option>
-                        ))}
-                      </select>
-                    </td>
-                    <td>
-                      <span className={`status-pill ${u.status === 'suspended' ? 'suspended' : 'active'}`}>
-                        {u.status || 'active'}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="actions-cell">
-                        <button type="button" className="icon-action-btn" title="Edit profile" onClick={() => setEditingProfileUserId(u.id)}>
-                          <LuPencil />
-                        </button>
-                        {u.status === 'suspended' ? (
-                          <button type="button" className="icon-action-btn" title="Activate" onClick={() => activateUser(u.id)}>
-                            <LuCircleCheck />
+                      </td>
+                      <td>
+                        <select
+                          className="admin-role-select"
+                          value={u.userType || 'creative'}
+                          disabled={updatingRolesUserId === u.id || (!isSuperAdmin(user) && targetHasAdminAccess(u))}
+                          onChange={(e) => patchUserRoles(u.id, { userType: e.target.value })}
+                        >
+                          {editableAccountTypes.map((t) => (
+                            <option key={t} value={t}>{formatRoleLabel(t)}</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>
+                        <select
+                          className="admin-role-select"
+                          value={u.role || 'user'}
+                          disabled={updatingRolesUserId === u.id || (!isSuperAdmin(user) && targetHasAdminAccess(u))}
+                          onChange={(e) => patchUserRoles(u.id, { role: e.target.value })}
+                        >
+                          {PLATFORM_ROLES.map((r) => (
+                            <option key={r} value={r}>{formatRoleLabel(r)}</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>
+                        <span className={`status-pill ${u.status === 'suspended' ? 'suspended' : 'active'}`}>
+                          {u.status || 'active'}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="actions-cell">
+                          <button type="button" className="icon-action-btn" title="Edit profile" onClick={() => setEditingProfileUserId(u.id)}>
+                            <LuPencil />
                           </button>
-                        ) : (
-                          <button type="button" className="icon-action-btn" title="Suspend" onClick={() => suspendUser(u.id)}>
-                            <LuShieldAlert />
+                          {u.status === 'suspended' ? (
+                            <button type="button" className="icon-action-btn" title="Activate" onClick={() => activateUser(u.id)}>
+                              <LuCircleCheck />
+                            </button>
+                          ) : (
+                            <button type="button" className="icon-action-btn" title="Suspend" onClick={() => suspendUser(u.id)}>
+                              <LuShieldAlert />
+                            </button>
+                          )}
+                          <button type="button" className="icon-action-btn delete" title="Delete" onClick={() => deleteUser(u.id)}>
+                            <LuTrash2 />
                           </button>
-                        )}
-                        <button type="button" className="icon-action-btn delete" title="Delete" onClick={() => deleteUser(u.id)}>
-                          <LuTrash2 />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
