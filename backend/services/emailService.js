@@ -16,6 +16,44 @@ const FROM_EMAIL = 'KRE8 <newsletter@mail.kre8.ng>';
 const BATCH_SIZE = 40;
 const BATCH_DELAY_MS = 1000;
 
+/** Allowed newsletter audience filters. */
+const NEWSLETTER_AUDIENCES = ['all', 'creative', 'staff', 'test'];
+
+/**
+ * Build Prisma `where` for newsletter recipients.
+ * - all: every subscribed user
+ * - creative: subscribed creatives
+ * - staff: subscribed admin + super_admin (userType or role)
+ * - test: super_admin only (ignores emailSubscribed so you can always test)
+ */
+function buildAudienceWhere(userTypeFilter = 'all') {
+  const filter = String(userTypeFilter || 'all').toLowerCase();
+
+  if (filter === 'test') {
+    return {
+      userType: 'super_admin',
+      email: { not: null },
+    };
+  }
+
+  if (filter === 'staff') {
+    return {
+      emailSubscribed: true,
+      OR: [
+        { userType: { in: ['admin', 'super_admin'] } },
+        { role: { in: ['admin', 'super_admin'] } },
+      ],
+    };
+  }
+
+  if (filter === 'creative') {
+    return { emailSubscribed: true, userType: 'creative' };
+  }
+
+  // all (default)
+  return { emailSubscribed: true };
+}
+
 async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', previewText = '') {
   try {
     if (!resend) {
@@ -23,18 +61,16 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
       return { success: 0, failed: 0, total: 0, errors: ['Email service not configured'] };
     }
 
-    console.log('Starting newsletter send process...');
-    console.log(`User type filter: ${userTypeFilter}`);
-
-    const whereClause = { emailSubscribed: true };
-    if (userTypeFilter === 'staff') {
-      whereClause.OR = [
-        { userType: { in: ['admin', 'super_admin'] } },
-        { role: 'admin' },
-      ];
-    } else if (userTypeFilter && userTypeFilter !== 'all') {
-      whereClause.userType = userTypeFilter;
+    const filter = String(userTypeFilter || 'all').toLowerCase();
+    if (filter !== 'all' && !NEWSLETTER_AUDIENCES.includes(filter) && filter !== 'creative') {
+      // Allow legacy direct userType values for safety, but prefer known audiences
+      console.warn(`Unknown newsletter audience filter: ${filter}`);
     }
+
+    console.log('Starting newsletter send process...');
+    console.log(`User type filter: ${filter}`);
+
+    const whereClause = buildAudienceWhere(filter);
 
     const users = await prisma.user.findMany({
       where: whereClause,
@@ -44,11 +80,18 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
     const usersWithEmail = users.filter((user) => user.email);
     const totalUsers = usersWithEmail.length;
     console.log(
-      `Found ${totalUsers} subscribed users with valid emails${userTypeFilter !== 'all' ? ` with filter: ${userTypeFilter}` : ''}`
+      `Found ${totalUsers} recipients for audience "${filter}"`
     );
 
     if (totalUsers === 0) {
-      return { success: 0, failed: 0, total: 0, errors: [] };
+      return {
+        success: 0,
+        failed: 0,
+        total: 0,
+        errors: [],
+        audience: filter,
+        message: `No recipients matched audience "${filter}"`,
+      };
     }
 
     let successCount = 0;
@@ -92,12 +135,21 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
       }
     }
 
-    await prisma.user.updateMany({
-      where: { id: { in: usersWithEmail.map((u) => u.id) } },
-      data: { lastNewsletterSent: new Date() },
-    });
+    // Do not stamp lastNewsletterSent for pure test sends
+    if (filter !== 'test') {
+      await prisma.user.updateMany({
+        where: { id: { in: usersWithEmail.map((u) => u.id) } },
+        data: { lastNewsletterSent: new Date() },
+      });
+    }
 
-    return { success: successCount, failed: failedCount, total: totalUsers, errors };
+    return {
+      success: successCount,
+      failed: failedCount,
+      total: totalUsers,
+      errors,
+      audience: filter,
+    };
   } catch (error) {
     console.error('Error in sendToAllUsers:', error);
     throw new Error(`Failed to send newsletter: ${error.message}`);
@@ -262,6 +314,8 @@ async function sendContactIntentEmail(applicantId, companyName, contactMethod) {
 }
 
 module.exports = {
+  NEWSLETTER_AUDIENCES,
+  buildAudienceWhere,
   sendToAllUsers,
   unsubscribeUser,
   sendSingleEmail,
