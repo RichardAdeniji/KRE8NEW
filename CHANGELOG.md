@@ -11,6 +11,11 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 
 ## [Unreleased]
 
+### Added
+- **Admin Overview — Paystack balance:** live NGN balance from Paystack (`GET /api/admin/finance/reconciliation`), plus creator liability, surplus/shortfall coverage check, and lifetime commission. Neo-brutalist cards match the existing Overview stats. Refresh control on the section.
+- **Global desktop sidebar** for authenticated users on app pages (Home, Search, Create, Wallet, Library, Profile, Admin). Neo-brutalist rail matches the home feed.
+- Desktop top **Navbar is hidden** when the sidebar is shown (guests still get Login / Sign up on public pages).
+
 ### Fixed
 - **Create Drop queued files:** selecting a video/audio no longer shows a false **“Something went wrong”**. Queued items show **Ready · size · publishes when you press Publish** until upload starts.
 - **Bank modal on network error:** if `getSavedBank` / bank list fails, the modal shows a clear error and **Try again**. × can close the modal on load errors (still blocked only when the user truly has no bank). Banner on the form matches this.
@@ -26,10 +31,6 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 - Create Drop and Edit Drop no longer show **← Profile** back links — sidebar and mobile bottom nav handle navigation.
 - `.drops-back` styles forced hidden so leftover back links do not reappear.
 - Home feed left padding no longer doubles the sidebar offset.
-
-### Added
-- **Global desktop sidebar** for authenticated users on app pages (Home, Search, Create, Wallet, Library, Profile, Admin). Neo-brutalist rail matches the home feed.
-- Desktop top **Navbar is hidden** when the sidebar is shown (guests still get Login / Sign up on public pages).
 
 ### Security
 - **Dependabot pass (critical / high / medium):** npm `overrides` on backend, frontend, and shared so installs resolve patched versions.
@@ -140,6 +141,7 @@ See prior entries for auto-payouts, SEO, profile viewer, performance, and remova
 | Platform share | ~10% of listed price (buyer pays gateway fee on top) |
 | Min transfer | ₦100 |
 | Bank before Drop | Required before create; modal supports Try again on load errors |
+| Admin Overview | Live Paystack balance + creator liability + surplus/shortfall |
 | Jobs and skills | Removed from the product. Old rows remain in the database |
 | Browse cards | No skill/craft tags — avatar + @username |
 | Drop drafts | Abandoned drafts auto-purged after 48h |
