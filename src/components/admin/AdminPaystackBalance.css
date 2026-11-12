@@ -1,0 +1,111 @@
+/* Paystack balance on admin Overview — matches AdminDashboard neo-brutalist cards */
+
+.admin-finance-block {
+  margin-bottom: 1.5rem;
+}
+
+.admin-finance-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.admin-finance-title {
+  margin: 0 0 0.25rem;
+  font-size: 1.1rem;
+  font-weight: 800;
+  font-family: 'Bricolage Grotesque', Georgia, sans-serif;
+  color: var(--color-ink, #1C1C1C);
+  letter-spacing: -0.02em;
+}
+
+.admin-finance-sub {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-muted, #6B6A66);
+  font-weight: 500;
+  max-width: 36rem;
+  line-height: 1.4;
+}
+
+.admin-finance-refresh {
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 2px solid var(--color-ink, #1C1C1C);
+  background: #fff;
+  color: var(--color-ink, #1C1C1C);
+  font-weight: 700;
+  font-size: 0.85rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  white-space: nowrap;
+}
+
+.admin-finance-refresh:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 3px 3px 0 var(--color-leaf, #24844F);
+}
+
+.admin-finance-refresh:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.admin-finance-alert {
+  margin-bottom: 1rem;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 2px solid var(--color-ink, #1C1C1C);
+  background: rgba(226, 179, 74, 0.18);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-ink, #1C1C1C);
+}
+
+.admin-finance-alert-note {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--color-muted, #6B6A66);
+}
+
+.admin-finance-grid .stat-card--finance {
+  /* inherits .stat-card from AdminDashboard.css when nested under overview */
+}
+
+.stat-card--ok {
+  border-color: rgba(36, 132, 79, 0.45);
+  box-shadow: 4px 4px 0 rgba(36, 132, 79, 0.18);
+}
+
+.stat-card--warn {
+  border-color: rgba(185, 28, 28, 0.4);
+  box-shadow: 4px 4px 0 rgba(185, 28, 28, 0.12);
+}
+
+.stat-note--ok {
+  color: var(--color-leaf, #24844F) !important;
+  font-weight: 700;
+}
+
+.stat-note--danger {
+  color: #b91c1c !important;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .admin-finance-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-finance-grid {
+    grid-template-columns: 1fr;
+  }
+}
