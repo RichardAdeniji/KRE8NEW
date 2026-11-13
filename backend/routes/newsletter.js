@@ -115,6 +115,32 @@ async function handleUnsubscribe(req, res) {
 router.get('/unsubscribe', handleUnsubscribe);
 router.get('/api/unsubscribe', handleUnsubscribe);
 
+async function resolveStaffSenderProfile(req) {
+  const senderId = req.user?.id || req.user?.userId || null;
+  if (!senderId) {
+    return {
+      fullName: req.user?.fullName || null,
+      username: req.user?.username || null,
+      email: req.user?.email || null,
+    };
+  }
+  try {
+    const row = await prisma.user.findUnique({
+      where: { id: String(senderId) },
+      select: { id: true, fullName: true, username: true, email: true },
+    });
+    if (row) return row;
+  } catch (e) {
+    console.warn('Staff sender profile lookup failed:', e.message);
+  }
+  return {
+    id: senderId,
+    fullName: req.user?.fullName || null,
+    username: req.user?.username || null,
+    email: req.user?.email || null,
+  };
+}
+
 async function handleSendNewsletter(req, res) {
   try {
     const { subject, html, userType, previewText } = req.body;
@@ -141,20 +167,23 @@ async function handleSendNewsletter(req, res) {
       });
     }
 
+    const senderProfile = await resolveStaffSenderProfile(req);
     console.log('Admin newsletter send request received');
     console.log('Subject:', subject);
     console.log('Audience filter:', audience);
-    console.log('Sent by admin:', req.user.id);
+    console.log('Sent by admin:', senderProfile.id || req.user.id);
 
-    const result = await sendToAllUsers(subject, html, audience, previewText);
+    const result = await sendToAllUsers(subject, html, audience, previewText, {
+      senderUser: senderProfile,
+    });
 
     try {
       await prisma.newsletter.create({
         data: {
           subject,
           content: html,
-          sentBy: req.user.id,
-          totalSent: result.success,
+          sentBy: senderProfile.id || req.user.id,
+          totalSent: result.sent != null ? result.sent : result.success,
         },
       });
       console.log('Newsletter saved to database');
@@ -173,7 +202,7 @@ async function handleSendNewsletter(req, res) {
 
     res.json({
       success: true,
-      message: `Newsletter send completed · ${result.success}/${result.total} to ${audienceLabel}`,
+      message: `Newsletter send completed · ${result.sent}/${result.total} to ${audienceLabel}`,
       ...result,
     });
   } catch (error) {
@@ -218,7 +247,6 @@ async function handleNewsletterHistory(req, res) {
   }
 }
 
-// Canonical + aliases used by AdminDashboard
 router.post('/api/admin/send-newsletter', authenticateToken, isAdmin, handleSendNewsletter);
 router.post('/api/admin/newsletter/send', authenticateToken, isAdmin, handleSendNewsletter);
 router.get('/api/admin/newsletters', authenticateToken, isAdmin, handleNewsletterHistory);
