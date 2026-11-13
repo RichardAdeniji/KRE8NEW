@@ -73,7 +73,7 @@ const contactLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-const allowedOrigins = ['https://kre8.ng', 'http://localhost:1124'];
+const allowedOrigins = ['https://kre8.ng', 'http://localhost:1124', 'https://kre-8-new-5zsj.vercel.app'];
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin || allowedOrigins.includes(origin)) {
