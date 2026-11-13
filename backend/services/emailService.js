@@ -12,7 +12,9 @@ const {
   resolveSenderIdentity,
   formatFrom,
   DEFAULT_REPLY_TO,
+  DEFAULT_EMAIL,
   listSenderTypes,
+  identityFromStaffUser,
 } = require('./emailSenderIdentities');
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
@@ -24,13 +26,6 @@ const BATCH_DELAY_MS = 1000;
 /** Allowed newsletter audience filters. */
 const NEWSLETTER_AUDIENCES = ['all', 'creative', 'staff', 'test'];
 
-/**
- * Build Prisma `where` for newsletter recipients.
- * - all: every subscribed user
- * - creative: subscribed creatives
- * - staff: subscribed admin + super_admin (userType or role)
- * - test: super_admin only (ignores emailSubscribed so you can always test)
- */
 function buildAudienceWhere(userTypeFilter = 'all') {
   const filter = String(userTypeFilter || 'all').toLowerCase();
 
@@ -60,16 +55,15 @@ function buildAudienceWhere(userTypeFilter = 'all') {
 }
 
 /**
- * Central send helper — all outbound mail should go through here when possible.
- *
  * @param {object} opts
  * @param {string|string[]} opts.to
  * @param {string} opts.subject
  * @param {string} opts.html
  * @param {string} [opts.text]
- * @param {string} [opts.senderType] key from EMAIL_SENDER_IDENTITIES
+ * @param {string} [opts.senderType]
+ * @param {string} [opts.fromName] override display name only (same mailbox)
+ * @param {{ name: string, email: string }} [opts.identity] full identity override
  * @param {string} [opts.replyTo]
- * @returns {Promise<{ success: boolean, id?: string, error?: string, from?: string }>}
  */
 async function sendEmail(opts = {}) {
   const {
@@ -78,6 +72,8 @@ async function sendEmail(opts = {}) {
     html,
     text,
     senderType,
+    fromName,
+    identity: identityOverride,
     replyTo,
   } = opts;
 
@@ -90,7 +86,18 @@ async function sendEmail(opts = {}) {
     return { success: false, error: 'Email service not configured' };
   }
 
-  const identity = resolveSenderIdentity(senderType);
+  let identity;
+  if (identityOverride && identityOverride.name && identityOverride.email) {
+    identity = identityOverride;
+  } else if (fromName) {
+    identity = {
+      name: String(fromName).replace(/[<>]/g, '').trim() || resolveSenderIdentity(senderType).name,
+      email: DEFAULT_EMAIL,
+    };
+  } else {
+    identity = resolveSenderIdentity(senderType);
+  }
+
   const from = formatFrom(identity);
   const recipients = Array.isArray(to) ? to : [to];
 
@@ -124,13 +131,6 @@ async function sendEmail(opts = {}) {
   }
 }
 
-/**
- * Backward-compatible single send.
- * @param {string} to
- * @param {string} subject
- * @param {string} htmlContent
- * @param {{ senderType?: string, replyTo?: string, text?: string }} [options]
- */
 async function sendSingleEmail(to, subject, htmlContent, options = {}) {
   return sendEmail({
     to,
@@ -139,11 +139,31 @@ async function sendSingleEmail(to, subject, htmlContent, options = {}) {
     senderType: options.senderType,
     replyTo: options.replyTo,
     text: options.text,
+    fromName: options.fromName,
+    identity: options.identity,
   });
 }
 
-async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', previewText = '') {
+/**
+ * @param {string} subject
+ * @param {string} htmlContent
+ * @param {string} [userTypeFilter]
+ * @param {string} [previewText]
+ * @param {{ senderUser?: object, fromName?: string }} [options]
+ */
+async function sendToAllUsers(
+  subject,
+  htmlContent,
+  userTypeFilter = 'all',
+  previewText = '',
+  options = {}
+) {
   const filter = String(userTypeFilter || 'all').toLowerCase();
+  const senderIdentity = options.senderUser
+    ? identityFromStaffUser(options.senderUser)
+    : options.fromName
+      ? { name: String(options.fromName).replace(/[<>]/g, '').trim(), email: DEFAULT_EMAIL }
+      : resolveSenderIdentity('newsletter');
 
   try {
     if (!resend) {
@@ -154,6 +174,7 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
         total: 0,
         errors: ['Email service not configured (RESEND_API_KEY missing)'],
         audience: filter,
+        from: formatFrom(senderIdentity),
       };
     }
 
@@ -164,11 +185,13 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
         total: 0,
         errors: [`Invalid audience "${filter}". Use: ${NEWSLETTER_AUDIENCES.join(', ')}`],
         audience: filter,
+        from: formatFrom(senderIdentity),
       };
     }
 
     console.log('Starting newsletter send process...');
     console.log(`User type filter: ${filter}`);
+    console.log(`From: ${formatFrom(senderIdentity)}`);
 
     const whereClause = buildAudienceWhere(filter);
 
@@ -186,6 +209,7 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
         total: 0,
         errors: [`Audience query failed: ${queryError.message}`],
         audience: filter,
+        from: formatFrom(senderIdentity),
       };
     }
 
@@ -201,6 +225,7 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
         errors: [],
         audience: filter,
         message: `No recipients matched audience "${filter}"`,
+        from: formatFrom(senderIdentity),
       };
     }
 
@@ -222,7 +247,7 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
             to: user.email,
             subject,
             html: finalHtmlContent,
-            senderType: 'newsletter',
+            identity: senderIdentity,
           });
           if (!result.success) throw new Error(result.error || 'Send failed');
           console.log(`Email sent to ${user.email} (${user.userType || user.role}) from ${result.from}`);
@@ -262,6 +287,7 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
       total: totalUsers,
       errors,
       audience: filter,
+      from: formatFrom(senderIdentity),
     };
   } catch (error) {
     console.error('Error in sendToAllUsers:', error);
@@ -271,6 +297,7 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
       total: 0,
       errors: [error.message || 'Unknown send error'],
       audience: filter,
+      from: formatFrom(senderIdentity),
     };
   }
 }
