@@ -9,8 +9,8 @@
  *   EMAIL_FROM_NAME     – default display name (e.g. KRE8)
  *   EMAIL_REPLY_TO      – global reply-to if not overridden per send
  *
- * To add a sender: add a key under EMAIL_SENDER_IDENTITIES and use
- * `senderType: 'yourKey'` in sendEmail / sendSingleEmail.
+ * Newsletters: use identityFromStaffUser(user) so From becomes
+ *   "Richard from KRE8 <newsletter@mail.kre8.ng>" for whoever hit Send.
  */
 
 const DEFAULT_EMAIL =
@@ -32,55 +32,47 @@ const EMAIL_SENDER_IDENTITIES = {
     email: DEFAULT_EMAIL,
   },
 
-  /** Account registration / welcome */
   welcome: {
     name: 'Richard from KRE8',
     email: DEFAULT_EMAIL,
   },
 
-  /** Creator-focused onboarding (future / manual campaigns) */
   creatorOnboarding: {
     name: 'KRE8 Creator Team',
     email: DEFAULT_EMAIL,
   },
 
-  /** Purchases, unlocks, payouts */
   payments: {
     name: 'KRE8 Payments',
     email: DEFAULT_EMAIL,
   },
 
-  /** Password reset, security alerts */
   security: {
     name: 'KRE8 Security',
     email: DEFAULT_EMAIL,
   },
 
-  /** Broadcast / product announcements */
   announcements: {
     name: 'KRE8',
     email: DEFAULT_EMAIL,
   },
 
-  /** Admin newsletter campaigns */
+  /** Fallback when no staff profile is available */
   newsletter: {
     name: 'KRE8',
     email: DEFAULT_EMAIL,
   },
 
-  /** Contact form → internal inbox */
   support: {
     name: 'KRE8 Support',
     email: DEFAULT_EMAIL,
   },
 
-  /** Legacy gig/application notifications (still in codebase) */
   applications: {
     name: 'KRE8',
     email: DEFAULT_EMAIL,
   },
 
-  /** Named humans for future use (config-only; not auto-assigned) */
   richard: {
     name: 'Richard from KRE8',
     email: DEFAULT_EMAIL,
@@ -94,6 +86,50 @@ const EMAIL_SENDER_IDENTITIES = {
     email: DEFAULT_EMAIL,
   },
 };
+
+/**
+ * First name (or handle) for "{Name} from KRE8".
+ * @param {{ fullName?: string, name?: string, username?: string, email?: string }|null} user
+ * @returns {string}
+ */
+function staffFirstName(user) {
+  if (!user) return '';
+  const full =
+    String(user.fullName || user.name || '').trim() ||
+    String(user.username || '').trim();
+  if (full) {
+    const first = full.split(/\s+/)[0];
+    if (first) return first.replace(/[<>"]/g, '').trim();
+  }
+  if (user.email && String(user.email).includes('@')) {
+    const local = String(user.email).split('@')[0].trim();
+    if (local) return local.charAt(0).toUpperCase() + local.slice(1);
+  }
+  return '';
+}
+
+/**
+ * Display label: "Richard from KRE8" (never a raw email as the visible brand).
+ * @param {{ fullName?: string, name?: string, username?: string, email?: string }|null} user
+ * @returns {string}
+ */
+function staffFromDisplayName(user) {
+  const first = staffFirstName(user);
+  if (first) return `${first} from KRE8`;
+  return EMAIL_SENDER_IDENTITIES.newsletter.name;
+}
+
+/**
+ * Identity for a staff-authored newsletter (or any staff-attributed send).
+ * @param {{ fullName?: string, name?: string, username?: string, email?: string }|null} user
+ * @returns {SenderIdentity}
+ */
+function identityFromStaffUser(user) {
+  return {
+    name: staffFromDisplayName(user),
+    email: DEFAULT_EMAIL,
+  };
+}
 
 /**
  * Resolve a sender identity by key. Invalid / missing → default.
@@ -122,13 +158,11 @@ function resolveSenderIdentity(senderType) {
 function formatFrom(identity) {
   const name = String(identity?.name || DEFAULT_NAME).trim() || DEFAULT_NAME;
   const email = String(identity?.email || DEFAULT_EMAIL).trim() || DEFAULT_EMAIL;
-  // Resend accepts display names; avoid angle brackets in the name itself
   const safeName = name.replace(/[<>]/g, '').trim();
   return `${safeName} <${email}>`;
 }
 
 /**
- * List of known sender type keys (for docs / admin UIs).
  * @returns {string[]}
  */
 function listSenderTypes() {
@@ -143,4 +177,7 @@ module.exports = {
   resolveSenderIdentity,
   formatFrom,
   listSenderTypes,
+  staffFirstName,
+  staffFromDisplayName,
+  identityFromStaffUser,
 };
