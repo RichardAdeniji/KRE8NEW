@@ -7,6 +7,7 @@ const {
   sendToAllUsers,
   NEWSLETTER_AUDIENCES,
 } = require('../services/emailService');
+const { identityFromStaffUser, formatFrom } = require('../services/emailSenderIdentities');
 const prisma = new PrismaClient();
 
 const ALLOWED_AUDIENCES = Array.isArray(NEWSLETTER_AUDIENCES)
@@ -47,30 +48,30 @@ router.get('/finance/reconciliation', async (req, res) => {
   }
 });
 
-/** Load fullName / username for "{Name} from KRE8" From line. */
+/** Load fullName / username / email for "{Name} from KRE8" From line. */
 async function resolveStaffSenderProfile(req) {
   const senderId = req.user?.id || req.user?.userId || null;
-  if (!senderId) {
-    return {
-      fullName: req.user?.fullName || req.user?.name || null,
-      username: req.user?.username || null,
-      email: req.user?.email || null,
-    };
+  const jwtEmail = req.user?.email || null;
+  const jwtName = req.user?.fullName || req.user?.name || null;
+  const jwtUsername = req.user?.username || null;
+
+  let row = null;
+  if (senderId) {
+    try {
+      row = await prisma.user.findUnique({
+        where: { id: String(senderId) },
+        select: { id: true, fullName: true, username: true, email: true },
+      });
+    } catch (e) {
+      console.warn('Staff sender profile lookup failed:', e.message);
+    }
   }
-  try {
-    const row = await prisma.user.findUnique({
-      where: { id: String(senderId) },
-      select: { id: true, fullName: true, username: true, email: true },
-    });
-    if (row) return row;
-  } catch (e) {
-    console.warn('Staff sender profile lookup failed:', e.message);
-  }
+
   return {
-    id: senderId,
-    fullName: req.user?.fullName || req.user?.name || null,
-    username: req.user?.username || null,
-    email: req.user?.email || null,
+    id: (row && row.id) || senderId,
+    fullName: (row && row.fullName) || jwtName || null,
+    username: (row && row.username) || jwtUsername || null,
+    email: (row && row.email) || jwtEmail || null,
   };
 }
 
@@ -101,11 +102,14 @@ async function handleSendNewsletter(req, res) {
 
     const senderProfile = await resolveStaffSenderProfile(req);
     const senderId = senderProfile.id || req.user?.id || req.user?.userId || null;
+    const previewIdentity = identityFromStaffUser(senderProfile);
     console.log('Admin newsletter send:', {
       audience,
       subject,
       by: senderId,
-      fromName: senderProfile.fullName || senderProfile.username,
+      email: senderProfile.email,
+      fullName: senderProfile.fullName,
+      resolvedFrom: formatFrom(previewIdentity),
     });
 
     const result = await sendToAllUsers(subject, html, audience, previewText || '', {
@@ -148,7 +152,7 @@ async function handleSendNewsletter(req, res) {
         failed,
         total,
         errors,
-        from: result.from,
+        from: result.from || formatFrom(previewIdentity),
       });
     }
 
@@ -164,7 +168,7 @@ async function handleSendNewsletter(req, res) {
       failed,
       total,
       errors,
-      from: result.from,
+      from: result.from || formatFrom(previewIdentity),
     });
   } catch (error) {
     console.error('Admin send newsletter error:', error);
