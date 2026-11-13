@@ -47,6 +47,33 @@ router.get('/finance/reconciliation', async (req, res) => {
   }
 });
 
+/** Load fullName / username for "{Name} from KRE8" From line. */
+async function resolveStaffSenderProfile(req) {
+  const senderId = req.user?.id || req.user?.userId || null;
+  if (!senderId) {
+    return {
+      fullName: req.user?.fullName || req.user?.name || null,
+      username: req.user?.username || null,
+      email: req.user?.email || null,
+    };
+  }
+  try {
+    const row = await prisma.user.findUnique({
+      where: { id: String(senderId) },
+      select: { id: true, fullName: true, username: true, email: true },
+    });
+    if (row) return row;
+  } catch (e) {
+    console.warn('Staff sender profile lookup failed:', e.message);
+  }
+  return {
+    id: senderId,
+    fullName: req.user?.fullName || req.user?.name || null,
+    username: req.user?.username || null,
+    email: req.user?.email || null,
+  };
+}
+
 async function handleSendNewsletter(req, res) {
   try {
     const { subject, html, userType, previewText } = req.body || {};
@@ -72,12 +99,19 @@ async function handleSendNewsletter(req, res) {
       });
     }
 
-    const senderId = req.user?.id || req.user?.userId || null;
-    console.log('Admin newsletter send:', { audience, subject, by: senderId });
+    const senderProfile = await resolveStaffSenderProfile(req);
+    const senderId = senderProfile.id || req.user?.id || req.user?.userId || null;
+    console.log('Admin newsletter send:', {
+      audience,
+      subject,
+      by: senderId,
+      fromName: senderProfile.fullName || senderProfile.username,
+    });
 
-    const result = await sendToAllUsers(subject, html, audience, previewText || '');
+    const result = await sendToAllUsers(subject, html, audience, previewText || '', {
+      senderUser: senderProfile,
+    });
 
-    // Persist history even for zero-recipient tests so you can see the attempt
     try {
       await prisma.newsletter.create({
         data: {
@@ -105,7 +139,6 @@ async function handleSendNewsletter(req, res) {
     const failed = Number(result.failed) || 0;
     const errors = Array.isArray(result.errors) ? result.errors : [];
 
-    // Surface config / query problems clearly instead of a bare 500
     if (total === 0 && errors.length > 0) {
       return res.status(502).json({
         success: false,
@@ -115,6 +148,7 @@ async function handleSendNewsletter(req, res) {
         failed,
         total,
         errors,
+        from: result.from,
       });
     }
 
@@ -130,6 +164,7 @@ async function handleSendNewsletter(req, res) {
       failed,
       total,
       errors,
+      from: result.from,
     });
   } catch (error) {
     console.error('Admin send newsletter error:', error);
