@@ -4,6 +4,9 @@ const {
   formatFrom,
   listSenderTypes,
   DEFAULT_EMAIL,
+  staffFirstName,
+  staffFromDisplayName,
+  identityFromStaffUser,
 } = require('../services/emailSenderIdentities');
 
 describe('emailSenderIdentities', () => {
@@ -66,5 +69,27 @@ describe('emailSenderIdentities', () => {
   test('named human identities share the verified mailbox', () => {
     expect(resolveSenderIdentity('tobore').email).toBe(DEFAULT_EMAIL);
     expect(resolveSenderIdentity('peter').name).toBe('Peter from KRE8');
+  });
+
+  test('staffFromDisplayName uses first name from fullName', () => {
+    expect(staffFromDisplayName({ fullName: 'Richard Adeniji' })).toBe('Richard from KRE8');
+    expect(staffFromDisplayName({ fullName: 'Tobore' })).toBe('Tobore from KRE8');
+  });
+
+  test('staffFirstName falls back to username then email local-part', () => {
+    expect(staffFirstName({ username: 'monarch' })).toBe('monarch');
+    expect(staffFirstName({ email: 'peter@kre8.ng' })).toBe('Peter');
+  });
+
+  test('identityFromStaffUser builds Resend From for newsletter', () => {
+    const id = identityFromStaffUser({ fullName: 'Tobore Okoro' });
+    expect(id.name).toBe('Tobore from KRE8');
+    expect(id.email).toBe(DEFAULT_EMAIL);
+    expect(formatFrom(id)).toBe(`Tobore from KRE8 <${DEFAULT_EMAIL}>`);
+  });
+
+  test('identityFromStaffUser falls back to KRE8 when no name', () => {
+    expect(identityFromStaffUser(null).name).toBe('KRE8');
+    expect(identityFromStaffUser({}).name).toBe('KRE8');
   });
 });
