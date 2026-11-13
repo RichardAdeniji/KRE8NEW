@@ -8,11 +8,16 @@ const {
   primaryButton,
   infoCard,
 } = require('./emailBrand');
+const {
+  resolveSenderIdentity,
+  formatFrom,
+  DEFAULT_REPLY_TO,
+  listSenderTypes,
+} = require('./emailSenderIdentities');
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 const prisma = new PrismaClient();
 
-const FROM_EMAIL = 'KRE8 <newsletter@mail.kre8.ng>';
 const BATCH_SIZE = 40;
 const BATCH_DELAY_MS = 1000;
 
@@ -30,7 +35,6 @@ function buildAudienceWhere(userTypeFilter = 'all') {
   const filter = String(userTypeFilter || 'all').toLowerCase();
 
   if (filter === 'test') {
-    // Super admins only — no subscription gate so tests always reach you
     return { userType: 'super_admin' };
   }
 
@@ -52,8 +56,90 @@ function buildAudienceWhere(userTypeFilter = 'all') {
     return { emailSubscribed: true, userType: 'creative' };
   }
 
-  // all (default)
   return { emailSubscribed: true };
+}
+
+/**
+ * Central send helper — all outbound mail should go through here when possible.
+ *
+ * @param {object} opts
+ * @param {string|string[]} opts.to
+ * @param {string} opts.subject
+ * @param {string} opts.html
+ * @param {string} [opts.text]
+ * @param {string} [opts.senderType] key from EMAIL_SENDER_IDENTITIES
+ * @param {string} [opts.replyTo]
+ * @returns {Promise<{ success: boolean, id?: string, error?: string, from?: string }>}
+ */
+async function sendEmail(opts = {}) {
+  const {
+    to,
+    subject,
+    html,
+    text,
+    senderType,
+    replyTo,
+  } = opts;
+
+  if (!to || !subject || !html) {
+    return { success: false, error: 'to, subject, and html are required' };
+  }
+
+  if (!resend) {
+    console.warn('RESEND_API_KEY not set, skipping email send');
+    return { success: false, error: 'Email service not configured' };
+  }
+
+  const identity = resolveSenderIdentity(senderType);
+  const from = formatFrom(identity);
+  const recipients = Array.isArray(to) ? to : [to];
+
+  const payload = {
+    from,
+    to: recipients,
+    subject,
+    html,
+  };
+
+  if (text) payload.text = text;
+
+  const resolvedReplyTo = replyTo || identity.replyTo || DEFAULT_REPLY_TO;
+  if (resolvedReplyTo) payload.replyTo = resolvedReplyTo;
+
+  try {
+    const result = await resend.emails.send(payload);
+    if (result.error) {
+      const message = result.error.message || JSON.stringify(result.error);
+      console.error('[email] Resend rejected send:', message, { from, to: recipients, subject });
+      return { success: false, error: message, from };
+    }
+    return {
+      success: true,
+      id: result.data && result.data.id ? result.data.id : undefined,
+      from,
+    };
+  } catch (error) {
+    console.error('[email] sendEmail failed:', error.message || error);
+    return { success: false, error: error.message || 'Send failed', from };
+  }
+}
+
+/**
+ * Backward-compatible single send.
+ * @param {string} to
+ * @param {string} subject
+ * @param {string} htmlContent
+ * @param {{ senderType?: string, replyTo?: string, text?: string }} [options]
+ */
+async function sendSingleEmail(to, subject, htmlContent, options = {}) {
+  return sendEmail({
+    to,
+    subject,
+    html: htmlContent,
+    senderType: options.senderType,
+    replyTo: options.replyTo,
+    text: options.text,
+  });
 }
 
 async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', previewText = '') {
@@ -132,14 +218,14 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
             user.email,
             previewText || ''
           );
-          const result = await resend.emails.send({
-            from: FROM_EMAIL,
-            to: [user.email],
+          const result = await sendEmail({
+            to: user.email,
             subject,
             html: finalHtmlContent,
+            senderType: 'newsletter',
           });
-          if (result.error) throw new Error(result.error.message || JSON.stringify(result.error));
-          console.log(`Email sent to ${user.email} (${user.userType || user.role})`);
+          if (!result.success) throw new Error(result.error || 'Send failed');
+          console.log(`Email sent to ${user.email} (${user.userType || user.role}) from ${result.from}`);
           return { success: true, email: user.email };
         } catch (error) {
           console.error(`Failed to send to ${user.email}:`, error.message);
@@ -159,7 +245,6 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
       }
     }
 
-    // Do not stamp lastNewsletterSent for pure test sends
     if (filter !== 'test' && usersWithEmail.length > 0) {
       try {
         await prisma.user.updateMany({
@@ -180,7 +265,6 @@ async function sendToAllUsers(subject, htmlContent, userTypeFilter = 'all', prev
     };
   } catch (error) {
     console.error('Error in sendToAllUsers:', error);
-    // Never throw — return structured failure so the route stays 200/4xx with detail
     return {
       sent: 0,
       failed: 0,
@@ -202,26 +286,6 @@ async function unsubscribeUser(email) {
     return { success: true, message: 'Successfully unsubscribed from newsletter' };
   } catch (error) {
     throw new Error(`Failed to unsubscribe: ${error.message}`);
-  }
-}
-
-async function sendSingleEmail(to, subject, htmlContent) {
-  try {
-    if (!resend) {
-      console.warn('RESEND_API_KEY not set, skipping email send');
-      return { success: false, error: 'Email service not configured' };
-    }
-
-    const result = await resend.emails.send({
-      from: FROM_EMAIL,
-      to: [to],
-      subject,
-      html: htmlContent,
-    });
-    if (result.error) throw new Error(result.error.message);
-    return { success: true };
-  } catch (error) {
-    return { success: false, error: error.message };
   }
 }
 
@@ -266,7 +330,9 @@ async function sendNewApplicationEmail(application) {
       previewText: `${application.applicant.fullName} applied to ${application.gig.title}.`,
       unsubscribeEmail: gigCreator.email,
     });
-    return await sendSingleEmail(gigCreator.email, `New application for ${application.gig.title}`, html);
+    return await sendSingleEmail(gigCreator.email, `New application for ${application.gig.title}`, html, {
+      senderType: 'applications',
+    });
   } catch (error) {
     return { success: false, error: error.message };
   }
@@ -291,7 +357,8 @@ async function sendApplicationAcceptedEmail(application) {
     return await sendSingleEmail(
       applicant.email,
       `Your application for ${application.gig.title} was accepted`,
-      html
+      html,
+      { senderType: 'applications' }
     );
   } catch (error) {
     return { success: false, error: error.message };
@@ -316,7 +383,8 @@ async function sendApplicationRejectedEmail(application) {
     return await sendSingleEmail(
       applicant.email,
       `Update on your application for ${application.gig.title}`,
-      html
+      html,
+      { senderType: 'applications' }
     );
   } catch (error) {
     return { success: false, error: error.message };
@@ -341,7 +409,8 @@ async function sendContactIntentEmail(applicantId, companyName, contactMethod) {
     return await sendSingleEmail(
       applicant.email,
       `${companyName} is about to reach you via ${contactMethod}`,
-      html
+      html,
+      { senderType: 'applications' }
     );
   } catch (error) {
     return { success: false, error: error.message };
@@ -351,6 +420,7 @@ async function sendContactIntentEmail(applicantId, companyName, contactMethod) {
 module.exports = {
   NEWSLETTER_AUDIENCES,
   buildAudienceWhere,
+  sendEmail,
   sendToAllUsers,
   unsubscribeUser,
   sendSingleEmail,
@@ -362,4 +432,5 @@ module.exports = {
   sendApplicationAcceptedEmail,
   sendApplicationRejectedEmail,
   sendContactIntentEmail,
+  listSenderTypes,
 };
