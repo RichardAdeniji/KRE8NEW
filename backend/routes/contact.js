@@ -1,11 +1,9 @@
 const express = require('express');
-const { Resend } = require('resend');
+const { sendEmail } = require('../services/emailService');
 const { createKRE8EmailTemplate, escapeHtml, infoCard } = require('../services/emailBrand');
 const router = express.Router();
 
-const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
-const FROM_EMAIL = 'KRE8 <newsletter@mail.kre8.ng>';
-const CONTACT_TO = 'use.kre8@gmail.com';
+const CONTACT_TO = process.env.CONTACT_TO_EMAIL || 'use.kre8@gmail.com';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 router.post('/contact', async (req, res) => {
@@ -30,11 +28,6 @@ router.post('/contact', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Message is too long' });
     }
 
-    if (!resend) {
-      console.warn('RESEND_API_KEY not set, cannot send contact email');
-      return res.status(503).json({ success: false, message: 'Email service is not configured' });
-    }
-
     const safeName = escapeHtml(name);
     const safeEmail = escapeHtml(email);
     const safeMessage = escapeHtml(message).replace(/\n/g, '<br>');
@@ -52,16 +45,19 @@ router.post('/contact', async (req, res) => {
       title: 'KRE8 Contact',
     });
 
-    const result = await resend.emails.send({
-      from: FROM_EMAIL,
-      to: [CONTACT_TO],
-      replyTo: email,
+    const result = await sendEmail({
+      to: CONTACT_TO,
       subject: `Contact form: ${name.slice(0, 80)}`,
       html,
+      senderType: 'support',
+      replyTo: email,
     });
 
-    if (result.error) {
+    if (!result.success) {
       console.error('Resend contact error:', result.error);
+      if (result.error === 'Email service not configured') {
+        return res.status(503).json({ success: false, message: 'Email service is not configured' });
+      }
       return res.status(502).json({
         success: false,
         message: 'Could not send message. Try again shortly.',
