@@ -11,6 +11,9 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 
 ## [Unreleased]
 
+### Fixed
+- **Staging / Render build:** `postinstall` prisma generate no longer fails with `prisma: Permission denied`. Runs via `node ./node_modules/prisma/build/index.js generate`. Node engine pinned to **20.x** for stable deploys.
+
 ### Added
 - **Admin Overview — Paystack balance:** live NGN balance from Paystack (`GET /api/admin/finance/reconciliation`), plus creator liability, surplus/shortfall coverage check, and lifetime commission. Neo-brutalist cards match the existing Overview stats. Refresh control on the section.
 - **Global desktop sidebar** for authenticated users on app pages (Home, Search, Create, Wallet, Library, Profile, Admin). Neo-brutalist rail matches the home feed.
