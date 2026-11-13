@@ -11,15 +11,14 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 
 ## [Unreleased]
 
-### Fixed
-- **Staging / Render build:** `postinstall` prisma generate no longer fails with `prisma: Permission denied`. Runs via `node ./node_modules/prisma/build/index.js generate`. Node engine pinned to **20.x** for stable deploys.
-
 ### Added
+- **Personalized email sender identities:** centralized config (`emailSenderIdentities.js`) + `sendEmail({ senderType })`. Welcome shows **Richard from KRE8**; password reset **KRE8 Security**; newsletters **KRE8**; contact form **KRE8 Support**. Same verified mailbox (`newsletter@mail.kre8.ng`). Docs: `backend/docs/EMAIL_SENDER_IDENTITIES.md`.
 - **Admin Overview — Paystack balance:** live NGN balance from Paystack (`GET /api/admin/finance/reconciliation`), plus creator liability, surplus/shortfall coverage check, and lifetime commission. Neo-brutalist cards match the existing Overview stats. Refresh control on the section.
 - **Global desktop sidebar** for authenticated users on app pages (Home, Search, Create, Wallet, Library, Profile, Admin). Neo-brutalist rail matches the home feed.
 - Desktop top **Navbar is hidden** when the sidebar is shown (guests still get Login / Sign up on public pages).
 
 ### Fixed
+- **Staging / Render build:** `postinstall` prisma generate no longer fails with `prisma: Permission denied`. Runs via `node ./node_modules/prisma/build/index.js generate`. Node engine pinned to **20.x** for stable deploys.
 - **Create Drop queued files:** selecting a video/audio no longer shows a false **“Something went wrong”**. Queued items show **Ready · size · publishes when you press Publish** until upload starts.
 - **Bank modal on network error:** if `getSavedBank` / bank list fails, the modal shows a clear error and **Try again**. × can close the modal on load errors (still blocked only when the user truly has no bank). Banner on the form matches this.
 - **Orphan draft Drops:** lifecycle job purges `status=draft` rows older than **48 hours** (batch of 40), including assets / likes / interactions / events. Runs with the existing throttled feed lifecycle (about once per minute when traffic hits list endpoints).
@@ -155,6 +154,7 @@ See prior entries for auto-payouts, SEO, profile viewer, performance, and remova
 | Upload progress | Queued = ready; live upload shows bar / ETA |
 | Upload max size | 200 MB (frontend + backend aligned) |
 | Newsletter unsubscribe | `kre8.ng/unsubscribe?email=…` |
+| Email From | Category-based display names; mailbox `newsletter@mail.kre8.ng` |
 | Desktop nav | Global sidebar for signed-in users (incl. admin app); top navbar for guests |
 | Toasts | Same look; wording by audience |
 | Sitemap | `https://kre8.ng/sitemap.xml` |
