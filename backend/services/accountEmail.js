@@ -63,7 +63,8 @@ async function sendAccountCreatedEmail(user) {
   return sendSingleEmail(
     user.email,
     'Welcome to KRE8 — Create. Share. Earn.',
-    html
+    html,
+    { senderType: 'welcome' }
   );
 }
 
@@ -100,7 +101,9 @@ async function sendPasswordResetEmail(user, resetUrl) {
     title: 'Reset your KRE8 password',
   });
 
-  return sendSingleEmail(user.email, 'Reset your KRE8 password', html);
+  return sendSingleEmail(user.email, 'Reset your KRE8 password', html, {
+    senderType: 'security',
+  });
 }
 
 function sendPasswordResetEmailSafe(user, resetUrl) {
