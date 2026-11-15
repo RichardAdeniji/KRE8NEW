@@ -15,7 +15,6 @@ import AuthPage from './pages/AuthPage';
 import RequireProfile from './components/RequireProfile';
 import RequireStaff from './components/RequireStaff';
 import RequireAuth from './components/RequireAuth';
-import Navbar from './components/Navbar';
 import DesktopSidebar from './components/DesktopSidebar';
 import BottomNav from './components/BottomNav';
 import InstallPrompt from './components/InstallPrompt';
@@ -28,6 +27,8 @@ import {
   DEFAULT_TITLE,
   DEFAULT_DESCRIPTION,
   DEFAULT_OG_IMAGE,
+  OG_IMAGE_WIDTH,
+  OG_IMAGE_HEIGHT,
   SITE_URL,
   TWITTER_HANDLE,
 } from './seo/siteSeo';
@@ -103,14 +104,6 @@ const AuthModeRedirect = ({ mode }) => {
   return <Navigate to={loginPath(params.get('next'), mode)} replace />;
 };
 
-function isProfilePath(pathname) {
-  return (
-    pathname === '/profile' ||
-    pathname.startsWith('/profile/') ||
-    pathname.startsWith('/p/')
-  );
-}
-
 function useIsDesktop() {
   const [isDesktop, setIsDesktop] = React.useState(
     typeof window !== 'undefined' ? window.innerWidth >= 768 : false
@@ -155,44 +148,6 @@ const ConditionalDesktopSidebar = () => {
   return <DesktopSidebar />;
 };
 
-const ConditionalNavbar = () => {
-  const { pathname } = useLocation();
-  const { isAuthenticated, loading } = useUser();
-  const isDesktop = useIsDesktop();
-  const isMobile = !isDesktop;
-
-  if (isDesktop && !loading && isAuthenticated && !isSidebarExcluded(pathname)) {
-    return null;
-  }
-
-  if (pathname === '/') return null;
-  const noNavbarPrefixes = [
-    '/auth',
-    '/login',
-    '/signup',
-    '/register',
-    '/forgot-password',
-    '/reset-password',
-    '/complete-profile',
-    '/choose-type',
-    '/admin/login',
-    '/admin/signup',
-    '/admin/dashboard',
-    '/admin/drop-sales',
-    '/home',
-    '/unsubscribe',
-  ];
-  if (noNavbarPrefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
-    return null;
-  }
-  if (pathname.startsWith('/admin/') && isDesktop && isAuthenticated) {
-    return null;
-  }
-  if (isMobile && isProfilePath(pathname)) return null;
-  if (!loading && isAuthenticated && isMobile) return null;
-  return <Navbar />;
-};
-
 const ConditionalBottomNav = () => {
   const { pathname } = useLocation();
   const { isAuthenticated, loading } = useUser();
@@ -230,8 +185,6 @@ const ConditionalFooter = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
   if (pathname === '/') return null;
-  // Hide footer on app chrome / auth; keep it on public company + legal pages
-  // so the Legal column is reachable (terms, privacy, /legal hub, about, contact).
   const noFooterPages = [
     '/login', '/signup', '/register', '/auth', '/forgot-password', '/reset-password',
     '/complete-profile', '/choose-type', '/auth/callback', '/admin/login', '/admin/signup',
@@ -294,6 +247,8 @@ function App() {
         <meta property="og:description" content={DEFAULT_DESCRIPTION} />
         <meta property="og:url" content={`${SITE_URL}/`} />
         <meta property="og:image" content={DEFAULT_OG_IMAGE} />
+        <meta property="og:image:width" content={String(OG_IMAGE_WIDTH)} />
+        <meta property="og:image:height" content={String(OG_IMAGE_HEIGHT)} />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:site" content={TWITTER_HANDLE} />
         <meta name="twitter:title" content={DEFAULT_TITLE} />
@@ -309,7 +264,6 @@ function App() {
               <ScrollToTop />
               <ToastAudienceSync />
               <ConditionalDesktopSidebar />
-              <ConditionalNavbar />
               <RequireProfile>
               <Suspense fallback={<RouteFallback />}>
               <Routes>
