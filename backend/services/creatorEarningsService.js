@@ -2,9 +2,6 @@
  * KRE8 Drops — Creator earnings & sales helpers
  */
 
-/**
- * Get or create the balance row for a creator.
- */
 async function getOrCreateBalance(prisma, creatorId) {
   let balance = await prisma.creatorBalance.findUnique({
     where: { creatorId },
@@ -24,44 +21,53 @@ async function getOrCreateBalance(prisma, creatorId) {
   return balance;
 }
 
-/**
- * Earnings overview for a creator.
- */
 async function getEarningsOverview(prisma, creatorId) {
   const balance = await getOrCreateBalance(prisma, creatorId);
 
-  // Aggregate from ledger for sanity check / display
-  const salesAgg = await prisma.dropTransaction.aggregate({
-    where: {
-      purchase: {
-        drop: { creatorId },
-        paymentStatus: 'success',
+  const [salesAgg, refundedCount, bank, lastPayout, openPayout] = await Promise.all([
+    prisma.dropTransaction.aggregate({
+      where: {
+        purchase: {
+          drop: { creatorId },
+          paymentStatus: 'success',
+        },
       },
-    },
-    _sum: {
-      grossAmount: true,
-      commissionAmount: true,
-      creatorNet: true,
-      processingFee: true,
-    },
-    _count: true,
-  });
+      _sum: {
+        grossAmount: true,
+        commissionAmount: true,
+        creatorNet: true,
+        processingFee: true,
+      },
+      _count: true,
+    }),
+    prisma.dropPurchase.count({
+      where: {
+        drop: { creatorId },
+        paymentStatus: 'refunded',
+      },
+    }),
+    prisma.creatorBankAccount.findUnique({ where: { creatorId } }),
+    prisma.creatorPayout.findFirst({
+      where: { creatorId },
+      orderBy: { createdAt: 'desc' },
+    }),
+    prisma.creatorPayout.findFirst({
+      where: { creatorId, status: { in: ['pending', 'processing'] } },
+      orderBy: { createdAt: 'desc' },
+    }),
+  ]);
 
-  const refundedCount = await prisma.dropPurchase.count({
-    where: {
-      drop: { creatorId },
-      paymentStatus: 'refunded',
-    },
-  });
+  const payoutReady = !!(bank && bank.isVerified && bank.paystackRecipientCode);
 
   return {
     success: true,
+    mode: 'instant',
     balance: {
       pendingBalance: balance.pendingBalance,
       availableBalance: balance.availableBalance,
       paidBalance: balance.paidBalance,
-      // convenience totals in kobo
-      totalEarned: balance.pendingBalance + balance.availableBalance + balance.paidBalance,
+      totalEarned:
+        balance.pendingBalance + balance.availableBalance + balance.paidBalance,
     },
     lifetime: {
       salesCount: salesAgg._count || 0,
@@ -71,13 +77,39 @@ async function getEarningsOverview(prisma, creatorId) {
       creatorNet: salesAgg._sum.creatorNet || 0,
       refundedCount,
     },
+    bank: bank
+      ? {
+          bankName: bank.bankName,
+          accountName: bank.accountName,
+          accountNumberMasked: bank.accountNumber
+            ? `****${String(bank.accountNumber).slice(-4)}`
+            : null,
+          isVerified: bank.isVerified,
+          payoutReady,
+        }
+      : null,
+    lastPayout: lastPayout
+      ? {
+          id: lastPayout.id,
+          amount: lastPayout.amount,
+          status: lastPayout.status,
+          failureReason: lastPayout.failureReason,
+          createdAt: lastPayout.createdAt,
+          processedAt: lastPayout.processedAt,
+        }
+      : null,
+    openPayout: openPayout
+      ? {
+          id: openPayout.id,
+          amount: openPayout.amount,
+          status: openPayout.status,
+          createdAt: openPayout.createdAt,
+        }
+      : null,
     currency: 'NGN',
   };
 }
 
-/**
- * Paginated sales list for a creator.
- */
 async function listCreatorSales(prisma, creatorId, { page = 1, limit = 20, dropId } = {}) {
   const skip = (page - 1) * limit;
 
@@ -143,9 +175,6 @@ async function listCreatorSales(prisma, creatorId, { page = 1, limit = 20, dropI
   };
 }
 
-/**
- * Per-drop sales summary for a creator.
- */
 async function getSalesSummaryByDrop(prisma, creatorId) {
   const drops = await prisma.drop.findMany({
     where: { creatorId },
@@ -168,7 +197,6 @@ async function getSalesSummaryByDrop(prisma, creatorId) {
     orderBy: { createdAt: 'desc' },
   });
 
-  // Attach net earnings per drop from ledger
   const dropIds = drops.map((d) => d.id);
   const nets = await prisma.dropTransaction.groupBy({
     by: ['purchaseId'],
@@ -185,7 +213,6 @@ async function getSalesSummaryByDrop(prisma, creatorId) {
     },
   });
 
-  // Map purchaseId → dropId
   const purchases = await prisma.dropPurchase.findMany({
     where: {
       dropId: { in: dropIds },
