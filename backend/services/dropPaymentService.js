@@ -18,7 +18,6 @@ const { hasEntitlement, fulfillSuccessfulPayment } = require('./entitlementServi
 const { feeBreakdown } = require('../utils/paystackFees');
 
 const PAYSTACK_BASE = 'https://api.paystack.co';
-/** Pending purchases that never complete are marked failed after this window. */
 const PENDING_TTL_MS = 5 * 60 * 1000;
 
 function getSecretKey() {
@@ -296,41 +295,31 @@ async function processSuccessfulCharge(prisma, {
   });
 }
 
+async function findPayoutByTransferData(prisma, data) {
+  const refs = [
+    data.reference,
+    data.transfer_code,
+    data.transfer_code && String(data.transfer_code),
+  ].filter(Boolean);
+
+  for (const ref of refs) {
+    const row = await prisma.creatorPayout.findFirst({
+      where: { providerReference: String(ref) },
+    });
+    if (row) return row;
+  }
+  return null;
+}
+
 /**
  * Update CreatorPayout from Paystack transfer.* webhooks.
- * Reference is the one we set when initiating the transfer (kre8_sale_* or kre8_po_*).
+ * Matches on our transfer reference (kre8_po_*) or Paystack transfer_code once saved.
  */
 async function handleTransferWebhook(prisma, event, data) {
-  const reference = data.reference || data.transfer_code;
-  if (!reference) {
-    return { success: true, message: 'Transfer event without reference — ignored' };
-  }
-
-  const payout = await prisma.creatorPayout.findFirst({
-    where: {
-      OR: [
-        { providerReference: reference },
-        { providerReference: data.transfer_code || undefined },
-        { providerReference: data.reference || undefined },
-      ].filter((c) => c.providerReference),
-    },
-  });
-
-  // Fallback: Paystack sometimes returns our reference only on data.reference
-  let row = payout;
-  if (!row && data.reference) {
-    row = await prisma.creatorPayout.findFirst({
-      where: { providerReference: data.reference },
-    });
-  }
-  if (!row && data.transfer_code) {
-    row = await prisma.creatorPayout.findFirst({
-      where: { providerReference: data.transfer_code },
-    });
-  }
+  const row = await findPayoutByTransferData(prisma, data || {});
 
   if (!row) {
-    console.warn('Transfer webhook: no CreatorPayout for', reference, event);
+    console.warn('Transfer webhook: no CreatorPayout for', data?.reference, data?.transfer_code, event);
     return { success: true, message: 'No matching payout record' };
   }
 
@@ -346,14 +335,13 @@ async function handleTransferWebhook(prisma, event, data) {
         where: { id: row.id },
         data: {
           status: 'paid',
-          providerReference: data.transfer_code || data.reference || row.providerReference,
+          providerReference:
+            data.transfer_code || data.reference || row.providerReference,
           processedAt: new Date(),
           failureReason: null,
         },
       });
 
-      // If still processing, funds were already decremented from available;
-      // move into paidBalance only once.
       if (current.status === 'processing' || current.status === 'pending') {
         await tx.creatorBalance.update({
           where: { creatorId: row.creatorId },
@@ -365,7 +353,7 @@ async function handleTransferWebhook(prisma, event, data) {
   }
 
   if (event === 'transfer.failed' || event === 'transfer.reversed') {
-    if (row.status === 'failed') {
+    if (row.status === 'failed' && event === 'transfer.failed') {
       return { success: true, message: 'Payout already failed', alreadyProcessed: true };
     }
     const reason =
@@ -376,9 +364,9 @@ async function handleTransferWebhook(prisma, event, data) {
 
     await prisma.$transaction(async (tx) => {
       const current = await tx.creatorPayout.findUnique({ where: { id: row.id } });
-      if (!current || current.status === 'failed') return;
-      if (current.status === 'paid' && event === 'transfer.failed') {
-        // rare: was paid then failed — reverse paidBalance and restore available
+      if (!current) return;
+
+      if (current.status === 'paid') {
         await tx.creatorPayout.update({
           where: { id: row.id },
           data: {
@@ -397,6 +385,8 @@ async function handleTransferWebhook(prisma, event, data) {
         return;
       }
 
+      if (current.status === 'failed') return;
+
       await tx.creatorPayout.update({
         where: { id: row.id },
         data: {
@@ -406,7 +396,6 @@ async function handleTransferWebhook(prisma, event, data) {
         },
       });
 
-      // Return funds that were locked from available when transfer was initiated
       if (current.status === 'processing' || current.status === 'pending') {
         await tx.creatorBalance.update({
           where: { creatorId: row.creatorId },
