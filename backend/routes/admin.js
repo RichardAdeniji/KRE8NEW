@@ -8,6 +8,11 @@ const {
   NEWSLETTER_AUDIENCES,
 } = require('../services/emailService');
 const { identityFromStaffUser, formatFrom } = require('../services/emailSenderIdentities');
+const {
+  getPayoutDashboard,
+  retryFailedPayout,
+  adminPayoutCreator,
+} = require('../services/adminPayoutService');
 const prisma = new PrismaClient();
 
 const ALLOWED_AUDIENCES = Array.isArray(NEWSLETTER_AUDIENCES)
@@ -48,7 +53,47 @@ router.get('/finance/reconciliation', async (req, res) => {
   }
 });
 
-/** Load fullName / username / email for "{Name} from KRE8" From line. */
+/** Instant creator payouts — dashboard */
+router.get('/payouts', async (req, res) => {
+  try {
+    const data = await getPayoutDashboard(prisma);
+    res.json(data);
+  } catch (error) {
+    console.error('Admin payouts dashboard error:', error);
+    res.status(500).json({ success: false, message: 'Failed to load payouts' });
+  }
+});
+
+/** Retry a failed transfer (new Paystack reference; balance must still be available) */
+router.post('/payouts/:payoutId/retry', async (req, res) => {
+  try {
+    const adminId = req.user?.id || req.user?.userId;
+    const result = await retryFailedPayout(prisma, req.params.payoutId, { adminId });
+    if (!result.success) {
+      return res.status(result.status || 400).json(result);
+    }
+    res.json(result);
+  } catch (error) {
+    console.error('Admin payout retry error:', error);
+    res.status(500).json({ success: false, message: 'Retry failed' });
+  }
+});
+
+/** Pay out a creator's full available balance now */
+router.post('/payouts/creator/:creatorId', async (req, res) => {
+  try {
+    const adminId = req.user?.id || req.user?.userId;
+    const result = await adminPayoutCreator(prisma, req.params.creatorId, { adminId });
+    if (!result.success) {
+      return res.status(result.status || 400).json(result);
+    }
+    res.json(result);
+  } catch (error) {
+    console.error('Admin creator payout error:', error);
+    res.status(500).json({ success: false, message: 'Payout failed' });
+  }
+});
+
 async function resolveStaffSenderProfile(req) {
   const senderId = req.user?.id || req.user?.userId || null;
   const jwtEmail = req.user?.email || null;
