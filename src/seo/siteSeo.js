@@ -1,18 +1,24 @@
 /**
  * Central SEO configuration for KRE8.
  * Keep facts verified only — no invented registration numbers, phones, or awards.
+ *
+ * Homepage Open Graph tags also live in public/index.html so social crawlers
+ * (WhatsApp, Facebook, X, Discord, Telegram) see them without running JS.
  */
 
 export const SITE_URL = 'https://kre8.ng';
 export const SITE_NAME = 'KRE8';
 export const SITE_ALT_NAME = 'KRE8 Nigeria';
 
-export const DEFAULT_TITLE = 'KRE8 — Create Value. Sell It. Earn From It.';
+export const DEFAULT_TITLE = 'KRE8 — Create. Share. Get Paid.';
 export const DEFAULT_DESCRIPTION =
-  'KRE8 helps creators turn their creativity into income. Sell exclusive music, videos and digital content directly to your audience. Create value, sell it and earn from it.';
+  'Your talent deserves to pay you. Discover KRE8, the platform helping creators turn their content, skills and creativity into income.';
 
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.jpg`;
+/** Share image = brand logo (public/Logo.png). */
 export const LOGO_URL = `${SITE_URL}/Logo.png`;
+export const DEFAULT_OG_IMAGE = LOGO_URL;
+export const OG_IMAGE_WIDTH = 1747;
+export const OG_IMAGE_HEIGHT = 730;
 
 export const TWITTER_HANDLE = '@usekre8';
 
@@ -37,7 +43,7 @@ export const ORGANIZATION_SCHEMA = {
     contentUrl: LOGO_URL,
   },
   description:
-    'KRE8 is a Nigerian creator monetization platform. Creators publish exclusive music, videos and digital content as Drops and earn directly from their audience.',
+    'KRE8 is a Nigerian creator marketplace. Creators publish Drops (audio or video), share links with fans, get discovered on the feed, and earn via Paystack unlocks.',
   foundingLocation: {
     '@type': 'Place',
     name: 'Abuja, Nigeria',
