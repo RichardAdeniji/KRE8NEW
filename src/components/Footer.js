@@ -33,7 +33,7 @@ const Footer = () => {
                 <img src={LOGO_SRC} alt="" className="footer-logo-img" />
               </span>
             </Link>
-            <p className="footer-tagline">Create. Share. Get Paid.</p>
+            <p className="footer-tagline">Create. Share. Earn.</p>
           </div>
 
           <nav className="footer-nav-col" aria-label="Explore">
