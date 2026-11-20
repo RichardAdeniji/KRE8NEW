@@ -99,7 +99,7 @@ const Homepage = React.memo(() => {
               <div className="homepage-stats">
                 <span className="homepage-stat">Your talent deserves to pay you</span>
                 <span className="homepage-stat-separator" aria-hidden="true">·</span>
-                <span className="homepage-stat">Create. Share. Get Paid.</span>
+                <span className="homepage-stat">Create. Share. Earn.</span>
               </div>
             </div>
 
