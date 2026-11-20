@@ -63,15 +63,9 @@ const Landing = () => {
             kre<b>8</b>
           </Link>
           <ul>
-            <li>
-              <a href="#how">How it works</a>
-            </li>
-            <li>
-              <a href="#fans">For fans</a>
-            </li>
-            <li>
-              <a href="#join">Join Kre8</a>
-            </li>
+            <li><a href="#how">How it works</a></li>
+            <li><a href="#fans">For fans</a></li>
+            <li><a href="#join">Join Kre8</a></li>
           </ul>
           <Link className="btn pri" to="/auth?mode=signup" style={{ padding: '10px 22px', fontSize: 16 }}>
             Start earning
@@ -91,33 +85,21 @@ const Landing = () => {
               drops, so your fans can finally support you.
             </p>
             <div className="ctas">
-              <Link className="btn pri" to="/auth?mode=signup">
-                Start earning →
-              </Link>
-              <a className="btn sec" href="#fans">
-                I’m a fan →
-              </a>
+              <Link className="btn pri" to="/auth?mode=signup">Start earning →</Link>
+              <a className="btn sec" href="#fans">I’m a fan →</a>
             </div>
             <p className="note">Free to join · Paid in naira · Bank or wallet payouts</p>
           </div>
           <div className="stack" aria-hidden="true">
             <svg className="burst" width="130" height="130" viewBox="0 0 160 160">
               <polygon points={burstPoints} fill="#31C48D" stroke="#1A1A1A" strokeWidth="3" />
-              <text x="80" y="87" textAnchor="middle" fill="#1A1A1A">
-                Creators
-              </text>
-              <text x="80" y="108" textAnchor="middle" fill="#1A1A1A">
-                first
-              </text>
+              <text x="80" y="87" textAnchor="middle" fill="#1A1A1A">Creators</text>
+              <text x="80" y="108" textAnchor="middle" fill="#1A1A1A">first</text>
             </svg>
             <div className="fcard a">
               <small>Your audience</small>
               <h4>Already watching</h4>
-              <div className="faces">
-                <i />
-                <i />
-                <i />
-              </div>
+              <div className="faces"><i /><i /><i /></div>
             </div>
             <div className="fcard b">
               <small>Your earnings</small>
@@ -162,49 +144,23 @@ const Landing = () => {
         <div className="wrap calc">
           <div>
             <span className="eyebrow">The ₦5 lever</span>
-            <h2>
-              Small price. <span className="g">Big reach.</span>
-            </h2>
+            <h2>Small price. <span className="g">Big reach.</span></h2>
             <p className="lead">
               Nobody will miss ₦5. But if a million fans pay it, that’s ₦5 million. Use the sliders to
               see what your numbers could look like.
             </p>
             <div className="cmp">
-              <div className="row">
-                <span>1M views on TikTok</span>
-                <b>₦0</b>
-              </div>
-              <div className="row hi">
-                <span>1M paid views on Kre8</span>
-                <b>{formatNaira(total)}</b>
-              </div>
+              <div className="row"><span>1M views on TikTok</span><b>₦0</b></div>
+              <div className="row hi"><span>1M paid views on Kre8</span><b>{formatNaira(total)}</b></div>
             </div>
           </div>
           <div className="panel">
             <label htmlFor="lp-u">
               Paid unlocks this month <span>{Number(unlocks).toLocaleString('en-NG')}</span>
             </label>
-            <input
-              id="lp-u"
-              type="range"
-              min={1000}
-              max={1000000}
-              step={1000}
-              value={unlocks}
-              onChange={(e) => setUnlocks(Number(e.target.value))}
-            />
-            <label htmlFor="lp-p">
-              Price per unlock <span>{formatNaira(price)}</span>
-            </label>
-            <input
-              id="lp-p"
-              type="range"
-              min={5}
-              max={500}
-              step={5}
-              value={price}
-              onChange={(e) => setPrice(Number(e.target.value))}
-            />
+            <input id="lp-u" type="range" min={1000} max={1000000} step={1000} value={unlocks} onChange={(e) => setUnlocks(Number(e.target.value))} />
+            <label htmlFor="lp-p">Price per unlock <span>{formatNaira(price)}</span></label>
+            <input id="lp-p" type="range" min={5} max={500} step={5} value={price} onChange={(e) => setPrice(Number(e.target.value))} />
             <p style={{ marginTop: 28, fontWeight: 600 }}>What fans would pay</p>
             <div className="total">{formatNaira(total)}</div>
             <p className="fine">
@@ -218,30 +174,12 @@ const Landing = () => {
       <section style={{ paddingTop: 0 }}>
         <div className="wrap">
           <span className="eyebrow">Ways to earn</span>
-          <h2>
-            One app. <span className="g">Four paydays.</span>
-          </h2>
+          <h2>One app. <span className="g">Four paydays.</span></h2>
           <div className="four">
-            <div className="pay">
-              <div className="ic">↓</div>
-              <h3>Drops</h3>
-              <p>Paid unlocks for full videos, early releases and behind-the-scenes.</p>
-            </div>
-            <div className="pay">
-              <div className="ic">♥</div>
-              <h3>Tips</h3>
-              <p>Fans can tip any video in one tap, whenever they want to show love.</p>
-            </div>
-            <div className="pay">
-              <div className="ic">↻</div>
-              <h3>Subs</h3>
-              <p>Monthly support from your day ones. You set the price.</p>
-            </div>
-            <div className="pay">
-              <div className="ic">✉</div>
-              <h3>Paid DMs</h3>
-              <p>Fans pay to talk to you directly, because your time has value.</p>
-            </div>
+            <div className="pay"><div className="ic">↓</div><h3>Drops</h3><p>Paid unlocks for full videos, early releases and behind-the-scenes.</p></div>
+            <div className="pay"><div className="ic">♥</div><h3>Tips</h3><p>Fans can tip any video in one tap, whenever they want to show love.</p></div>
+            <div className="pay"><div className="ic">↻</div><h3>Subs</h3><p>Monthly support from your day ones. You set the price.</p></div>
+            <div className="pay"><div className="ic">✉</div><h3>Paid DMs</h3><p>Fans pay to talk to you directly, because your time has value.</p></div>
           </div>
         </div>
       </section>
@@ -250,9 +188,7 @@ const Landing = () => {
         <div className="wrap two">
           <div>
             <span className="eyebrow">Create on Kre8</span>
-            <h2>
-              Make it here. <span className="g">Sell it here.</span>
-            </h2>
+            <h2>Make it here. <span className="g">Sell it here.</span></h2>
             <p className="lead">
               Shoot, edit and post without switching apps. Cut your teaser for TikTok, then make the
               full video free or paid with one tap.
@@ -265,42 +201,20 @@ const Landing = () => {
             </div>
           </div>
           <div className="ccard">
-            <span
-              className="chip"
-              style={{
-                background: '#2E2E2E',
-                color: '#fff',
-                borderColor: '#2E2E2E',
-                fontSize: 14,
-                padding: '5px 14px',
-              }}
-            >
-              Locked
-            </span>
+            <span className="chip" style={{ background: '#2E2E2E', color: '#fff', borderColor: '#2E2E2E', fontSize: 14, padding: '5px 14px' }}>Locked</span>
             <div className="art">
               {WAVE_HEIGHTS.map((h, i) => (
                 <i key={i} style={{ height: h }} />
               ))}
               <div className="lock">
-                <svg
-                  width="34"
-                  height="34"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#1A1A1A"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1A1A1A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <rect x="4" y="11" width="16" height="10" rx="2" />
                   <path d="M8 11V7a4 4 0 0 1 8 0v4" />
                 </svg>
               </div>
             </div>
             <h4>Full drop</h4>
-            <Link className="btn" to="/auth?mode=signup">
-              Unlock for ₦5
-            </Link>
+            <Link className="btn" to="/auth?mode=signup">Unlock for ₦5</Link>
           </div>
         </div>
       </section>
@@ -309,9 +223,7 @@ const Landing = () => {
         <div className="wrap two">
           <div>
             <span className="eyebrow">For fans</span>
-            <h2>
-              Back the creators <span className="g">you love.</span>
-            </h2>
+            <h2>Back the creators <span className="g">you love.</span></h2>
             <p className="lead">
               Scroll for free. Unlock the full video when the preview hooks you. Most of what you pay
               goes straight to the creator, not an ad network.
@@ -320,7 +232,7 @@ const Landing = () => {
           <div className="pays">
             <div>✓ Naira debit card</div>
             <div>✓ Bank transfer</div>
-            <div>✓ Mobile money & wallets</div>
+            <div>✓ Mobile money &amp; wallets</div>
             <div>✓ Foreign cards, from London to Houston</div>
           </div>
         </div>
@@ -329,9 +241,7 @@ const Landing = () => {
       <section className="lp-payday">
         <div className="wrap two">
           <div>
-            <span className="eyebrow" style={{ background: 'var(--cream)', color: 'var(--ink)' }}>
-              Prove them wrong
-            </span>
+            <span className="eyebrow" style={{ background: 'var(--cream)', color: 'var(--ink)' }}>Prove them wrong</span>
             <h2>They said content isn’t a real job. Show them your payout.</h2>
           </div>
           <div className="alert">
@@ -348,24 +258,18 @@ const Landing = () => {
 
       <section id="join" className="lp-cta-sec">
         <div className="wrap">
-          <h2>
-            Ready to earn from <span className="g">your art?</span>
-          </h2>
+          <h2>Ready to earn from <span className="g">your art?</span></h2>
           <div className="pass">
             <small>CREATOR PASS</small>
             <h3>Welcome, creative.</h3>
             <p>Built for creatives who are ready to get paid for what they make.</p>
-            <p style={{ font: "800 20px 'Inter Tight',system-ui,sans-serif", marginTop: 14 }}>
-              Create. Share. Earn.
-            </p>
+            <p style={{ font: "800 20px 'Inter Tight',system-ui,sans-serif", marginTop: 14 }}>Create. Share. Earn.</p>
             <p style={{ font: "800 20px 'Inter Tight',system-ui,sans-serif" }}>kre8.ng</p>
             <div className="live">
               <span>NOW ONBOARDING • NOW ONBOARDING •</span>
               <span>↗</span>
             </div>
-            <Link className="btn" to="/auth?mode=signup">
-              Join us at kre8.ng →
-            </Link>
+            <Link className="btn" to="/auth?mode=signup">Join us at kre8.ng →</Link>
           </div>
         </div>
       </section>
@@ -381,17 +285,11 @@ const Landing = () => {
             </details>
             <details>
               <summary>How do I get paid?</summary>
-              <p>
-                Your earnings build up in your Kre8 wallet. You can cash out in naira to your bank
-                account whenever you like.
-              </p>
+              <p>Your earnings build up in your Kre8 wallet. You can cash out in naira to your bank account whenever you like.</p>
             </details>
             <details>
               <summary>Do I need a big following?</summary>
-              <p>
-                No. You can start with your first drop. A small, loyal audience that unlocks your
-                videos is worth more than a big one that only scrolls past.
-              </p>
+              <p>No. You can start with your first drop. A small, loyal audience that unlocks your videos is worth more than a big one that only scrolls past.</p>
             </details>
             <details>
               <summary>Can fans outside Nigeria pay me?</summary>
@@ -399,10 +297,7 @@ const Landing = () => {
             </details>
             <details>
               <summary>Who can earn on Kre8?</summary>
-              <p>
-                Anyone aged 18 or over who passes ID verification. Verification protects your money
-                and keeps your fans safe.
-              </p>
+              <p>Anyone aged 18 or over who passes ID verification. Verification protects your money and keeps your fans safe.</p>
             </details>
           </div>
         </div>
@@ -410,9 +305,7 @@ const Landing = () => {
 
       <footer className="lp-footer">
         <div className="wrap">
-          <Link className="logo" to="/">
-            kre<b>8</b>
-          </Link>
+          <Link className="logo" to="/">kre<b>8</b></Link>
           <span>Create. Share. Earn. · kre8.ng</span>
         </div>
       </footer>
