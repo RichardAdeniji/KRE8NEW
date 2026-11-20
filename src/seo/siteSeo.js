@@ -10,7 +10,7 @@ export const SITE_URL = 'https://kre8.ng';
 export const SITE_NAME = 'KRE8';
 export const SITE_ALT_NAME = 'KRE8 Nigeria';
 
-export const DEFAULT_TITLE = 'KRE8 — Create. Share. Get Paid.';
+export const DEFAULT_TITLE = 'KRE8 — Create. Share. Earn.';
 export const DEFAULT_DESCRIPTION =
   'Your talent deserves to pay you. Discover KRE8, the platform helping creators turn their content, skills and creativity into income.';
 

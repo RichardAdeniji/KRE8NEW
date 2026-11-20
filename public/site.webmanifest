@@ -1,7 +1,7 @@
 {
-  "name": "KRE8 — Create. Share. Get Paid.",
+  "name": "KRE8 — Create. Share. Earn.",
   "short_name": "KRE8",
-  "description": "Share exclusive music, videos and digital work. Get paid by the people who want it.",
+  "description": "Share exclusive music, videos and digital work. Earn from the people who want it.",
   "start_url": "/?source=pwa",
   "scope": "/",
   "id": "/",
