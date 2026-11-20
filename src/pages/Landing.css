@@ -234,6 +234,12 @@
   gap: 20px;
   margin-top: 44px;
 }
+.lp .four--single {
+  grid-template-columns: minmax(240px, 360px);
+}
+.lp .four--single .pay {
+  background: var(--bright);
+}
 .lp .pay {
   border: 3px solid var(--ink);
   border-radius: 26px;
