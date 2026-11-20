@@ -197,7 +197,6 @@ const AuthPage = () => {
       setIsLoading(false);
       return;
     }
-    // The 18+ and terms confirmations ride along to the callback so they can be recorded.
     window.location.href = buildApiUrl(isLogin ? '/auth/google' : '/auth/google?age=1&terms=1');
   };
 
@@ -285,7 +284,7 @@ const AuthPage = () => {
             <Link to="/" className="auth-logo" aria-label="KRE8 home">
               <img src="/Logo.png?v=20261029" alt="KRE8" />
             </Link>
-            <h1 className="auth-headline">Create. Share. Get Paid</h1>
+            <h1 className="auth-headline">Create. Share. Earn.</h1>
 
             <div className="auth-benefits">
               <div className="benefit-item">

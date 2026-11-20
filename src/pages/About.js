@@ -8,21 +8,21 @@ const About = () => {
   return (
     <div className="contact-page-wrapper">
       <Helmet>
-        <title>About KRE8 — Create. Share. Get Paid.</title>
+        <title>About KRE8 — Create. Share. Earn.</title>
         <meta
           name="description"
-          content="KRE8 is a creator-first marketplace in Nigeria. Publish Drops — music, video, photos, and digital work — sell to your audience, and get paid."
+          content="KRE8 is a creator-first marketplace in Nigeria. Publish Drops — music, video, photos, and digital work — sell to your audience, and earn."
         />
-        <meta property="og:title" content="About KRE8 — Create. Share. Get Paid." />
+        <meta property="og:title" content="About KRE8 — Create. Share. Earn." />
         <meta
           property="og:description"
-          content="KRE8 is a creator-first marketplace in Nigeria. Publish Drops, sell to your audience, and get paid."
+          content="KRE8 is a creator-first marketplace in Nigeria. Publish Drops, sell to your audience, and earn."
         />
         <meta property="og:url" content="https://kre8.ng/about" />
-        <meta name="twitter:title" content="About KRE8 — Create. Share. Get Paid." />
+        <meta name="twitter:title" content="About KRE8 — Create. Share. Earn." />
         <meta
           name="twitter:description"
-          content="KRE8 is a creator-first marketplace in Nigeria. Publish Drops, sell to your audience, and get paid."
+          content="KRE8 is a creator-first marketplace in Nigeria. Publish Drops, sell to your audience, and earn."
         />
       </Helmet>
       <main className="contact-main">
@@ -38,7 +38,7 @@ const About = () => {
                   it on the feed. We handle checkout and pay you out to your bank.
                 </p>
 
-                <p>Create. Share. Get Paid.</p>
+                <p>Create. Share. Earn.</p>
 
                 <p>
                   This is not a job board. It is a place to sell what you already make to the audience
