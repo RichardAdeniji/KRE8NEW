@@ -237,7 +237,7 @@ function App() {
         <meta name="description" content={DEFAULT_DESCRIPTION} />
         <meta
           name="keywords"
-          content="KRE8, Nigerian creators, content monetisation, sell digital content, music, videos, Drops, Create Share Get Paid"
+          content="KRE8, Nigerian creators, content monetisation, sell digital content, music, videos, Drops, Create Share Earn"
         />
         <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
         <meta property="og:type" content="website" />
