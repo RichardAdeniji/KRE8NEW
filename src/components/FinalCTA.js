@@ -14,16 +14,12 @@ const FinalCTA = () => {
               what you create into an opportunity to get paid.
             </p>
             <p className="cta-subtitle" style={{ marginTop: '0.5rem', fontWeight: 600 }}>
-              KRE8 — Create. Share. Get Paid.
+              KRE8 — Create. Share. Earn.
             </p>
           </div>
           <div className="cta-buttons">
-            <Link to="/auth?mode=signup" className="cta-btn cta-btn-primary">
-              Start Creating
-            </Link>
-            <Link to="/browse-creatives" className="cta-btn cta-btn-secondary">
-              Explore Creators
-            </Link>
+            <Link to="/auth?mode=signup" className="cta-btn cta-btn-primary">Start Creating</Link>
+            <Link to="/browse-creatives" className="cta-btn cta-btn-secondary">Explore Creators</Link>
           </div>
         </div>
       </div>

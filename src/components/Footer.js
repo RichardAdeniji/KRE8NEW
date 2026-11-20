@@ -33,7 +33,7 @@ const Footer = () => {
                 <img src={LOGO_SRC} alt="" className="footer-logo-img" />
               </span>
             </Link>
-            <p className="footer-tagline">Create. Share. Get Paid.</p>
+            <p className="footer-tagline">Create. Share. Earn.</p>
           </div>
 
           <nav className="footer-nav-col" aria-label="Explore">
@@ -83,47 +83,25 @@ const Footer = () => {
             <h3 className="footer-col-title">Connect</h3>
             <ul className="footer-social-list" aria-label="Contact and social links">
               <li>
-                <a
-                  href="mailto:use.kre8@gmail.com"
-                  className="footer-social-link"
-                  aria-label="Email us"
-                >
+                <a href="mailto:use.kre8@gmail.com" className="footer-social-link" aria-label="Email us">
                   <FaEnvelope aria-hidden="true" />
                   <span className="sr-only">Email</span>
                 </a>
               </li>
               <li>
-                <a
-                  href="https://instagram.com/try.kre8"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="footer-social-link"
-                  aria-label="Visit our Instagram"
-                >
+                <a href="https://instagram.com/try.kre8" target="_blank" rel="noopener noreferrer" className="footer-social-link" aria-label="Visit our Instagram">
                   <FaInstagram aria-hidden="true" />
                   <span className="sr-only">Instagram</span>
                 </a>
               </li>
               <li>
-                <a
-                  href="https://x.com/usekre8"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="footer-social-link"
-                  aria-label="Visit us on X"
-                >
+                <a href="https://x.com/usekre8" target="_blank" rel="noopener noreferrer" className="footer-social-link" aria-label="Visit us on X">
                   <FaXTwitter aria-hidden="true" />
                   <span className="sr-only">X</span>
                 </a>
               </li>
               <li>
-                <a
-                  href="https://wa.me/2347054304225"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="footer-social-link"
-                  aria-label="Chat on WhatsApp"
-                >
+                <a href="https://wa.me/2347054304225" target="_blank" rel="noopener noreferrer" className="footer-social-link" aria-label="Chat on WhatsApp">
                   <FaWhatsapp aria-hidden="true" />
                   <span className="sr-only">WhatsApp</span>
                 </a>
@@ -135,12 +113,8 @@ const Footer = () => {
         <div className="footer-bottom">
           <div className="footer-divider" aria-hidden="true" />
           <div className="footer-legal">
-            <p className="footer-copyright">
-              © {year} KRE8 by MONARCHLTD. All Rights Reserved.
-            </p>
-            <p className="footer-trademark">
-              KRE8® is a registered trademark of MONARCHLTD Limited.
-            </p>
+            <p className="footer-copyright">© {year} KRE8 by MONARCHLTD. All Rights Reserved.</p>
+            <p className="footer-trademark">KRE8® is a registered trademark of MONARCHLTD Limited.</p>
           </div>
         </div>
       </div>
