@@ -174,12 +174,13 @@ const Landing = () => {
       <section style={{ paddingTop: 0 }}>
         <div className="wrap">
           <span className="eyebrow">Ways to earn</span>
-          <h2>One app. <span className="g">Four paydays.</span></h2>
-          <div className="four">
-            <div className="pay"><div className="ic">↓</div><h3>Drops</h3><p>Paid unlocks for full videos, early releases and behind-the-scenes.</p></div>
-            <div className="pay"><div className="ic">♥</div><h3>Tips</h3><p>Fans can tip any video in one tap, whenever they want to show love.</p></div>
-            <div className="pay"><div className="ic">↻</div><h3>Subs</h3><p>Monthly support from your day ones. You set the price.</p></div>
-            <div className="pay"><div className="ic">✉</div><h3>Paid DMs</h3><p>Fans pay to talk to you directly, because your time has value.</p></div>
+          <h2>Get paid for <span className="g">Drops.</span></h2>
+          <div className="four four--single">
+            <div className="pay">
+              <div className="ic">↓</div>
+              <h3>Drops</h3>
+              <p>Paid unlocks for full videos, early releases and behind-the-scenes.</p>
+            </div>
           </div>
         </div>
       </section>
@@ -188,10 +189,10 @@ const Landing = () => {
         <div className="wrap two">
           <div>
             <span className="eyebrow">Create on Kre8</span>
-            <h2>Make it here. <span className="g">Sell it here.</span></h2>
+            <h2>Make it there. <span className="g">Sell it here.</span></h2>
             <p className="lead">
-              Shoot, edit and post without switching apps. Cut your teaser for TikTok, then make the
-              full video free or paid with one tap.
+              Shoot and edit your full post, cut your teaser for TikTok, then make the full video free
+              or paid with one tap.
             </p>
             <div className="chips">
               <span className="chip">✓ Music</span>
@@ -285,15 +286,11 @@ const Landing = () => {
             </details>
             <details>
               <summary>How do I get paid?</summary>
-              <p>Your earnings build up in your Kre8 wallet. You can cash out in naira to your bank account whenever you like.</p>
+              <p>Your earnings build up in your Kre8 wallet. And it gets paid out naira to your bank account.</p>
             </details>
             <details>
               <summary>Do I need a big following?</summary>
               <p>No. You can start with your first drop. A small, loyal audience that unlocks your videos is worth more than a big one that only scrolls past.</p>
-            </details>
-            <details>
-              <summary>Can fans outside Nigeria pay me?</summary>
-              <p>Yes. Fans abroad pay with their own cards, and you still get paid in naira.</p>
             </details>
             <details>
               <summary>Who can earn on Kre8?</summary>
