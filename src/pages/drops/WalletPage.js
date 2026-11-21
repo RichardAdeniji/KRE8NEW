@@ -207,10 +207,33 @@ const WalletPage = () => {
 
   if (authLoading || loading) {
     return (
-      <div className="drops-page wallet-page">
-        <div className="wallet-fullmsg" role="status">
-          <span className="wallet-spin" aria-hidden />
-          Loading wallet…
+      <div className="drops-page wallet-page" aria-busy="true" aria-label="Loading wallet">
+        <Helmet>
+          <title>Wallet · KRE8</title>
+        </Helmet>
+        <div className="drops-container">
+          <h1 className="drops-headline">
+            Your <span className="drops-headline-highlight">Wallet</span>
+          </h1>
+          <p className="drops-lead">Loading your balances…</p>
+          <div className="wallet-bal" role="presentation">
+            <div className="wallet-earn wallet-earn--av">
+              <div className="wallet-earn-l">Total earned</div>
+              <div className="wallet-earn-v" style={{ opacity: 0.35 }}>— —</div>
+            </div>
+            <div className="wallet-earn">
+              <div className="wallet-earn-l">Sales</div>
+              <div className="wallet-earn-v" style={{ opacity: 0.35 }}>—</div>
+            </div>
+            <div className="wallet-earn wallet-earn--life">
+              <div className="wallet-earn-l">In wallet</div>
+              <div className="wallet-earn-v" style={{ opacity: 0.35 }}>— —</div>
+            </div>
+          </div>
+          <section className="wallet-sec">
+            <h2>Bank account</h2>
+            <div className="wallet-card" style={{ minHeight: 120, opacity: 0.55 }} />
+          </section>
         </div>
       </div>
     );
