@@ -2,9 +2,8 @@
  * Opens sound on the gesture the visitor already made (sign-in, a tap, the
  * finger that starts a scroll). play() from a later effect is too late.
  *
- * Only ONE feed media element may play at a time.
- * We re-assert that on scroll/touchmove and on a short interval so React
- * role lag cannot leave a neighbor playing with sound.
+ * Only ONE feed media element may play at a time. We track it by element
+ * reference. No interval tug-of-war (that caused crackling).
  */
 
 var sessionUnlocked = false;
@@ -14,7 +13,6 @@ var feedMedia = [];
 /** @type {HTMLMediaElement|null} */
 var activeMediaEl = null;
 var primerEl = null;
-var enforceTimer = null;
 var SILENT_WAV =
   'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
@@ -84,7 +82,6 @@ export function onSessionUnlock(cb) {
 export function registerFeedMedia(el, getRole) {
   var entry = { el: el, getRole: getRole };
   feedMedia.push(entry);
-  ensureEnforceLoop();
   return function () {
     feedMedia = feedMedia.filter(function (item) {
       return item !== entry;
@@ -106,7 +103,7 @@ export function setActiveFeedMedia(el) {
 function silenceStrayFeedDomMedia(exceptEl) {
   if (typeof document === 'undefined') return;
   var nodes = document.querySelectorAll(
-    '.tt-feed video, .tt-feed audio, .tt-post video, .tt-post audio, .drop-media video, .drop-media audio'
+    '.tt-feed video, .tt-feed audio, .tt-post video, .tt-post audio'
   );
   for (var i = 0; i < nodes.length; i++) {
     var el = nodes[i];
@@ -115,10 +112,6 @@ function silenceStrayFeedDomMedia(exceptEl) {
   }
 }
 
-/**
- * Pick at most one active media element and hard-pause everything else.
- * Handles the React lag where two posts briefly both report role === 'active'.
- */
 export function silenceNonActiveFeedMedia() {
   var actives = [];
 
@@ -143,7 +136,6 @@ export function silenceNonActiveFeedMedia() {
   if (actives.length === 1) {
     keep = actives[0];
   } else if (actives.length > 1) {
-    // Prefer previously pinned element if it still claims active; else last claimant
     if (activeMediaEl && actives.indexOf(activeMediaEl) !== -1) {
       keep = activeMediaEl;
     } else {
@@ -153,33 +145,12 @@ export function silenceNonActiveFeedMedia() {
       if (actives[j] !== keep) hardPause(actives[j]);
     }
   } else if (activeMediaEl) {
-    // Nobody claims active — kill the pin too
     hardPause(activeMediaEl);
     keep = null;
   }
 
   activeMediaEl = keep;
   silenceStrayFeedDomMedia(keep);
-
-  // Extra: any media that is playing while not keep must die
-  if (typeof document !== 'undefined') {
-    var playing = document.querySelectorAll('.tt-feed video, .tt-feed audio');
-    for (var k = 0; k < playing.length; k++) {
-      var node = playing[k];
-      if (keep && node === keep) continue;
-      if (!node.paused || (node.muted === false && node.volume > 0)) {
-        hardPause(node);
-      }
-    }
-  }
-}
-
-function ensureEnforceLoop() {
-  if (enforceTimer || typeof window === 'undefined') return;
-  enforceTimer = window.setInterval(function () {
-    if (!feedMedia.length) return;
-    silenceNonActiveFeedMedia();
-  }, 200);
 }
 
 function primeSilent() {
@@ -216,6 +187,21 @@ export function primeFeedSound() {
   silenceNonActiveFeedMedia();
 
   var el = activeMediaEl;
+  if (!el) {
+    for (var i = 0; i < feedMedia.length; i++) {
+      var role = 'idle';
+      try {
+        role = feedMedia[i].getRole();
+      } catch (e) {
+        role = 'idle';
+      }
+      if (role === 'active' && feedMedia[i].el) {
+        el = feedMedia[i].el;
+        activeMediaEl = el;
+        break;
+      }
+    }
+  }
   if (!el) return;
 
   silenceStrayFeedDomMedia(el);
@@ -232,8 +218,13 @@ export function primeFeedSound() {
   }
 }
 
+var scrollSilenceTimer = null;
 function onScrollOrMove() {
-  silenceNonActiveFeedMedia();
+  if (scrollSilenceTimer) return;
+  scrollSilenceTimer = setTimeout(function () {
+    scrollSilenceTimer = null;
+    silenceNonActiveFeedMedia();
+  }, 50);
 }
 
 export function bindSoundUnlock() {
@@ -248,7 +239,6 @@ export function bindSoundUnlock() {
   window.addEventListener('click', unlock, { capture: true, passive: true });
   window.addEventListener('scroll', onScrollOrMove, { capture: true, passive: true });
   window.addEventListener('touchmove', onScrollOrMove, { capture: true, passive: true });
-  ensureEnforceLoop();
 }
 
 bindSoundUnlock();
