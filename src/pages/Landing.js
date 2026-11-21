@@ -60,7 +60,7 @@ const Landing = () => {
       <nav className="lp-nav" aria-label="Landing">
         <div className="wrap">
           <Link className="logo" to="/" aria-label="KRE8 home">
-            kre<b>8</b>
+            <img src="/Logo.png" alt="KRE8" className="logo-img" width={120} height={36} />
           </Link>
           <ul>
             <li><a href="#how">How it works</a></li>
@@ -233,7 +233,7 @@ const Landing = () => {
           <div className="pays">
             <div>✓ Naira debit card</div>
             <div>✓ Bank transfer</div>
-            <div>✓ Mobile money &amp; wallets</div>
+            <div>✓ Mobile money & wallets</div>
             <div>✓ Foreign cards, from London to Houston</div>
           </div>
         </div>
@@ -302,7 +302,9 @@ const Landing = () => {
 
       <footer className="lp-footer">
         <div className="wrap">
-          <Link className="logo" to="/">kre<b>8</b></Link>
+          <Link className="logo" to="/" aria-label="KRE8 home">
+            <img src="/Logo.png" alt="KRE8" className="logo-img logo-img--footer" width={100} height={30} />
+          </Link>
           <span>Create. Share. Earn. · kre8.ng</span>
         </div>
       </footer>
