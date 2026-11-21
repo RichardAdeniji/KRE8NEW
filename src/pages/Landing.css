@@ -204,32 +204,45 @@
   color: var(--ink);
   border: 3px solid var(--ink);
   border-radius: 20px;
-  padding: 16px 22px;
+  padding: 14px 18px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font: 700 18px "Inter Tight", system-ui, sans-serif;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
+  font: 700 15px "Inter Tight", system-ui, sans-serif;
+  white-space: nowrap;
 }
-.lp .row span,
-.lp .row b {
+.lp .row span {
+  flex: 1 1 auto;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lp .row b {
+  flex: 0 1 auto;
+  font-size: clamp(15px, 3.6vw, 22px);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 58%;
+  text-align: right;
 }
 .lp .row.hi { background: var(--bright); }
-.lp .row b { font-size: 28px; letter-spacing: -0.03em; }
 .lp .panel label {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font: 700 16px "Inter Tight", system-ui, sans-serif;
+  font: 700 15px "Inter Tight", system-ui, sans-serif;
   margin: 20px 0 8px;
   min-width: 0;
 }
 .lp .panel label span {
-  flex-shrink: 0;
+  flex-shrink: 1;
   text-align: right;
+  white-space: nowrap;
+  font-size: clamp(13px, 3.2vw, 15px);
 }
 .lp input[type=range] {
   -webkit-appearance: none;
@@ -278,12 +291,15 @@
   cursor: pointer;
 }
 .lp .total {
-  font: 800 clamp(48px, 7vw, 84px) "Inter Tight", system-ui, sans-serif;
-  letter-spacing: -0.045em;
+  font: 800 clamp(26px, 7.2vw, 52px) "Inter Tight", system-ui, sans-serif;
+  letter-spacing: -0.04em;
   color: var(--bright);
   margin: 6px 0;
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.1;
+  max-width: 100%;
 }
 .lp .fine { font-size: 14px; color: #3D3D3D; }
 .lp .panel .fine { color: #bbb; }
@@ -508,14 +524,20 @@
   .lp section { padding: 64px 0; }
   .lp .fcard { width: min(280px, 85%); }
   .lp .wrap { padding: 0 16px; }
-  .lp .panel { padding: 22px 16px; }
+  .lp .panel { padding: 20px 14px; }
   .lp .row {
-    padding: 14px 16px;
-    font-size: 16px;
+    padding: 12px 12px;
+    font-size: 13px;
   }
-  .lp .row b { font-size: 22px; }
+  .lp .row b {
+    font-size: clamp(13px, 4.2vw, 17px);
+    max-width: 62%;
+  }
+  .lp .panel label {
+    font-size: 13px;
+  }
   .lp .total {
-    font-size: clamp(36px, 12vw, 56px);
+    font-size: clamp(22px, 7.5vw, 34px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
