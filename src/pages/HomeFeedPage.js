@@ -8,6 +8,7 @@ import { fetchDrops, fetchDrop, fetchLibrary } from '../utils/dropsApi';
 import { loginPath } from '../utils/authRedirect';
 import { filterByTab } from '../utils/feedClassify';
 import { prefersReducedData } from '../utils/feedPreload';
+import { readFeedCache, writeFeedCache } from '../utils/feedCache';
 import StaffFeedView from '../components/drops/StaffFeedView';
 import './drops/drops-shared.css';
 import './HomeFeedPage.css';
@@ -79,10 +80,16 @@ const HomeFeedPage = function HomeFeedPage() {
       user.role === 'admin' ||
       user.role === 'super_admin');
 
+  var cachedBoot = useMemo(function () {
+    return readFeedCache();
+  }, []);
+
   var tabState = useState('for-you');
   var tab = tabState[0];
   var setTab = tabState[1];
-  var dropsState = useState([]);
+  var dropsState = useState(function () {
+    return (cachedBoot && cachedBoot.drops) || [];
+  });
   var drops = dropsState[0];
   var setDrops = dropsState[1];
   var pageState = useState(1);
@@ -94,7 +101,9 @@ const HomeFeedPage = function HomeFeedPage() {
   var loadingState = useState(false);
   var loading = loadingState[0];
   var setLoading = loadingState[1];
-  var initialLoadState = useState(true);
+  var initialLoadState = useState(function () {
+    return !(cachedBoot && cachedBoot.drops && cachedBoot.drops.length);
+  });
   var initialLoad = initialLoadState[0];
   var setInitialLoad = initialLoadState[1];
   var errorState = useState('');
@@ -245,10 +254,12 @@ const HomeFeedPage = function HomeFeedPage() {
           setDrops(function (prev) {
             if (!append) {
               trimRef.current = 0;
+              writeFeedCache(batch);
               return batch;
             }
             var merged = mergeUniqueById(prev, batch, activeIndexRef.current);
             trimRef.current = merged.dropped || 0;
+            writeFeedCache(merged.items);
             return merged.items;
           });
 
@@ -304,7 +315,7 @@ const HomeFeedPage = function HomeFeedPage() {
         setInitialLoad(false);
         return;
       }
-      setDrops([]);
+      // Soft refresh: keep cached drops on screen; do not wipe to empty.
       setPage(1);
       pageRef.current = 1;
       setHasMore(true);
@@ -456,7 +467,12 @@ const HomeFeedPage = function HomeFeedPage() {
   if (authLoading) {
     return (
       <div className="home-feed-page">
-        <div className="tt-empty">Loading…</div>
+        <div className="tt-shell" aria-busy="true" aria-label="Loading feed">
+          <div className="tt-feed-skeleton">
+            <div className="tt-skel-card" />
+            <div className="tt-skel-card" />
+          </div>
+        </div>
       </div>
     );
   }
