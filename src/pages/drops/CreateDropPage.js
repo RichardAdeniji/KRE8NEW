@@ -46,7 +46,6 @@ const CreateDropPage = () => {
   const [bankListOpen, setBankListOpen] = useState(false);
   const [bankLoading, setBankLoading] = useState(false);
   const [hasBankAccount, setHasBankAccount] = useState(false);
-  /** True when getSavedBank/fetchBanks failed (network) — not the same as "no bank". */
   const [bankLoadError, setBankLoadError] = useState(false);
   const [bankRefreshing, setBankRefreshing] = useState(false);
   const bankSearchRef = useRef(null);
@@ -87,15 +86,12 @@ const CreateDropPage = () => {
     try {
       const [banksRes, bankRes] = await Promise.all([fetchBanks(), getSavedBank()]);
       if (banksRes && banksRes.success) setBanks(banksRes.banks || []);
-
       if (bankRes && bankRes.success) {
         const ok = applyBankResponse(bankRes);
         if (!ok && openModalIfMissing) setShowBankModal(true);
         if (ok) setShowBankModal(false);
         return { ok: true, hasBank: ok };
       }
-
-      // API answered but not success — treat as load error (not confirmed "no bank")
       setBankLoadError(true);
       if (openModalIfMissing) setShowBankModal(true);
       return { ok: false, hasBank: false };
@@ -138,6 +134,15 @@ const CreateDropPage = () => {
       return next;
     });
   }, []);
+
+  const leaveCreatePage = useCallback(() => {
+    setShowBankModal(false);
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/home');
+    }
+  }, [navigate]);
 
   const requireBankOrBlock = () => {
     if (hasBankAccount) return true;
@@ -317,18 +322,15 @@ const CreateDropPage = () => {
               : 'Verify a Nigerian bank account before creating a Drop.'}
             {' '}
             {bankLoadError ? (
-              <button
-                type="button"
-                className="drops-btn drops-btn-primary"
-                style={{ marginLeft: 8, padding: '6px 12px' }}
-                disabled={bankRefreshing}
-                onClick={() => refreshBankStatus({ openModalIfMissing: true })}
-              >
+              <button type="button" className="drops-btn drops-btn-primary" style={{ marginLeft: 8, padding: '6px 12px' }} disabled={bankRefreshing} onClick={() => refreshBankStatus({ openModalIfMissing: true })}>
                 {bankRefreshing ? 'Checking…' : 'Try again'}
               </button>
             ) : null}
             <button type="button" className="drops-btn drops-btn-primary" style={{ marginLeft: 8, padding: '6px 12px' }} onClick={() => { setBankLoadError(false); setShowBankModal(true); }}>
               Add bank
+            </button>
+            <button type="button" className="drops-btn" style={{ marginLeft: 8, padding: '6px 12px' }} onClick={leaveCreatePage}>
+              Back
             </button>
           </div>
         )}
@@ -343,39 +345,16 @@ const CreateDropPage = () => {
             Video or audio (one file)
             <input type="file" accept="video/*,audio/*" onChange={onContentFileChange} disabled={submitting || uploading || uploadsBusy} />
             {contentFile ? (
-              <span style={{
-                display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 6,
-                padding: '8px 10px', border: '2px solid var(--color-ink, #1c1c1c)', borderRadius: 12,
-                background: 'rgba(36, 132, 79, 0.08)', fontSize: '0.85rem', fontWeight: 600,
-                color: 'var(--color-ink, #1c1c1c)',
-              }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 6, padding: '8px 10px', border: '2px solid var(--color-ink, #1c1c1c)', borderRadius: 12, background: 'rgba(36, 132, 79, 0.08)', fontSize: '0.85rem', fontWeight: 600, color: 'var(--color-ink, #1c1c1c)' }}>
                 <span aria-hidden>✓</span>
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 }}>
-                  {contentFile.name}
-                </span>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 }}>{contentFile.name}</span>
                 <span style={{ fontWeight: 500, color: 'var(--color-muted, #6B6A66)', whiteSpace: 'nowrap' }}>
-                  {contentFile.size >= 1048576
-                    ? `${(contentFile.size / 1048576).toFixed(1)} MB`
-                    : `${Math.max(1, Math.round(contentFile.size / 1024))} KB`}
+                  {contentFile.size >= 1048576 ? `${(contentFile.size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(contentFile.size / 1024))} KB`}
                 </span>
-                <button
-                  type="button"
-                  className="drops-btn"
-                  style={{ padding: '4px 10px', fontSize: '0.8rem' }}
-                  disabled={submitting || uploading || uploadsBusy}
-                  onClick={() => {
-                    setContentFile(null);
-                    setCoverFile(null);
-                    setUploads((prev) => prev.filter((u) => u.role !== 'content' && u.role !== 'cover'));
-                  }}
-                >
-                  Clear
-                </button>
+                <button type="button" className="drops-btn" style={{ padding: '4px 10px', fontSize: '0.8rem' }} disabled={submitting || uploading || uploadsBusy} onClick={() => { setContentFile(null); setCoverFile(null); setUploads((prev) => prev.filter((u) => u.role !== 'content' && u.role !== 'cover')); }}>Clear</button>
               </span>
             ) : (
-              <span style={{ fontSize: '0.8rem', color: 'var(--color-muted, #6B6A66)' }}>
-                One video or audio · up to {MAX_UPLOAD_MB} MB
-              </span>
+              <span style={{ fontSize: '0.8rem', color: 'var(--color-muted, #6B6A66)' }}>One video or audio · up to {MAX_UPLOAD_MB} MB</span>
             )}
           </label>
           {isAudio && (
@@ -386,11 +365,7 @@ const CreateDropPage = () => {
                 e.target.value = '';
                 if (f && isImageFile(f)) { setCoverFile(f); rebuildUploadList(contentFile, f, []); }
               }} disabled={submitting || uploading || uploadsBusy} />
-              {coverFile ? (
-                <span style={{ display: 'block', marginTop: 6, fontSize: '0.85rem', fontWeight: 600, color: 'var(--color-leaf, #24844F)' }}>
-                  ✓ {coverFile.name}
-                </span>
-              ) : null}
+              {coverFile ? <span style={{ display: 'block', marginTop: 6, fontSize: '0.85rem', fontWeight: 600, color: 'var(--color-leaf, #24844F)' }}>✓ {coverFile.name}</span> : null}
             </label>
           )}
           <div>
@@ -402,9 +377,7 @@ const CreateDropPage = () => {
           </div>
           {uploads.length > 0 && (
             <div style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
-              <p style={{ fontSize: '0.85rem', margin: '0 0 0.35rem', fontWeight: 600 }}>
-                {uploading || uploadsBusy ? 'Publishing…' : 'Ready to publish'}
-              </p>
+              <p style={{ fontSize: '0.85rem', margin: '0 0 0.35rem', fontWeight: 600 }}>{uploading || uploadsBusy ? 'Publishing…' : 'Ready to publish'}</p>
               <DropUploadList items={uploads} onCancel={(item) => {
                 const c = abortMapRef.current[item.id]; if (c) try { c.abort(); } catch (e) {}
                 setUploads((prev) => prev.filter((u) => u.id !== item.id));
@@ -420,27 +393,34 @@ const CreateDropPage = () => {
               }} />
             </div>
           )}
-          <div className="drops-form-actions">
+          <div className="drops-actions">
             <button type="button" className="drops-btn drops-btn-primary" disabled={submitting || uploading || uploadsBusy || !hasBankAccount} onClick={handlePublish}>
-              {uploading || uploadsBusy ? 'Uploading…' : submitting ? 'Publishing…' : 'Publish Drop'}
+              {submitting || uploading ? 'Publishing…' : 'Publish Drop'}
             </button>
           </div>
-          <p className="drops-publish-legal">By selecting Publish Drop you confirm you have the rights to sell this content on KRE8.</p>
         </div>
+        <DropUploadTray items={uploads} />
       </div>
-      <DropUploadTray items={uploads} onClick={() => formTopRef.current && formTopRef.current.scrollIntoView({ behavior: 'smooth' })} />
+
       {showBankModal && (
-        <div className="modal-overlay">
+        <div
+          className="modal-overlay"
+          role="presentation"
+          onClick={() => {
+            if (!hasBankAccount) leaveCreatePage();
+            else setShowBankModal(false);
+          }}
+        >
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2>Verify bank account</h2>
               <button
                 type="button"
                 className="modal-close"
-                aria-label="Close"
+                aria-label="Back"
                 onClick={() => {
-                  // Always allow dismiss on load error; otherwise only after bank is saved
-                  if (hasBankAccount || bankLoadError) setShowBankModal(false);
+                  if (hasBankAccount) setShowBankModal(false);
+                  else leaveCreatePage();
                 }}
               >
                 ×
@@ -449,38 +429,15 @@ const CreateDropPage = () => {
             <div className="modal-body">
               <p className="modal-description">Add a Nigerian bank account so sales can pay you automatically.</p>
               {bankLoadError ? (
-                <div
-                  role="alert"
-                  style={{
-                    marginBottom: '0.85rem',
-                    padding: '10px 12px',
-                    borderRadius: 12,
-                    border: '2px solid var(--color-ink, #1c1c1c)',
-                    background: 'rgba(255, 200, 80, 0.2)',
-                    fontSize: '0.9rem',
-                  }}
-                >
+                <div role="alert" style={{ marginBottom: '0.85rem', padding: '10px 12px', borderRadius: 12, border: '2px solid var(--color-ink, #1c1c1c)', background: 'rgba(255, 200, 80, 0.2)', fontSize: '0.9rem' }}>
                   Could not reach the server to check your bank. You can try again, or enter details below if you already know them.
                   <div style={{ marginTop: 10 }}>
-                    <button
-                      type="button"
-                      className="drops-btn drops-btn-primary"
-                      style={{ padding: '6px 12px' }}
-                      disabled={bankRefreshing}
-                      onClick={async () => {
-                        const res = await refreshBankStatus({ openModalIfMissing: false });
-                        if (res && res.hasBank) {
-                          toast.success('Bank account found');
-                        } else if (res && res.ok && !res.hasBank) {
-                          setBankLoadError(false);
-                          toast.info('No payout bank on file yet — add one below');
-                        } else {
-                          toast.error("Still can't reach the server. Try again in a moment.");
-                        }
-                      }}
-                    >
-                      {bankRefreshing ? 'Checking…' : 'Try again'}
-                    </button>
+                    <button type="button" className="drops-btn drops-btn-primary" style={{ padding: '6px 12px' }} disabled={bankRefreshing} onClick={async () => {
+                      const res = await refreshBankStatus({ openModalIfMissing: false });
+                      if (res && res.hasBank) toast.success('Bank account found');
+                      else if (res && res.ok && !res.hasBank) { setBankLoadError(false); toast.info('No payout bank on file yet — add one below'); }
+                      else toast.error("Still can't reach the server. Try again in a moment.");
+                    }}>{bankRefreshing ? 'Checking…' : 'Try again'}</button>
                   </div>
                 </div>
               ) : null}
@@ -511,6 +468,10 @@ const CreateDropPage = () => {
                   <input value={bankForm.accountName} onChange={(e) => setBankForm((f) => ({ ...f, accountName: e.target.value }))} placeholder="Filled when verified" />
                 </label>
                 <div className="bank-form-actions">
+                  <button type="button" className="drops-btn" disabled={bankLoading} onClick={() => {
+                    if (hasBankAccount) setShowBankModal(false);
+                    else leaveCreatePage();
+                  }}>Back</button>
                   <button type="button" disabled={bankLoading} onClick={async () => {
                     if (!bankForm.bankCode || !bankForm.accountNumber) { toast.error('Select a bank and enter account number'); return; }
                     setBankLoading(true);
