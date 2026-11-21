@@ -17,7 +17,7 @@
   min-height: 100vh;
 }
 .lp * { box-sizing: border-box; }
-.lp h1, .lp h2, .lp h3, .lp h4, .lp .logo {
+.lp h1, .lp h2, .lp h3, .lp h4 {
   font-family: "Inter Tight", system-ui, sans-serif;
   font-weight: 800;
   letter-spacing: -0.04em;
@@ -53,8 +53,24 @@
   justify-content: space-between;
   height: 72px;
 }
-.lp .logo { font-size: 32px; }
-.lp .logo b { color: var(--green); }
+.lp .logo {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+  flex-shrink: 0;
+}
+.lp .logo-img {
+  display: block;
+  height: 36px;
+  width: auto;
+  max-width: 140px;
+  object-fit: contain;
+  object-position: left center;
+}
+.lp .logo-img--footer {
+  height: 30px;
+  max-width: 120px;
+}
 .lp-nav ul {
   display: flex;
   gap: 28px;
@@ -525,6 +541,10 @@
   .lp .fcard { width: min(280px, 85%); }
   .lp .wrap { padding: 0 16px; }
   .lp .panel { padding: 20px 14px; }
+  .lp .logo-img {
+    height: 30px;
+    max-width: 110px;
+  }
   .lp .row {
     padding: 12px 12px;
     font-size: 13px;
