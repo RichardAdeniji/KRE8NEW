@@ -465,6 +465,40 @@
 
 .tt-aside { display: none; }
 
+/* Soft-load skeletons */
+.tt-feed-skeleton {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.tt-skel-card,
+.tt-skel-media {
+  flex: 1;
+  min-height: 40vh;
+  background: linear-gradient(90deg, #141414 0%, #1f1f1f 40%, #141414 80%);
+  background-size: 200% 100%;
+  animation: tt-shimmer 1.2s ease-in-out infinite;
+}
+.tt-post--skel .tt-skel-media {
+  position: absolute;
+  inset: 0;
+}
+.tt-skel-line {
+  height: 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  animation: tt-shimmer 1.2s ease-in-out infinite;
+  background-image: linear-gradient(90deg, rgba(255,255,255,0.08), rgba(255,255,255,0.18), rgba(255,255,255,0.08));
+  background-size: 200% 100%;
+}
+.tt-skel-line--av { width: 40%; height: 16px; }
+.tt-skel-line--title { width: 70%; height: 18px; }
+.tt-skel-line--body { width: 88%; height: 12px; }
+@keyframes tt-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
 @media (min-width: 768px) {
   .home-feed-page,
   .home-feed-page.drops-page {
