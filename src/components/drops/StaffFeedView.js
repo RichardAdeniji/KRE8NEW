@@ -30,6 +30,21 @@ function trackQuiet(payload) {
   trackDropInteraction(payload).catch(function () {});
 }
 
+function FeedSkeletonCard() {
+  return (
+    <div className="tt-post-wrap" aria-hidden>
+      <article className="tt-post tt-post--skel">
+        <div className="tt-post-media tt-skel-media" />
+        <div className="tt-post-overlay">
+          <div className="tt-skel-line tt-skel-line--av" />
+          <div className="tt-skel-line tt-skel-line--title" />
+          <div className="tt-skel-line tt-skel-line--body" />
+        </div>
+      </article>
+    </div>
+  );
+}
+
 const FeedPost = React.memo(function FeedPost({
   drop,
   user,
@@ -503,7 +518,207 @@ const DesktopAside = React.memo(function DesktopAside({ user, drops, go }) {
   );
 });
 
-// NOTE: Rest of StaffFeedView component continues below — full file restored from pre-placeholder commit with slogan updated.
-export default function StaffFeedViewPlaceholderRestore() {
-  return null;
+export default function StaffFeedView({
+  user,
+  isAdmin,
+  tab,
+  setTab,
+  visible,
+  drops,
+  initialLoad,
+  error,
+  loading,
+  feedRef,
+  sentinelRef,
+  go,
+  navigate,
+  ownedIds,
+  onActiveIndex,
+}) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const postRefs = useRef([]);
+
+  useEffect(
+    function () {
+      if (typeof onActiveIndex === 'function') onActiveIndex(activeIndex);
+    },
+    [activeIndex, onActiveIndex]
+  );
+
+  useEffect(
+    function () {
+      var root = feedRef && feedRef.current;
+      if (!root || !visible || !visible.length) return undefined;
+
+      var nodes = postRefs.current.filter(Boolean);
+      if (!nodes.length) return undefined;
+
+      var obs = new IntersectionObserver(
+        function (entries) {
+          var best = null;
+          var bestRatio = 0;
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting && entry.intersectionRatio >= bestRatio) {
+              bestRatio = entry.intersectionRatio;
+              best = entry.target;
+            }
+          });
+          if (!best) return;
+          var idx = Number(best.getAttribute('data-index'));
+          if (!Number.isNaN(idx)) setActiveIndex(idx);
+        },
+        { root: root, threshold: [0.35, 0.55, 0.75] }
+      );
+
+      nodes.forEach(function (n) {
+        obs.observe(n);
+      });
+      return function () {
+        obs.disconnect();
+      };
+    },
+    [feedRef, visible]
+  );
+
+  const warmRadius = prefersReducedData() ? 0 : 1;
+
+  return (
+    <>
+      <div className="tt-shell">
+        <div className="tt-topbar">
+          <div className="tt-tabs" role="tablist" aria-label="Feed tabs">
+            {FEED_TABS.map(function (t) {
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t.id}
+                  className={'tt-tab' + (tab === t.id ? ' tt-tab--active' : '')}
+                  onClick={function () {
+                    setTab(t.id);
+                  }}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="tt-feed" ref={feedRef}>
+          {initialLoad && (!visible || !visible.length) ? (
+            <>
+              <FeedSkeletonCard />
+              <FeedSkeletonCard />
+            </>
+          ) : null}
+
+          {!initialLoad && error && (!visible || !visible.length) ? (
+            <div className="tt-empty">
+              <p>{error}</p>
+              <button
+                type="button"
+                className="tt-btn tt-btn--primary"
+                onClick={function () {
+                  window.location.reload();
+                }}
+              >
+                Retry
+              </button>
+            </div>
+          ) : null}
+
+          {!initialLoad && !error && (!visible || !visible.length) ? (
+            <div className="tt-empty">
+              <p>No drops here yet.</p>
+              <button
+                type="button"
+                className="tt-btn tt-btn--primary"
+                onClick={function () {
+                  go('/drops/create');
+                }}
+              >
+                Create a Drop
+              </button>
+            </div>
+          ) : null}
+
+          {(visible || []).map(function (drop, index) {
+            var mediaActive = Math.abs(index - activeIndex) <= warmRadius + 1;
+            var warm = Math.abs(index - activeIndex) === 1;
+            return (
+              <div
+                className="tt-post-wrap"
+                key={drop.id}
+                data-index={index}
+                ref={function (el) {
+                  postRefs.current[index] = el;
+                }}
+              >
+                <FeedPost
+                  drop={drop}
+                  user={user}
+                  navigate={navigate}
+                  mediaActive={mediaActive}
+                  warm={warm && index !== activeIndex}
+                  ownedIds={ownedIds}
+                />
+              </div>
+            );
+          })}
+
+          <div ref={sentinelRef} className="tt-sentinel" aria-hidden />
+          {loading && visible && visible.length ? (
+            <div className="tt-loading-more">Loading more…</div>
+          ) : null}
+        </div>
+
+        <nav className="tt-bottom-nav" aria-label="Main">
+          <button type="button" className="tt-nav-item tt-nav-item--active" aria-current="page">
+            <FaHome className="tt-nav-icon" aria-hidden />
+            <span className="tt-nav-label">Home</span>
+          </button>
+          <button
+            type="button"
+            className="tt-nav-item"
+            onClick={function () {
+              go('/drops/create');
+            }}
+          >
+            <FaPlus className="tt-nav-icon" aria-hidden />
+            <span className="tt-nav-label">Create</span>
+          </button>
+          <button
+            type="button"
+            className="tt-nav-item"
+            onClick={function () {
+              go('/wallet');
+            }}
+          >
+            <FaWallet className="tt-nav-icon" aria-hidden />
+            <span className="tt-nav-label">Wallet</span>
+          </button>
+          <button
+            type="button"
+            className="tt-nav-item"
+            onClick={function () {
+              go('/profile');
+            }}
+          >
+            <span className="tt-nav-avatar" aria-hidden>
+              {user && user.profilePicture ? (
+                <img src={user.profilePicture} alt="" />
+              ) : (
+                <span className="tt-nav-avatar-fallback">{initials(user && user.fullName)}</span>
+              )}
+            </span>
+            <span className="tt-nav-label">Profile</span>
+          </button>
+        </nav>
+      </div>
+
+      <DesktopAside user={user} drops={drops || visible} go={go} />
+    </>
+  );
 }
