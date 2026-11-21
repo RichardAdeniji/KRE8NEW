@@ -1,6 +1,10 @@
 /**
  * Opens sound on the gesture the visitor already made (sign-in, a tap, the
  * finger that starts a scroll). play() from a later effect is too late.
+ *
+ * Critical: only the *active* feed media element may play with sound.
+ * Warm/idle neighbors must stay muted and paused so scroll never leaves
+ * ghost audio on another post.
  */
 
 var sessionUnlocked = false;
@@ -25,6 +29,27 @@ export function applyUnmuted(m) {
   } catch (e) {
     /* ignore */
   }
+}
+
+function applyMuted(m) {
+  if (!m) return;
+  try {
+    m.muted = true;
+    m.defaultMuted = true;
+    m.volume = 0;
+  } catch (e) {
+    /* ignore */
+  }
+}
+
+function hardPause(m) {
+  if (!m) return;
+  try {
+    m.pause();
+  } catch (e) {
+    /* ignore */
+  }
+  applyMuted(m);
 }
 
 function notifyUnlocked() {
@@ -63,6 +88,24 @@ export function registerFeedMedia(el, getRole) {
   };
 }
 
+/** Pause + mute every registered feed media that is not the active reel. */
+export function silenceNonActiveFeedMedia() {
+  for (var i = 0; i < feedMedia.length; i++) {
+    var entry = feedMedia[i];
+    var el = entry.el;
+    if (!el) continue;
+    var role = 'idle';
+    try {
+      role = entry.getRole();
+    } catch (e) {
+      role = 'idle';
+    }
+    if (role !== 'active') {
+      hardPause(el);
+    }
+  }
+}
+
 function primeSilent() {
   try {
     if (!primerEl) {
@@ -94,41 +137,37 @@ function primeSilent() {
 export function primeFeedSound() {
   notifyUnlocked();
   primeSilent();
+
+  // Always kill sound on anything that is not the centered post first.
+  silenceNonActiveFeedMedia();
+
+  var activeEntry = null;
   for (var i = 0; i < feedMedia.length; i++) {
     var entry = feedMedia[i];
-    var el = entry.el;
-    if (!el) continue;
     var role = 'idle';
     try {
       role = entry.getRole();
     } catch (e) {
       role = 'idle';
     }
-    if (role === 'idle') continue;
-    try {
-      el.playsInline = true;
-      applyUnmuted(el);
-      var pending = el.play();
-      if (role !== 'active' && pending && pending.then) {
-        (function (node, record, playPromise) {
-          playPromise
-            .then(function () {
-              if (record.getRole() !== 'active') {
-                try {
-                  node.pause();
-                } catch (err) {
-                  /* ignore */
-                }
-              }
-            })
-            .catch(function () {});
-        })(el, entry, pending);
-      } else if (pending && pending.catch) {
-        pending.catch(function () {});
-      }
-    } catch (err2) {
-      /* ignore */
+    if (role === 'active') {
+      activeEntry = entry;
+      break;
     }
+  }
+
+  if (!activeEntry || !activeEntry.el) return;
+
+  var el = activeEntry.el;
+  try {
+    el.playsInline = true;
+    applyUnmuted(el);
+    var pending = el.play();
+    if (pending && pending.catch) {
+      pending.catch(function () {});
+    }
+  } catch (err2) {
+    /* ignore */
   }
 }
 
