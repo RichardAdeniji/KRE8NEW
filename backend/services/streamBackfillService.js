@@ -14,6 +14,10 @@ function isVideoAsset(asset) {
   return false;
 }
 
+function hasStorageKey(asset) {
+  return !!(asset && asset.storageKey && String(asset.storageKey).trim());
+}
+
 async function getBackfillStats(prisma) {
   const assets = await prisma.dropAsset.findMany({
     select: {
@@ -40,7 +44,7 @@ async function getBackfillStats(prisma) {
       alreadyOnStream += 1;
       if (a.streamStatus === 'ready') ready += 1;
       else pending += 1;
-    } else if (a.storageKey) {
+    } else if (hasStorageKey(a)) {
       needsBackfill += 1;
     }
   }
@@ -76,12 +80,11 @@ async function backfillBatch(prisma, options = {}) {
   const dryRun = !!options.dryRun;
   const delayMs = Math.min(Math.max(parseInt(options.delayMs, 10) || 400, 0), 5000);
 
-  // Prisma rejects `{ not: null }` on String filters — use NOT + null equality instead.
-  // Pull a wider page, then filter videos + non-empty storageKey in JS.
+  // Do not use Prisma null filters on String fields — this Prisma version rejects them.
+  // Query by streamUid + video heuristics, then require storageKey in JS.
   const candidates = await prisma.dropAsset.findMany({
     where: {
       streamUid: null,
-      NOT: { storageKey: null },
       OR: [
         { contentType: { startsWith: 'video/' } },
         { fileName: { contains: '.mp4' } },
@@ -94,7 +97,7 @@ async function backfillBatch(prisma, options = {}) {
       ],
     },
     orderBy: { createdAt: 'asc' },
-    take: Math.max(limit * 3, 50),
+    take: Math.max(limit * 5, 100),
     select: {
       id: true,
       dropId: true,
@@ -105,10 +108,7 @@ async function backfillBatch(prisma, options = {}) {
     },
   });
 
-  const batch = candidates
-    .filter((a) => a.storageKey && String(a.storageKey).trim().length > 0)
-    .filter(isVideoAsset)
-    .slice(0, limit);
+  const batch = candidates.filter(hasStorageKey).filter(isVideoAsset).slice(0, limit);
 
   const results = [];
   let enqueued = 0;
