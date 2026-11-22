@@ -76,22 +76,25 @@ async function backfillBatch(prisma, options = {}) {
   const dryRun = !!options.dryRun;
   const delayMs = Math.min(Math.max(parseInt(options.delayMs, 10) || 400, 0), 5000);
 
+  // Prisma rejects `{ not: null }` on String filters — use NOT + null equality instead.
+  // Pull a wider page, then filter videos + non-empty storageKey in JS.
   const candidates = await prisma.dropAsset.findMany({
     where: {
       streamUid: null,
-      storageKey: { not: null },
+      NOT: { storageKey: null },
       OR: [
         { contentType: { startsWith: 'video/' } },
-        { fileName: { endsWith: '.mp4' } },
-        { fileName: { endsWith: '.mov' } },
-        { fileName: { endsWith: '.webm' } },
-        { fileName: { endsWith: '.m4v' } },
-        { fileName: { endsWith: '.mkv' } },
+        { fileName: { contains: '.mp4' } },
+        { fileName: { contains: '.mov' } },
+        { fileName: { contains: '.webm' } },
+        { fileName: { contains: '.m4v' } },
+        { fileName: { contains: '.mkv' } },
+        { fileName: { contains: '.avi' } },
         { assetType: 'video' },
       ],
     },
     orderBy: { createdAt: 'asc' },
-    take: limit,
+    take: Math.max(limit * 3, 50),
     select: {
       id: true,
       dropId: true,
@@ -102,8 +105,10 @@ async function backfillBatch(prisma, options = {}) {
     },
   });
 
-  // Extra filter for case / odd extensions
-  const batch = candidates.filter(isVideoAsset);
+  const batch = candidates
+    .filter((a) => a.storageKey && String(a.storageKey).trim().length > 0)
+    .filter(isVideoAsset)
+    .slice(0, limit);
 
   const results = [];
   let enqueued = 0;
@@ -112,7 +117,12 @@ async function backfillBatch(prisma, options = {}) {
 
   for (const asset of batch) {
     if (dryRun) {
-      results.push({ assetId: asset.id, dropId: asset.dropId, fileName: asset.fileName, action: 'would_enqueue' });
+      results.push({
+        assetId: asset.id,
+        dropId: asset.dropId,
+        fileName: asset.fileName,
+        action: 'would_enqueue',
+      });
       enqueued += 1;
       continue;
     }
