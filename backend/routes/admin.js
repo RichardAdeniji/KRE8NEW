@@ -13,6 +13,7 @@ const {
   retryFailedPayout,
   adminPayoutCreator,
 } = require('../services/adminPayoutService');
+const { getBackfillStats, backfillBatch } = require('../services/streamBackfillService');
 const prisma = new PrismaClient();
 
 const ALLOWED_AUDIENCES = Array.isArray(NEWSLETTER_AUDIENCES)
@@ -91,6 +92,38 @@ router.post('/payouts/creator/:creatorId', async (req, res) => {
   } catch (error) {
     console.error('Admin creator payout error:', error);
     res.status(500).json({ success: false, message: 'Payout failed' });
+  }
+});
+
+/** How many old videos still need Cloudflare Stream */
+router.get('/stream/backfill-status', async (req, res) => {
+  try {
+    const stats = await getBackfillStats(prisma);
+    res.json(stats);
+  } catch (error) {
+    console.error('Stream backfill status error:', error);
+    res.status(500).json({ success: false, message: 'Failed to load backfill status' });
+  }
+});
+
+/**
+ * Enqueue a batch of existing R2 videos into Cloudflare Stream.
+ * Body: { limit?: number (1-50, default 10), dryRun?: boolean }
+ * Call repeatedly until remaining is 0.
+ */
+router.post('/stream/backfill', async (req, res) => {
+  try {
+    const limit = req.body?.limit ?? req.query?.limit;
+    const dryRun = !!(req.body?.dryRun ?? req.query?.dryRun);
+    const delayMs = req.body?.delayMs ?? req.query?.delayMs;
+    const result = await backfillBatch(prisma, { limit, dryRun, delayMs });
+    if (!result.success) {
+      return res.status(result.status || 400).json(result);
+    }
+    res.json(result);
+  } catch (error) {
+    console.error('Stream backfill error:', error);
+    res.status(500).json({ success: false, message: 'Backfill failed', error: error.message });
   }
 });
 
