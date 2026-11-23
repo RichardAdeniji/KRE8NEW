@@ -7,13 +7,11 @@ import {
   FaRegHeart,
   FaShare,
   FaWallet,
-  FaSearch,
   FaChevronRight,
 } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { FEED_TABS } from '../../utils/feedClassify';
 import { initials, isFreeDrop, FeedMediaCard, resolveImagePoster } from './HomeFeedMedia';
-import { prefersReducedData } from '../../utils/feedPreload';
 import {
   trackDropInteraction,
   likeDrop,
@@ -45,14 +43,7 @@ function FeedSkeletonCard() {
   );
 }
 
-const FeedPost = React.memo(function FeedPost({
-  drop,
-  user,
-  navigate,
-  mediaActive,
-  warm,
-  ownedIds,
-}) {
+const FeedPost = React.memo(function FeedPost({ drop, user, navigate, mediaActive, ownedIds }) {
   const href = '/home?focus=' + encodeURIComponent(drop.id || drop.slug || '');
   const successPath = '/drops/' + (drop.slug || drop.id) + '/success?reference={reference}';
   const creator = drop.creator || {};
@@ -65,13 +56,9 @@ const FeedPost = React.memo(function FeedPost({
   const free = isFreeDrop(drop);
   const isOwner =
     user &&
-    (String(user.id) === String(drop.creatorId) ||
-      String(user.id) === String(creator.id));
+    (String(user.id) === String(drop.creatorId) || String(user.id) === String(creator.id));
   const playFull =
-    free ||
-    !!drop.hasAccess ||
-    isOwner ||
-    !!(ownedIds && ownedIds.has(String(drop.id)));
+    free || !!drop.hasAccess || isOwner || !!(ownedIds && ownedIds.has(String(drop.id)));
 
   const [liked, setLiked] = useState(!!drop.likedByMe);
   const [likeCount, setLikeCount] = useState(
@@ -252,15 +239,20 @@ const FeedPost = React.memo(function FeedPost({
             drop={drop}
             free={free}
             playFull={playFull}
-            warm={!!warm}
-            playing={!!mediaActive && !warm}
+            playing
             onOpen={openDrop}
             onDoubleActivate={onDoubleActivate}
           />
         ) : (
           <div className="tt-post-media-placeholder" aria-hidden>
             {placeholderPoster ? (
-              <img src={placeholderPoster} alt="" loading="lazy" decoding="async" className="tt-post-poster" />
+              <img
+                src={placeholderPoster}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="tt-post-poster"
+              />
             ) : null}
           </div>
         )}
@@ -293,12 +285,20 @@ const FeedPost = React.memo(function FeedPost({
         {profileTo ? (
           <Link to={profileTo} className="tt-creator" onClick={onProfileClick}>
             {creator.profilePicture ? (
-              <img src={creator.profilePicture} alt="" className="tt-creator-avatar" loading="lazy" decoding="async" />
+              <img
+                src={creator.profilePicture}
+                alt=""
+                className="tt-creator-avatar"
+                loading="lazy"
+                decoding="async"
+              />
             ) : (
               <span className="tt-creator-avatar tt-creator-avatar--fallback">{initials(creator.fullName)}</span>
             )}
             <div className="tt-creator-meta">
-              <span className="tt-creator-name">{creator.username ? creator.username : creator.fullName || 'Creator'}</span>
+              <span className="tt-creator-name">
+                {creator.username ? creator.username : creator.fullName || 'Creator'}
+              </span>
             </div>
           </Link>
         ) : (
@@ -313,7 +313,9 @@ const FeedPost = React.memo(function FeedPost({
           <span className="tt-caption-title">{drop.title}</span>
           {drop.description && (
             <p className="tt-caption-body">
-              {drop.description.length > 110 ? drop.description.slice(0, 110).trim() + '…' : drop.description}
+              {drop.description.length > 110
+                ? drop.description.slice(0, 110).trim() + '…'
+                : drop.description}
             </p>
           )}
         </div>
@@ -450,7 +452,6 @@ const DesktopAside = React.memo(function DesktopAside({ user, drops, go }) {
 
 export default function StaffFeedView({
   user,
-  isAdmin,
   tab,
   setTab,
   visible,
@@ -507,8 +508,6 @@ export default function StaffFeedView({
     [feedRef, visible]
   );
 
-  const warmRadius = prefersReducedData() ? 0 : 1;
-
   return (
     <>
       <div className="tt-shell">
@@ -544,7 +543,13 @@ export default function StaffFeedView({
           {!initialLoad && error && (!visible || !visible.length) ? (
             <div className="tt-empty">
               <p>{error}</p>
-              <button type="button" className="tt-btn tt-btn--primary" onClick={function () { window.location.reload(); }}>
+              <button
+                type="button"
+                className="tt-btn tt-btn--primary"
+                onClick={function () {
+                  window.location.reload();
+                }}
+              >
                 Retry
               </button>
             </div>
@@ -553,15 +558,20 @@ export default function StaffFeedView({
           {!initialLoad && !error && (!visible || !visible.length) ? (
             <div className="tt-empty">
               <p>No drops here yet.</p>
-              <button type="button" className="tt-btn tt-btn--primary" onClick={function () { go('/drops/create'); }}>
+              <button
+                type="button"
+                className="tt-btn tt-btn--primary"
+                onClick={function () {
+                  go('/drops/create');
+                }}
+              >
                 Create a Drop
               </button>
             </div>
           ) : null}
 
           {(visible || []).map(function (drop, index) {
-            var warm = warmRadius > 0 && Math.abs(index - activeIndex) <= warmRadius && index !== activeIndex;
-            var mediaActive = index === activeIndex || warm;
+            var mediaActive = index === activeIndex;
             return (
               <div
                 key={drop.id}
@@ -576,7 +586,6 @@ export default function StaffFeedView({
                   user={user}
                   navigate={navigate}
                   mediaActive={mediaActive}
-                  warm={warm}
                   ownedIds={ownedIds}
                 />
               </div>
@@ -592,15 +601,35 @@ export default function StaffFeedView({
             <FaHome className="tt-nav-icon" aria-hidden />
             <span className="tt-nav-label">Home</span>
           </button>
-          <button type="button" className="tt-nav-item" onClick={function () { go('/drops/create'); }} aria-label="Create Drop">
+          <button
+            type="button"
+            className="tt-nav-item"
+            onClick={function () {
+              go('/drops/create');
+            }}
+            aria-label="Create Drop"
+          >
             <FaPlus className="tt-nav-icon" aria-hidden />
             <span className="tt-nav-label">Create</span>
           </button>
-          <button type="button" className="tt-nav-item" onClick={function () { go('/wallet'); }} aria-label="Wallet">
+          <button
+            type="button"
+            className="tt-nav-item"
+            onClick={function () {
+              go('/wallet');
+            }}
+            aria-label="Wallet"
+          >
             <FaWallet className="tt-nav-icon" aria-hidden />
             <span className="tt-nav-label">Wallet</span>
           </button>
-          <button type="button" className="tt-nav-item" onClick={function () { go('/profile'); }}>
+          <button
+            type="button"
+            className="tt-nav-item"
+            onClick={function () {
+              go('/profile');
+            }}
+          >
             <span className="tt-nav-avatar" aria-hidden>
               {user && user.profilePicture ? (
                 <img src={user.profilePicture} alt="" />
