@@ -22,9 +22,27 @@ async function parseJson(res) {
   return data;
 }
 
+/** Normalize stream ticket into a stable client shape. */
+function normalizeStreamTicket(data) {
+  if (!data || !data.success || !data.url) return data;
+  var kind = data.protocol || data.kind || 'progressive';
+  if (kind !== 'hls' && kind !== 'progressive') {
+    kind = String(data.url).toLowerCase().indexOf('.m3u8') !== -1 ? 'hls' : 'progressive';
+  }
+  return {
+    ...data,
+    kind,
+    protocol: kind,
+    url: data.url,
+    expiresIn: data.expiresIn,
+    mediaKind: data.mediaKind,
+    previewOnly: !!data.previewOnly,
+    provider: data.provider || null,
+  };
+}
+
 const inflightDrops = new Map();
 
-/** In-memory list cache (per auth + query). Short TTL; never for private endpoints. */
 const listCache = new Map();
 const LIST_TTL_MS = 25 * 1000;
 const LIST_STALE_MS = 90 * 1000;
@@ -32,7 +50,6 @@ const MAX_LIST_CACHE = 16;
 
 function listCacheKey(paramsString) {
   const token = localStorage.getItem('kre8_token') || 'anon';
-  // Ranked feeds are user-specific — include token fragment so users never share cache
   const scope = token.slice(0, 16);
   return scope + '|' + paramsString;
 }
@@ -57,7 +74,6 @@ function setListCache(key, data) {
   }
 }
 
-/** Drop list cache after publish / mutations that affect the public feed. */
 export function invalidateDropsListCache() {
   listCache.clear();
 }
@@ -69,10 +85,6 @@ export async function fetchDrop(idOrSlug) {
   return parseJson(res);
 }
 
-/**
- * List public drops. Dedupes concurrent calls; short TTL client cache with
- * background revalidate for ranked / public pages.
- */
 export async function fetchDrops({
   page = 1,
   limit = 12,
@@ -97,7 +109,6 @@ export async function fetchDrops({
     const hit = getListCache(cacheKey);
     if (hit && hit.fresh) return hit.data;
     if (hit && !hit.fresh) {
-      // Stale-while-revalidate: return stale, refresh in background
       if (!inflightDrops.has(key)) {
         const bg = (async () => {
           try {
@@ -234,13 +245,13 @@ export async function getAssetDownloadUrl(dropId, assetId) {
 export async function getAssetStreamUrl(dropId, assetId, { signal, skipCache } = {}) {
   if (!skipCache) {
     const cached = getCachedStream(dropId, assetId);
-    if (cached) return { ...cached, fromCache: true };
+    if (cached) return { ...normalizeStreamTicket(cached), fromCache: true };
   }
   const res = await fetch(
     buildApiUrl(`/drops/${dropId}/assets/${assetId}/stream`),
     { headers: authHeaders(), signal }
   );
-  const data = await parseJson(res);
+  const data = normalizeStreamTicket(await parseJson(res));
   if (data?.success && data.url) {
     setCachedStream(dropId, assetId, data);
   }
