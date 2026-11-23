@@ -13,7 +13,11 @@ const {
   retryFailedPayout,
   adminPayoutCreator,
 } = require('../services/adminPayoutService');
-const { getBackfillStats, backfillBatch } = require('../services/streamBackfillService');
+const {
+  getBackfillStats,
+  backfillBatch,
+  syncStreamStatuses,
+} = require('../services/streamBackfillService');
 const prisma = new PrismaClient();
 
 const ALLOWED_AUDIENCES = Array.isArray(NEWSLETTER_AUDIENCES)
@@ -54,7 +58,6 @@ router.get('/finance/reconciliation', async (req, res) => {
   }
 });
 
-/** Instant creator payouts — dashboard */
 router.get('/payouts', async (req, res) => {
   try {
     const data = await getPayoutDashboard(prisma);
@@ -65,7 +68,6 @@ router.get('/payouts', async (req, res) => {
   }
 });
 
-/** Retry a failed transfer (new Paystack reference; balance must still be available) */
 router.post('/payouts/:payoutId/retry', async (req, res) => {
   try {
     const adminId = req.user?.id || req.user?.userId;
@@ -80,7 +82,6 @@ router.post('/payouts/:payoutId/retry', async (req, res) => {
   }
 });
 
-/** Pay out a creator's full available balance now */
 router.post('/payouts/creator/:creatorId', async (req, res) => {
   try {
     const adminId = req.user?.id || req.user?.userId;
@@ -95,7 +96,6 @@ router.post('/payouts/creator/:creatorId', async (req, res) => {
   }
 });
 
-/** How many old videos still need Cloudflare Stream */
 router.get('/stream/backfill-status', async (req, res) => {
   try {
     const stats = await getBackfillStats(prisma);
@@ -106,11 +106,6 @@ router.get('/stream/backfill-status', async (req, res) => {
   }
 });
 
-/**
- * Enqueue a batch of existing R2 videos into Cloudflare Stream.
- * Body: { limit?: number (1-50, default 10), dryRun?: boolean }
- * Call repeatedly until remaining is 0.
- */
 router.post('/stream/backfill', async (req, res) => {
   try {
     const limit = req.body?.limit ?? req.query?.limit;
@@ -124,6 +119,21 @@ router.post('/stream/backfill', async (req, res) => {
   } catch (error) {
     console.error('Stream backfill error:', error);
     res.status(500).json({ success: false, message: 'Backfill failed', error: error.message });
+  }
+});
+
+/** Poll Cloudflare for pending videos and mark ready when encoding finished */
+router.post('/stream/sync-status', async (req, res) => {
+  try {
+    const limit = req.body?.limit ?? req.query?.limit;
+    const result = await syncStreamStatuses(prisma, { limit });
+    if (!result.success) {
+      return res.status(result.status || 400).json(result);
+    }
+    res.json(result);
+  } catch (error) {
+    console.error('Stream sync-status error:', error);
+    res.status(500).json({ success: false, message: 'Sync failed', error: error.message });
   }
 });
 
