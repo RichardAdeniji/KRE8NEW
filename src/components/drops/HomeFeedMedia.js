@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import DropMediaPreview, { isAudioUrl, isVideoUrl } from './DropMediaPreview';
 import DropPhotoCarousel from './DropPhotoCarousel';
 import { getAssetStreamUrl } from '../../utils/dropsApi';
+import { getCachedStream } from '../../utils/feedPreload';
 import { isPhotoDrop } from '../../utils/feedClassify';
 
 function initials(name = '') {
@@ -205,8 +206,15 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
 
   const wantsStream = isActive && !photoDrop && primary?.id && (videoDrop || audioDrop);
 
-  const [streamSrc, setStreamSrc] = useState('');
-  const [playbackKind, setPlaybackKind] = useState('progressive');
+  const cached =
+    wantsStream && primary?.id ? getCachedStream(drop.id, primary.id) : null;
+
+  const [streamSrc, setStreamSrc] = useState(function () {
+    return (cached && cached.url) || '';
+  });
+  const [playbackKind, setPlaybackKind] = useState(function () {
+    return (cached && (cached.kind || cached.protocol)) || 'progressive';
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -217,8 +225,14 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
       return undefined;
     }
 
-    setStreamSrc('');
+    const hit = getCachedStream(drop.id, primary.id);
+    if (hit && hit.url) {
+      setStreamSrc(hit.url);
+      setPlaybackKind(hit.kind || hit.protocol || 'progressive');
+      return undefined;
+    }
 
+    // Keep previous poster showing; only blank if we never had a src
     getAssetStreamUrl(drop.id, primary.id)
       .then((data) => {
         if (cancelled) return;
