@@ -15,6 +15,13 @@ const { isStreamOnlyAsset, mediaKind } = require('../utils/mediaKind');
 const { getRankedFeed } = require('../services/recommendation/feedService');
 const { recordInteraction } = require('../services/recommendation/interactionService');
 const { isVideoContentType, generateThumbnail, generateThumbnailKey } = require('../services/thumbnailService');
+const {
+  isStreamConfigured,
+  enqueueFromR2Key,
+  getSignedPlayback,
+  parseWebhookPayload,
+  verifyWebhookSecret,
+} = require('../services/cloudflareStream');
 const walletRoutes = require('./walletRoutes');
 
 /** Keep in sync with frontend MAX_UPLOAD_MB (DropUploadProgress) */
@@ -38,6 +45,7 @@ function isBuyerAuthRoute(req) {
   const p = req.path || '';
   const m = req.method;
   if (m === 'POST' && p === '/webhooks/paystack') return true;
+  if (m === 'POST' && p === '/webhooks/cloudflare-stream') return true;
   if (m === 'GET' && p.startsWith('/purchases/verify/')) return true;
   if (m === 'GET' && p === '/library') return true;
   if (m === 'POST' && /\/[^/]+\/checkout$/.test(p)) return true;
@@ -52,6 +60,7 @@ function isBuyerAuthRoute(req) {
 
 router.use((req, res, next) => {
   if (req.path === '/webhooks/paystack' && req.method === 'POST') return next();
+  if (req.path === '/webhooks/cloudflare-stream' && req.method === 'POST') return next();
   authenticateToken(req, res, () => {
     if (isBuyerAuthRoute(req)) return next();
     requireDropsAccess(req, res, next);
@@ -173,6 +182,41 @@ router.post('/webhooks/paystack', async (req, res) => {
   } catch (error) {
     console.error('Paystack webhook error:', error);
     res.status(200).json({ success: false, message: 'Webhook handler error' });
+  }
+});
+
+/** Cloudflare Stream encoding notifications */
+router.post('/webhooks/cloudflare-stream', async (req, res) => {
+  try {
+    if (!verifyWebhookSecret(req)) {
+      return res.status(401).json({ success: false, message: 'Invalid webhook auth' });
+    }
+    const parsed = parseWebhookPayload(req.body);
+    if (!parsed || !parsed.uid) {
+      return res.status(200).json({ success: true, message: 'ignored' });
+    }
+    const asset = await req.prisma.dropAsset.findFirst({ where: { streamUid: parsed.uid } });
+    if (!asset) {
+      return res.status(200).json({ success: true, message: 'unknown uid' });
+    }
+    const data = {
+      streamStatus: parsed.ready ? 'ready' : parsed.state || 'processing',
+      ...(parsed.thumbnail ? { streamThumbnail: parsed.thumbnail } : {}),
+      ...(parsed.ready ? { streamReadyAt: new Date() } : {}),
+    };
+    await req.prisma.dropAsset.update({ where: { id: asset.id }, data });
+    if (parsed.ready && parsed.thumbnail && !asset.thumbnailUrl) {
+      try {
+        await req.prisma.dropAsset.update({
+          where: { id: asset.id },
+          data: { thumbnailUrl: parsed.thumbnail },
+        });
+      } catch (_) {}
+    }
+    res.status(200).json({ success: true });
+  } catch (error) {
+    console.error('Stream webhook error:', error);
+    res.status(200).json({ success: false, message: 'handler error' });
   }
 });
 
@@ -356,9 +400,46 @@ router.post('/:id/assets', upload.single('file'), async (req, res) => {
     } else if (thumbnailUrl && isVideoContentType(req.file.mimetype) && !drop.coverImage) {
       await req.prisma.drop.update({ where: { id: dropId }, data: { coverImage: thumbnailUrl } });
     }
+
+    // Fire-and-forget: copy video into Cloudflare Stream for ABR/HLS
+    let streamMeta = null;
+    if (isVideoContentType(req.file.mimetype) && isStreamConfigured()) {
+      try {
+        const enqueued = await enqueueFromR2Key(storageKey, {
+          dropId,
+          assetId: asset.id,
+          fileName: req.file.originalname,
+        });
+        if (enqueued && enqueued.uid) {
+          streamMeta = enqueued;
+          await req.prisma.dropAsset.update({
+            where: { id: asset.id },
+            data: {
+              streamUid: enqueued.uid,
+              streamStatus: enqueued.status === 'ready' ? 'ready' : 'pending',
+              ...(enqueued.thumbnail ? { streamThumbnail: enqueued.thumbnail } : {}),
+              ...(enqueued.status === 'ready' ? { streamReadyAt: new Date() } : {}),
+            },
+          });
+        }
+      } catch (streamErr) {
+        console.error('Stream enqueue non-fatal:', streamErr.message || streamErr);
+      }
+    }
+
+    const refreshed = streamMeta
+      ? await req.prisma.dropAsset.findUnique({ where: { id: asset.id } })
+      : asset;
+
     res.status(201).json({
       success: true,
-      asset: { ...asset, url: resolvedAccess === 'private' ? undefined : publicUrl, streamOnly: isStreamOnlyAsset(asset), mediaKind: mediaKind(asset) },
+      asset: {
+        ...refreshed,
+        url: resolvedAccess === 'private' ? undefined : publicUrl,
+        streamOnly: isStreamOnlyAsset(refreshed),
+        mediaKind: mediaKind(refreshed),
+        streamPending: !!(refreshed.streamUid && refreshed.streamStatus !== 'ready'),
+      },
     });
   } catch (error) {
     console.error('Upload drop asset error:', error);
@@ -391,10 +472,50 @@ router.get('/:id/assets/:assetId/stream', async (req, res) => {
         expiresIn = 180;
       }
     }
+
+    // Prefer Cloudflare Stream HLS when ready
+    if (
+      kind === 'video' &&
+      asset.streamUid &&
+      asset.streamStatus === 'ready' &&
+      isStreamConfigured()
+    ) {
+      const playback = await getSignedPlayback(asset.streamUid, expiresIn);
+      if (playback && playback.hls) {
+        return res.json({
+          success: true,
+          url: playback.hls,
+          dashUrl: playback.dash,
+          protocol: 'hls',
+          expiresIn: playback.expiresIn,
+          fileName: asset.fileName,
+          contentType: 'application/vnd.apple.mpegurl',
+          mediaKind: kind,
+          streamOnly: true,
+          allowDownload: false,
+          isFree: free,
+          previewOnly,
+          provider: 'cloudflare-stream',
+        });
+      }
+    }
+
+    // Fallback: progressive R2 signed URL
     const signedUrl = await getSignedR2Url(asset.storageKey, expiresIn);
     res.json({
-      success: true, url: signedUrl, expiresIn, fileName: asset.fileName, contentType: asset.contentType,
-      mediaKind: kind, streamOnly: true, allowDownload: false, isFree: free, previewOnly,
+      success: true,
+      url: signedUrl,
+      protocol: 'progressive',
+      expiresIn,
+      fileName: asset.fileName,
+      contentType: asset.contentType,
+      mediaKind: kind,
+      streamOnly: true,
+      allowDownload: false,
+      isFree: free,
+      previewOnly,
+      provider: 'r2',
+      streamStatus: asset.streamStatus || null,
     });
   } catch (error) {
     console.error('Stream URL error:', error);

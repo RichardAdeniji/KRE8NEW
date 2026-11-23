@@ -3,6 +3,7 @@ import DropMediaPreview, { isAudioUrl, isVideoUrl } from './DropMediaPreview';
 import DropPhotoCarousel from './DropPhotoCarousel';
 import { getAssetStreamUrl } from '../../utils/dropsApi';
 import { isPhotoDrop } from '../../utils/feedClassify';
+import { getCachedStream, markUrlVisited, preloadImage, preloadVideo } from '../../utils/feedPreload';
 
 function initials(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
@@ -198,10 +199,16 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
   const audioDrop = isAudioDrop(drop);
   const openHandler = free ? undefined : onOpen;
   const imagePoster = resolveImagePoster(drop);
-  const active = !!playing;
+  // Only the centered post may attach a real media src. Neighbors stay poster-only
+  // so they cannot start (or crackle) audio while off-screen.
+  const isActive = !!playing;
+
+  useEffect(() => {
+    if (imagePoster) preloadImage(imagePoster);
+  }, [imagePoster]);
 
   const wantsStream =
-    active &&
+    isActive &&
     !photoDrop &&
     primary?.id &&
     (videoDrop || audioDrop);
@@ -214,6 +221,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
     let cancelled = false;
 
     if (!wantsStream || !primary?.id) {
+      // Not active: drop any live src so the element cannot keep playing
       setStreamSrc('');
       setStreamKind(null);
       setStreamTried(true);
@@ -230,6 +238,10 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
         if (data?.success && data.url) {
           setStreamSrc(data.url);
           setStreamKind(data.mediaKind || primary.mediaKind);
+          markUrlVisited(data.url);
+          if (warm) {
+            /* warm is no longer given src; ignore */
+          }
         }
       })
       .catch(() => {})
@@ -240,7 +252,28 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
     return () => {
       cancelled = true;
     };
-  }, [wantsStream, drop.id, primary?.id, primary?.mediaKind]);
+  }, [wantsStream, drop.id, primary?.id, primary?.mediaKind, warm]);
+
+  // Soft-preload next post's bytes without mounting a playable element
+  useEffect(() => {
+    if (!warm || isActive || photoDrop || !primary?.id) return undefined;
+    let cancelled = false;
+    const hit = getCachedStream(drop.id, primary.id);
+    if (hit && hit.url) {
+      if (videoDrop) preloadVideo(hit.url);
+      return undefined;
+    }
+    getAssetStreamUrl(drop.id, primary.id)
+      .then((data) => {
+        if (cancelled || !data?.success || !data.url) return;
+        markUrlVisited(data.url);
+        if (videoDrop) preloadVideo(data.url);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [warm, isActive, photoDrop, videoDrop, drop.id, primary?.id]);
 
   if (photoDrop) {
     return (
@@ -255,7 +288,63 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
     );
   }
 
+  // Neighbor / inactive: poster only — no <video>/<audio> src
+  if (!isActive) {
+    return (
+      <DropMediaPreview
+        src=""
+        poster={imagePoster}
+        mediaKind={audioDrop ? 'audio' : videoDrop ? 'video' : undefined}
+        alt={drop.title}
+        price={drop.price}
+        hasAccess={playFull}
+        aspect="reel"
+        onMediaClick={openHandler}
+        onUnlockClick={openHandler}
+        onDoubleActivate={onDoubleActivate}
+        playing={false}
+        warm={!!warm}
+      />
+    );
+  }
+
   if (videoDrop) {
+    const videoSrc = streamSrc || '';
+    if (!videoSrc && !streamTried) {
+      return (
+        <DropMediaPreview
+          src=""
+          poster={imagePoster}
+          mediaKind="video"
+          alt={drop.title}
+          price={drop.price}
+          hasAccess={playFull}
+          aspect="reel"
+          onMediaClick={openHandler}
+          onUnlockClick={openHandler}
+          onDoubleActivate={onDoubleActivate}
+          playing
+        />
+      );
+    }
+    if (!videoSrc) {
+      return (
+        <DropMediaPreview
+          src=""
+          poster={imagePoster}
+          mediaKind="video"
+          alt={drop.title}
+          price={drop.price}
+          hasAccess={playFull}
+          aspect="reel"
+          onMediaClick={openHandler}
+          onUnlockClick={openHandler}
+          onDoubleActivate={onDoubleActivate}
+          playing
+        />
+      );
+    }
+
     return (
       <DropMediaPreview
         src={active && streamSrc ? streamSrc : ''}
@@ -265,7 +354,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
         price={drop.price}
         hasAccess={playFull}
         autoplayFull={free || playFull}
-        playing={active && !!streamSrc}
+        playing
         aspect="reel"
         onMediaClick={openHandler}
         onUnlockClick={openHandler}
@@ -284,7 +373,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
         price={drop.price}
         hasAccess={playFull || free}
         autoplayFull
-        playing={active && !!streamSrc}
+        playing
         aspect="reel"
         onMediaClick={openHandler}
         onUnlockClick={openHandler}
@@ -301,7 +390,8 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
       alt={drop.title}
       price={drop.price}
       hasAccess={playFull}
-      playing={false}
+      autoplayFull={audioDrop}
+      playing
       aspect="reel"
       onMediaClick={openHandler}
       onUnlockClick={openHandler}

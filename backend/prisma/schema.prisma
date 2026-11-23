@@ -368,10 +368,17 @@ model DropAsset {
   accessLevel DropAssetAccessLevel @default(private)
   sortOrder   Int                  @default(0)
   thumbnailUrl String?
+  /// Cloudflare Stream video UID (null = progressive R2 only)
+  streamUid       String?
+  /// pending | downloading | processing | ready | error
+  streamStatus    String?
+  streamThumbnail String?
+  streamReadyAt   DateTime?
   createdAt   DateTime             @default(now())
   updatedAt   DateTime             @updatedAt
   drop Drop @relation(fields: [dropId], references: [id], onDelete: Cascade)
   @@index([dropId])
+  @@index([streamUid])
   @@map("drop_assets")
 }
 

@@ -39,6 +39,7 @@ const ErrorPage = lazy(() => import('./pages/ErrorPage'));
 const AdminLogin = lazy(() => import('./pages/AdminLogin'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const AdminDropSalesPage = lazy(() => import('./pages/AdminDropSalesPage'));
+const AdminStreamPage = lazy(() => import('./pages/AdminStreamPage'));
 const TermsOfService = lazy(() => import('./pages/TermsOfService'));
 const Contact = lazy(() => import('./pages/Contact'));
 const About = lazy(() => import('./pages/About'));
@@ -188,7 +189,7 @@ const ConditionalFooter = () => {
   const noFooterPages = [
     '/login', '/signup', '/register', '/auth', '/forgot-password', '/reset-password',
     '/complete-profile', '/choose-type', '/auth/callback', '/admin/login', '/admin/signup',
-    '/admin/dashboard', '/admin/drop-sales',
+    '/admin/dashboard', '/admin/drop-sales', '/admin/stream',
     '/founders', '/browse-creatives', '/blog', '/error', '/library', '/drops', '/home', '/wallet',
     '/profile', '/p/', '/unsubscribe',
   ];
@@ -289,6 +290,7 @@ function App() {
                 <Route path="/admin/signup" element={<Navigate to="/admin/login" replace />} />
                 <Route path="/admin/dashboard" element={<AdminDashboard />} />
                 <Route path="/admin/drop-sales" element={<AdminDropSalesPage />} />
+                <Route path="/admin/stream" element={<AdminStreamPage />} />
                 <Route path="/auth/callback" element={<AuthCallback />} />
                 <Route path="/legal" element={<LegalIndex />} />
                 <Route path="/terms" element={<TermsOfService />} />

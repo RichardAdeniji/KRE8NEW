@@ -84,8 +84,8 @@
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
-  height: calc(100% - var(--tt-nav-h));
-  max-height: calc(100% - var(--tt-nav-h));
+  height: 100%;
+  max-height: 100%;
   overflow-x: hidden;
   overflow-y: scroll;
   scroll-snap-type: y mandatory;
@@ -309,12 +309,16 @@
   position: relative;
   width: 100%;
   height: 100%;
+  min-height: 100%;
   max-width: 520px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   background: #0a0a0a;
+  /* leave room for bottom nav on mobile */
+  padding-bottom: var(--tt-nav-h);
+  box-sizing: border-box;
 }
 
 @media (min-width: 520px) {
@@ -465,6 +469,40 @@
 
 .tt-aside { display: none; }
 
+/* Soft-load skeletons */
+.tt-feed-skeleton {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.tt-skel-card,
+.tt-skel-media {
+  flex: 1;
+  min-height: 40vh;
+  background: linear-gradient(90deg, #141414 0%, #1f1f1f 40%, #141414 80%);
+  background-size: 200% 100%;
+  animation: tt-shimmer 1.2s ease-in-out infinite;
+}
+.tt-post--skel .tt-skel-media {
+  position: absolute;
+  inset: 0;
+}
+.tt-skel-line {
+  height: 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  animation: tt-shimmer 1.2s ease-in-out infinite;
+  background-image: linear-gradient(90deg, rgba(255,255,255,0.08), rgba(255,255,255,0.18), rgba(255,255,255,0.08));
+  background-size: 200% 100%;
+}
+.tt-skel-line--av { width: 40%; height: 16px; }
+.tt-skel-line--title { width: 70%; height: 18px; }
+.tt-skel-line--body { width: 88%; height: 12px; }
+@keyframes tt-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
 @media (min-width: 768px) {
   .home-feed-page,
   .home-feed-page.drops-page {
@@ -472,7 +510,7 @@
     justify-content: center;
     align-items: stretch;
     gap: 48px;
-    padding: 0 24px;
+    padding: 24px;
     background: var(--color-paper, #F4F1EC);
     color: var(--color-ink, #1C1C1C);
     overflow: hidden;
@@ -482,7 +520,11 @@
     flex: 0 0 auto;
     width: 480px;
     max-width: 480px;
+    height: calc(100dvh - 48px);
+    max-height: calc(100dvh - 48px);
+    min-height: 520px;
     margin: 0;
+    padding-bottom: 0;
     background: #0a0a0a;
     border: 2px solid var(--color-ink, #1C1C1C);
     border-radius: 24px;

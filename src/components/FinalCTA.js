@@ -18,12 +18,8 @@ const FinalCTA = () => {
             </p>
           </div>
           <div className="cta-buttons">
-            <Link to="/auth?mode=signup" className="cta-btn cta-btn-primary">
-              Start Creating
-            </Link>
-            <Link to="/browse-creatives" className="cta-btn cta-btn-secondary">
-              Explore Creators
-            </Link>
+            <Link to="/auth?mode=signup" className="cta-btn cta-btn-primary">Start Creating</Link>
+            <Link to="/browse-creatives" className="cta-btn cta-btn-secondary">Explore Creators</Link>
           </div>
         </div>
       </div>

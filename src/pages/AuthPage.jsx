@@ -197,7 +197,6 @@ const AuthPage = () => {
       setIsLoading(false);
       return;
     }
-    // The 18+ and terms confirmations ride along to the callback so they can be recorded.
     window.location.href = buildApiUrl(isLogin ? '/auth/google' : '/auth/google?age=1&terms=1');
   };
 
