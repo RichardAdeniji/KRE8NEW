@@ -78,12 +78,7 @@ async function syncStreamStatuses(prisma, options = {}) {
 
   const limit = Math.min(Math.max(parseInt(options.limit, 10) || 50, 1), 100);
 
-  const pending = await prisma.dropAsset.findMany({
-    where: {
-      streamUid: { not: null },
-      NOT: { streamStatus: 'ready' },
-    },
-    take: limit,
+  const rows = await prisma.dropAsset.findMany({
     select: {
       id: true,
       streamUid: true,
@@ -92,6 +87,10 @@ async function syncStreamStatuses(prisma, options = {}) {
     },
   });
 
+  const pending = rows
+    .filter((a) => a.streamUid && String(a.streamUid).trim() && a.streamStatus !== 'ready')
+    .slice(0, limit);
+
   let checked = 0;
   let becameReady = 0;
   let stillPending = 0;
@@ -99,7 +98,6 @@ async function syncStreamStatuses(prisma, options = {}) {
   const details = [];
 
   for (const asset of pending) {
-    if (!asset.streamUid) continue;
     checked += 1;
     try {
       const live = await fetchVideoDetails(asset.streamUid);
