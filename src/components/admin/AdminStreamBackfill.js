@@ -2,14 +2,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { buildApiUrl } from '../../utils/api';
 
-/**
- * One-time-style control: show how many old videos still need Stream,
- * then process them all in batches with a single button click.
- */
 export default function AdminStreamBackfill() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [progress, setProgress] = useState(null);
 
   const authHeaders = () => ({
@@ -40,6 +37,44 @@ export default function AdminStreamBackfill() {
     loadStatus();
   }, [loadStatus]);
 
+  const syncStatus = async () => {
+    if (syncing || running) return;
+    setSyncing(true);
+    try {
+      const res = await fetch(buildApiUrl('/admin/stream/sync-status'), {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ limit: 50 }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.message || 'Could not sync status from Cloudflare');
+        return;
+      }
+      if (json.stats) setStats(json.stats);
+      else await loadStatus();
+
+      const ready = Number(json.becameReady) || 0;
+      const pending = Number(json.stillPending) || 0;
+      const errored = Number(json.errored) || 0;
+      if (ready > 0) {
+        toast.success(`${ready} video(s) now ready for HLS`);
+      } else if (errored > 0) {
+        toast.warn(`${errored} failed on Stream · ${pending} still encoding`);
+      } else {
+        toast.info(
+          pending
+            ? `Still encoding (${pending}). Check again in a few minutes.`
+            : 'Nothing pending to sync'
+        );
+      }
+    } catch (e) {
+      toast.error('Network error while syncing Stream status');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   const runAll = async () => {
     if (running) return;
     if (!stats?.streamConfigured) {
@@ -65,7 +100,7 @@ export default function AdminStreamBackfill() {
     let totalEnqueued = 0;
     let totalFailed = 0;
     let safety = 0;
-    const maxRounds = 100; // 100 × 25 = up to 2500 videos
+    const maxRounds = 100;
 
     try {
       while (safety < maxRounds) {
@@ -101,7 +136,7 @@ export default function AdminStreamBackfill() {
       toast.success(
         totalFailed
           ? `Done: ${totalEnqueued} queued, ${totalFailed} failed. You can run again for failures.`
-          : `Done: ${totalEnqueued} video(s) sent to Stream. Encoding may take a few minutes.`
+          : `Done: ${totalEnqueued} video(s) sent to Stream. Use "Sync encoding status" after a few minutes.`
       );
     } catch (e) {
       toast.error('Network error while backfilling');
@@ -125,6 +160,7 @@ export default function AdminStreamBackfill() {
   const ready = Number(stats?.ready) || 0;
   const pending = Number(stats?.pending) || 0;
   const total = Number(stats?.videoTotal) || 0;
+  const errors = Number(stats?.errorCount) || 0;
 
   return (
     <div className="admin-stream-backfill">
@@ -132,22 +168,32 @@ export default function AdminStreamBackfill() {
         <div>
           <h3 className="admin-stream-backfill__title">Cloudflare Stream</h3>
           <p className="admin-stream-backfill__desc">
-            Send existing (old) Drop videos to Stream for smoother playback. New uploads already go
-            automatically. Safe to run more than once.
+            Send existing Drop videos to Stream for smoother playback. New uploads already go
+            automatically. If ready stays at 0 after encoding, use <strong>Sync encoding status</strong>.
           </p>
         </div>
-        <button
-          type="button"
-          className="admin-primary-btn"
-          onClick={runAll}
-          disabled={running || !configured || needs <= 0}
-        >
-          {running
-            ? 'Working…'
-            : needs > 0
-              ? `Send ${needs} old video${needs === 1 ? '' : 's'} to Stream`
-              : 'All caught up'}
-        </button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="admin-ghost-btn"
+            onClick={syncStatus}
+            disabled={running || syncing || !configured || onStream <= 0}
+          >
+            {syncing ? 'Syncing…' : 'Sync encoding status'}
+          </button>
+          <button
+            type="button"
+            className="admin-primary-btn"
+            onClick={runAll}
+            disabled={running || syncing || !configured || needs <= 0}
+          >
+            {running
+              ? 'Working…'
+              : needs > 0
+                ? `Send ${needs} old video${needs === 1 ? '' : 's'} to Stream`
+                : 'All caught up'}
+          </button>
+        </div>
       </div>
 
       {!configured && (
@@ -169,6 +215,11 @@ export default function AdminStreamBackfill() {
         <span>
           <strong>{pending}</strong> encoding
         </span>
+        {errors > 0 && (
+          <span>
+            <strong>{errors}</strong> error
+          </span>
+        )}
         <span>
           <strong>{needs}</strong> still need send
         </span>
@@ -182,8 +233,8 @@ export default function AdminStreamBackfill() {
         </p>
       )}
 
-      <button type="button" className="admin-ghost-btn" onClick={loadStatus} disabled={running}>
-        Refresh status
+      <button type="button" className="admin-ghost-btn" onClick={loadStatus} disabled={running || syncing}>
+        Refresh counts
       </button>
     </div>
   );
