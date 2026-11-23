@@ -42,10 +42,6 @@ function customerHost() {
   return `https://customer-${process.env.CF_STREAM_CUSTOMER_CODE}.cloudflarestream.com`;
 }
 
-/**
- * Ask Stream to pull a video from a temporary signed R2 URL and encode it.
- * @returns {Promise<{ uid: string, status: string, thumbnail?: string }|null>}
- */
 async function copyFromSignedUrl(signedSourceUrl, meta = {}) {
   if (!isStreamConfigured()) return null;
   if (!signedSourceUrl) return null;
@@ -58,7 +54,6 @@ async function copyFromSignedUrl(signedSourceUrl, meta = {}) {
       assetId: meta.assetId || '',
     },
     requireSignedURLs: true,
-    // Allowed origins help when using the Stream player; HLS still needs tokens when signed.
     allowedOrigins: ['kre8.ng', 'www.kre8.ng', 'localhost:1124', 'localhost:3000'],
   };
 
@@ -82,13 +77,9 @@ async function copyFromSignedUrl(signedSourceUrl, meta = {}) {
   };
 }
 
-/**
- * After R2 upload: sign the object long enough for Stream to download, then copy.
- */
 async function enqueueFromR2Key(storageKey, meta = {}) {
   if (!isStreamConfigured()) return null;
   try {
-    // Stream needs time to pull large files (up to a few hours for big uploads).
     const signed = await getSignedR2Url(storageKey, 6 * 60 * 60);
     return await copyFromSignedUrl(signed, meta);
   } catch (err) {
@@ -98,9 +89,40 @@ async function enqueueFromR2Key(storageKey, meta = {}) {
 }
 
 /**
- * Create a short-lived signed token for a Stream video UID.
- * Default ~1 hour; keep under 24h per Cloudflare limits.
+ * Fetch live encoding status for one Stream video UID.
+ * @returns {Promise<{ uid, ready, state, thumbnail, error? }|null>}
  */
+async function fetchVideoDetails(videoUid) {
+  if (!isStreamConfigured() || !videoUid) return null;
+
+  const res = await fetch(`${apiBase()}/stream/${encodeURIComponent(videoUid)}`, {
+    method: 'GET',
+    headers: authHeaders(),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.success || !data.result) {
+    console.error('Stream video details failed:', videoUid, res.status, JSON.stringify(data).slice(0, 300));
+    return {
+      uid: videoUid,
+      ready: false,
+      state: 'error',
+      thumbnail: null,
+      error: (data.errors && data.errors[0] && data.errors[0].message) || `HTTP ${res.status}`,
+    };
+  }
+
+  const result = data.result;
+  const state = (result.status && result.status.state) || (result.readyToStream ? 'ready' : 'pending');
+  const ready = result.readyToStream === true || state === 'ready';
+  return {
+    uid: result.uid || videoUid,
+    ready,
+    state: ready ? 'ready' : state,
+    thumbnail: result.thumbnail || null,
+    error: (result.status && result.status.errorReasonText) || null,
+  };
+}
+
 async function createPlaybackToken(videoUid, expiresInSeconds = 3600) {
   if (!isStreamConfigured() || !videoUid) return null;
 
@@ -122,9 +144,6 @@ async function createPlaybackToken(videoUid, expiresInSeconds = 3600) {
   return data.result.token;
 }
 
-/**
- * Build HLS (and optional DASH) playback URLs from a signed token.
- */
 function playbackUrlsFromToken(token) {
   if (!token) return null;
   const host = customerHost();
@@ -150,10 +169,6 @@ function thumbnailUrl(videoUid) {
   return `${customerHost()}/${videoUid}/thumbnails/thumbnail.jpg`;
 }
 
-/**
- * Normalize Stream webhook payloads into { uid, state, ready, thumbnail }.
- * Accepts both notification shapes Cloudflare has used.
- */
 function parseWebhookPayload(body) {
   if (!body || typeof body !== 'object') return null;
   const uid =
@@ -183,7 +198,7 @@ function parseWebhookPayload(body) {
 
 function verifyWebhookSecret(req) {
   const secret = process.env.CF_STREAM_WEBHOOK_SECRET;
-  if (!secret) return true; // optional until configured
+  if (!secret) return true;
   const header =
     req.headers['webhook-signature'] ||
     req.headers['cf-webhook-auth'] ||
@@ -197,6 +212,7 @@ module.exports = {
   isStreamConfigured,
   enqueueFromR2Key,
   copyFromSignedUrl,
+  fetchVideoDetails,
   createPlaybackToken,
   getSignedPlayback,
   playbackUrlsFromToken,
