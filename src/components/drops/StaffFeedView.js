@@ -7,13 +7,11 @@ import {
   FaRegHeart,
   FaShare,
   FaWallet,
-  FaSearch,
   FaChevronRight,
 } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { FEED_TABS } from '../../utils/feedClassify';
 import { initials, isFreeDrop, FeedMediaCard, resolveImagePoster } from './HomeFeedMedia';
-import { prefersReducedData } from '../../utils/feedPreload';
 import {
   trackDropInteraction,
   likeDrop,
@@ -65,13 +63,9 @@ const FeedPost = React.memo(function FeedPost({
   const free = isFreeDrop(drop);
   const isOwner =
     user &&
-    (String(user.id) === String(drop.creatorId) ||
-      String(user.id) === String(creator.id));
+    (String(user.id) === String(drop.creatorId) || String(user.id) === String(creator.id));
   const playFull =
-    free ||
-    !!drop.hasAccess ||
-    isOwner ||
-    !!(ownedIds && ownedIds.has(String(drop.id)));
+    free || !!drop.hasAccess || isOwner || !!(ownedIds && ownedIds.has(String(drop.id)));
 
   const [liked, setLiked] = useState(!!drop.likedByMe);
   const [likeCount, setLikeCount] = useState(
@@ -85,7 +79,6 @@ const FeedPost = React.memo(function FeedPost({
   const [likePop, setLikePop] = useState(false);
   const popTimerRef = useRef(null);
   const checkoutBusyRef = useRef(false);
-
   const placeholderPoster = resolveImagePoster(drop);
 
   useEffect(function () {
@@ -187,9 +180,7 @@ const FeedPost = React.memo(function FeedPost({
         var callbackUrl = window.location.origin + successPath;
         var result = await startCheckout(drop.id, callbackUrl);
         if (!result || !result.success || !result.authorizationUrl) {
-          toast.error(
-            (result && (result.error || result.message)) || 'Could not start checkout'
-          );
+          toast.error((result && (result.error || result.message)) || 'Could not start checkout');
           checkoutBusyRef.current = false;
           return;
         }
@@ -239,16 +230,7 @@ const FeedPost = React.memo(function FeedPost({
           toast.success('Link copied');
           return;
         }
-        var ta = document.createElement('textarea');
-        ta.value = url;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.left = '-9999px';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        toast.success('Link copied');
+        toast.info(url);
       } catch (err) {
         toast.error('Could not copy link');
       }
@@ -264,8 +246,7 @@ const FeedPost = React.memo(function FeedPost({
             drop={drop}
             free={free}
             playFull={playFull}
-            warm={!!warm}
-            playing={!!mediaActive && !warm}
+            playing
             onOpen={openDrop}
             onDoubleActivate={onDoubleActivate}
           />
@@ -293,11 +274,7 @@ const FeedPost = React.memo(function FeedPost({
       <div className="tt-side-actions">
         <button
           type="button"
-          className={
-            'tt-like-btn' +
-            (liked ? ' tt-like-btn--on' : '') +
-            (likePop ? ' tt-like-btn--pop' : '')
-          }
+          className={'tt-like-btn' + (liked ? ' tt-like-btn--on' : '') + (likePop ? ' tt-like-btn--pop' : '')}
           aria-label={liked ? 'Unlike' : 'Like'}
           aria-pressed={liked}
           disabled={likeBusy}
@@ -323,9 +300,7 @@ const FeedPost = React.memo(function FeedPost({
                 decoding="async"
               />
             ) : (
-              <span className="tt-creator-avatar tt-creator-avatar--fallback">
-                {initials(creator.fullName)}
-              </span>
+              <span className="tt-creator-avatar tt-creator-avatar--fallback">{initials(creator.fullName)}</span>
             )}
             <div className="tt-creator-meta">
               <span className="tt-creator-name">
@@ -341,7 +316,6 @@ const FeedPost = React.memo(function FeedPost({
             </div>
           </div>
         )}
-
         <div className="tt-caption">
           <span className="tt-caption-title">{drop.title}</span>
           {drop.description && (
@@ -360,22 +334,15 @@ const FeedPost = React.memo(function FeedPost({
 function AsideAvatar({ src, name, small }) {
   return (
     <span className={'tt-aside-avatar' + (small ? ' tt-aside-avatar--sm' : '')}>
-      {src ? (
-        <img src={src} alt="" loading="lazy" decoding="async" />
-      ) : (
-        initials(name)
-      )}
+      {src ? <img src={src} alt="" loading="lazy" decoding="async" /> : initials(name)}
     </span>
   );
 }
 
 function useMinWidth(query) {
   const [match, setMatch] = useState(function () {
-    return typeof window !== 'undefined' && window.matchMedia
-      ? window.matchMedia(query).matches
-      : false;
+    return typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(query).matches : false;
   });
-
   useEffect(
     function () {
       if (typeof window === 'undefined' || !window.matchMedia) return undefined;
@@ -393,14 +360,12 @@ function useMinWidth(query) {
     },
     [query]
   );
-
   return match;
 }
 
 const DesktopAside = React.memo(function DesktopAside({ user, drops, go }) {
   const [earnings, setEarnings] = useState(null);
   const showAside = useMinWidth('(min-width: 1180px)');
-
   useEffect(
     function () {
       if (!user || !showAside) return undefined;
@@ -416,7 +381,6 @@ const DesktopAside = React.memo(function DesktopAside({ user, drops, go }) {
     },
     [user, showAside]
   );
-
   const creators = useMemo(
     function () {
       var seen = new Set();
@@ -438,11 +402,8 @@ const DesktopAside = React.memo(function DesktopAside({ user, drops, go }) {
     },
     [drops]
   );
-
-  var available =
-    earnings && earnings.balance ? Number(earnings.balance.availableBalance) || 0 : 0;
+  var available = earnings && earnings.balance ? Number(earnings.balance.availableBalance) || 0 : 0;
   var displayName = (user && (user.username || user.fullName)) || 'You';
-
   return (
     <aside className="tt-aside" aria-label="Account and suggestions">
       <div className="tt-aside-me">
@@ -451,43 +412,23 @@ const DesktopAside = React.memo(function DesktopAside({ user, drops, go }) {
           <b>{displayName}</b>
           <small>{(user && user.fullName) || 'KRE8 member'}</small>
         </div>
-        <button
-          type="button"
-          className="tt-aside-link"
-          onClick={function () {
-            go('/profile');
-          }}
-        >
+        <button type="button" className="tt-aside-link" onClick={function () { go('/profile'); }}>
           Profile
         </button>
       </div>
-
       <div className="tt-aside-wallet">
         <small>Available balance</small>
         <div className="n">{formatNaira(available)}</div>
-        <button
-          type="button"
-          onClick={function () {
-            go('/wallet');
-          }}
-        >
+        <button type="button" onClick={function () { go('/wallet'); }}>
           Withdraw
         </button>
       </div>
-
       <div className="tt-aside-hd">
         <span>Top creators</span>
-        <button
-          type="button"
-          className="tt-aside-link"
-          onClick={function () {
-            go('/browse-creatives');
-          }}
-        >
+        <button type="button" className="tt-aside-link" onClick={function () { go('/browse-creatives'); }}>
           See all
         </button>
       </div>
-
       {creators.map(function (c) {
         return (
           <button
@@ -507,10 +448,8 @@ const DesktopAside = React.memo(function DesktopAside({ user, drops, go }) {
           </button>
         );
       })}
-
       <div className="tt-aside-fine">
-        <Link to="/about">About</Link> · <Link to="/contact">Help</Link> ·{' '}
-        <span>Creator terms</span> · <span>Payouts</span> · <Link to="/privacy">Privacy</Link> ·{' '}
+        <Link to="/about">About</Link> · <Link to="/contact">Help</Link> · <Link to="/privacy">Privacy</Link> ·{' '}
         <Link to="/terms">Terms</Link>
         <br />© {new Date().getFullYear()} KRE8 · Create. Share. Earn.
       </div>

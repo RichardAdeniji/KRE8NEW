@@ -30,9 +30,6 @@ function isAudioDrop(drop) {
   );
 }
 
-/**
- * Poster for feed: asset thumbnails, and cover images for audio drops only.
- */
 function resolveImagePoster(drop) {
   const primary = drop.primaryContent;
   if (
@@ -61,13 +58,6 @@ function resolveImagePoster(drop) {
   for (let i = 0; i < assets.length; i++) {
     const t = assets[i] && assets[i].thumbnailUrl;
     if (t && !isVideoUrl(t) && !isAudioUrl(t)) return t;
-  }
-  if (isPhotoDrop(drop)) {
-    const photos = photoAssetList(drop);
-    for (let i = 0; i < photos.length; i++) {
-      const u = photos[i].thumbnailUrl || photos[i].url || photos[i].publicUrl;
-      if (u && !isVideoUrl(u) && !isAudioUrl(u)) return u;
-    }
   }
   return '';
 }
@@ -101,11 +91,7 @@ function photoAssetList(drop) {
     return true;
   });
   const list = filtered.length ? filtered : assets;
-  return list.sort((a, b) => {
-    const orderA = a.sortOrder ?? 0;
-    const orderB = b.sortOrder ?? 0;
-    return orderA - orderB;
-  });
+  return list.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 }
 
 const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, onOpen, onDoubleActivate, playing }) {
@@ -120,7 +106,7 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, 
 
     (async () => {
       const resolved = [];
-      if (canSeeAll && assets.length) {
+      if (canSeeAll && assets.length && playing) {
         const results = await Promise.all(
           assets.map(async (a) => {
             try {
@@ -143,14 +129,13 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, 
       if (!cancelled) {
         setUrls(resolved);
         setLockedCount(canSeeAll ? 0 : Math.max(0, assets.length || 1));
-        if (resolved[0]) preloadImage(resolved[0]);
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [drop, free, playFull, canSeeAll]);
+  }, [drop, free, playFull, canSeeAll, playing]);
 
   const open = onDoubleActivate || onOpen;
 
@@ -173,8 +158,6 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, 
     return <div className="tt-post-media-loading" aria-hidden />;
   }
 
-  const photoCount = urls.length;
-
   return (
     <>
       <DropPhotoCarousel
@@ -185,7 +168,7 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, 
         lockedCount={0}
         playing={!!playing}
       />
-      {photoCount > 1 && (
+      {urls.length > 1 && (
         <div className="tt-carousel-indicator" aria-hidden>
           <svg viewBox="0 0 24 24" width="16" height="16">
             <rect x="3" y="5" width="4" height="14" rx="1" fill="currentColor" />
@@ -198,13 +181,16 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, 
   );
 });
 
+/**
+ * Feed media card — fetches a stream ticket only when this post is the active one.
+ * No warm/neighbor preload.
+ */
 const FeedMediaCard = React.memo(function FeedMediaCard({
   drop,
   free,
   playFull,
   onOpen,
   onDoubleActivate,
-  warm,
   playing,
 }) {
   const primary = drop.primaryContent;
@@ -225,17 +211,11 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
     isActive &&
     !photoDrop &&
     primary?.id &&
-    ((videoDrop && (primary.mediaKind === 'video' || String(primary.contentType || '').startsWith('video/'))) ||
-      (audioDrop && (primary.mediaKind === 'audio' || String(primary.contentType || '').startsWith('audio/'))));
+    (videoDrop || audioDrop);
 
-  const cached =
-    wantsStream && primary?.id ? getCachedStream(drop.id, primary.id) : null;
-
-  const [streamSrc, setStreamSrc] = useState(() => (cached && cached.url) || '');
-  const [streamKind, setStreamKind] = useState(
-    () => (cached && (cached.mediaKind || primary?.mediaKind)) || null
-  );
-  const [streamTried, setStreamTried] = useState(() => !!cached);
+  const [streamSrc, setStreamSrc] = useState('');
+  const [streamKind, setStreamKind] = useState(null);
+  const [streamTried, setStreamTried] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -245,15 +225,6 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
       setStreamSrc('');
       setStreamKind(null);
       setStreamTried(true);
-      return undefined;
-    }
-
-    const hit = getCachedStream(drop.id, primary.id);
-    if (hit && hit.url) {
-      setStreamSrc(hit.url);
-      setStreamKind(hit.mediaKind || primary.mediaKind);
-      setStreamTried(true);
-      markUrlVisited(hit.url);
       return undefined;
     }
 
@@ -312,7 +283,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
         playFull={playFull}
         onOpen={openHandler}
         onDoubleActivate={onDoubleActivate}
-        playing={!!playing}
+        playing={active}
       />
     );
   }
@@ -376,7 +347,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
 
     return (
       <DropMediaPreview
-        src={videoSrc}
+        src={active && streamSrc ? streamSrc : ''}
         poster={imagePoster}
         mediaKind="video"
         alt={drop.title}
@@ -392,10 +363,10 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
     );
   }
 
-  if (streamSrc && (streamKind === 'audio' || audioDrop)) {
+  if (audioDrop) {
     return (
       <DropMediaPreview
-        src={streamSrc}
+        src={active && streamSrc ? streamSrc : ''}
         poster={imagePoster}
         mediaKind="audio"
         alt={drop.title}
@@ -415,7 +386,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
     <DropMediaPreview
       src=""
       poster={imagePoster}
-      mediaKind={audioDrop ? 'audio' : videoDrop ? 'video' : undefined}
+      mediaKind={undefined}
       alt={drop.title}
       price={drop.price}
       hasAccess={playFull}
