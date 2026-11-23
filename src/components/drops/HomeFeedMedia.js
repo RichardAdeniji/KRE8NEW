@@ -3,7 +3,6 @@ import DropMediaPreview, { isAudioUrl, isVideoUrl } from './DropMediaPreview';
 import DropPhotoCarousel from './DropPhotoCarousel';
 import { getAssetStreamUrl } from '../../utils/dropsApi';
 import { isPhotoDrop } from '../../utils/feedClassify';
-import { getCachedStream, markUrlVisited, preloadImage, preloadVideo } from '../../utils/feedPreload';
 
 function initials(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
@@ -94,7 +93,14 @@ function photoAssetList(drop) {
   return list.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 }
 
-const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, onOpen, onDoubleActivate, playing }) {
+const PhotoFeedCard = React.memo(function PhotoFeedCard({
+  drop,
+  free,
+  playFull,
+  onOpen,
+  onDoubleActivate,
+  playing,
+}) {
   const [urls, setUrls] = useState([]);
   const [lockedCount, setLockedCount] = useState(0);
   const canSeeAll = free || playFull;
@@ -182,8 +188,7 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({ drop, free, playFull, 
 });
 
 /**
- * Feed media card — fetches a stream ticket only when this post is the active one.
- * No warm/neighbor preload.
+ * Feed media — stream ticket only when this post is active. No neighbor preload.
  */
 const FeedMediaCard = React.memo(function FeedMediaCard({
   drop,
@@ -199,81 +204,33 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
   const audioDrop = isAudioDrop(drop);
   const openHandler = free ? undefined : onOpen;
   const imagePoster = resolveImagePoster(drop);
-  // Only the centered post may attach a real media src. Neighbors stay poster-only
-  // so they cannot start (or crackle) audio while off-screen.
   const isActive = !!playing;
 
-  useEffect(() => {
-    if (imagePoster) preloadImage(imagePoster);
-  }, [imagePoster]);
-
-  const wantsStream =
-    isActive &&
-    !photoDrop &&
-    primary?.id &&
-    (videoDrop || audioDrop);
+  const wantsStream = isActive && !photoDrop && primary?.id && (videoDrop || audioDrop);
 
   const [streamSrc, setStreamSrc] = useState('');
-  const [streamKind, setStreamKind] = useState(null);
-  const [streamTried, setStreamTried] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
 
     if (!wantsStream || !primary?.id) {
-      // Not active: drop any live src so the element cannot keep playing
       setStreamSrc('');
-      setStreamKind(null);
-      setStreamTried(true);
       return undefined;
     }
 
     setStreamSrc('');
-    setStreamKind(null);
-    setStreamTried(false);
 
     getAssetStreamUrl(drop.id, primary.id)
       .then((data) => {
         if (cancelled) return;
-        if (data?.success && data.url) {
-          setStreamSrc(data.url);
-          setStreamKind(data.mediaKind || primary.mediaKind);
-          markUrlVisited(data.url);
-          if (warm) {
-            /* warm is no longer given src; ignore */
-          }
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setStreamTried(true);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [wantsStream, drop.id, primary?.id, primary?.mediaKind, warm]);
-
-  // Soft-preload next post's bytes without mounting a playable element
-  useEffect(() => {
-    if (!warm || isActive || photoDrop || !primary?.id) return undefined;
-    let cancelled = false;
-    const hit = getCachedStream(drop.id, primary.id);
-    if (hit && hit.url) {
-      if (videoDrop) preloadVideo(hit.url);
-      return undefined;
-    }
-    getAssetStreamUrl(drop.id, primary.id)
-      .then((data) => {
-        if (cancelled || !data?.success || !data.url) return;
-        markUrlVisited(data.url);
-        if (videoDrop) preloadVideo(data.url);
+        if (data?.success && data.url) setStreamSrc(data.url);
       })
       .catch(() => {});
+
     return () => {
       cancelled = true;
     };
-  }, [warm, isActive, photoDrop, videoDrop, drop.id, primary?.id]);
+  }, [wantsStream, drop.id, primary?.id]);
 
   if (photoDrop) {
     return (
@@ -283,78 +240,22 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
         playFull={playFull}
         onOpen={openHandler}
         onDoubleActivate={onDoubleActivate}
-        playing={active}
-      />
-    );
-  }
-
-  // Neighbor / inactive: poster only — no <video>/<audio> src
-  if (!isActive) {
-    return (
-      <DropMediaPreview
-        src=""
-        poster={imagePoster}
-        mediaKind={audioDrop ? 'audio' : videoDrop ? 'video' : undefined}
-        alt={drop.title}
-        price={drop.price}
-        hasAccess={playFull}
-        aspect="reel"
-        onMediaClick={openHandler}
-        onUnlockClick={openHandler}
-        onDoubleActivate={onDoubleActivate}
-        playing={false}
-        warm={!!warm}
+        playing={isActive}
       />
     );
   }
 
   if (videoDrop) {
-    const videoSrc = streamSrc || '';
-    if (!videoSrc && !streamTried) {
-      return (
-        <DropMediaPreview
-          src=""
-          poster={imagePoster}
-          mediaKind="video"
-          alt={drop.title}
-          price={drop.price}
-          hasAccess={playFull}
-          aspect="reel"
-          onMediaClick={openHandler}
-          onUnlockClick={openHandler}
-          onDoubleActivate={onDoubleActivate}
-          playing
-        />
-      );
-    }
-    if (!videoSrc) {
-      return (
-        <DropMediaPreview
-          src=""
-          poster={imagePoster}
-          mediaKind="video"
-          alt={drop.title}
-          price={drop.price}
-          hasAccess={playFull}
-          aspect="reel"
-          onMediaClick={openHandler}
-          onUnlockClick={openHandler}
-          onDoubleActivate={onDoubleActivate}
-          playing
-        />
-      );
-    }
-
     return (
       <DropMediaPreview
-        src={active && streamSrc ? streamSrc : ''}
+        src={isActive && streamSrc ? streamSrc : ''}
         poster={imagePoster}
         mediaKind="video"
         alt={drop.title}
         price={drop.price}
         hasAccess={playFull}
         autoplayFull={free || playFull}
-        playing
+        playing={isActive && !!streamSrc}
         aspect="reel"
         onMediaClick={openHandler}
         onUnlockClick={openHandler}
@@ -366,14 +267,14 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
   if (audioDrop) {
     return (
       <DropMediaPreview
-        src={active && streamSrc ? streamSrc : ''}
+        src={isActive && streamSrc ? streamSrc : ''}
         poster={imagePoster}
         mediaKind="audio"
         alt={drop.title}
         price={drop.price}
         hasAccess={playFull || free}
         autoplayFull
-        playing
+        playing={isActive && !!streamSrc}
         aspect="reel"
         onMediaClick={openHandler}
         onUnlockClick={openHandler}
@@ -386,12 +287,10 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
     <DropMediaPreview
       src=""
       poster={imagePoster}
-      mediaKind={undefined}
       alt={drop.title}
       price={drop.price}
       hasAccess={playFull}
-      autoplayFull={audioDrop}
-      playing
+      playing={false}
       aspect="reel"
       onMediaClick={openHandler}
       onUnlockClick={openHandler}

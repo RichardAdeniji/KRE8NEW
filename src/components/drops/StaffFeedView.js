@@ -43,14 +43,7 @@ function FeedSkeletonCard() {
   );
 }
 
-const FeedPost = React.memo(function FeedPost({
-  drop,
-  user,
-  navigate,
-  mediaActive,
-  warm,
-  ownedIds,
-}) {
+const FeedPost = React.memo(function FeedPost({ drop, user, navigate, mediaActive, ownedIds }) {
   const href = '/home?focus=' + encodeURIComponent(drop.id || drop.slug || '');
   const successPath = '/drops/' + (drop.slug || drop.id) + '/success?reference={reference}';
   const creator = drop.creator || {};
@@ -459,7 +452,6 @@ const DesktopAside = React.memo(function DesktopAside({ user, drops, go }) {
 
 export default function StaffFeedView({
   user,
-  isAdmin,
   tab,
   setTab,
   visible,
@@ -488,10 +480,8 @@ export default function StaffFeedView({
     function () {
       var root = feedRef && feedRef.current;
       if (!root || !visible || !visible.length) return undefined;
-
       var nodes = postRefs.current.filter(Boolean);
       if (!nodes.length) return undefined;
-
       var obs = new IntersectionObserver(
         function (entries) {
           var best = null;
@@ -508,7 +498,6 @@ export default function StaffFeedView({
         },
         { root: root, threshold: [0.35, 0.55, 0.75] }
       );
-
       nodes.forEach(function (n) {
         obs.observe(n);
       });
@@ -518,8 +507,6 @@ export default function StaffFeedView({
     },
     [feedRef, visible]
   );
-
-  const warmRadius = prefersReducedData() ? 0 : 1;
 
   return (
     <>
@@ -584,23 +571,21 @@ export default function StaffFeedView({
           ) : null}
 
           {(visible || []).map(function (drop, index) {
-            var mediaActive = Math.abs(index - activeIndex) <= warmRadius + 1;
-            var warm = Math.abs(index - activeIndex) === 1;
+            var mediaActive = index === activeIndex;
             return (
               <div
-                className="tt-post-wrap"
                 key={drop.id}
-                data-index={index}
                 ref={function (el) {
                   postRefs.current[index] = el;
                 }}
+                data-index={index}
+                className="tt-post-wrap"
               >
                 <FeedPost
                   drop={drop}
                   user={user}
                   navigate={navigate}
                   mediaActive={mediaActive}
-                  warm={warm && index !== activeIndex}
                   ownedIds={ownedIds}
                 />
               </div>
@@ -608,9 +593,7 @@ export default function StaffFeedView({
           })}
 
           <div ref={sentinelRef} className="tt-sentinel" aria-hidden />
-          {loading && visible && visible.length ? (
-            <div className="tt-loading-more">Loading more…</div>
-          ) : null}
+          {loading && !initialLoad && <div className="tt-loading-more">Loading more…</div>}
         </div>
 
         <nav className="tt-bottom-nav" aria-label="Main">
@@ -624,6 +607,7 @@ export default function StaffFeedView({
             onClick={function () {
               go('/drops/create');
             }}
+            aria-label="Create Drop"
           >
             <FaPlus className="tt-nav-icon" aria-hidden />
             <span className="tt-nav-label">Create</span>
@@ -634,6 +618,7 @@ export default function StaffFeedView({
             onClick={function () {
               go('/wallet');
             }}
+            aria-label="Wallet"
           >
             <FaWallet className="tt-nav-icon" aria-hidden />
             <span className="tt-nav-label">Wallet</span>
@@ -657,7 +642,7 @@ export default function StaffFeedView({
         </nav>
       </div>
 
-      <DesktopAside user={user} drops={drops || visible} go={go} />
+      <DesktopAside user={user} drops={drops} go={go} />
     </>
   );
 }
