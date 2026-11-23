@@ -187,9 +187,6 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({
   );
 });
 
-/**
- * Feed media — stream ticket only when this post is active. No neighbor preload.
- */
 const FeedMediaCard = React.memo(function FeedMediaCard({
   drop,
   free,
@@ -209,12 +206,14 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
   const wantsStream = isActive && !photoDrop && primary?.id && (videoDrop || audioDrop);
 
   const [streamSrc, setStreamSrc] = useState('');
+  const [playbackKind, setPlaybackKind] = useState('progressive');
 
   useEffect(() => {
     let cancelled = false;
 
     if (!wantsStream || !primary?.id) {
       setStreamSrc('');
+      setPlaybackKind('progressive');
       return undefined;
     }
 
@@ -223,7 +222,10 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
     getAssetStreamUrl(drop.id, primary.id)
       .then((data) => {
         if (cancelled) return;
-        if (data?.success && data.url) setStreamSrc(data.url);
+        if (data?.success && data.url) {
+          setStreamSrc(data.url);
+          setPlaybackKind(data.kind || data.protocol || 'progressive');
+        }
       })
       .catch(() => {});
 
@@ -249,6 +251,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
     return (
       <DropMediaPreview
         src={isActive && streamSrc ? streamSrc : ''}
+        playbackKind={playbackKind}
         poster={imagePoster}
         mediaKind="video"
         alt={drop.title}
@@ -268,6 +271,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
     return (
       <DropMediaPreview
         src={isActive && streamSrc ? streamSrc : ''}
+        playbackKind="progressive"
         poster={imagePoster}
         mediaKind="audio"
         alt={drop.title}
