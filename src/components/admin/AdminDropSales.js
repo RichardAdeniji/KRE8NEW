@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { LuSearch } from 'react-icons/lu';
 import { buildApiUrl } from '../../utils/api';
 import { formatNaira } from '../../utils/money';
+import { useUser } from '../../context/UserContext';
 
 const PERIODS = [
   { id: '7d', label: '7 days' },
@@ -18,6 +19,8 @@ const STATUSES = [
   { id: 'refunded', label: 'Refunded' },
 ];
 
+const CONFIRM_PHRASE = 'WIPE_DROPS_AND_EARNINGS';
+
 function formatWhen(iso) {
   if (!iso) return '—';
   try {
@@ -27,7 +30,17 @@ function formatWhen(iso) {
   }
 }
 
+function isSuperAdmin(user) {
+  if (!user) return false;
+  const role = String(user.role || '').toLowerCase();
+  const userType = String(user.userType || '').toLowerCase();
+  return role === 'super_admin' || userType === 'super_admin';
+}
+
 const AdminDropSales = () => {
+  const { user } = useUser();
+  const superAdmin = isSuperAdmin(user);
+
   const [sales, setSales] = useState([]);
   const [summary, setSummary] = useState(null);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, totalCount: 0 });
@@ -38,6 +51,12 @@ const AdminDropSales = () => {
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
   const [page, setPage] = useState(1);
+
+  const [resetPreview, setResetPreview] = useState(null);
+  const [resetConfirm, setResetConfirm] = useState('');
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetMsg, setResetMsg] = useState('');
+  const [resetErr, setResetErr] = useState('');
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(search.trim()), 300);
@@ -84,6 +103,91 @@ const AdminDropSales = () => {
   useEffect(() => {
     load();
   }, [load]);
+
+  const loadResetPreview = useCallback(async () => {
+    if (!superAdmin) return;
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const res = await fetch(buildApiUrl('/admin/commerce/reset-preview'), {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        setResetPreview(data.before || null);
+      }
+    } catch {
+      /* ignore preview errors */
+    }
+  }, [superAdmin]);
+
+  useEffect(() => {
+    loadResetPreview();
+  }, [loadResetPreview]);
+
+  const runCommerceReset = async ({ dryRun }) => {
+    setResetBusy(true);
+    setResetMsg('');
+    setResetErr('');
+    try {
+      const token = localStorage.getItem('kre8_token');
+      const body = dryRun
+        ? { dryRun: true, clearPayoutHistory: true }
+        : {
+            confirm: CONFIRM_PHRASE,
+            clearPayoutHistory: true,
+            dryRun: false,
+          };
+
+      if (!dryRun && resetConfirm.trim() !== CONFIRM_PHRASE) {
+        setResetErr(`Type ${CONFIRM_PHRASE} exactly to confirm.`);
+        setResetBusy(false);
+        return;
+      }
+
+      if (!dryRun) {
+        const ok = window.confirm(
+          'This permanently deletes ALL drops, purchases, and payout history, and zeros every creator wallet.\n\nUsers and bank accounts stay.\n\nContinue?'
+        );
+        if (!ok) {
+          setResetBusy(false);
+          return;
+        }
+      }
+
+      const res = await fetch(buildApiUrl('/admin/commerce/reset'), {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        setResetErr(data.message || 'Reset failed');
+        return;
+      }
+
+      if (dryRun) {
+        setResetPreview(data.before || null);
+        setResetMsg(
+          `Dry run OK — would remove ${data.before?.drops ?? '?'} drops, ${data.before?.dropPurchases ?? '?'} purchases, zero ${data.before?.creatorBalances ?? '?'} balances.`
+        );
+      } else {
+        setResetMsg(
+          `Wiped: ${data.deleted?.drops ?? 0} drops, ${data.deleted?.dropPurchases ?? 0} purchases, ${data.deleted?.creatorPayouts ?? 0} payouts; ${data.deleted?.balancesZeroed ?? 0} wallets zeroed.`
+        );
+        setResetConfirm('');
+        setResetPreview(data.after || null);
+        await load();
+        await loadResetPreview();
+      }
+    } catch {
+      setResetErr('Network error');
+    } finally {
+      setResetBusy(false);
+    }
+  };
 
   return (
     <div className="admin-drop-sales">
@@ -284,6 +388,134 @@ const AdminDropSales = () => {
         <p style={{ marginTop: '1rem', color: 'var(--color-muted, #6B6A66)', fontSize: '0.85rem' }}>
           Refunded in period: <strong>{summary.refundedCount}</strong>
         </p>
+      )}
+
+      {superAdmin && (
+        <div
+          className="admin-commerce-reset"
+          style={{
+            marginTop: '2rem',
+            padding: '1.25rem 1.35rem',
+            background: '#EAE5DF',
+            border: '3px solid #1A1A1A',
+            borderRadius: 18,
+            boxShadow: '4px 4px 0 #1A1A1A',
+          }}
+        >
+          <h2
+            style={{
+              margin: '0 0 0.35rem',
+              fontSize: '1.15rem',
+              fontWeight: 800,
+              letterSpacing: '-0.02em',
+              color: '#1A1A1A',
+            }}
+          >
+            Danger zone · Commerce reset
+          </h2>
+          <p style={{ margin: '0 0 1rem', fontSize: '0.9rem', lineHeight: 1.5, color: '#3D3D3D' }}>
+            Deletes <strong>all drops</strong>, purchases, entitlements, and payout history, and zeros
+            every creator wallet. Users and bank accounts are kept. R2 / Stream files are not deleted.
+          </p>
+
+          {resetPreview && (
+            <p
+              style={{
+                margin: '0 0 1rem',
+                fontSize: '0.85rem',
+                fontFamily: 'ui-monospace, monospace',
+                color: '#1A1A1A',
+              }}
+            >
+              Now: {resetPreview.drops} drops · {resetPreview.dropPurchases} purchases ·{' '}
+              {resetPreview.creatorPayouts} payouts · balances{' '}
+              {formatNaira(
+                (resetPreview.balanceTotalsKobo?.pending || 0) +
+                  (resetPreview.balanceTotalsKobo?.available || 0) +
+                  (resetPreview.balanceTotalsKobo?.paid || 0)
+              )}
+            </p>
+          )}
+
+          <label
+            style={{
+              display: 'block',
+              fontSize: '0.8rem',
+              fontWeight: 700,
+              marginBottom: 6,
+              color: '#1A1A1A',
+            }}
+          >
+            Type <code>{CONFIRM_PHRASE}</code> to enable wipe
+          </label>
+          <input
+            type="text"
+            value={resetConfirm}
+            onChange={(e) => setResetConfirm(e.target.value)}
+            placeholder={CONFIRM_PHRASE}
+            autoComplete="off"
+            spellCheck={false}
+            disabled={resetBusy}
+            style={{
+              width: '100%',
+              maxWidth: 420,
+              padding: '10px 12px',
+              border: '3px solid #1A1A1A',
+              borderRadius: 12,
+              fontSize: '0.9rem',
+              marginBottom: '0.85rem',
+              boxSizing: 'border-box',
+            }}
+          />
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            <button
+              type="button"
+              disabled={resetBusy}
+              onClick={() => runCommerceReset({ dryRun: true })}
+              style={{
+                padding: '10px 16px',
+                fontWeight: 800,
+                border: '3px solid #1A1A1A',
+                borderRadius: 999,
+                background: '#fff',
+                boxShadow: '3px 3px 0 #1A1A1A',
+                cursor: resetBusy ? 'wait' : 'pointer',
+              }}
+            >
+              Dry run
+            </button>
+            <button
+              type="button"
+              disabled={resetBusy || resetConfirm.trim() !== CONFIRM_PHRASE}
+              onClick={() => runCommerceReset({ dryRun: false })}
+              style={{
+                padding: '10px 16px',
+                fontWeight: 800,
+                border: '3px solid #1A1A1A',
+                borderRadius: 999,
+                background: resetConfirm.trim() === CONFIRM_PHRASE ? '#F87171' : '#c4c0ba',
+                color: '#1A1A1A',
+                boxShadow: '3px 3px 0 #1A1A1A',
+                cursor:
+                  resetBusy || resetConfirm.trim() !== CONFIRM_PHRASE ? 'not-allowed' : 'pointer',
+              }}
+            >
+              {resetBusy ? 'Working…' : 'Wipe all drops & earnings'}
+            </button>
+          </div>
+
+          {resetMsg && (
+            <p style={{ margin: '0.85rem 0 0', fontSize: '0.9rem', color: '#238550', fontWeight: 600 }}>
+              {resetMsg}
+            </p>
+          )}
+          {resetErr && (
+            <p style={{ margin: '0.85rem 0 0', fontSize: '0.9rem', color: '#b91c1c', fontWeight: 600 }}>
+              {resetErr}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );
