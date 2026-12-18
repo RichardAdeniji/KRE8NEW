@@ -18,6 +18,11 @@ const {
   backfillBatch,
   syncStreamStatuses,
 } = require('../services/streamBackfillService');
+const {
+  countCommerce,
+  resetCommerce,
+  CONFIRM_PHRASE,
+} = require('../services/commerceResetService');
 const prisma = new PrismaClient();
 
 const ALLOWED_AUDIENCES = Array.isArray(NEWSLETTER_AUDIENCES)
@@ -33,6 +38,25 @@ const requireAdmin = async (req, res, next) => {
       ['admin', 'super_admin'].includes(role) || ['admin', 'super_admin'].includes(userType);
     if (!isAdminUser) {
       return res.status(403).json({ success: false, message: 'Admin privileges required' });
+    }
+    next();
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+};
+
+const requireSuperAdmin = async (req, res, next) => {
+  try {
+    const user = req.user;
+    const role = String(user?.role || '').toLowerCase();
+    const userType = String(user?.userType || '').toLowerCase();
+    const isSuper =
+      role === 'super_admin' || userType === 'super_admin';
+    if (!isSuper) {
+      return res.status(403).json({
+        success: false,
+        message: 'Super admin privileges required for commerce reset',
+      });
     }
     next();
   } catch (error) {
@@ -134,6 +158,63 @@ router.post('/stream/sync-status', async (req, res) => {
   } catch (error) {
     console.error('Stream sync-status error:', error);
     res.status(500).json({ success: false, message: 'Sync failed', error: error.message });
+  }
+});
+
+/** Preview commerce row counts (admin) */
+router.get('/commerce/reset-preview', async (req, res) => {
+  try {
+    const before = await countCommerce(prisma);
+    res.json({
+      success: true,
+      before,
+      confirmPhrase: CONFIRM_PHRASE,
+      note: 'POST /api/admin/commerce/reset with { confirm, dryRun?, clearPayoutHistory? }. Super admin only for live wipe.',
+    });
+  } catch (error) {
+    console.error('Commerce reset preview error:', error);
+    res.status(500).json({ success: false, message: 'Preview failed', error: error.message });
+  }
+});
+
+/**
+ * Wipe all drops + purchase graph; zero balances; optionally clear payout history.
+ * Super admin + confirm phrase required unless dryRun: true.
+ */
+router.post('/commerce/reset', requireSuperAdmin, async (req, res) => {
+  try {
+    const dryRun = !!(req.body?.dryRun ?? req.query?.dryRun);
+    const confirm = req.body?.confirm ?? req.query?.confirm;
+    const clearPayoutHistory =
+      req.body?.clearPayoutHistory === undefined && req.query?.clearPayoutHistory === undefined
+        ? true
+        : !!(req.body?.clearPayoutHistory ?? req.query?.clearPayoutHistory);
+
+    const adminId = req.user?.id || req.user?.userId;
+    console.warn('[commerce-reset] request', {
+      adminId,
+      dryRun,
+      clearPayoutHistory,
+      at: new Date().toISOString(),
+    });
+
+    const result = await resetCommerce(prisma, {
+      confirm,
+      dryRun,
+      clearPayoutHistory,
+    });
+
+    if (!result.success) {
+      return res.status(result.status || 400).json(result);
+    }
+    res.json(result);
+  } catch (error) {
+    console.error('Commerce reset error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Commerce reset failed',
+      error: error.message,
+    });
   }
 });
 

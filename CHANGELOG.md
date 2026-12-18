@@ -12,6 +12,7 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 ## [Unreleased]
 
 ### Added
+- **Commerce reset (super admin):** `GET /api/admin/commerce/reset-preview` and `POST /api/admin/commerce/reset` — wipe all Drops, purchases/entitlements/transactions, engagement rows; zero `CreatorBalance`; clear `CreatorPayout` history. Confirm phrase `WIPE_DROPS_AND_EARNINGS`. CLI: `backend/scripts/wipe-commerce.js`. Does **not** delete users, bank accounts, or R2/Stream media files.
 - **Admin payout board (instant mode):** `GET /api/admin/payouts` — totals in wallet, creators awaiting pay, missing bank/recipient, recent + failed transfers. `POST /api/admin/payouts/:id/retry` and `POST /api/admin/payouts/creator/:id` for safe retry / admin-triggered send.
 - **Docs:** `backend/docs/INSTANT_PAYOUTS.md` — sale → recipient → transfer → webhook; staging-first; Paystack Registered Business note.
 - **Earnings overview:** bank (masked), `payoutReady` (verified + Paystack recipient code), last/open payout.
@@ -82,6 +83,7 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 | Min transfer | ₦100 |
 | Recipient | Created on bank save; code stored on `CreatorBankAccount` |
 | Admin payouts | `GET/POST /api/admin/payouts…` on staging |
+| Commerce reset | Super admin + `WIPE_DROPS_AND_EARNINGS` |
 | Paystack block | Registered Business + transfers required for live third-party sends |
 | Jobs / skills | Removed from product UI |
 | Sessions | Postgres via connect-pg-simple |
