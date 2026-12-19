@@ -16,7 +16,7 @@
     gap: 4px;
     padding: 20px 12px;
     background: var(--color-paper, #F4F1EC);
-    border-right: 2px solid var(--color-ink, #1C1C1C);
+    border-right: none;
     overflow-y: auto;
     z-index: 50;
     scrollbar-width: none;
