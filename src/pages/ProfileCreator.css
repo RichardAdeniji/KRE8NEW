@@ -187,7 +187,6 @@
   margin-top: 6px;
 }
 
-/* Section body under tabs — full width column so empty states can center */
 .cp-sf {
   display: flex;
   flex-direction: column;
@@ -215,7 +214,6 @@
   border-radius: 99px;
 }
 
-/* Tabs */
 .cp-tabs {
   display: flex;
   justify-content: center;
@@ -243,7 +241,6 @@
   border-top-color: #1c1c1c;
 }
 
-/* Drops grid — Instagram-style responsive */
 .cp-gr {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -292,6 +289,39 @@
   object-fit: cover;
   object-position: center;
   display: block;
+}
+
+/* Paid / locked drops — match home-feed blurred preview treatment */
+.cp-ce-media--locked img,
+.cp-ce-media--locked video {
+  filter: blur(14px) brightness(0.45);
+  transform: scale(1.08);
+}
+
+.cp-ce-lock-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(14, 23, 18, 0.22);
+  pointer-events: none;
+}
+
+.cp-ce--locked {
+  isolation: isolate;
+}
+
+.cp-bd--lock {
+  left: auto;
+  right: 8px;
+  top: 8px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(28, 28, 28, 0.88);
+  color: #f4f1ec;
+  border-color: #1c1c1c;
 }
 
 .cp-ce-media video {
@@ -348,7 +378,6 @@
   fill: #1c1c1c;
 }
 
-/* Empty states — centered on mobile + desktop */
 .cp-em {
   width: 100%;
   box-sizing: border-box;
@@ -385,7 +414,6 @@
   margin-right: auto;
 }
 
-/* About card */
 .cp-cd {
   margin-top: 18px;
   background: #fff;
@@ -422,7 +450,6 @@
   background: #f4f1ec;
 }
 
-/* Library rows */
 .cp-lh {
   margin: 18px 0 0;
   font: 700 11px Figtree, sans-serif;
@@ -624,7 +651,6 @@
     flex: 1;
   }
 
-  /* Edge-to-edge grid on phones */
   .cp-gr {
     gap: 2px;
     margin-top: 0;
