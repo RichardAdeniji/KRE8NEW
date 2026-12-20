@@ -21,6 +21,7 @@ import {
 } from '../../utils/dropsApi';
 import { loginPath } from '../../utils/authRedirect';
 import { formatNaira } from '../../utils/money';
+import { prefetchFeedWindow } from '../../utils/prefetchStreamTicket';
 import './HomeFeedLike.css';
 import '../../pages/tt-search-tab.css';
 
@@ -43,14 +44,7 @@ function FeedSkeletonCard() {
   );
 }
 
-const FeedPost = React.memo(function FeedPost({
-  drop,
-  user,
-  navigate,
-  mediaActive,
-  warm,
-  ownedIds,
-}) {
+const FeedPost = React.memo(function FeedPost({ drop, user, navigate, mediaActive, ownedIds }) {
   const href = '/home?focus=' + encodeURIComponent(drop.id || drop.slug || '');
   const successPath = '/drops/' + (drop.slug || drop.id) + '/success?reference={reference}';
   const creator = drop.creator || {};
@@ -198,8 +192,12 @@ const FeedPost = React.memo(function FeedPost({
 
   const onDoubleActivate = useCallback(
     function () {
-      ensureLike();
-      if (free) return;
+      // Free drops: double-tap likes (feed gesture).
+      // Paid drops: like only via the side Like button so taps hit Buy / unlock cleanly.
+      if (free) {
+        ensureLike();
+        return;
+      }
       if (playFull || isOwner) return;
       startPaidCheckout();
     },
@@ -459,7 +457,6 @@ const DesktopAside = React.memo(function DesktopAside({ user, drops, go }) {
 
 export default function StaffFeedView({
   user,
-  isAdmin,
   tab,
   setTab,
   visible,
@@ -486,12 +483,17 @@ export default function StaffFeedView({
 
   useEffect(
     function () {
+      prefetchFeedWindow(visible, activeIndex);
+    },
+    [visible, activeIndex]
+  );
+
+  useEffect(
+    function () {
       var root = feedRef && feedRef.current;
       if (!root || !visible || !visible.length) return undefined;
-
       var nodes = postRefs.current.filter(Boolean);
       if (!nodes.length) return undefined;
-
       var obs = new IntersectionObserver(
         function (entries) {
           var best = null;
@@ -508,7 +510,6 @@ export default function StaffFeedView({
         },
         { root: root, threshold: [0.35, 0.55, 0.75] }
       );
-
       nodes.forEach(function (n) {
         obs.observe(n);
       });
@@ -518,8 +519,6 @@ export default function StaffFeedView({
     },
     [feedRef, visible]
   );
-
-  const warmRadius = prefersReducedData() ? 0 : 1;
 
   return (
     <>
@@ -584,23 +583,21 @@ export default function StaffFeedView({
           ) : null}
 
           {(visible || []).map(function (drop, index) {
-            var mediaActive = Math.abs(index - activeIndex) <= warmRadius + 1;
-            var warm = Math.abs(index - activeIndex) === 1;
+            var mediaActive = index === activeIndex;
             return (
               <div
-                className="tt-post-wrap"
                 key={drop.id}
-                data-index={index}
                 ref={function (el) {
                   postRefs.current[index] = el;
                 }}
+                data-index={index}
+                className="tt-post-wrap"
               >
                 <FeedPost
                   drop={drop}
                   user={user}
                   navigate={navigate}
                   mediaActive={mediaActive}
-                  warm={warm && index !== activeIndex}
                   ownedIds={ownedIds}
                 />
               </div>
@@ -608,9 +605,7 @@ export default function StaffFeedView({
           })}
 
           <div ref={sentinelRef} className="tt-sentinel" aria-hidden />
-          {loading && visible && visible.length ? (
-            <div className="tt-loading-more">Loading more…</div>
-          ) : null}
+          {loading && !initialLoad && <div className="tt-loading-more">Loading more…</div>}
         </div>
 
         <nav className="tt-bottom-nav" aria-label="Main">
@@ -618,33 +613,15 @@ export default function StaffFeedView({
             <FaHome className="tt-nav-icon" aria-hidden />
             <span className="tt-nav-label">Home</span>
           </button>
-          <button
-            type="button"
-            className="tt-nav-item"
-            onClick={function () {
-              go('/drops/create');
-            }}
-          >
+          <button type="button" className="tt-nav-item" onClick={function () { go('/drops/create'); }}>
             <FaPlus className="tt-nav-icon" aria-hidden />
             <span className="tt-nav-label">Create</span>
           </button>
-          <button
-            type="button"
-            className="tt-nav-item"
-            onClick={function () {
-              go('/wallet');
-            }}
-          >
+          <button type="button" className="tt-nav-item" onClick={function () { go('/wallet'); }}>
             <FaWallet className="tt-nav-icon" aria-hidden />
             <span className="tt-nav-label">Wallet</span>
           </button>
-          <button
-            type="button"
-            className="tt-nav-item"
-            onClick={function () {
-              go('/profile');
-            }}
-          >
+          <button type="button" className="tt-nav-item" onClick={function () { go('/profile'); }}>
             <span className="tt-nav-avatar" aria-hidden>
               {user && user.profilePicture ? (
                 <img src={user.profilePicture} alt="" />
@@ -656,8 +633,7 @@ export default function StaffFeedView({
           </button>
         </nav>
       </div>
-
-      <DesktopAside user={user} drops={drops || visible} go={go} />
+      <DesktopAside user={user} drops={drops} go={go} />
     </>
   );
 }
