@@ -21,10 +21,8 @@ export async function fetchUserProfile(identifier) {
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = 'Bearer ' + token;
   const url = buildApiUrl('/users/' + encodeURIComponent(identifier));
-  console.log('Fetching profile from:', url, 'identifier:', identifier);
   const res = await fetch(url, { headers });
   const data = await res.json().catch(() => ({}));
-  console.log('Profile fetch response:', { status: res.status, success: data.success, hasUser: !!data.user });
   if (res.ok && data.success && data.user) return { ok: true, user: data.user, stats: data.stats || null };
   return {
     ok: false,
@@ -62,7 +60,6 @@ function resolveImageThumb(drop) {
   list.push(drop.primaryContent && drop.primaryContent.poster);
   list.push(drop.primaryContent && drop.primaryContent.coverUrl);
   list.push(drop.previewUrl);
-
   for (let i = 0; i < list.length; i++) {
     const u = list[i];
     if (!u) continue;
@@ -226,27 +223,13 @@ function DropThumb({ drop, viewerOwns = false }) {
   return (
     <div className={'cp-ce-media' + (locked ? ' cp-ce-media--locked' : '')} ref={cellRef}>
       {showImg ? (
-        <img
-          src={imageThumb}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          onError={() => setUseStoredThumb(false)}
-        />
+        <img src={imageThumb} alt="" loading="lazy" decoding="async" onError={() => setUseStoredThumb(false)} />
       ) : showVideoFrame ? (
         <>
           {frameUrl ? (
             <img src={frameUrl} alt="" loading="lazy" decoding="async" />
           ) : (
-            <video
-              ref={videoRef}
-              src={streamSrc}
-              muted
-              playsInline
-              preload="metadata"
-              crossOrigin="anonymous"
-              aria-hidden
-            />
+            <video ref={videoRef} src={streamSrc} muted playsInline preload="metadata" crossOrigin="anonymous" aria-hidden />
           )}
         </>
       ) : (
@@ -270,13 +253,6 @@ export function DropCell({ drop, viewerOwns = false }) {
     <Link to={href} className={'cp-ce' + (locked ? ' cp-ce--locked' : '')} aria-label={label}>
       <DropThumb drop={drop} viewerOwns={viewerOwns} />
       {!free && <span className="cp-bd cp-bd--pr">{formatDropPrice(drop.price)}</span>}
-      {locked && (
-        <span className="cp-bd cp-bd--lock" aria-hidden>
-          <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
-            <path d="M17 8h-1V6a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4V6zm7 12H7v-8h10v8z" />
-          </svg>
-        </span>
-      )}
     </Link>
   );
 }

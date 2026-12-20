@@ -465,13 +465,6 @@ const Profile = function Profile() {
                     >
                       <DropThumb drop={d} viewerOwns={isCurrentUser} />
                       {!isFree && <span className="cp-bd cp-bd--pr">{formatDropPrice(d.price)}</span>}
-                      {locked ? (
-                        <span className="cp-bd cp-bd--lock" aria-hidden>
-                          <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
-                            <path d="M17 8h-1V6a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4V6zm7 12H7v-8h10v8z" />
-                          </svg>
-                        </span>
-                      ) : null}
                     </div>
                   );
                 })}
