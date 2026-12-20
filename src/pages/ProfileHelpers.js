@@ -46,7 +46,6 @@ function isImageUrl(url) {
   return /\.(jpe?g|png|gif|webp|avif|bmp)$/i.test(s) || s.indexOf('/image') !== -1 || s.indexOf('/photo') !== -1 || s.indexOf('thumbnail') !== -1;
 }
 
-/** Prefer first-frame / static covers — never use private video streams as the grid face. */
 function resolveImageThumb(drop) {
   const list = [
     drop.primaryContent && drop.primaryContent.thumbnailUrl,
@@ -102,7 +101,6 @@ function isPaidLocked(drop, { viewerOwns = false } = {}) {
   const free = drop.isFree === true || !(Number(drop.price) > 0);
   if (free) return false;
   if (drop.hasAccess === true) return false;
-  // Paid and not entitled — blur on profile grid (photos + video covers)
   return !!(Number(drop.price) > 0);
 }
 
@@ -157,9 +155,7 @@ function DropThumb({ drop, viewerOwns = false }) {
             setStreamSrc(data.url);
             return;
           }
-        } catch (e) {
-          /* fall through */
-        }
+        } catch (e) {}
       }
       if (!cancelled) setFailed(true);
     })();
@@ -193,9 +189,7 @@ function DropThumb({ drop, viewerOwns = false }) {
           v.pause();
           v.removeAttribute('src');
           v.load();
-        } catch (e2) {
-          /* ignore */
-        }
+        } catch (e2) {}
       } catch (e) {
         capturingRef.current = false;
         setFailed(true);
@@ -207,9 +201,7 @@ function DropThumb({ drop, viewerOwns = false }) {
           if (v.currentTime < 0.05) v.currentTime = 0.08;
           else capture();
         }
-      } catch (e3) {
-        /* seek may fail */
-      }
+      } catch (e3) {}
     };
     const onSeeked = () => capture();
     const onLoaded = () => pin();
@@ -275,20 +267,9 @@ export function DropCell({ drop, viewerOwns = false }) {
       ? 'Paid drop, ' + formatDropPrice(drop.price) + ' — unlock on open'
       : 'Open drop, ' + formatDropPrice(drop.price);
   return (
-    <Link
-      to={href}
-      className={'cp-ce' + (locked ? ' cp-ce--locked' : '')}
-      aria-label={label}
-    >
+    <Link to={href} className={'cp-ce' + (locked ? ' cp-ce--locked' : '')} aria-label={label}>
       <DropThumb drop={drop} viewerOwns={viewerOwns} />
       {!free && <span className="cp-bd cp-bd--pr">{formatDropPrice(drop.price)}</span>}
-      {locked && (
-        <span className="cp-bd cp-bd--lock" aria-hidden>
-          <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
-            <path d="M17 8h-1V6a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4V6zm7 12H7v-8h10v8z" />
-          </svg>
-        </span>
-      )}
     </Link>
   );
 }
