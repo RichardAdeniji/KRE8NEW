@@ -46,7 +46,6 @@ function isImageUrl(url) {
   return /\.(jpe?g|png|gif|webp|avif|bmp)$/i.test(s) || s.indexOf('/image') !== -1 || s.indexOf('/photo') !== -1 || s.indexOf('thumbnail') !== -1;
 }
 
-/** Prefer first-frame / static covers — never use private video streams as the grid face. */
 function resolveImageThumb(drop) {
   const list = [
     drop.primaryContent && drop.primaryContent.thumbnailUrl,
@@ -97,16 +96,15 @@ function isVideoDrop(drop) {
   return false;
 }
 
-function isPaidLocked(drop) {
+function isPaidLocked(drop, { viewerOwns = false } = {}) {
+  if (viewerOwns) return false;
   const free = drop.isFree === true || !(Number(drop.price) > 0);
   if (free) return false;
-  if (drop.hasAccess) return false;
-  const pc = drop.primaryContent;
-  if (pc && (pc.accessLevel === 'private' || !pc.url)) return true;
+  if (drop.hasAccess === true) return false;
   return !!(Number(drop.price) > 0);
 }
 
-function DropThumb({ drop }) {
+function DropThumb({ drop, viewerOwns = false }) {
   const cellRef = useRef(null);
   const videoRef = useRef(null);
   const imageThumb = resolveImageThumb(drop);
@@ -116,7 +114,7 @@ function DropThumb({ drop }) {
   const [failed, setFailed] = useState(false);
   const [useStoredThumb, setUseStoredThumb] = useState(true);
   const capturingRef = useRef(false);
-  const allowClientFrame = !isPaidLocked(drop);
+  const allowClientFrame = !isPaidLocked(drop, { viewerOwns });
   const needsVideoFrame =
     allowClientFrame && (!imageThumb || (!useStoredThumb && isVideoDrop(drop)));
 
@@ -150,23 +148,21 @@ function DropThumb({ drop }) {
         if (!cancelled) setStreamSrc(publicSrc);
         return;
       }
-      if (primary && primary.id && drop.id && !isPaidLocked(drop)) {
+      if (primary && primary.id && drop.id && !isPaidLocked(drop, { viewerOwns })) {
         try {
           const data = await getAssetStreamUrl(drop.id, primary.id);
           if (!cancelled && data && data.success && data.url) {
             setStreamSrc(data.url);
             return;
           }
-        } catch (e) {
-          /* fall through */
-        }
+        } catch (e) {}
       }
       if (!cancelled) setFailed(true);
     })();
     return () => {
       cancelled = true;
     };
-  }, [needsVideoFrame, near, drop, frameUrl, failed]);
+  }, [needsVideoFrame, near, drop, frameUrl, failed, viewerOwns]);
 
   useEffect(() => {
     if (!streamSrc || frameUrl || capturingRef.current) return undefined;
@@ -193,9 +189,7 @@ function DropThumb({ drop }) {
           v.pause();
           v.removeAttribute('src');
           v.load();
-        } catch (e2) {
-          /* ignore */
-        }
+        } catch (e2) {}
       } catch (e) {
         capturingRef.current = false;
         setFailed(true);
@@ -207,9 +201,7 @@ function DropThumb({ drop }) {
           if (v.currentTime < 0.05) v.currentTime = 0.08;
           else capture();
         }
-      } catch (e3) {
-        /* seek may fail */
-      }
+      } catch (e3) {}
     };
     const onSeeked = () => capture();
     const onLoaded = () => pin();
@@ -229,7 +221,7 @@ function DropThumb({ drop }) {
 
   const showImg = imageThumb && useStoredThumb;
   const showVideoFrame = frameUrl || (needsVideoFrame && streamSrc && !failed);
-  const locked = isPaidLocked(drop);
+  const locked = isPaidLocked(drop, { viewerOwns });
 
   return (
     <div className={'cp-ce-media' + (locked ? ' cp-ce-media--locked' : '')} ref={cellRef}>
@@ -265,22 +257,18 @@ function DropThumb({ drop }) {
   );
 }
 
-export function DropCell({ drop }) {
+export function DropCell({ drop, viewerOwns = false }) {
   const href = '/drops/' + (drop.slug || drop.id);
   const free = drop.isFree === true || !(Number(drop.price) > 0);
-  const locked = isPaidLocked(drop);
+  const locked = isPaidLocked(drop, { viewerOwns });
   const label = free
     ? 'Open drop'
     : locked
       ? 'Paid drop, ' + formatDropPrice(drop.price) + ' — unlock on open'
       : 'Open drop, ' + formatDropPrice(drop.price);
   return (
-    <Link
-      to={href}
-      className={'cp-ce' + (locked ? ' cp-ce--locked' : '')}
-      aria-label={label}
-    >
-      <DropThumb drop={drop} />
+    <Link to={href} className={'cp-ce' + (locked ? ' cp-ce--locked' : '')} aria-label={label}>
+      <DropThumb drop={drop} viewerOwns={viewerOwns} />
       {!free && <span className="cp-bd cp-bd--pr">{formatDropPrice(drop.price)}</span>}
       {locked && (
         <span className="cp-bd cp-bd--lock" aria-hidden>
@@ -293,7 +281,7 @@ export function DropCell({ drop }) {
   );
 }
 
-export { DropThumb };
+export { DropThumb, isPaidLocked };
 
 export function IconPlus() {
   return (
