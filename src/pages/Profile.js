@@ -14,6 +14,7 @@ import ProfileRegular from './ProfileRegular';
 import DropPreviewModal from '../components/DropPreviewModal';
 import {
   DropThumb,
+  isPaidLocked,
   displayUsername,
   IconPlus,
   IconShare,
@@ -90,10 +91,8 @@ const Profile = function Profile() {
   useEffect(
     function () {
       if (!viewingOther && authLoading) return;
-
       var reqId = ++requestIdRef.current;
       var cancelled = false;
-
       var finish = function (user, mine) {
         if (cancelled || reqId !== requestIdRef.current) return;
         setProfileUser(user);
@@ -101,7 +100,6 @@ const Profile = function Profile() {
         setLoadError('');
         setIsLoading(false);
       };
-
       var fail = function (message, hard) {
         if (cancelled || reqId !== requestIdRef.current) return;
         setProfileUser(null);
@@ -110,14 +108,12 @@ const Profile = function Profile() {
         setIsLoading(false);
         if (hard) navigateToError(new Error(message || 'Profile not found'));
       };
-
       var load = async function () {
         setIsLoading(true);
         setLoadError('');
         setDrops([]);
         setTab('drops');
         dropsRequestIdRef.current += 1;
-
         if (!viewingOther) {
           if (!isAuthenticated) {
             navigate(loginPath('/profile'), { replace: true });
@@ -127,9 +123,7 @@ const Profile = function Profile() {
             setIsLoading(true);
             return;
           }
-
           finish(currentUser, true);
-
           var handle = currentUser.username;
           if (handle && handle !== currentUser.email) {
             var result = await fetchUserProfile(handle);
@@ -142,26 +136,19 @@ const Profile = function Profile() {
           }
           return;
         }
-
         var result2 = await fetchUserProfile(routeUsername);
         if (cancelled || reqId !== requestIdRef.current) return;
-
         if (!result2.ok) {
-          console.error('Profile fetch failed:', result2.message, 'status:', result2.status, 'identifier:', routeUsername);
           fail(result2.message, result2.status === 404);
           return;
         }
-
         var mine = isAuthenticated && sameUser(currentUser, result2.user);
         finish(result2.user, mine);
         if (result2.stats) setProfileStats(result2.stats);
       };
-
-      load().catch(function (err) {
-        console.error(err);
+      load().catch(function () {
         fail('Network error loading profile');
       });
-
       return function () {
         cancelled = true;
       };
@@ -181,14 +168,11 @@ const Profile = function Profile() {
   var loadDrops = useCallback(
     async function () {
       if (!profileUser || !profileUser.id || !ownerCanDrops) return;
-
       var ownerId = profileUser.id;
       var reqId = ++dropsRequestIdRef.current;
       setDropsLoading(true);
-
       try {
         var list = [];
-
         if (isCurrentUser && dropsAccess) {
           var data = await fetchMyDrops({ page: 1, limit: 60 });
           list = (data.drops || []).filter(function (d) {
@@ -204,21 +188,16 @@ const Profile = function Profile() {
           });
           list = data2.drops || [];
         }
-
         list = list.filter(function (d) {
           return dropBelongsToOwner(d, ownerId);
         });
-
         if (reqId !== dropsRequestIdRef.current) return;
         setDrops(list);
       } catch (e) {
-        console.error(e);
         if (reqId !== dropsRequestIdRef.current) return;
         setDrops([]);
       } finally {
-        if (reqId === dropsRequestIdRef.current) {
-          setDropsLoading(false);
-        }
+        if (reqId === dropsRequestIdRef.current) setDropsLoading(false);
       }
     },
     [profileUser, isCurrentUser, dropsAccess, ownerCanDrops]
@@ -260,18 +239,15 @@ const Profile = function Profile() {
     var isFree = d.isFree === true || !(Number(d.price) > 0);
     var hasAccess = d.hasAccess === true || isFree || isCurrentUser;
     var target = '/drops/' + encodeURIComponent(d.slug || d.id);
-
     if (isFree || hasAccess) {
       setPreviewDrop(d);
       return;
     }
-
     if (!isAuthenticated) {
       toast.info('Sign in to unlock this Drop');
       navigate(loginPath(target));
       return;
     }
-
     try {
       var callbackUrl =
         window.location.origin +
@@ -286,7 +262,6 @@ const Profile = function Profile() {
       }
       window.location.href = result.authorizationUrl;
     } catch (err) {
-      console.error(err);
       toast.error('Checkout failed. Try again.');
       navigate(target);
     }
@@ -294,28 +269,16 @@ const Profile = function Profile() {
 
   var handleShare = async function () {
     var h = displayUsername(
-      (profileUser && profileUser.username) ||
-        (profileUser && profileUser.id) ||
-        routeUsername
+      (profileUser && profileUser.username) || (profileUser && profileUser.id) || routeUsername
     );
-    var path = '/profile/' + encodeURIComponent(h);
-    var url = window.location.origin + path;
+    var url = window.location.origin + '/profile/' + encodeURIComponent(h);
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(url);
         toast.success('Profile link copied');
         return;
       }
-      var ta = document.createElement('textarea');
-      ta.value = url;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      toast.success('Profile link copied');
+      toast.info(url);
     } catch (e) {
       toast.error('Could not copy link');
     }
@@ -396,15 +359,11 @@ const Profile = function Profile() {
         <meta property="og:description" content={metaDesc} />
         <meta property="og:url" content={profileUrl} />
         <meta property="og:site_name" content="KRE8" />
-        {profileUser.profilePicture ? (
-          <meta property="og:image" content={profileUser.profilePicture} />
-        ) : null}
+        {profileUser.profilePicture ? <meta property="og:image" content={profileUser.profilePicture} /> : null}
         <meta name="twitter:card" content="summary" />
         <meta name="twitter:title" content={displayName + ' · KRE8'} />
         <meta name="twitter:description" content={metaDesc} />
-        {profileUser.profilePicture ? (
-          <meta name="twitter:image" content={profileUser.profilePicture} />
-        ) : null}
+        {profileUser.profilePicture ? <meta name="twitter:image" content={profileUser.profilePicture} /> : null}
       </Helmet>
 
       <div className="cp-main">
@@ -461,23 +420,11 @@ const Profile = function Profile() {
         </header>
 
         <div className="cp-tabs" role="tablist">
-          <button
-            type="button"
-            className="cp-tab"
-            role="tab"
-            aria-selected={tab === 'drops'}
-            onClick={function () { setTab('drops'); }}
-          >
+          <button type="button" className="cp-tab" role="tab" aria-selected={tab === 'drops'} onClick={function () { setTab('drops'); }}>
             Drops
           </button>
           {showLibraryTab ? (
-            <button
-              type="button"
-              className="cp-tab"
-              role="tab"
-              aria-selected={tab === 'library'}
-              onClick={function () { setTab('library'); }}
-            >
+            <button type="button" className="cp-tab" role="tab" aria-selected={tab === 'library'} onClick={function () { setTab('library'); }}>
               Library
             </button>
           ) : null}
@@ -501,10 +448,11 @@ const Profile = function Profile() {
               <div className="cp-gr">
                 {drops.map(function (d) {
                   var isFree = d.isFree === true || !(Number(d.price) > 0);
+                  var locked = isPaidLocked(d, { viewerOwns: isCurrentUser });
                   return (
                     <div
                       key={d.id}
-                      className="cp-ce"
+                      className={'cp-ce' + (locked ? ' cp-ce--locked' : '')}
                       onClick={function () { openDropFromProfile(d); }}
                       role="button"
                       tabIndex={0}
@@ -515,10 +463,15 @@ const Profile = function Profile() {
                         }
                       }}
                     >
-                      <DropThumb drop={d} />
-                      {!isFree && (
-                        <span className="cp-bd cp-bd--pr">{formatDropPrice(d.price)}</span>
-                      )}
+                      <DropThumb drop={d} viewerOwns={isCurrentUser} />
+                      {!isFree && <span className="cp-bd cp-bd--pr">{formatDropPrice(d.price)}</span>}
+                      {locked ? (
+                        <span className="cp-bd cp-bd--lock" aria-hidden>
+                          <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+                            <path d="M17 8h-1V6a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4V6zm7 12H7v-8h10v8z" />
+                          </svg>
+                        </span>
+                      ) : null}
                     </div>
                   );
                 })}
@@ -543,21 +496,25 @@ const Profile = function Profile() {
               libraryItems.map(function (item) {
                 var drop = item.drop || item;
                 var status = item.status || (item.isPurchased ? 'Purchased' : 'Claimed');
-                var date = drop.createdAt ? new Date(drop.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : '';
-                var dropHandle = displayUsername((drop.creator && drop.creator.username) || (profileUser && profileUser.username));
+                var date = drop.createdAt
+                  ? new Date(drop.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+                  : '';
                 return (
-                  <Link key={item.id || drop.id} to={'/home?focus=' + encodeURIComponent(drop.id || drop.slug || '')} className="cp-rw">
+                  <Link
+                    key={item.id || drop.id}
+                    to={'/home?focus=' + encodeURIComponent(drop.id || drop.slug || '')}
+                    className="cp-rw"
+                  >
                     <div className="cp-th">
-                      <DropThumb drop={drop} />
+                      <DropThumb drop={drop} viewerOwns />
                     </div>
                     <div className="cp-ri">
                       <b>{drop.title || 'Drop'}</b>
                       <span>
                         <span className={'cp-sx' + (status === 'Purchased' ? ' cp-sx--pu' : '')}>{status}</span>
-                        @{dropHandle} · {date}
+                        {date ? ' · ' + date : ''}
                       </span>
                     </div>
-                    <button type="button" className="cp-bt">Open</button>
                   </Link>
                 );
               })
@@ -568,7 +525,7 @@ const Profile = function Profile() {
         {isCurrentUser ? (
           <div className="cp-logout">
             <button type="button" className="cp-bt cp-bt--logout" onClick={handleLogout}>
-              Logout
+              Log out
             </button>
           </div>
         ) : null}
@@ -591,14 +548,9 @@ const Profile = function Profile() {
 
       {previewDrop ? (
         <DropPreviewModal
-          isOpen={!!previewDrop}
-          onClose={function () { setPreviewDrop(null); }}
           drop={previewDrop}
-          user={currentUser}
-          isOwner={isCurrentUser}
-          onDeleted={function () {
+          onClose={function () {
             setPreviewDrop(null);
-            loadDrops();
           }}
         />
       ) : null}
