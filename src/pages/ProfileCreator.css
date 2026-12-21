@@ -184,36 +184,49 @@
 .cp-bt--logout { background: #fff; color: #1c1c1c; border-color: #1c1c1c; }
 .cp-bt--logout:hover { background: #f4f1ec; }
 
-/* Own-drop action menu — cell must stack ABOVE fixed backdrop or taps miss the buttons */
+/* Own-drop action menu — fixed overlay so nothing steals taps */
 .cp-ce--menu-open {
-  z-index: 60;
-  overflow: visible;
-  isolation: auto;
+  outline: 2px solid #24844f;
+  outline-offset: 2px;
 }
 
-.cp-drop-menu-backdrop {
+.cp-drop-menu-overlay {
   position: fixed;
   inset: 0;
-  z-index: 50;
-  background: transparent;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(28, 28, 28, 0.45);
+  -webkit-tap-highlight-color: transparent;
 }
 
 .cp-drop-menu {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 2;
-  pointer-events: auto;
-  min-width: 132px;
-  padding: 6px;
+  position: relative;
+  z-index: 10001;
+  width: min(280px, 100%);
+  padding: 8px;
   background: #fff;
   border: 3px solid #1c1c1c;
-  border-radius: 14px;
-  box-shadow: 5px 5px 0 #1c1c1c;
+  border-radius: 16px;
+  box-shadow: 6px 6px 0 #1c1c1c;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  pointer-events: auto;
+}
+
+.cp-drop-menu-title {
+  margin: 0;
+  padding: 10px 12px 6px;
+  font: 700 12px Figtree, system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6b6a66;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cp-drop-menu-item {
@@ -222,8 +235,8 @@
   border-radius: 10px;
   background: transparent;
   color: #1c1c1c;
-  font: 700 14px Figtree, system-ui, sans-serif;
-  padding: 12px 14px;
+  font: 700 16px Figtree, system-ui, sans-serif;
+  padding: 14px 14px;
   text-align: left;
   cursor: pointer;
   width: 100%;
@@ -231,6 +244,7 @@
   -webkit-tap-highlight-color: transparent;
   position: relative;
   z-index: 1;
+  pointer-events: auto;
 }
 
 .cp-drop-menu-item:hover,
@@ -245,6 +259,12 @@
 .cp-drop-menu-item--danger:focus-visible {
   background: #fef3f2;
   border-color: #b42318;
+}
+
+.cp-drop-menu-item--muted {
+  color: #6b6a66;
+  text-align: center;
+  margin-top: 2px;
 }
 
 .cp-drop-menu-item:disabled { opacity: 0.55; cursor: wait; }
