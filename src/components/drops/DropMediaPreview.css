@@ -65,9 +65,7 @@
   margin: 0;
 }
 
-.drop-media-poster--under {
-  z-index: 0;
-}
+.drop-media-poster--under { z-index: 0; }
 
 .drop-media--reel .drop-media-img:not(.drop-media-poster),
 .drop-media--reel .drop-media-video,
@@ -106,9 +104,7 @@
   aspect-ratio: 16 / 10;
 }
 
-.drop-media--card {
-  aspect-ratio: 1 / 1;
-}
+.drop-media--card { aspect-ratio: 1 / 1; }
 
 .drop-media--dynamic .drop-media-img--natural,
 .drop-media--dynamic .drop-media-video--natural {
@@ -221,32 +217,6 @@
   font: 700 14px Figtree, system-ui, sans-serif;
 }
 
-.drop-media-tap-hint {
-  position: absolute;
-  left: 50%;
-  bottom: 18%;
-  transform: translateX(-50%);
-  z-index: 5;
-  pointer-events: none;
-  font: 700 12px Figtree, system-ui, sans-serif;
-  color: rgba(244, 241, 236, 0.9);
-  background: rgba(0, 0, 0, 0.45);
-  padding: 6px 12px;
-  border-radius: 999px;
-  animation: drop-hint-fade 2.4s ease forwards;
-}
-
-@keyframes drop-hint-fade {
-  0%, 70% { opacity: 0.85; }
-  100% { opacity: 0; }
-}
-
-@media (min-width: 640px) {
-  .drop-media-tap-hint {
-    display: none;
-  }
-}
-
 .drop-media-tap-flash {
   position: absolute;
   inset: 0;
@@ -293,20 +263,30 @@
   box-sizing: content-box;
 }
 
+/* Unlock controls sit at bottom — media stays sharp and fully visible */
 .drop-media-lock,
 .drop-media-lock-overlay {
   position: absolute;
-  inset: 0;
-  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  z-index: 5;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 0.35rem;
-  padding: 1rem;
+  padding: 1rem 1rem 1.25rem;
   text-align: center;
-  background: rgba(14, 23, 18, 0.45);
+  background: linear-gradient(transparent, rgba(14, 23, 18, 0.72));
   color: #F4F1EC;
+  pointer-events: none;
+}
+
+.drop-media-lock button,
+.drop-media-lock-overlay button {
+  pointer-events: auto;
 }
 
 .drop-media-lock-icon {
@@ -315,11 +295,11 @@
   opacity: 0.95;
 }
 
-/* Paid content is no longer blurred — lock overlay still gates full access */
+/* Paid content is never blurred */
 .drop-media--locked .drop-media-video,
 .drop-media--locked .drop-media-audio,
 .drop-media--blurred {
-  filter: none;
+  filter: none !important;
 }
 
 .drop-media-lock-title {
@@ -364,18 +344,6 @@
   background: transparent;
   border-color: rgba(244, 241, 236, 0.45);
   color: #F4F1EC;
-}
-
-.drop-media-btn--ghost {
-  background: transparent;
-  border-color: rgba(244, 241, 236, 0.45);
-  color: #F4F1EC;
-}
-
-.drop-media-btn--primary {
-  background: #F4F1EC;
-  color: #1C1C1C;
-  border-color: #F4F1EC;
 }
 
 .drop-media-lock-price {
