@@ -3,6 +3,7 @@ import { LuSearch } from 'react-icons/lu';
 import { buildApiUrl } from '../../utils/api';
 import { formatNaira } from '../../utils/money';
 import { useUser } from '../../context/UserContext';
+import AdminDrops from './AdminDrops';
 
 const PERIODS = [
   { id: '7d', label: '7 days' },
@@ -40,6 +41,7 @@ function isSuperAdmin(user) {
 const AdminDropSales = () => {
   const { user } = useUser();
   const superAdmin = isSuperAdmin(user);
+  const [salesView, setSalesView] = useState('sales');
 
   const [sales, setSales] = useState([]);
   const [summary, setSummary] = useState(null);
@@ -68,6 +70,7 @@ const AdminDropSales = () => {
   }, [period, status, debounced]);
 
   const load = useCallback(async () => {
+    if (salesView !== 'sales') return;
     setLoading(true);
     setError('');
     try {
@@ -89,435 +92,240 @@ const AdminDropSales = () => {
         setSales([]);
         return;
       }
-      setSales(data.sales || []);
+      setSales(data.sales || data.purchases || []);
       setSummary(data.summary || null);
       setPagination(data.pagination || { page: 1, totalPages: 1, totalCount: 0 });
-    } catch {
-      setError('Network error');
+    } catch (e) {
+      setError(e.message || 'Failed to load sales');
       setSales([]);
     } finally {
       setLoading(false);
     }
-  }, [page, period, status, debounced]);
+  }, [page, period, status, debounced, salesView]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  const loadResetPreview = useCallback(async () => {
-    if (!superAdmin) return;
+  const loadResetPreview = async () => {
+    setResetErr('');
+    setResetMsg('');
     try {
       const token = localStorage.getItem('kre8_token');
       const res = await fetch(buildApiUrl('/admin/commerce/reset-preview'), {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
-        setResetPreview(data.before || null);
-      }
-    } catch {
-      /* ignore preview errors */
-    }
-  }, [superAdmin]);
-
-  useEffect(() => {
-    loadResetPreview();
-  }, [loadResetPreview]);
-
-  const runCommerceReset = async ({ dryRun }) => {
-    setResetBusy(true);
-    setResetMsg('');
-    setResetErr('');
-    try {
-      const token = localStorage.getItem('kre8_token');
-      const body = dryRun
-        ? { dryRun: true, clearPayoutHistory: true }
-        : {
-            confirm: CONFIRM_PHRASE,
-            clearPayoutHistory: true,
-            dryRun: false,
-          };
-
-      if (!dryRun && resetConfirm.trim() !== CONFIRM_PHRASE) {
-        setResetErr(`Type ${CONFIRM_PHRASE} exactly to confirm.`);
-        setResetBusy(false);
+      if (!res.ok || !data.success) {
+        setResetErr(data.message || 'Could not load reset preview');
         return;
       }
+      setResetPreview(data.before || data);
+    } catch (e) {
+      setResetErr(e.message || 'Could not load reset preview');
+    }
+  };
 
-      if (!dryRun) {
-        const ok = window.confirm(
-          'This permanently deletes ALL drops, purchases, and payout history, and zeros every creator wallet.\n\nUsers and bank accounts stay.\n\nContinue?'
-        );
-        if (!ok) {
-          setResetBusy(false);
-          return;
-        }
-      }
-
+  const runReset = async (dryRun) => {
+    if (!dryRun && resetConfirm !== CONFIRM_PHRASE) {
+      setResetErr(`Type ${CONFIRM_PHRASE} to confirm`);
+      return;
+    }
+    setResetBusy(true);
+    setResetErr('');
+    setResetMsg('');
+    try {
+      const token = localStorage.getItem('kre8_token');
       const res = await fetch(buildApiUrl('/admin/commerce/reset'), {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(body),
+        body: JSON.stringify({
+          confirm: CONFIRM_PHRASE,
+          dryRun: !!dryRun,
+          clearPayoutHistory: true,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {
         setResetErr(data.message || 'Reset failed');
         return;
       }
-
-      if (dryRun) {
-        setResetPreview(data.before || null);
-        setResetMsg(
-          `Dry run OK — would remove ${data.before?.drops ?? '?'} drops, ${data.before?.dropPurchases ?? '?'} purchases, zero ${data.before?.creatorBalances ?? '?'} balances.`
-        );
-      } else {
-        setResetMsg(
-          `Wiped: ${data.deleted?.drops ?? 0} drops, ${data.deleted?.dropPurchases ?? 0} purchases, ${data.deleted?.creatorPayouts ?? 0} payouts; ${data.deleted?.balancesZeroed ?? 0} wallets zeroed.`
-        );
+      setResetMsg(dryRun ? 'Dry run OK — no changes written' : 'Commerce wipe completed');
+      if (!dryRun) {
         setResetConfirm('');
-        setResetPreview(data.after || null);
-        await load();
-        await loadResetPreview();
+        load();
       }
-    } catch {
-      setResetErr('Network error');
+    } catch (e) {
+      setResetErr(e.message || 'Reset failed');
     } finally {
       setResetBusy(false);
     }
   };
 
   return (
-    <div className="admin-drop-sales">
-      <div className="admin-header">
-        <h1>Drop sales</h1>
-        <p>Platform-wide purchase history · 10% commission · amounts in NGN</p>
-      </div>
-
-      {summary && (
-        <div className="stats-grid admin-drop-sales-stats">
-          <div className="stat-card">
-            <span className="stat-label">Successful sales</span>
-            <span className="stat-value">{summary.salesCount}</span>
-          </div>
-          <div className="stat-card">
-            <span className="stat-label">Gross volume</span>
-            <span className="stat-value">{formatNaira(summary.grossAmount)}</span>
-          </div>
-          <div className="stat-card">
-            <span className="stat-label">Platform fees (10%)</span>
-            <span className="stat-value">{formatNaira(summary.commissionAmount)}</span>
-          </div>
-          <div className="stat-card">
-            <span className="stat-label">Creator net</span>
-            <span className="stat-value">{formatNaira(summary.creatorNet)}</span>
-          </div>
-        </div>
-      )}
-
-      <div className="data-table-container">
-        <div className="table-controls">
-          <div className="search-bar">
-            <LuSearch className="search-icon" />
-            <input
-              type="search"
-              placeholder="Search drop, buyer, reference…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <div className="filter-options admin-drop-sales-filters">
-            <select
-              className="table-select"
-              value={period}
-              onChange={(e) => setPeriod(e.target.value)}
-              aria-label="Period"
-            >
-              {PERIODS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-            <select
-              className="table-select"
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-              aria-label="Status"
-            >
-              {STATUSES.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {loading && (
-          <div className="empty-state">
-            <p>Loading sales…</p>
-          </div>
-        )}
-
-        {!loading && error && (
-          <div className="empty-state">
-            <p style={{ color: '#b91c1c' }}>{error}</p>
-          </div>
-        )}
-
-        {!loading && !error && sales.length === 0 && (
-          <div className="empty-state">
-            <p>No Drop sales in this filter yet.</p>
-          </div>
-        )}
-
-        {!loading && sales.length > 0 && (
-          <div className="admin-table-scroll">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>When</th>
-                  <th>Drop</th>
-                  <th>Buyer</th>
-                  <th>Creator</th>
-                  <th>Gross</th>
-                  <th>Fee</th>
-                  <th>Creator net</th>
-                  <th>Status</th>
-                  <th>Reference</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sales.map((row) => {
-                  const tx = row.transaction;
-                  return (
-                    <tr key={row.id}>
-                      <td>{formatWhen(row.paidAt || row.createdAt)}</td>
-                      <td>
-                        <div className="user-cell">
-                          {row.drop?.coverImage ? (
-                            <img
-                              src={row.drop.coverImage}
-                              alt=""
-                              className="user-avatar-sm"
-                              style={{ objectFit: 'cover' }}
-                            />
-                          ) : (
-                            <div className="user-avatar-sm">D</div>
-                          )}
-                          <div>
-                            <div className="user-name-cell">{row.drop?.title || '—'}</div>
-                            <div style={{ fontSize: '0.8rem', color: 'var(--color-muted, #6B6A66)' }}>
-                              {row.drop?.category}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        <div className="user-name-cell">{row.buyer?.fullName || '—'}</div>
-                        <div style={{ fontSize: '0.8rem', color: 'var(--color-muted, #6B6A66)' }}>
-                          {row.buyer?.username ? `@${row.buyer.username}` : row.buyer?.email}
-                        </div>
-                      </td>
-                      <td>
-                        <div className="user-name-cell">{row.drop?.creator?.fullName || '—'}</div>
-                        <div style={{ fontSize: '0.8rem', color: 'var(--color-muted, #6B6A66)' }}>
-                          {row.drop?.creator?.username
-                            ? `@${row.drop.creator.username}`
-                            : row.drop?.creator?.email}
-                        </div>
-                      </td>
-                      <td>{formatNaira(tx?.grossAmount ?? row.amount)}</td>
-                      <td>{formatNaira(tx?.commissionAmount)}</td>
-                      <td>{formatNaira(tx?.creatorNet)}</td>
-                      <td>
-                        <span className={`status-pill ${row.paymentStatus}`}>
-                          {row.paymentStatus}
-                        </span>
-                      </td>
-                      <td
-                        style={{
-                          fontFamily: 'ui-monospace, monospace',
-                          fontSize: '0.75rem',
-                          maxWidth: 140,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                        }}
-                        title={row.providerReference || row.idempotencyKey || ''}
-                      >
-                        {row.providerReference || row.idempotencyKey || '—'}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {pagination.totalPages > 1 && (
-          <div className="admin-table-pagination">
-            <button
-              type="button"
-              className="admin-pagination-btn"
-              disabled={page <= 1 || loading}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              Previous
-            </button>
-            <span className="admin-pagination-info">
-              Page {pagination.page} of {pagination.totalPages} · {pagination.totalCount} total
-            </span>
-            <button
-              type="button"
-              className="admin-pagination-btn"
-              disabled={page >= pagination.totalPages || loading}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Next
-            </button>
-          </div>
-        )}
-      </div>
-
-      {summary && summary.refundedCount > 0 && (
-        <p style={{ marginTop: '1rem', color: 'var(--color-muted, #6B6A66)', fontSize: '0.85rem' }}>
-          Refunded in period: <strong>{summary.refundedCount}</strong>
-        </p>
-      )}
-
-      {superAdmin && (
-        <div
-          className="admin-commerce-reset"
-          style={{
-            marginTop: '2rem',
-            padding: '1.25rem 1.35rem',
-            background: '#EAE5DF',
-            border: '3px solid #1A1A1A',
-            borderRadius: 18,
-            boxShadow: '4px 4px 0 #1A1A1A',
-          }}
+    <>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          className={'cp-bt' + (salesView === 'sales' ? ' cp-bt--p' : '')}
+          onClick={() => setSalesView('sales')}
         >
-          <h2
-            style={{
-              margin: '0 0 0.35rem',
-              fontSize: '1.15rem',
-              fontWeight: 800,
-              letterSpacing: '-0.02em',
-              color: '#1A1A1A',
-            }}
-          >
-            Danger zone · Commerce reset
-          </h2>
-          <p style={{ margin: '0 0 1rem', fontSize: '0.9rem', lineHeight: 1.5, color: '#3D3D3D' }}>
-            Deletes <strong>all drops</strong>, purchases, entitlements, and payout history, and zeros
-            every creator wallet. Users and bank accounts are kept. R2 / Stream files are not deleted.
-          </p>
+          Sales
+        </button>
+        <button
+          type="button"
+          className={'cp-bt' + (salesView === 'all' ? ' cp-bt--p' : '')}
+          onClick={() => setSalesView('all')}
+        >
+          All drops
+        </button>
+      </div>
 
-          {resetPreview && (
-            <p
-              style={{
-                margin: '0 0 1rem',
-                fontSize: '0.85rem',
-                fontFamily: 'ui-monospace, monospace',
-                color: '#1A1A1A',
-              }}
-            >
-              Now: {resetPreview.drops} drops · {resetPreview.dropPurchases} purchases ·{' '}
-              {resetPreview.creatorPayouts} payouts · balances{' '}
-              {formatNaira(
-                (resetPreview.balanceTotalsKobo?.pending || 0) +
-                  (resetPreview.balanceTotalsKobo?.available || 0) +
-                  (resetPreview.balanceTotalsKobo?.paid || 0)
-              )}
-            </p>
-          )}
-
-          <label
-            style={{
-              display: 'block',
-              fontSize: '0.8rem',
-              fontWeight: 700,
-              marginBottom: 6,
-              color: '#1A1A1A',
-            }}
-          >
-            Type <code>{CONFIRM_PHRASE}</code> to enable wipe
-          </label>
-          <input
-            type="text"
-            value={resetConfirm}
-            onChange={(e) => setResetConfirm(e.target.value)}
-            placeholder={CONFIRM_PHRASE}
-            autoComplete="off"
-            spellCheck={false}
-            disabled={resetBusy}
-            style={{
-              width: '100%',
-              maxWidth: 420,
-              padding: '10px 12px',
-              border: '3px solid #1A1A1A',
-              borderRadius: 12,
-              fontSize: '0.9rem',
-              marginBottom: '0.85rem',
-              boxSizing: 'border-box',
-            }}
-          />
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-            <button
-              type="button"
-              disabled={resetBusy}
-              onClick={() => runCommerceReset({ dryRun: true })}
-              style={{
-                padding: '10px 16px',
-                fontWeight: 800,
-                border: '3px solid #1A1A1A',
-                borderRadius: 999,
-                background: '#fff',
-                boxShadow: '3px 3px 0 #1A1A1A',
-                cursor: resetBusy ? 'wait' : 'pointer',
-              }}
-            >
-              Dry run
-            </button>
-            <button
-              type="button"
-              disabled={resetBusy || resetConfirm.trim() !== CONFIRM_PHRASE}
-              onClick={() => runCommerceReset({ dryRun: false })}
-              style={{
-                padding: '10px 16px',
-                fontWeight: 800,
-                border: '3px solid #1A1A1A',
-                borderRadius: 999,
-                background: resetConfirm.trim() === CONFIRM_PHRASE ? '#F87171' : '#c4c0ba',
-                color: '#1A1A1A',
-                boxShadow: '3px 3px 0 #1A1A1A',
-                cursor:
-                  resetBusy || resetConfirm.trim() !== CONFIRM_PHRASE ? 'not-allowed' : 'pointer',
-              }}
-            >
-              {resetBusy ? 'Working…' : 'Wipe all drops & earnings'}
-            </button>
+      {salesView === 'all' ? (
+        <AdminDrops />
+      ) : (
+        <div className="admin-drop-sales">
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
+            <div style={{ position: 'relative', flex: '1 1 220px' }}>
+              <LuSearch style={{ position: 'absolute', left: 10, top: 12, opacity: 0.5 }} />
+              <input
+                type="search"
+                placeholder="Search drop, buyer…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="table-select"
+                style={{ width: '100%', paddingLeft: 32 }}
+              />
+            </div>
+            <select className="table-select" value={period} onChange={(e) => setPeriod(e.target.value)}>
+              {PERIODS.map((p) => (
+                <option key={p.id} value={p.id}>{p.label}</option>
+              ))}
+            </select>
+            <select className="table-select" value={status} onChange={(e) => setStatus(e.target.value)}>
+              {STATUSES.map((s) => (
+                <option key={s.id} value={s.id}>{s.label}</option>
+              ))}
+            </select>
           </div>
 
-          {resetMsg && (
-            <p style={{ margin: '0.85rem 0 0', fontSize: '0.9rem', color: '#238550', fontWeight: 600 }}>
-              {resetMsg}
-            </p>
+          {summary ? (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
+              <div className="stat-card" style={{ minWidth: 140 }}>
+                <div className="stat-label">Gross</div>
+                <div className="stat-value">{formatNaira(summary.grossKobo || summary.gross || 0)}</div>
+              </div>
+              <div className="stat-card" style={{ minWidth: 140 }}>
+                <div className="stat-label">Sales</div>
+                <div className="stat-value">{summary.count || pagination.totalCount || 0}</div>
+              </div>
+            </div>
+          ) : null}
+
+          {error ? <div style={{ color: '#b42318', marginBottom: 12 }}>{error}</div> : null}
+
+          {loading ? (
+            <div style={{ minHeight: 100, display: 'grid', placeItems: 'center' }}>Loading sales…</div>
+          ) : (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>When</th>
+                    <th>Drop</th>
+                    <th>Buyer</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(sales || []).map((row) => {
+                    const drop = row.drop || {};
+                    const buyer = row.buyer || row.user || {};
+                    return (
+                      <tr key={row.id}>
+                        <td style={{ whiteSpace: 'nowrap' }}>{formatWhen(row.createdAt || row.paidAt)}</td>
+                        <td>{drop.title || row.dropTitle || '—'}</td>
+                        <td>{buyer.email || buyer.fullName || buyer.username || '—'}</td>
+                        <td>{formatNaira(row.amountKobo || row.amount || 0)}</td>
+                        <td>{row.status || '—'}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <div className="admin-table-pagination">
+                <button type="button" className="cp-bt" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                  Prev
+                </button>
+                <span>
+                  Page {pagination.page || page} / {pagination.totalPages || 1}
+                </span>
+                <button
+                  type="button"
+                  className="cp-bt"
+                  disabled={page >= (pagination.totalPages || 1)}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
           )}
-          {resetErr && (
-            <p style={{ margin: '0.85rem 0 0', fontSize: '0.9rem', color: '#b91c1c', fontWeight: 600 }}>
-              {resetErr}
-            </p>
-          )}
+
+          {superAdmin ? (
+            <div style={{ marginTop: 28, padding: 16, border: '2px solid #b91c1c', borderRadius: 12 }}>
+              <h3 style={{ marginTop: 0, color: '#b91c1c' }}>Danger zone</h3>
+              <p style={{ color: '#6b6a66', fontSize: 14 }}>
+                Wipe all drops and earnings. Type <code>{CONFIRM_PHRASE}</code> to confirm.
+              </p>
+              <button type="button" className="cp-bt" onClick={loadResetPreview} style={{ marginRight: 8 }}>
+                Preview counts
+              </button>
+              {resetPreview ? (
+                <pre style={{ fontSize: 12, background: '#f4f1ec', padding: 10, borderRadius: 8 }}>
+                  {JSON.stringify(resetPreview, null, 2)}
+                </pre>
+              ) : null}
+              <input
+                className="table-select"
+                style={{ width: '100%', margin: '10px 0' }}
+                placeholder={CONFIRM_PHRASE}
+                value={resetConfirm}
+                onChange={(e) => setResetConfirm(e.target.value)}
+              />
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" className="cp-bt" disabled={resetBusy} onClick={() => runReset(true)}>
+                  Dry run
+                </button>
+                <button
+                  type="button"
+                  className="cp-bt"
+                  disabled={resetBusy || resetConfirm !== CONFIRM_PHRASE}
+                  onClick={() => runReset(false)}
+                  style={{ color: '#b91c1c' }}
+                >
+                  Wipe for real
+                </button>
+              </div>
+              {resetMsg ? (
+                <p style={{ margin: '0.85rem 0 0', fontSize: '0.9rem', color: '#238550', fontWeight: 600 }}>
+                  {resetMsg}
+                </p>
+              ) : null}
+              {resetErr ? (
+                <p style={{ margin: '0.85rem 0 0', fontSize: '0.9rem', color: '#b91c1c', fontWeight: 600 }}>
+                  {resetErr}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       )}
-    </div>
+    </>
   );
 };
 
