@@ -46,9 +46,10 @@ router.post('/addresses', authenticateToken, async (req, res) => {
 router.post('/quotes', authenticateToken, async (req, res) => {
   try {
     const { dropId, sizeCode, address } = req.body || {};
-    if (!dropId || !sizeCode) {
-      return res.status(400).json({ success: false, message: 'dropId and sizeCode required' });
+    if (!dropId) {
+      return res.status(400).json({ success: false, message: 'dropId required' });
     }
+    // sizeCode optional — backend uses the seller's fixed size on the Drop
     const result = await shipping.requestQuotes(req.prisma, {
       userId: req.user.userId,
       dropId,
