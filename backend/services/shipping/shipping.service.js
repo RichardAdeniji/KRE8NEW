@@ -1,6 +1,7 @@
 /**
  * KRE8 Shipping service — quotes, addresses, physical orders (v1).
  * Speedaf live quotes later; MANUAL provider is default.
+ * Print size is fixed per Drop by the seller; buyers only see it.
  */
 
 const { randomUUID } = require('crypto');
@@ -131,10 +132,19 @@ async function requestQuotes(prisma, { userId, dropId, sizeCode, address }) {
     return { success: false, error: 'Physical delivery is not offered on this Drop', status: 400 };
   }
 
+  // Fixed size per Drop: seller sets one print size; buyer cannot choose another.
   const allowed = parseSizeCodes(drop.physicalSizeCodes);
-  const code = String(sizeCode || '').trim().toUpperCase();
-  if (allowed.length && !allowed.includes(code)) {
-    return { success: false, error: `Size ${code} is not available for this Drop`, status: 400 };
+  const sellerSize = allowed[0] ? String(allowed[0]).trim().toUpperCase() : '';
+  if (!sellerSize) {
+    return { success: false, error: 'This Drop has no print size configured', status: 400 };
+  }
+  const code = sellerSize;
+  if (sizeCode && String(sizeCode).trim().toUpperCase() !== code) {
+    return {
+      success: false,
+      error: `This print is only available in ${code}`,
+      status: 400,
+    };
   }
 
   const preset = await prisma.shippingPackagePreset.findFirst({ where: { code, isActive: true } });
