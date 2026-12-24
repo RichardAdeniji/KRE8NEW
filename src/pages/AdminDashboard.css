@@ -34,6 +34,16 @@
   box-shadow: 0 4px 0 rgba(36, 132, 79, 0.12);
 }
 
+/* Hide logo + KRE8 wordmark in admin top nav (sidebar already has the mark) */
+.admin-top-nav .admin-brand-mark,
+.admin-top-nav .logo-text {
+  display: none !important;
+}
+
+.admin-top-nav .admin-nav-brand-text {
+  gap: 0;
+}
+
 .admin-nav-brand {
   display: flex;
   align-items: center;
@@ -197,7 +207,6 @@
   color: #b42318;
 }
 
-/* JS uses admin-main; keep admin-main-content as alias */
 .admin-main,
 .admin-main-content {
   flex: 1;
