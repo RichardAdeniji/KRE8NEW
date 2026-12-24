@@ -66,6 +66,7 @@ const DropHomeRedirect = lazy(() => import('./pages/drops/DropHomeRedirect'));
 const DropSuccessPage = lazy(() => import('./pages/drops/DropSuccessPage'));
 const LibraryPage = lazy(() => import('./pages/drops/LibraryPage'));
 const CreateDropPage = lazy(() => import('./pages/drops/CreateDropPage'));
+const PhysicalCheckoutPage = lazy(() => import('./pages/shipping/PhysicalCheckoutPage'));
 const EditDropPage = lazy(() => import('./pages/drops/EditDropPage'));
 const WalletPage = lazy(() => import('./pages/drops/WalletPage'));
 const BrowseCreatives = lazy(() => import('./pages/BrowseCreatives'));
@@ -117,23 +118,12 @@ function useIsDesktop() {
   return isDesktop;
 }
 
-/** Paths where the desktop rail should not appear */
 function isSidebarExcluded(pathname) {
   const excluded = [
-    '/',
-    '/auth',
-    '/login',
-    '/signup',
-    '/register',
-    '/forgot-password',
-    '/reset-password',
-    '/complete-profile',
-    '/choose-type',
-    '/unsubscribe',
+    '/', '/auth', '/login', '/signup', '/register', '/forgot-password', '/reset-password',
+    '/complete-profile', '/choose-type', '/unsubscribe',
   ];
-  if (excluded.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
-    return true;
-  }
+  if (excluded.some((p) => pathname === p || pathname.startsWith(p + '/'))) return true;
   if (pathname === '/admin/login' || pathname.startsWith('/admin/login/')) return true;
   if (pathname === '/admin/signup' || pathname.startsWith('/admin/signup/')) return true;
   return false;
@@ -143,7 +133,6 @@ const ConditionalDesktopSidebar = () => {
   const { pathname } = useLocation();
   const { isAuthenticated, loading } = useUser();
   const isDesktop = useIsDesktop();
-
   if (!isDesktop || loading || !isAuthenticated) return null;
   if (isSidebarExcluded(pathname)) return null;
   return <DesktopSidebar />;
@@ -153,27 +142,14 @@ const ConditionalBottomNav = () => {
   const { pathname } = useLocation();
   const { isAuthenticated, loading } = useUser();
   const isDesktop = useIsDesktop();
-
   if (isDesktop) return null;
   if (loading || !isAuthenticated) return null;
   if (pathname === '/') return null;
   const noBottomNavPrefixes = [
-    '/home',
-    '/auth',
-    '/login',
-    '/signup',
-    '/register',
-    '/forgot-password',
-    '/reset-password',
-    '/complete-profile',
-    '/choose-type',
-    '/admin/login',
-    '/admin/signup',
-    '/unsubscribe',
+    '/home', '/auth', '/login', '/signup', '/register', '/forgot-password', '/reset-password',
+    '/complete-profile', '/choose-type', '/admin/login', '/admin/signup', '/unsubscribe',
   ];
-  if (noBottomNavPrefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
-    return null;
-  }
+  if (noBottomNavPrefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))) return null;
   return <BottomNav />;
 };
 
@@ -207,7 +183,6 @@ function AppShell({ children }) {
   const isDesktop = useIsDesktop();
   const withSidebar =
     isDesktop && !loading && isAuthenticated && !isSidebarExcluded(pathname);
-
   return (
     <div className={'App' + (withSidebar ? ' app-with-sidebar' : '')}>
       {children}
@@ -230,16 +205,10 @@ function App() {
 
   return (
     <HelmetProvider>
-      <Helmet
-        defaultTitle={DEFAULT_TITLE}
-        titleTemplate="%s | KRE8"
-      >
+      <Helmet defaultTitle={DEFAULT_TITLE} titleTemplate="%s | KRE8">
         <html lang="en" />
         <meta name="description" content={DEFAULT_DESCRIPTION} />
-        <meta
-          name="keywords"
-          content="KRE8, Nigerian creators, content monetisation, sell digital content, music, videos, Drops, Create Share Earn"
-        />
+        <meta name="keywords" content="KRE8, Nigerian creators, content monetisation, sell digital content, music, videos, Drops, Create Share Earn" />
         <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="KRE8" />
@@ -311,6 +280,7 @@ function App() {
                 <Route path="/profile/:username" element={<Profile />} />
                 <Route path="/p/:username" element={<Profile />} />
                 <Route path="/drops" element={<Navigate to="/home" replace />} />
+                <Route path="/checkout/physical/:dropId" element={authOnly(<PhysicalCheckoutPage />)} />
                 <Route path="/drops/create" element={staffOnly(<CreateDropPage />)} />
                 <Route path="/drops/:id/edit" element={staffOnly(<EditDropPage />)} />
                 <Route path="/my-drops" element={<Navigate to="/profile" replace />} />
