@@ -7,6 +7,7 @@ import { buildApiUrl } from '../../utils/api';
 import { fetchDrop } from '../../utils/dropsApi';
 import { formatNaira, nairaToKobo } from '../../utils/money';
 import { loginPath } from '../../utils/authRedirect';
+import CreateDropPhysicalFields, { parseDropPhysicalSize } from '../../components/drops/CreateDropPhysicalFields';
 import './drops-shared.css';
 
 const EditDropPage = () => {
@@ -20,6 +21,9 @@ const EditDropPage = () => {
     title: '',
     description: '',
     priceNaira: '',
+    physicalEnabled: false,
+    physicalPriceNaira: '',
+    physicalSizeCode: 'A3',
   });
 
   useEffect(() => {
@@ -51,10 +55,15 @@ const EditDropPage = () => {
         }
         setStatus(d.status || '');
         const naira = (d.price || 0) / 100;
+        const physNaira =
+          d.physicalPrice != null && d.physicalPrice > 0 ? String(d.physicalPrice / 100) : '';
         setForm({
           title: d.title || '',
           description: d.description || '',
           priceNaira: naira > 0 ? String(naira) : '',
+          physicalEnabled: !!d.physicalEnabled,
+          physicalPriceNaira: physNaira,
+          physicalSizeCode: parseDropPhysicalSize(d),
         });
       } catch (e) {
         console.error(e);
@@ -73,6 +82,16 @@ const EditDropPage = () => {
       : Math.max(0, Number(form.priceNaira) || 0);
 
   const handleSave = async () => {
+    if (form.physicalEnabled) {
+      if (!form.physicalSizeCode) {
+        toast.error('Pick a frame size for physical delivery');
+        return;
+      }
+      if (form.physicalPriceNaira === '' || Number(form.physicalPriceNaira) < 0) {
+        toast.error('Enter a framed print price (₦)');
+        return;
+      }
+    }
     setSaving(true);
     try {
       const res = await fetch(buildApiUrl(`/drops/${id}`), {
@@ -86,6 +105,11 @@ const EditDropPage = () => {
           description: form.description.trim(),
           price: resolvedPriceNaira,
           saleEndsAt: null,
+          physicalEnabled: !!form.physicalEnabled,
+          physicalPrice: form.physicalEnabled
+            ? Number(form.physicalPriceNaira) || 0
+            : null,
+          physicalSizeCode: form.physicalEnabled ? form.physicalSizeCode || 'A3' : null,
         }),
       });
       const data = await res.json();
@@ -119,7 +143,7 @@ const EditDropPage = () => {
       <div className="drops-container drops-container--form">
         <h1 className="drops-headline">Update Drop</h1>
         <p className="drops-lead">
-          Status: {status || '—'}. Price changes apply to new buyers only. Leave price blank for Free.
+          Status: {status || '—'}. Price changes apply to new buyers only. Leave digital price blank for Free.
         </p>
 
         <div className="drops-form">
@@ -136,7 +160,7 @@ const EditDropPage = () => {
             />
           </label>
           <label>
-            Price (₦) — leave blank for Free
+            Digital price (₦) — leave blank for Free
             <input
               type="number"
               min="0"
@@ -148,6 +172,9 @@ const EditDropPage = () => {
               Lists as {formatNaira(nairaToKobo(resolvedPriceNaira))}
             </span>
           </label>
+
+          <CreateDropPhysicalFields form={form} update={update} />
+
           <div className="drops-form-actions">
             <Link to="/profile" className="drops-btn drops-btn-secondary drops-btn-sm">
               Cancel
