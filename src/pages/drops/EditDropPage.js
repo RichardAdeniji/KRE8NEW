@@ -7,7 +7,7 @@ import { buildApiUrl } from '../../utils/api';
 import { fetchDrop } from '../../utils/dropsApi';
 import { formatNaira, nairaToKobo } from '../../utils/money';
 import { loginPath } from '../../utils/authRedirect';
-import CreateDropPhysicalFields, { parseDropPhysicalSize } from '../../components/drops/CreateDropPhysicalFields';
+import CreateDropPhysicalFields, { DEFAULT_PACKAGE_SIZE } from '../../components/drops/CreateDropPhysicalFields';
 import './drops-shared.css';
 
 const EditDropPage = () => {
@@ -23,7 +23,6 @@ const EditDropPage = () => {
     priceNaira: '',
     physicalEnabled: false,
     physicalPriceNaira: '',
-    physicalSizeCode: 'A3',
   });
 
   useEffect(() => {
@@ -63,7 +62,6 @@ const EditDropPage = () => {
           priceNaira: naira > 0 ? String(naira) : '',
           physicalEnabled: !!d.physicalEnabled,
           physicalPriceNaira: physNaira,
-          physicalSizeCode: parseDropPhysicalSize(d),
         });
       } catch (e) {
         console.error(e);
@@ -83,10 +81,6 @@ const EditDropPage = () => {
 
   const handleSave = async () => {
     if (form.physicalEnabled) {
-      if (!form.physicalSizeCode) {
-        toast.error('Pick a frame size for physical delivery');
-        return;
-      }
       if (form.physicalPriceNaira === '' || Number(form.physicalPriceNaira) < 0) {
         toast.error('Enter a framed print price (₦)');
         return;
@@ -109,7 +103,8 @@ const EditDropPage = () => {
           physicalPrice: form.physicalEnabled
             ? Number(form.physicalPriceNaira) || 0
             : null,
-          physicalSizeCode: form.physicalEnabled ? form.physicalSizeCode || 'A3' : null,
+          // packaging default only — size is described by the seller
+          physicalSizeCode: form.physicalEnabled ? DEFAULT_PACKAGE_SIZE : null,
         }),
       });
       const data = await res.json();
@@ -144,6 +139,7 @@ const EditDropPage = () => {
         <h1 className="drops-headline">Update Drop</h1>
         <p className="drops-lead">
           Status: {status || '—'}. Price changes apply to new buyers only. Leave digital price blank for Free.
+          If offering a print, put the size in the description.
         </p>
 
         <div className="drops-form">
@@ -157,6 +153,7 @@ const EditDropPage = () => {
               rows={5}
               value={form.description}
               onChange={(e) => update('description', e.target.value)}
+              placeholder="Describe the work — include print/frame size if offering physical delivery"
             />
           </label>
           <label>
