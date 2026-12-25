@@ -5,6 +5,7 @@
  */
 
 const { randomUUID } = require('crypto');
+const { initiatePhysicalPayment } = require('./shipping.payment');
 const { getQuoteProvider } = require('./providers');
 
 const QUOTE_TTL_MS = 30 * 60 * 1000;
@@ -18,22 +19,25 @@ const ORIGIN = {
 
 function parseSizeCodes(raw) {
   if (!raw) return [];
-  if (Array.isArray(raw)) return raw.map(String);
   try {
-    const j = JSON.parse(raw);
-    return Array.isArray(j) ? j.map(String) : [];
-  } catch {
-    return String(raw)
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (Array.isArray(parsed)) return parsed.map((s) => String(s).toUpperCase());
+  } catch (e) {
+    /* ignore */
   }
+  return String(raw)
+    .split(',')
+    .map((s) => s.trim().toUpperCase())
+    .filter(Boolean);
 }
 
 function orderNumber() {
-  const n = Date.now().toString(36).toUpperCase();
-  const r = randomUUID().slice(0, 4).toUpperCase();
-  return `KR${n}${r}`;
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  const r = randomUUID().slice(0, 6).toUpperCase();
+  return `KRE8-${y}${m}${day}-${r}`;
 }
 
 async function listActivePresets(prisma) {
@@ -48,71 +52,40 @@ async function listAllPresets(prisma) {
 }
 
 async function upsertPreset(prisma, data) {
-  const code = String(data.code || '').trim().toUpperCase();
+  const code = String(data.code || '').toUpperCase();
   if (!code) return { success: false, error: 'code required', status: 400 };
-  const payload = {
-    code,
-    label: String(data.label || code).trim(),
-    printWidthCm: data.printWidthCm != null ? Number(data.printWidthCm) : null,
-    printHeightCm: data.printHeightCm != null ? Number(data.printHeightCm) : null,
-    packageLengthCm: Number(data.packageLengthCm),
-    packageWidthCm: Number(data.packageWidthCm),
-    packageHeightCm: Number(data.packageHeightCm),
-    packageWeightKg: Number(data.packageWeightKg),
-    frameType: String(data.frameType || 'standard'),
-    isActive: data.isActive !== false,
-    sortOrder: parseInt(data.sortOrder, 10) || 0,
-    notes: data.notes != null ? String(data.notes) : null,
-  };
-  if (
-    [payload.packageLengthCm, payload.packageWidthCm, payload.packageHeightCm, payload.packageWeightKg].some(
-      (n) => !Number.isFinite(n) || n <= 0
-    )
-  ) {
-    return { success: false, error: 'Package dimensions and weight must be positive numbers', status: 400 };
-  }
   const preset = await prisma.shippingPackagePreset.upsert({
     where: { code },
-    create: { id: randomUUID(), ...payload },
-    update: payload,
+    create: {
+      id: randomUUID(),
+      code,
+      label: data.label || code,
+      printWidthCm: data.printWidthCm != null ? Number(data.printWidthCm) : null,
+      printHeightCm: data.printHeightCm != null ? Number(data.printHeightCm) : null,
+      packageLengthCm: Number(data.packageLengthCm),
+      packageWidthCm: Number(data.packageWidthCm),
+      packageHeightCm: Number(data.packageHeightCm),
+      packageWeightKg: Number(data.packageWeightKg),
+      frameType: data.frameType || 'standard',
+      isActive: data.isActive !== false,
+      sortOrder: data.sortOrder != null ? Number(data.sortOrder) : 0,
+      notes: data.notes || null,
+    },
+    update: {
+      label: data.label,
+      printWidthCm: data.printWidthCm != null ? Number(data.printWidthCm) : undefined,
+      printHeightCm: data.printHeightCm != null ? Number(data.printHeightCm) : undefined,
+      packageLengthCm: data.packageLengthCm != null ? Number(data.packageLengthCm) : undefined,
+      packageWidthCm: data.packageWidthCm != null ? Number(data.packageWidthCm) : undefined,
+      packageHeightCm: data.packageHeightCm != null ? Number(data.packageHeightCm) : undefined,
+      packageWeightKg: data.packageWeightKg != null ? Number(data.packageWeightKg) : undefined,
+      frameType: data.frameType,
+      isActive: data.isActive,
+      sortOrder: data.sortOrder != null ? Number(data.sortOrder) : undefined,
+      notes: data.notes,
+    },
   });
   return { success: true, preset };
-}
-
-function validateAddressInput(body) {
-  const fullName = String(body.fullName || '').trim();
-  const phone = String(body.phone || '').trim();
-  const state = String(body.state || '').trim();
-  const city = String(body.city || '').trim();
-  const street = String(body.street || '').trim();
-  if (!fullName || !phone || !state || !city || !street) {
-    return { ok: false, error: 'fullName, phone, state, city and street are required' };
-  }
-  return {
-    ok: true,
-    address: {
-      fullName,
-      phone,
-      state,
-      city,
-      street,
-      landmark: body.landmark ? String(body.landmark).trim() : null,
-      postalCode: body.postalCode ? String(body.postalCode).trim() : null,
-      instructions: body.instructions ? String(body.instructions).trim() : null,
-    },
-  };
-}
-
-async function saveAddress(prisma, userId, body) {
-  const v = validateAddressInput(body);
-  if (!v.ok) return { success: false, error: v.error, status: 400 };
-  if (body.isDefault) {
-    await prisma.shippingAddress.updateMany({ where: { userId }, data: { isDefault: false } });
-  }
-  const row = await prisma.shippingAddress.create({
-    data: { id: randomUUID(), userId, ...v.address, isDefault: !!body.isDefault },
-  });
-  return { success: true, address: row };
 }
 
 async function listAddresses(prisma, userId) {
@@ -122,64 +95,91 @@ async function listAddresses(prisma, userId) {
   });
 }
 
+async function saveAddress(prisma, userId, body) {
+  const fullName = String(body.fullName || '').trim();
+  const phone = String(body.phone || '').trim();
+  const state = String(body.state || '').trim();
+  const city = String(body.city || '').trim();
+  const street = String(body.street || '').trim();
+  if (!fullName || !phone || !state || !city || !street) {
+    return { success: false, error: 'fullName, phone, state, city, street required', status: 400 };
+  }
+  if (body.isDefault) {
+    await prisma.shippingAddress.updateMany({
+      where: { userId, isDefault: true },
+      data: { isDefault: false },
+    });
+  }
+  if (body.id) {
+    const existing = await prisma.shippingAddress.findFirst({ where: { id: body.id, userId } });
+    if (!existing) return { success: false, error: 'Address not found', status: 404 };
+    const address = await prisma.shippingAddress.update({
+      where: { id: body.id },
+      data: {
+        fullName,
+        phone,
+        state,
+        city,
+        street,
+        landmark: body.landmark || null,
+        postalCode: body.postalCode || null,
+        instructions: body.instructions || null,
+        isDefault: !!body.isDefault,
+      },
+    });
+    return { success: true, address };
+  }
+  const address = await prisma.shippingAddress.create({
+    data: {
+      id: randomUUID(),
+      userId,
+      fullName,
+      phone,
+      state,
+      city,
+      street,
+      landmark: body.landmark || null,
+      postalCode: body.postalCode || null,
+      instructions: body.instructions || null,
+      isDefault: !!body.isDefault,
+    },
+  });
+  return { success: true, address };
+}
+
 async function requestQuotes(prisma, { userId, dropId, sizeCode, address }) {
-  const v = validateAddressInput(address || {});
-  if (!v.ok) return { success: false, error: v.error, status: 400 };
-
   const drop = await prisma.drop.findUnique({ where: { id: dropId } });
-  if (!drop) return { success: false, error: 'Drop not found', status: 404 };
-  if (!drop.physicalEnabled) {
-    return { success: false, error: 'Physical delivery is not offered on this Drop', status: 400 };
+  if (!drop || !drop.physicalEnabled) {
+    return { success: false, error: 'This Drop does not offer physical delivery', status: 400 };
   }
-
-  // Fixed size per Drop: seller sets one print size; buyer cannot choose another.
-  const allowed = parseSizeCodes(drop.physicalSizeCodes);
-  const sellerSize = allowed[0] ? String(allowed[0]).trim().toUpperCase() : '';
-  if (!sellerSize) {
-    return { success: false, error: 'This Drop has no print size configured', status: 400 };
-  }
-  const code = sellerSize;
-  if (sizeCode && String(sizeCode).trim().toUpperCase() !== code) {
+  const sizes = parseSizeCodes(drop.physicalSizeCodes);
+  const fixed = sizes[0] || 'A3';
+  const code = fixed;
+  if (sizeCode && String(sizeCode).toUpperCase() !== fixed) {
     return {
       success: false,
-      error: `This print is only available in ${code}`,
+      error: `This Drop is only available as a framed ${fixed} print`,
       status: 400,
     };
   }
-
-  const preset = await prisma.shippingPackagePreset.findFirst({ where: { code, isActive: true } });
-  if (!preset) {
-    return { success: false, error: `No active packaging preset for ${code}`, status: 400 };
-  }
-
-  const provider = getQuoteProvider();
-  const rates = await provider.getRates({ address: v.address, packagePreset: preset });
-  if (!rates.services || !rates.services.length) {
-    return {
-      success: false,
-      error: rates.error || 'No delivery options for this address',
-      status: rates.status || 400,
-    };
-  }
-
-  const expiresAt = new Date(Date.now() + QUOTE_TTL_MS);
-  const originSnapshot = JSON.stringify(ORIGIN);
-  const addressSnapshot = JSON.stringify(v.address);
-  const packageSnapshot = JSON.stringify({
-    code: preset.code,
-    lengthCm: preset.packageLengthCm,
-    widthCm: preset.packageWidthCm,
-    heightCm: preset.packageHeightCm,
-    weightKg: preset.packageWeightKg,
-    frameType: preset.frameType,
+  const preset = await prisma.shippingPackagePreset.findFirst({
+    where: { code, isActive: true },
   });
-
+  if (!preset) {
+    return { success: false, error: `No packaging preset for size ${code}`, status: 400 };
+  }
+  if (!address || !address.state || !address.city || !address.street) {
+    return { success: false, error: 'Delivery address required for a quote', status: 400 };
+  }
+  const provider = getQuoteProvider();
+  const rates = await provider.getRates({ address, packagePreset: preset });
+  const expiresAt = new Date(Date.now() + QUOTE_TTL_MS);
   const quotes = [];
-  for (const s of rates.services) {
+  for (const s of rates.services || []) {
     const q = await prisma.shippingQuote.create({
       data: {
         id: randomUUID(),
-        userId: userId || null,
+        userId,
         dropId,
         presetId: preset.id,
         provider: s.provider || rates.provider || 'MANUAL',
@@ -187,13 +187,18 @@ async function requestQuotes(prisma, { userId, dropId, sizeCode, address }) {
         serviceName: s.serviceName,
         feeKobo: Math.round(Number(s.feeKobo) || 0),
         currency: s.currency || 'NGN',
-        originSnapshot,
-        addressSnapshot,
-        packageSnapshot,
+        originSnapshot: JSON.stringify(ORIGIN),
+        addressSnapshot: JSON.stringify(address),
+        packageSnapshot: JSON.stringify({
+          sizeCode: code,
+          presetCode: preset.code,
+          package: rates.package,
+        }),
         expiresAt,
-        rawResponse: JSON.stringify(s),
+        rawResponse: JSON.stringify(rates),
         status: 'active',
       },
+      include: { preset: true },
     });
     quotes.push({
       id: q.id,
@@ -202,24 +207,22 @@ async function requestQuotes(prisma, { userId, dropId, sizeCode, address }) {
       feeKobo: q.feeKobo,
       currency: q.currency,
       expiresAt: q.expiresAt,
+      sizeCode: code,
       etaText: s.etaText || null,
       provider: q.provider,
     });
   }
-
-  const artworkKobo =
-    drop.physicalPrice != null && drop.physicalPrice >= 0 ? drop.physicalPrice : 0;
-
   return {
     success: true,
-    dropId,
-    sizeCode: code,
-    preset: { id: preset.id, code: preset.code, label: preset.label },
-    artworkAmountKobo: artworkKobo,
-    digitalPriceKobo: drop.price || 0,
     quotes,
+    sizeCode: code,
     note: rates.note || null,
-    expiresAt,
+    drop: {
+      id: drop.id,
+      title: drop.title,
+      physicalPrice: drop.physicalPrice,
+      price: drop.price,
+    },
   };
 }
 
@@ -306,26 +309,14 @@ async function markPhysicalOrderPaid(prisma, orderId, { providerReference, actor
     },
   });
 
-  await prisma.shipment.upsert({
-    where: { physicalOrderId: orderId },
-    create: {
-      id: randomUUID(),
-      physicalOrderId: orderId,
-      provider: 'MANUAL',
-      shippingFeeKobo: order.shippingFeeKobo,
-      status: 'pending_booking',
-      idempotencyKey: `ship-${orderId}`,
-    },
-    update: {},
-  });
-
   await prisma.shippingEvent.create({
     data: {
       id: randomUUID(),
       physicalOrderId: orderId,
-      eventType: 'payment_confirmed',
-      message: 'Payment verified — eligible for packaging and dispatch',
+      eventType: 'payment_received',
+      message: 'Payment confirmed',
       actorId: actorId || null,
+      rawPayload: providerReference ? JSON.stringify({ providerReference }) : null,
     },
   });
 
@@ -336,42 +327,34 @@ async function listBuyerOrders(prisma, buyerId) {
   return prisma.physicalOrder.findMany({
     where: { buyerId },
     orderBy: { createdAt: 'desc' },
-    include: {
-      drop: { select: { id: true, title: true, coverImage: true, slug: true } },
-      preset: true,
-      shipment: true,
-    },
+    take: 50,
   });
 }
 
 async function listAdminOrders(prisma, { status, take = 50 } = {}) {
-  const where = status && status !== 'all' ? { status } : {};
+  const where = status ? { status } : {};
   return prisma.physicalOrder.findMany({
     where,
     orderBy: { createdAt: 'desc' },
     take,
     include: {
-      drop: { select: { id: true, title: true, slug: true } },
-      buyer: { select: { id: true, fullName: true, email: true, phoneNumber: true } },
-      preset: true,
-      shipment: true,
+      drop: { select: { id: true, title: true } },
+      buyer: { select: { id: true, fullName: true, email: true, username: true } },
     },
   });
 }
 
 async function adminUpdateOrderStatus(prisma, orderId, status, { actorId, message } = {}) {
-  const allowed = [
-    'pending_payment', 'paid', 'preparing', 'dispatched', 'in_transit', 'delivered', 'cancelled', 'needs_attention',
-  ];
-  if (!allowed.includes(status)) {
-    return { success: false, error: 'Invalid status', status: 400 };
-  }
-  const order = await prisma.physicalOrder.update({ where: { id: orderId }, data: { status } });
+  if (!status) return { success: false, error: 'status required', status: 400 };
+  const order = await prisma.physicalOrder.update({
+    where: { id: orderId },
+    data: { status },
+  });
   await prisma.shippingEvent.create({
     data: {
       id: randomUUID(),
       physicalOrderId: orderId,
-      eventType: 'status_change',
+      eventType: 'status_updated',
       message: message || `Status → ${status}`,
       actorId: actorId || null,
     },
@@ -380,20 +363,18 @@ async function adminUpdateOrderStatus(prisma, orderId, status, { actorId, messag
 }
 
 module.exports = {
-  ORIGIN,
-  QUOTE_TTL_MS,
-  parseSizeCodes,
   listActivePresets,
   listAllPresets,
   upsertPreset,
-  validateAddressInput,
-  saveAddress,
   listAddresses,
+  saveAddress,
   requestQuotes,
-  getActiveQuote,
   createPhysicalOrder,
+  initiatePhysicalPayment,
   markPhysicalOrderPaid,
   listBuyerOrders,
   listAdminOrders,
   adminUpdateOrderStatus,
+  ORIGIN,
+  parseSizeCodes,
 };
