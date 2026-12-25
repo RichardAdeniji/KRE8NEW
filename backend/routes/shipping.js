@@ -49,7 +49,6 @@ router.post('/quotes', authenticateToken, async (req, res) => {
     if (!dropId) {
       return res.status(400).json({ success: false, message: 'dropId required' });
     }
-    // sizeCode optional — backend uses the seller's fixed size on the Drop
     const result = await shipping.requestQuotes(req.prisma, {
       userId: req.user.userId,
       dropId,
@@ -82,6 +81,23 @@ router.post('/orders', authenticateToken, async (req, res) => {
   } catch (e) {
     console.error('physical order', e);
     res.status(500).json({ success: false, message: 'Failed to create order' });
+  }
+});
+
+router.post('/orders/:id/pay', authenticateToken, async (req, res) => {
+  try {
+    const email = req.user.email || req.body?.email;
+    const result = await shipping.initiatePhysicalPayment(req.prisma, {
+      orderId: req.params.id,
+      buyerId: req.user.userId,
+      buyerEmail: email,
+      callbackUrl: req.body?.callbackUrl,
+    });
+    if (!result.success) return res.status(result.status || 400).json(result);
+    res.json(result);
+  } catch (e) {
+    console.error('physical pay', e);
+    res.status(500).json({ success: false, message: 'Failed to start payment' });
   }
 });
 
