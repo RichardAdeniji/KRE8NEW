@@ -340,6 +340,9 @@ model Drop {
   previewText String?
   rightsConfirmed Boolean @default(false)
   adminNotes  String?
+  physicalEnabled   Boolean  @default(false)
+  physicalPrice     Int?
+  physicalSizeCodes String?
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
   creator      User              @relation("DropCreator", fields: [creatorId], references: [id], onDelete: Cascade)
@@ -368,9 +371,7 @@ model DropAsset {
   accessLevel DropAssetAccessLevel @default(private)
   sortOrder   Int                  @default(0)
   thumbnailUrl String?
-  /// Cloudflare Stream video UID (null = progressive R2 only)
   streamUid       String?
-  /// pending | downloading | processing | ready | error
   streamStatus    String?
   streamThumbnail String?
   streamReadyAt   DateTime?
@@ -503,7 +504,6 @@ model DropEvent {
   @@map("drop_events")
 }
 
-/// Unique like per user×drop — preference signal + engagement
 model DropLike {
   id        String   @id @default(uuid())
   userId    String
@@ -517,7 +517,6 @@ model DropLike {
   @@map("drop_likes")
 }
 
-/// Immutable-ish interaction log for ranking (idempotent via userId+idempotencyKey)
 model DropInteraction {
   id             String   @id @default(uuid())
   userId         String
@@ -537,7 +536,6 @@ model DropInteraction {
   @@map("drop_interactions")
 }
 
-/// Per-drop engagement aggregates for Factor B
 model DropEngagementStats {
   dropId          String   @id
   likes           Int      @default(0)
