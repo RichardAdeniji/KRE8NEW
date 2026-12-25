@@ -9,6 +9,7 @@ import { nairaToKobo, formatNaira } from '../../utils/money';
 import { DROP_CATEGORY_DEFAULT } from '../../constants/dropCategories';
 import { fetchBanks, getSavedBank, saveBank, resolveBankAccount } from '../../utils/walletApi';
 import PhotoUploader from '../../components/PhotoUploader';
+import CreateDropPhysicalFields from '../../components/drops/CreateDropPhysicalFields';
 import {
   DropUploadList,
   DropUploadTray,
@@ -33,7 +34,7 @@ const CreateDropPage = () => {
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [createdId, setCreatedId] = useState(null);
-  const [form, setForm] = useState({ title: '', description: '', priceNaira: '' });
+  const [form, setForm] = useState({ title: '', description: '', priceNaira: '', physicalEnabled: false, physicalPriceNaira: '', physicalSizeCode: 'A3' });
   const [contentFile, setContentFile] = useState(null);
   const [coverFile, setCoverFile] = useState(null);
   const [photoFiles, setPhotoFiles] = useState([]);
@@ -163,6 +164,9 @@ const CreateDropPage = () => {
       category: DROP_CATEGORY_DEFAULT,
       price: resolvedPriceNaira,
       rightsConfirmed: true,
+      physicalEnabled: !!form.physicalEnabled,
+      physicalPrice: form.physicalEnabled && form.physicalPriceNaira !== '' ? Number(form.physicalPriceNaira) : null,
+      physicalSizeCode: form.physicalEnabled ? (form.physicalSizeCode || 'A3') : null,
     };
     const res = await fetch(buildApiUrl('/drops'), {
       method: 'POST',
@@ -341,6 +345,7 @@ const CreateDropPage = () => {
             <input type="number" min="0" step="1" value={form.priceNaira} onChange={(e) => update('priceNaira', e.target.value)} placeholder="Free if empty" />
             <span style={{ fontSize: '0.8rem', color: 'var(--color-leaf)' }}>{isFree ? 'Listed as Free' : `You list at ${pricePreview} · platform keeps 10%`}</span>
           </label>
+          <CreateDropPhysicalFields form={form} update={update} />
           <label>
             Video or audio (one file)
             <input type="file" accept="video/*,audio/*" onChange={onContentFileChange} disabled={submitting || uploading || uploadsBusy} />
@@ -403,101 +408,107 @@ const CreateDropPage = () => {
       </div>
 
       {showBankModal && (
-        <div
-          className="modal-overlay"
-          role="presentation"
-          onClick={() => {
-            if (!hasBankAccount) leaveCreatePage();
-            else setShowBankModal(false);
-          }}
-        >
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2>Verify bank account</h2>
-              <button
-                type="button"
-                className="modal-close"
-                aria-label="Back"
-                onClick={() => {
-                  if (hasBankAccount) setShowBankModal(false);
-                  else leaveCreatePage();
-                }}
-              >
-                ×
-              </button>
-            </div>
-            <div className="modal-body">
-              <p className="modal-description">Add a Nigerian bank account so sales can pay you automatically.</p>
-              {bankLoadError ? (
-                <div role="alert" style={{ marginBottom: '0.85rem', padding: '10px 12px', borderRadius: 12, border: '2px solid var(--color-ink, #1c1c1c)', background: 'rgba(255, 200, 80, 0.2)', fontSize: '0.9rem' }}>
-                  Could not reach the server to check your bank. You can try again, or enter details below if you already know them.
-                  <div style={{ marginTop: 10 }}>
-                    <button type="button" className="drops-btn drops-btn-primary" style={{ padding: '6px 12px' }} disabled={bankRefreshing} onClick={async () => {
-                      const res = await refreshBankStatus({ openModalIfMissing: false });
-                      if (res && res.hasBank) toast.success('Bank account found');
-                      else if (res && res.ok && !res.hasBank) { setBankLoadError(false); toast.info('No payout bank on file yet — add one below'); }
-                      else toast.error("Still can't reach the server. Try again in a moment.");
-                    }}>{bankRefreshing ? 'Checking…' : 'Try again'}</button>
-                  </div>
-                </div>
-              ) : null}
-              <div className="bank-form">
-                <label ref={bankSearchRef} className="bank-search-label">Bank
-                  <input type="text" value={bankQuery} onChange={(e) => { setBankQuery(e.target.value); setBankListOpen(true); }} onFocus={() => setBankListOpen(true)} placeholder="Search bank name…" />
-                  {bankListOpen && (
-                    <ul className="bank-search-list" role="listbox">
-                      {filteredBanks.length === 0 ? (
-                        <li className="bank-search-empty">No banks match</li>
-                      ) : filteredBanks.map((b) => (
-                        <li key={b.code}>
-                          <button type="button" className={'bank-search-option' + (bankForm.bankCode === b.code ? ' is-selected' : '')} onClick={() => {
-                            setBankForm((f) => ({ ...f, bankCode: b.code, bankName: b.name || '', accountName: '' }));
-                            setBankQuery(b.name || '');
+        <div className="drops-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bank-modal-title">
+          <div className="drops-modal">
+            <h2 id="bank-modal-title">Bank account for payouts</h2>
+            <p className="drops-muted">Required before you can create or publish Drops.</p>
+            {bankLoadError && (
+              <p style={{ color: '#b45309' }}>Could not load saved bank. You can still enter details below or try again.</p>
+            )}
+            <div className="drops-form">
+              <label>
+                Bank
+                <input
+                  ref={bankSearchRef}
+                  value={bankQuery}
+                  onChange={(e) => { setBankQuery(e.target.value); setBankListOpen(true); }}
+                  onFocus={() => setBankListOpen(true)}
+                  placeholder="Search bank"
+                />
+                {bankListOpen && filteredBanks.length > 0 && (
+                  <ul className="drops-bank-list">
+                    {filteredBanks.map((b) => (
+                      <li key={b.code}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBankForm((f) => ({ ...f, bankCode: b.code, bankName: b.name }));
+                            setBankQuery(b.name);
                             setBankListOpen(false);
-                          }}>{b.name}</button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {bankForm.bankCode ? <span className="bank-search-picked">Selected: {bankForm.bankName}</span> : null}
-                </label>
-                <label>Account number
-                  <input value={bankForm.accountNumber} onChange={(e) => setBankForm((f) => ({ ...f, accountNumber: e.target.value.replace(/\D/g, '').slice(0, 10), accountName: '' }))} placeholder="10 digits" inputMode="numeric" maxLength={10} />
-                </label>
-                <label>Account name
-                  <input value={bankForm.accountName} onChange={(e) => setBankForm((f) => ({ ...f, accountName: e.target.value }))} placeholder="Filled when verified" />
-                </label>
-                <div className="bank-form-actions">
-                  <button type="button" className="drops-btn" disabled={bankLoading} onClick={() => {
-                    if (hasBankAccount) setShowBankModal(false);
-                    else leaveCreatePage();
-                  }}>Back</button>
-                  <button type="button" disabled={bankLoading} onClick={async () => {
-                    if (!bankForm.bankCode || !bankForm.accountNumber) { toast.error('Select a bank and enter account number'); return; }
+                          }}
+                        >
+                          {b.name}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </label>
+              <label>
+                Account number
+                <input
+                  value={bankForm.accountNumber}
+                  onChange={(e) => setBankForm((f) => ({ ...f, accountNumber: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
+                  inputMode="numeric"
+                  maxLength={10}
+                />
+              </label>
+              <label>
+                Account name
+                <input value={bankForm.accountName} readOnly placeholder="Resolves after verify" />
+              </label>
+              <div className="drops-actions">
+                <button
+                  type="button"
+                  className="drops-btn"
+                  disabled={bankLoading || bankForm.accountNumber.length !== 10 || !bankForm.bankCode}
+                  onClick={async () => {
                     setBankLoading(true);
                     try {
-                      const data = await resolveBankAccount(bankForm.accountNumber, bankForm.bankCode);
-                      if (data.success) {
-                        setBankForm((f) => ({ ...f, accountNumber: data.accountNumber || f.accountNumber, accountName: data.accountName || f.accountName }));
-                        toast.success(`Account name: ${data.accountName}`);
-                      } else toast.error(data.error || data.message || 'Could not resolve account');
-                    } catch { toast.error('Resolve failed'); }
-                    finally { setBankLoading(false); }
-                  }}>Verify name</button>
-                  <button type="button" className="primary" disabled={bankLoading} onClick={async () => {
+                      const r = await resolveBankAccount(bankForm.accountNumber, bankForm.bankCode);
+                      if (r && r.success && r.accountName) {
+                        setBankForm((f) => ({ ...f, accountName: r.accountName }));
+                        toast.success('Account resolved');
+                      } else toast.error(r?.message || r?.error || 'Could not resolve');
+                    } catch (e) {
+                      toast.error('Resolve failed');
+                    } finally {
+                      setBankLoading(false);
+                    }
+                  }}
+                >
+                  {bankLoading ? 'Checking…' : 'Verify account'}
+                </button>
+                <button
+                  type="button"
+                  className="drops-btn drops-btn-primary"
+                  disabled={bankLoading || !bankForm.accountName || !bankForm.bankCode}
+                  onClick={async () => {
                     setBankLoading(true);
                     try {
-                      const data = await saveBank(bankForm);
-                      if (data.success) {
+                      const r = await saveBank({
+                        bankCode: bankForm.bankCode,
+                        bankName: bankForm.bankName,
+                        accountNumber: bankForm.accountNumber,
+                        accountName: bankForm.accountName,
+                      });
+                      if (r && r.success) {
                         setHasBankAccount(true);
-                        setBankLoadError(false);
                         setShowBankModal(false);
-                        toast.success('Bank account saved');
-                      } else toast.error(data.error || data.message || 'Could not save bank');
-                    } catch { toast.error('Save failed'); }
-                    finally { setBankLoading(false); }
-                  }}>Save bank</button>
-                </div>
+                        toast.success('Bank saved');
+                      } else toast.error(r?.message || r?.error || 'Save failed');
+                    } catch (e) {
+                      toast.error('Save failed');
+                    } finally {
+                      setBankLoading(false);
+                    }
+                  }}
+                >
+                  Save bank
+                </button>
+                <button type="button" className="drops-btn" onClick={leaveCreatePage}>
+                  Back
+                </button>
               </div>
             </div>
           </div>
