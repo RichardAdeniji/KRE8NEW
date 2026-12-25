@@ -1,6 +1,10 @@
 /**
  * Manual shipping provider — used until Speedaf API credentials are live.
- * Rates are env-configurable placeholders, not courier quotes.
+ * Rates are env-configurable presets (not live courier quotes).
+ *
+ * Default:
+ *   Abuja / FCT ........ ₦6,500
+ *   Other states ...... ₦8,500
  */
 
 const ABUJA_ALIASES = new Set(
@@ -14,13 +18,13 @@ function nairaToKobo(n) {
 function defaultLocalKobo() {
   const env = process.env.SHIPPING_MANUAL_LOCAL_KOBO;
   if (env != null && env !== '') return Math.max(0, parseInt(env, 10) || 0);
-  return nairaToKobo(2500);
+  return nairaToKobo(6500);
 }
 
 function defaultInterstateKobo() {
   const env = process.env.SHIPPING_MANUAL_INTERSTATE_KOBO;
   if (env != null && env !== '') return Math.max(0, parseInt(env, 10) || 0);
-  return nairaToKobo(4500);
+  return nairaToKobo(8500);
 }
 
 function isAbujaState(state) {
@@ -33,7 +37,7 @@ async function getRates({ address, packagePreset }) {
   const fee = local ? defaultLocalKobo() : defaultInterstateKobo();
   const service = {
     serviceCode: local ? 'manual_local' : 'manual_interstate',
-    serviceName: local ? 'Abuja local delivery (estimate)' : 'Interstate delivery (estimate)',
+    serviceName: local ? 'Abuja / FCT delivery' : 'Delivery to other states',
     feeKobo: fee,
     currency: 'NGN',
     etaText: local ? '2–4 business days' : '3–7 business days',
@@ -43,7 +47,7 @@ async function getRates({ address, packagePreset }) {
     provider: 'MANUAL',
     services: [service],
     note:
-      'Estimated rate while Speedaf live quotes are not connected. Final courier booking may be confirmed by KRE8 ops.',
+      'Preset delivery rate. Final courier booking is confirmed by KRE8 after payment.',
     package: {
       code: packagePreset.code,
       lengthCm: packagePreset.packageLengthCm,
