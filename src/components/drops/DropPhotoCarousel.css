@@ -38,7 +38,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* Sharp preview — gate with overlay only, never blur the image */
+  /* Sharp preview — gate with overlay only, never blur */
   filter: none;
   transform: none;
   pointer-events: none;
@@ -54,25 +54,28 @@
 .drop-photo-lock {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 3;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  padding: 0 16px calc(18% + 12px);
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 1.25rem;
   text-align: center;
   color: #f4f1ec;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.25) 45%, transparent 70%);
-  pointer-events: none;
-}
-
-.drop-photo-lock > * {
-  pointer-events: auto;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 10, 10, 0.25) 0%,
+    rgba(10, 10, 10, 0.55) 55%,
+    rgba(10, 10, 10, 0.72) 100%
+  );
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .drop-photo-lock-icon {
-  font-size: 1.25rem;
-  margin-bottom: 0.35rem;
+  font-size: 1.35rem;
+  margin-bottom: 0.25rem;
   opacity: 0.95;
 }
 
@@ -82,16 +85,17 @@
 }
 
 .drop-photo-lock-sub {
-  margin: 0.25rem 0 0.65rem;
-  font: 700 0.95rem Figtree, system-ui, sans-serif;
+  margin: 0 0 0.65rem;
+  font-size: 0.9rem;
+  opacity: 0.9;
 }
 
 .drop-photo-lock-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
   border-radius: 999px;
-  padding: 8px 16px;
+  padding: 8px 14px;
   font: 700 13px Figtree, system-ui, sans-serif;
   cursor: pointer;
   border: 2px solid #1c1c1c;
@@ -100,15 +104,55 @@
 }
 
 .drop-photo-carousel--locked .drop-media-badge {
-  z-index: 3;
+  z-index: 4;
+  background: rgba(248, 113, 113, 0.82);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
-.drop-photo-slide {
+.drop-photo-frame {
   position: absolute;
   inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.drop-photo-img {
   width: 100%;
   height: 100%;
+  object-fit: contain;
+  background: #0a0a0a;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.drop-photo-carousel--feed .drop-photo-img,
+.drop-photo-carousel--reel .drop-photo-img {
   object-fit: cover;
+}
+
+.drop-photo-badge-row {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+}
+
+.drop-media-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font: 700 11px Figtree, system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
 }
 
 .drop-photo-dots {
@@ -116,9 +160,9 @@
   bottom: 12px;
   left: 50%;
   transform: translateX(-50%);
-  display: flex;
-  gap: 6px;
   z-index: 2;
+  display: flex;
+  gap: 5px;
 }
 
 .drop-photo-dot {
@@ -126,8 +170,43 @@
   height: 6px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.35);
+  border: none;
+  padding: 0;
+  cursor: pointer;
 }
 
 .drop-photo-dot--on {
   background: #fff;
+}
+
+.drop-photo-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.drop-photo-nav--prev { left: 8px; }
+.drop-photo-nav--next { right: 8px; }
+
+.drop-photo-count {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font: 700 11px Figtree, system-ui, sans-serif;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
 }
