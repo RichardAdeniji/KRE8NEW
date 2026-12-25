@@ -13,6 +13,8 @@ const STATUSES = [
   { id: 'removed', label: 'Removed' },
 ];
 
+const FRAME_SIZES = ['A4', 'A3', 'A2', 'A1'];
+
 function formatWhen(iso) {
   if (!iso) return '—';
   try {
@@ -26,6 +28,18 @@ function formatPrice(price) {
   return formatNaira(Number(price) || 0, { freeLabel: 'Free' });
 }
 
+function parseSizeCode(d) {
+  try {
+    const raw = d && d.physicalSizeCodes;
+    if (!raw) return 'A3';
+    const arr = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (Array.isArray(arr) && arr[0]) return String(arr[0]).toUpperCase();
+  } catch (e) {
+    /* ignore */
+  }
+  return 'A3';
+}
+
 const AdminDrops = () => {
   const [drops, setDrops] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, totalCount: 0 });
@@ -37,7 +51,15 @@ const AdminDrops = () => {
   const [page, setPage] = useState(1);
 
   const [editDrop, setEditDrop] = useState(null);
-  const [editForm, setEditForm] = useState({ title: '', price: '', status: 'live', adminNotes: '' });
+  const [editForm, setEditForm] = useState({
+    title: '',
+    price: '',
+    status: 'live',
+    adminNotes: '',
+    physicalEnabled: false,
+    physicalPrice: '',
+    physicalSizeCode: 'A3',
+  });
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
 
@@ -89,11 +111,21 @@ const AdminDrops = () => {
       price: d.price > 0 ? String((Number(d.price) / 100).toFixed(2)) : '0',
       status: d.status || 'live',
       adminNotes: d.adminNotes || '',
+      physicalEnabled: !!d.physicalEnabled,
+      physicalPrice:
+        d.physicalPrice != null && Number(d.physicalPrice) > 0
+          ? String(Number(d.physicalPrice) / 100)
+          : '',
+      physicalSizeCode: parseSizeCode(d),
     });
   };
 
   const saveEdit = async () => {
     if (!editDrop) return;
+    if (editForm.physicalEnabled && !editForm.physicalSizeCode) {
+      toast.error('Pick a frame size');
+      return;
+    }
     setSaving(true);
     try {
       const token = localStorage.getItem('kre8_token');
@@ -104,6 +136,15 @@ const AdminDrops = () => {
         adminNotes: editForm.adminNotes,
         price: Number.isFinite(priceNaira) ? priceNaira : 0,
         priceIsKobo: false,
+        physicalEnabled: !!editForm.physicalEnabled,
+        physicalPrice: editForm.physicalEnabled
+          ? editForm.physicalPrice === ''
+            ? 0
+            : Number(editForm.physicalPrice) || 0
+          : null,
+        physicalSizeCode: editForm.physicalEnabled
+          ? editForm.physicalSizeCode || 'A3'
+          : null,
       };
       const res = await fetch(buildApiUrl(`/admin/drops/${editDrop.id}`), {
         method: 'PUT',
@@ -174,7 +215,9 @@ const AdminDrops = () => {
         </div>
         <select className="table-select" value={status} onChange={(e) => setStatus(e.target.value)}>
           {STATUSES.map((s) => (
-            <option key={s.id} value={s.id}>{s.label}</option>
+            <option key={s.id} value={s.id}>
+              {s.label}
+            </option>
           ))}
         </select>
       </div>
@@ -214,6 +257,7 @@ const AdminDrops = () => {
                       <div style={{ fontWeight: 700 }}>{d.title || 'Untitled'}</div>
                       <div style={{ fontSize: 12, color: '#6b6a66' }}>
                         {d.category || '—'} · {d.slug || d.id.slice(0, 8)}
+                        {d.physicalEnabled ? ' · Print' : ''}
                       </div>
                     </td>
                     <td>
@@ -229,7 +273,13 @@ const AdminDrops = () => {
                     <td style={{ whiteSpace: 'nowrap' }}>{formatWhen(d.createdAt)}</td>
                     <td>
                       <div style={{ display: 'flex', gap: 6 }}>
-                        <button type="button" className="cp-bt" title="Edit" onClick={() => openEdit(d)} style={{ padding: '6px 10px' }}>
+                        <button
+                          type="button"
+                          className="cp-bt"
+                          title="Edit"
+                          onClick={() => openEdit(d)}
+                          style={{ padding: '6px 10px' }}
+                        >
                           <LuPencil />
                         </button>
                         <button
@@ -256,7 +306,12 @@ const AdminDrops = () => {
             <span>
               Page {pagination.page} / {pagination.totalPages}
             </span>
-            <button type="button" className="cp-bt" disabled={page >= pagination.totalPages} onClick={() => setPage((p) => p + 1)}>
+            <button
+              type="button"
+              className="cp-bt"
+              disabled={page >= pagination.totalPages}
+              onClick={() => setPage((p) => p + 1)}
+            >
               Next
             </button>
           </div>
@@ -290,9 +345,21 @@ const AdminDrops = () => {
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '12px 14px',
+              }}
+            >
               <strong>Edit drop</strong>
-              <button type="button" onClick={() => setEditDrop(null)} aria-label="Close" style={{ border: 0, background: 'transparent', cursor: 'pointer' }}>
+              <button
+                type="button"
+                onClick={() => setEditDrop(null)}
+                aria-label="Close"
+                style={{ border: 0, background: 'transparent', cursor: 'pointer' }}
+              >
                 <LuX />
               </button>
             </div>
@@ -306,7 +373,7 @@ const AdminDrops = () => {
               />
             </label>
             <label style={{ display: 'block', padding: '6px 14px', fontSize: 13 }}>
-              Price (₦)
+              Digital price (₦)
               <input
                 className="table-select"
                 style={{ width: '100%', marginTop: 4 }}
@@ -326,10 +393,78 @@ const AdminDrops = () => {
                 onChange={(e) => setEditForm((f) => ({ ...f, status: e.target.value }))}
               >
                 {STATUSES.filter((s) => s.id !== 'all').map((s) => (
-                  <option key={s.id} value={s.id}>{s.label}</option>
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
                 ))}
               </select>
             </label>
+
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '10px 14px',
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={!!editForm.physicalEnabled}
+                onChange={(e) =>
+                  setEditForm((f) => ({
+                    ...f,
+                    physicalEnabled: e.target.checked,
+                    physicalSizeCode: f.physicalSizeCode || 'A3',
+                  }))
+                }
+              />
+              Physical delivery (framed print)
+            </label>
+            {editForm.physicalEnabled ? (
+              <div style={{ padding: '0 14px 8px' }}>
+                <div style={{ fontSize: 13, marginBottom: 6, fontWeight: 600 }}>Frame size</div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                  {FRAME_SIZES.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setEditForm((f) => ({ ...f, physicalSizeCode: s }))}
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: 10,
+                        border:
+                          editForm.physicalSizeCode === s
+                            ? '3px solid #24844f'
+                            : '2px solid #1c1c1c',
+                        background: editForm.physicalSizeCode === s ? '#e8f6ee' : '#f4f1ec',
+                        cursor: 'pointer',
+                        fontWeight: 700,
+                        fontFamily: 'inherit',
+                      }}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+                <label style={{ display: 'block', marginTop: 10, fontSize: 13 }}>
+                  Framed print price (₦)
+                  <input
+                    className="table-select"
+                    style={{ width: '100%', marginTop: 4 }}
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={editForm.physicalPrice}
+                    onChange={(e) => setEditForm((f) => ({ ...f, physicalPrice: e.target.value }))}
+                  />
+                </label>
+              </div>
+            ) : null}
+
             <label style={{ display: 'block', padding: '6px 14px', fontSize: 13 }}>
               Admin notes
               <textarea
