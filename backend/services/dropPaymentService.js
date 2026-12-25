@@ -7,6 +7,7 @@
  *
  * Webhooks:
  * - charge.success → grant access + credit creator + auto-transfer
+ * - charge.success (physical) → mark PhysicalOrder paid
  * - transfer.success / transfer.failed / transfer.reversed → update CreatorPayout
  */
 
@@ -232,6 +233,31 @@ async function processSuccessfulCharge(prisma, {
   metadata = {},
   processingFeeKobo = 0,
 }) {
+  // Physical framed-print orders (shipping checkout)
+  const physicalOrderId =
+    metadata.physicalOrderId ||
+    (metadata.type === 'physical_order' && (metadata.orderId || metadata.physical_order_id));
+  if (physicalOrderId) {
+    try {
+      const shipping = require('./shipping/shipping.service');
+      const paid = await shipping.markPhysicalOrderPaid(prisma, physicalOrderId, {
+        providerReference: reference,
+      });
+      if (paid && paid.success) {
+        return {
+          success: true,
+          alreadyProcessed: !!paid.alreadyPaid,
+          purchase: null,
+          physicalOrder: paid.order,
+        };
+      }
+      return { success: false, error: (paid && paid.error) || 'Physical order fulfill failed' };
+    } catch (e) {
+      console.error('Physical order fulfill error:', e);
+      return { success: false, error: e.message || 'Physical order fulfill failed' };
+    }
+  }
+
   const dropId = metadata.dropId;
   const buyerId = metadata.buyerId;
   const purchaseId = metadata.purchaseId;
@@ -311,10 +337,6 @@ async function findPayoutByTransferData(prisma, data) {
   return null;
 }
 
-/**
- * Update CreatorPayout from Paystack transfer.* webhooks.
- * Matches on our transfer reference (kre8_po_*) or Paystack transfer_code once saved.
- */
 async function handleTransferWebhook(prisma, event, data) {
   const row = await findPayoutByTransferData(prisma, data || {});
 
@@ -446,7 +468,12 @@ async function handlePaystackWebhook(prisma, { rawBody, signatureHeader, parsedB
       return { success: false, error: result.error, status: 500 };
     }
 
-    return { success: true, message: 'Payment fulfilled', purchase: result.purchase };
+    return {
+      success: true,
+      message: 'Payment fulfilled',
+      purchase: result.purchase,
+      physicalOrder: result.physicalOrder || null,
+    };
   }
 
   if (event === 'charge.failed') {
@@ -459,6 +486,17 @@ async function handlePaystackWebhook(prisma, { rawBody, signatureHeader, parsedB
         },
         data: { paymentStatus: 'failed' },
       });
+      try {
+        await prisma.physicalOrder.updateMany({
+          where: {
+            OR: [{ providerReference: reference }, { idempotencyKey: reference }],
+            paymentStatus: 'pending',
+          },
+          data: { paymentStatus: 'failed' },
+        });
+      } catch (e) {
+        /* physical tables may not be in client yet */
+      }
     }
     return { success: true, message: 'Purchase marked failed' };
   }
@@ -511,6 +549,7 @@ async function verifyAndFulfill(prisma, reference) {
     success: true,
     alreadyProcessed: !!result.alreadyProcessed,
     purchase: result.purchase,
+    physicalOrder: result.physicalOrder || null,
   };
 }
 
