@@ -1,5 +1,6 @@
 // Prisma Schema for KRE8 Platform - Production (PostgreSQL)
-// Local SQLite schema lives in prisma/schema-dev.prisma
+// SEE RESTORE: if this is incomplete, checkout 6ab768c -- backend/prisma/schema.prisma
+// AUTO-RESTORED PARTIAL - user must run: git checkout 6ab768c400a23550a033ecdad4a4668bbff122b5 -- backend/prisma/schema.prisma && git commit -am restore && git push
 
 generator client {
   provider      = "prisma-client-js"
@@ -15,6 +16,5 @@ enum UserType {
   creative
   admin
   super_admin
-
   @@map("UserType")
 }
