@@ -13,7 +13,7 @@ const STATUSES = [
   { id: 'removed', label: 'Removed' },
 ];
 
-const FRAME_SIZES = ['A4', 'A3', 'A2', 'A1'];
+const DEFAULT_PACKAGE_SIZE = 'A3';
 
 function formatWhen(iso) {
   if (!iso) return '—';
@@ -26,18 +26,6 @@ function formatWhen(iso) {
 
 function formatPrice(price) {
   return formatNaira(Number(price) || 0, { freeLabel: 'Free' });
-}
-
-function parseSizeCode(d) {
-  try {
-    const raw = d && d.physicalSizeCodes;
-    if (!raw) return 'A3';
-    const arr = typeof raw === 'string' ? JSON.parse(raw) : raw;
-    if (Array.isArray(arr) && arr[0]) return String(arr[0]).toUpperCase();
-  } catch (e) {
-    /* ignore */
-  }
-  return 'A3';
 }
 
 const AdminDrops = () => {
@@ -58,7 +46,6 @@ const AdminDrops = () => {
     adminNotes: '',
     physicalEnabled: false,
     physicalPrice: '',
-    physicalSizeCode: 'A3',
   });
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
@@ -116,16 +103,11 @@ const AdminDrops = () => {
         d.physicalPrice != null && Number(d.physicalPrice) > 0
           ? String(Number(d.physicalPrice) / 100)
           : '',
-      physicalSizeCode: parseSizeCode(d),
     });
   };
 
   const saveEdit = async () => {
     if (!editDrop) return;
-    if (editForm.physicalEnabled && !editForm.physicalSizeCode) {
-      toast.error('Pick a frame size');
-      return;
-    }
     setSaving(true);
     try {
       const token = localStorage.getItem('kre8_token');
@@ -142,9 +124,7 @@ const AdminDrops = () => {
             ? 0
             : Number(editForm.physicalPrice) || 0
           : null,
-        physicalSizeCode: editForm.physicalEnabled
-          ? editForm.physicalSizeCode || 'A3'
-          : null,
+        physicalSizeCode: editForm.physicalEnabled ? DEFAULT_PACKAGE_SIZE : null,
       };
       const res = await fetch(buildApiUrl(`/admin/drops/${editDrop.id}`), {
         method: 'PUT',
@@ -418,7 +398,6 @@ const AdminDrops = () => {
                   setEditForm((f) => ({
                     ...f,
                     physicalEnabled: e.target.checked,
-                    physicalSizeCode: f.physicalSizeCode || 'A3',
                   }))
                 }
               />
@@ -426,31 +405,10 @@ const AdminDrops = () => {
             </label>
             {editForm.physicalEnabled ? (
               <div style={{ padding: '0 14px 8px' }}>
-                <div style={{ fontSize: 13, marginBottom: 6, fontWeight: 600 }}>Frame size</div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                  {FRAME_SIZES.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => setEditForm((f) => ({ ...f, physicalSizeCode: s }))}
-                      style={{
-                        padding: '8px 10px',
-                        borderRadius: 10,
-                        border:
-                          editForm.physicalSizeCode === s
-                            ? '3px solid #24844f'
-                            : '2px solid #1c1c1c',
-                        background: editForm.physicalSizeCode === s ? '#e8f6ee' : '#f4f1ec',
-                        cursor: 'pointer',
-                        fontWeight: 700,
-                        fontFamily: 'inherit',
-                      }}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-                <label style={{ display: 'block', marginTop: 10, fontSize: 13 }}>
+                <p style={{ margin: '0 0 8px', fontSize: 12, color: '#6b6a66' }}>
+                  Size is specified in the Drop description — buyers do not pick a size.
+                </p>
+                <label style={{ display: 'block', fontSize: 13 }}>
                   Framed print price (₦)
                   <input
                     className="table-select"
