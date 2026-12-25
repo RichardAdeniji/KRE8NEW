@@ -37,7 +37,6 @@ export default function PhysicalCheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [quoting, setQuoting] = useState(false);
   const [order, setOrder] = useState(null);
-  const [sizeCode, setSizeCode] = useState('');
 
   useEffect(() => {
     if (authLoading) return;
@@ -99,7 +98,6 @@ export default function PhysicalCheckoutPage() {
       if (!res.ok || !data.success) throw new Error(data.message || data.error || 'Quote failed');
       setQuotes(data.quotes || []);
       setQuoteNote(data.note || '');
-      setSizeCode(data.sizeCode || '');
       if (data.quotes && data.quotes[0]) setSelectedQuoteId(data.quotes[0].id);
     } catch (e) {
       toast.error(e.message || 'Could not get delivery quote');
@@ -184,7 +182,7 @@ export default function PhysicalCheckoutPage() {
         </h1>
         <p className="drops-lead">{drop.title}</p>
         <p style={{ fontSize: 14, color: '#6b6a66' }}>
-          Size is set by the creator{sizeCode ? ` (${sizeCode})` : ''}. You pay print + delivery on Paystack.
+          Print size is as the creator described. You pay for the framed print + delivery on Paystack.
         </p>
 
         <section style={{ marginTop: 16 }}>
@@ -284,7 +282,7 @@ export default function PhysicalCheckoutPage() {
           <section style={{ marginTop: 16, padding: 16, border: '3px solid #1c1c1c', borderRadius: 16, background: '#f4f1ec' }}>
             <h2 style={{ marginTop: 0, fontSize: '1rem' }}>3. Order summary</h2>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-              <span>Framed print ({sizeCode || 'fixed size'})</span>
+              <span>Framed print</span>
               <span>{formatNaira(artworkKobo)}</span>
             </div>
             {digitalKobo > 0 ? (
