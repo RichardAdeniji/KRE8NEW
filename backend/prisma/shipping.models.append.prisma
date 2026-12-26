@@ -1,0 +1,139 @@
+// —— Shipping & physical fulfilment ——
+
+model ShippingPackagePreset {
+  id              String   @id @default(uuid())
+  code            String   @unique
+  label           String
+  printWidthCm    Float?
+  printHeightCm   Float?
+  packageLengthCm Float
+  packageWidthCm  Float
+  packageHeightCm Float
+  packageWeightKg Float
+  frameType       String   @default("standard")
+  isActive        Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  quotes          ShippingQuote[]
+  physicalOrders  PhysicalOrder[]
+  @@map("shipping_package_presets")
+}
+
+model ShippingAddress {
+  id           String   @id @default(uuid())
+  userId       String
+  fullName     String
+  phone        String
+  state        String
+  city         String
+  street       String
+  landmark     String?
+  postalCode   String?
+  instructions String?
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+  @@map("shipping_addresses")
+}
+
+model ShippingQuote {
+  id              String   @id @default(uuid())
+  userId          String?
+  dropId          String?
+  presetId        String
+  provider        String   @default("MANUAL")
+  serviceCode     String
+  serviceName     String
+  feeKobo         Int
+  currency        String   @default("NGN")
+  originSnapshot  String
+  addressSnapshot String
+  packageSnapshot String
+  expiresAt       DateTime
+  rawResponse     String?
+  status          String   @default("active")
+  createdAt       DateTime @default(now())
+  user            User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  drop            Drop?    @relation(fields: [dropId], references: [id], onDelete: SetNull)
+  preset          ShippingPackagePreset @relation(fields: [presetId], references: [id])
+  physicalOrders  PhysicalOrder[]
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("shipping_quotes")
+}
+
+model PhysicalOrder {
+  id                String    @id @default(uuid())
+  orderNumber       String    @unique
+  buyerId           String
+  dropId            String
+  presetId          String
+  sizeCode          String
+  quoteId           String?
+  digitalPurchaseId String?
+  artworkAmountKobo Int
+  shippingFeeKobo   Int
+  totalKobo         Int
+  currency          String    @default("NGN")
+  addressSnapshot   String
+  paymentStatus     String    @default("pending")
+  provider          String    @default("paystack")
+  providerReference String?
+  idempotencyKey    String    @unique
+  status            String    @default("pending_payment")
+  paidAt            DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  buyer             User      @relation("PhysicalOrderBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  drop              Drop      @relation(fields: [dropId], references: [id], onDelete: Restrict)
+  preset            ShippingPackagePreset @relation(fields: [presetId], references: [id])
+  quote             ShippingQuote? @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  shipment          Shipment?
+  events            ShippingEvent[]
+  @@index([buyerId])
+  @@index([status])
+  @@index([dropId])
+  @@map("physical_orders")
+}
+
+model Shipment {
+  id                 String    @id @default(uuid())
+  physicalOrderId    String    @unique
+  provider           String    @default("MANUAL")
+  providerShipmentId String?
+  trackingNumber     String?
+  waybillUrl         String?
+  shippingFeeKobo    Int
+  status             String    @default("pending_booking")
+  idempotencyKey     String    @unique
+  bookedAt           DateTime?
+  deliveredAt        DateTime?
+  lastError          String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  physicalOrder      PhysicalOrder @relation(fields: [physicalOrderId], references: [id], onDelete: Cascade)
+  events             ShippingEvent[]
+  @@index([status])
+  @@index([trackingNumber])
+  @@map("shipments")
+}
+
+model ShippingEvent {
+  id              String   @id @default(uuid())
+  shipmentId      String?
+  physicalOrderId String
+  eventType       String
+  message         String?
+  rawPayload      String?
+  actorId         String?
+  createdAt       DateTime @default(now())
+  shipment        Shipment?      @relation(fields: [shipmentId], references: [id], onDelete: SetNull)
+  physicalOrder   PhysicalOrder  @relation(fields: [physicalOrderId], references: [id], onDelete: Cascade)
+  @@index([physicalOrderId])
+  @@index([shipmentId])
+  @@map("shipping_events")
+}
