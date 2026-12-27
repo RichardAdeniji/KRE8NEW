@@ -67,69 +67,66 @@ export default function PhysicalCheckoutPage() {
           }
         }
       } catch (e) {
-        toast.error('Could not load Drop');
+        if (!cancelled) toast.error('Could not load Drop');
       } finally {
         if (!cancelled) setLoading(false);
       }
     })();
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [dropId]);
 
-  const getQuote = useCallback(async () => {
+  const selectedQuote = quotes.find((q) => q.id === selectedQuoteId) || quotes[0];
+
+  const requestQuote = useCallback(async () => {
     if (!address.fullName || !address.phone || !address.state || !address.city || !address.street) {
-      toast.error('Fill in your full delivery address');
+      toast.error('Fill in name, phone, state, city and street');
       return;
     }
     setQuoting(true);
-    setQuotes([]);
-    setSelectedQuoteId('');
     try {
       const res = await fetch(buildApiUrl('/shipping/quotes'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('kre8_token')}`,
+          Authorization: 'Bearer ' + localStorage.getItem('kre8_token'),
         },
         body: JSON.stringify({ dropId, address }),
       });
       const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message || data.error || 'Quote failed');
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || data.error || 'Could not get delivery quote');
+      }
       setQuotes(data.quotes || []);
+      setSelectedQuoteId((data.quotes && data.quotes[0] && data.quotes[0].id) || '');
       setQuoteNote(data.note || '');
-      if (data.quotes && data.quotes[0]) setSelectedQuoteId(data.quotes[0].id);
+      toast.success('Delivery quote ready');
     } catch (e) {
-      toast.error(e.message || 'Could not get delivery quote');
+      toast.error(e.message || 'Quote failed');
+      setQuotes([]);
     } finally {
       setQuoting(false);
     }
   }, [address, dropId]);
 
-  const selectedQuote = quotes.find((q) => q.id === selectedQuoteId);
-  const artworkKobo = drop && drop.physicalPrice != null ? Number(drop.physicalPrice) : 0;
-  const digitalKobo = includeDigital && drop && drop.price > 0 ? Number(drop.price) : 0;
-  const shippingKobo = selectedQuote ? selectedQuote.feeKobo : 0;
-  const totalKobo = artworkKobo + digitalKobo + shippingKobo;
-
-  const placeOrder = async () => {
-    if (!selectedQuoteId) {
-      toast.error('Select a delivery option');
+  const pay = async () => {
+    if (!selectedQuoteId && !(quotes[0] && quotes[0].id)) {
+      toast.error('Get a delivery quote first');
       return;
     }
+    const qid = selectedQuoteId || quotes[0].id;
     setSubmitting(true);
     try {
       const res = await fetch(buildApiUrl('/shipping/orders'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('kre8_token')}`,
+          Authorization: 'Bearer ' + localStorage.getItem('kre8_token'),
         },
         body: JSON.stringify({
           dropId,
-          quoteId: selectedQuoteId,
+          quoteId: qid,
           includeDigital,
-          idempotencyKey: 'phys-' + dropId + '-' + selectedQuoteId + '-' + Date.now(),
+          idempotencyKey: 'phys-' + dropId + '-' + qid + '-' + Date.now(),
         }),
       });
       const data = await res.json();
@@ -142,6 +139,7 @@ export default function PhysicalCheckoutPage() {
           Authorization: 'Bearer ' + localStorage.getItem('kre8_token'),
         },
         body: JSON.stringify({
+          email: (user && user.email) || undefined,
           callbackUrl:
             window.location.origin +
             '/checkout/physical/' +
@@ -170,6 +168,11 @@ export default function PhysicalCheckoutPage() {
       </div>
     );
   }
+
+  const printPrice = drop.physicalPrice != null ? drop.physicalPrice : 0;
+  const digitalPrice = includeDigital && drop.price > 0 ? drop.price : 0;
+  const shipFee = selectedQuote ? selectedQuote.feeKobo : 0;
+  const total = printPrice + digitalPrice + shipFee;
 
   return (
     <div className="drops-page">
@@ -200,7 +203,6 @@ export default function PhysicalCheckoutPage() {
               <input
                 value={address.phone}
                 onChange={(e) => setAddress((a) => ({ ...a, phone: e.target.value }))}
-                inputMode="tel"
               />
             </label>
             <label>
@@ -222,7 +224,7 @@ export default function PhysicalCheckoutPage() {
               />
             </label>
             <label>
-              Street / area
+              Street / address
               <input
                 value={address.street}
                 onChange={(e) => setAddress((a) => ({ ...a, street: e.target.value }))}
@@ -235,85 +237,77 @@ export default function PhysicalCheckoutPage() {
                 onChange={(e) => setAddress((a) => ({ ...a, landmark: e.target.value }))}
               />
             </label>
-            <button type="button" className="drops-btn drops-btn-primary" disabled={quoting} onClick={getQuote}>
-              {quoting ? 'Getting quote…' : 'Get delivery price'}
-            </button>
           </div>
+          <button
+            type="button"
+            className="drops-btn drops-btn-primary"
+            style={{ marginTop: 12 }}
+            disabled={quoting || !drop.physicalEnabled}
+            onClick={requestQuote}
+          >
+            {quoting ? 'Getting quote…' : 'Get delivery quote'}
+          </button>
         </section>
 
-        {drop.price > 0 ? (
-          <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 16 }}>
-            <input type="checkbox" checked={includeDigital} onChange={(e) => setIncludeDigital(e.target.checked)} />
-            Also unlock digital access ({formatNaira(drop.price)})
-          </label>
-        ) : null}
-
-        {quotes.length ? (
-          <section style={{ marginTop: 16 }}>
+        {quotes.length > 0 ? (
+          <section style={{ marginTop: 20 }}>
             <h2 style={{ fontSize: '1rem' }}>2. Delivery</h2>
-            {quoteNote ? <p style={{ fontSize: 13, color: '#6b6a66' }}>{quoteNote}</p> : null}
             {quotes.map((q) => (
-              <label
-                key={q.id}
-                style={{
-                  display: 'flex',
-                  gap: 10,
-                  alignItems: 'center',
-                  padding: 12,
-                  border: '2px solid #1c1c1c',
-                  borderRadius: 12,
-                  marginBottom: 8,
-                  cursor: 'pointer',
-                  background: '#fff',
-                }}
-              >
-                <input type="radio" name="quote" checked={selectedQuoteId === q.id} onChange={() => setSelectedQuoteId(q.id)} />
-                <span style={{ flex: 1 }}>
-                  <strong>{q.serviceName}</strong>
-                  {q.etaText ? <span style={{ display: 'block', fontSize: 12, color: '#6b6a66' }}>{q.etaText}</span> : null}
+              <label key={q.id} style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 8 }}>
+                <input
+                  type="radio"
+                  name="quote"
+                  checked={selectedQuoteId === q.id}
+                  onChange={() => setSelectedQuoteId(q.id)}
+                />
+                <span>
+                  {q.serviceName} — {formatNaira(q.feeKobo)}
+                  {q.etaText ? ` · ${q.etaText}` : ''}
                 </span>
-                <strong>{formatNaira(q.feeKobo)}</strong>
               </label>
             ))}
+            {quoteNote ? <p style={{ fontSize: 13, color: '#6b6a66' }}>{quoteNote}</p> : null}
           </section>
         ) : null}
 
-        {selectedQuote ? (
-          <section style={{ marginTop: 16, padding: 16, border: '3px solid #1c1c1c', borderRadius: 16, background: '#f4f1ec' }}>
-            <h2 style={{ marginTop: 0, fontSize: '1rem' }}>3. Order summary</h2>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+        <section style={{ marginTop: 20 }}>
+          <h2 style={{ fontSize: '1rem' }}>3. Order summary</h2>
+          <ul style={{ listStyle: 'none', padding: 0, fontSize: 15 }}>
+            <li style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
               <span>Framed print</span>
-              <span>{formatNaira(artworkKobo)}</span>
-            </div>
-            {digitalKobo > 0 ? (
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                <span>Digital unlock</span>
-                <span>{formatNaira(digitalKobo)}</span>
-              </div>
+              <strong>{formatNaira(printPrice)}</strong>
+            </li>
+            {drop.price > 0 ? (
+              <li style={{ marginBottom: 6 }}>
+                <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <input
+                    type="checkbox"
+                    checked={includeDigital}
+                    onChange={(e) => setIncludeDigital(e.target.checked)}
+                  />
+                  Also unlock digital ({formatNaira(drop.price)})
+                </label>
+              </li>
             ) : null}
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <li style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
               <span>Delivery</span>
-              <span>{formatNaira(shippingKobo)}</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontWeight: 800, fontSize: '1.1rem' }}>
+              <strong>{selectedQuote ? formatNaira(shipFee) : '—'}</strong>
+            </li>
+            <li style={{ display: 'flex', justifyContent: 'space-between', borderTop: '2px solid #1c1c1c', paddingTop: 8, marginTop: 8 }}>
               <span>Total</span>
-              <span>{formatNaira(totalKobo)}</span>
-            </div>
-            <button type="button" className="drops-btn drops-btn-primary" style={{ width: '100%', marginTop: 14 }} disabled={submitting} onClick={placeOrder}>
-              {submitting ? 'Redirecting to Paystack…' : 'Pay with Paystack'}
-            </button>
-            <p style={{ fontSize: 12, color: '#6b6a66' }}>
-              You will pay this total on Paystack. Delivery quotes last 30 minutes.
-            </p>
-          </section>
-        ) : null}
-
-        {order ? (
-          <section style={{ marginTop: 16, padding: 16, border: '3px solid #24844f', borderRadius: 16 }}>
-            <h2 style={{ marginTop: 0 }}>Order {order.orderNumber}</h2>
-            <p>Opening Paystack…</p>
-          </section>
-        ) : null}
+              <strong>{selectedQuote ? formatNaira(total) : '—'}</strong>
+            </li>
+          </ul>
+          <button
+            type="button"
+            className="drops-btn drops-btn-primary"
+            style={{ marginTop: 12, width: '100%' }}
+            disabled={submitting || !selectedQuote}
+            onClick={pay}
+          >
+            {submitting ? 'Redirecting to Paystack…' : 'Pay with Paystack'}
+          </button>
+        </section>
       </div>
     </div>
   );
