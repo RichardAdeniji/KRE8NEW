@@ -16,7 +16,7 @@ const NIGERIA_STATES = [
   'Yobe', 'Zamfara',
 ];
 
-/** Physical framed-print: address → total → save address → Paystack */
+/** Physical framed-print: address → total (drop + frame + delivery) → Paystack */
 export default function PhysicalCheckoutPage() {
   const { dropId } = useParams();
   const navigate = useNavigate();
@@ -34,7 +34,6 @@ export default function PhysicalCheckoutPage() {
   const [quotes, setQuotes] = useState([]);
   const [quoteNote, setQuoteNote] = useState('');
   const [selectedQuoteId, setSelectedQuoteId] = useState('');
-  const [includeDigital, setIncludeDigital] = useState(false);
   const [step, setStep] = useState('address');
   const [quoting, setQuoting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -73,10 +72,10 @@ export default function PhysicalCheckoutPage() {
   }, [dropId]);
 
   const selectedQuote = quotes.find((q) => q.id === selectedQuoteId) || quotes[0];
-  const printPrice = drop && drop.physicalPrice != null ? Number(drop.physicalPrice) : 0;
-  const digitalPrice = includeDigital && drop && Number(drop.price) > 0 ? Number(drop.price) : 0;
+  const dropPrice = drop && Number(drop.price) > 0 ? Number(drop.price) : 0;
+  const framePrice = drop && drop.physicalPrice != null ? Number(drop.physicalPrice) : 0;
   const shipFee = selectedQuote ? Number(selectedQuote.feeKobo) : 0;
-  const total = printPrice + digitalPrice + shipFee;
+  const total = dropPrice + framePrice + shipFee;
 
   const continueToSummary = useCallback(async () => {
     if (!address.fullName || !address.phone || !address.state || !address.city || !address.street) {
@@ -137,7 +136,6 @@ export default function PhysicalCheckoutPage() {
         body: JSON.stringify({
           dropId,
           quoteId: qid,
-          includeDigital,
           idempotencyKey: 'phys-' + dropId + '-' + qid + '-' + Date.now(),
         }),
       });
@@ -208,7 +206,7 @@ export default function PhysicalCheckoutPage() {
         <h1 className="drops-headline" style={{ fontSize: '1.5rem' }}>Framed print checkout</h1>
         <p className="drops-lead">{drop.title}</p>
         <p style={{ fontSize: 14, color: '#6b6a66', lineHeight: 1.45 }}>
-          Pay the framed print price the creator set, plus delivery. Size/frame details are in the Drop description.
+          You pay the Drop price, the frame price the creator set, plus delivery. Size details are in the Drop description.
           After you pay, we use your saved address for dispatch.
         </p>
 
@@ -236,20 +234,15 @@ export default function PhysicalCheckoutPage() {
             </p>
             <ul style={{ listStyle: 'none', padding: 0, fontSize: 15, margin: '12px 0' }}>
               <li style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                <span>Framed print</span><strong>{formatNaira(printPrice)}</strong>
+                <span>Drop</span><strong>{formatNaira(dropPrice)}</strong>
+              </li>
+              <li style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                <span>Frame</span><strong>{formatNaira(framePrice)}</strong>
               </li>
               <li style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span>Delivery ({selectedQuote ? selectedQuote.serviceName : '—'})</span>
                 <strong>{selectedQuote ? formatNaira(shipFee) : '—'}</strong>
               </li>
-              {Number(drop.price) > 0 ? (
-                <li style={{ marginBottom: 8 }}>
-                  <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                    <input type="checkbox" checked={includeDigital} onChange={(e) => setIncludeDigital(e.target.checked)} />
-                    Also unlock digital ({formatNaira(drop.price)})
-                  </label>
-                </li>
-              ) : null}
               <li style={{ display: 'flex', justifyContent: 'space-between', borderTop: '2px solid #1c1c1c', paddingTop: 10, marginTop: 8, fontSize: 17 }}>
                 <span>Total</span><strong>{formatNaira(total)}</strong>
               </li>
