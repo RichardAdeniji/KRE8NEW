@@ -3,6 +3,28 @@ const router = express.Router();
 const { authenticateToken } = require('../middleware/auth');
 const shipping = require('../services/shipping/shipping.service');
 
+async function seedShippingPresets(prisma) {
+  const { randomUUID } = require('crypto');
+  if (!prisma.shippingPackagePreset) return;
+  const defaults = [
+    { code: 'A4', label: 'A4 framed print', printWidthCm: 21, printHeightCm: 29.7, packageLengthCm: 35, packageWidthCm: 28, packageHeightCm: 6, packageWeightKg: 1.2, sortOrder: 1 },
+    { code: 'A3', label: 'A3 framed print', printWidthCm: 29.7, printHeightCm: 42, packageLengthCm: 45, packageWidthCm: 35, packageHeightCm: 8, packageWeightKg: 1.8, sortOrder: 2 },
+    { code: 'A2', label: 'A2 framed print', printWidthCm: 42, printHeightCm: 59.4, packageLengthCm: 65, packageWidthCm: 48, packageHeightCm: 10, packageWeightKg: 2.8, sortOrder: 3 },
+    { code: 'A1', label: 'A1 framed print', printWidthCm: 59.4, printHeightCm: 84.1, packageLengthCm: 90, packageWidthCm: 65, packageHeightCm: 12, packageWeightKg: 4.0, sortOrder: 4 },
+  ];
+  for (const d of defaults) {
+    try {
+      await prisma.shippingPackagePreset.upsert({
+        where: { code: d.code },
+        create: { id: randomUUID(), ...d, frameType: 'standard', isActive: true, notes: 'Auto-seeded packaging preset' },
+        update: { isActive: true },
+      });
+    } catch (e) {
+      console.warn('seed preset', d.code, e.message);
+    }
+  }
+}
+
 router.get('/presets', authenticateToken, async (req, res) => {
   try {
     const presets = await shipping.listActivePresets(req.prisma);
@@ -40,6 +62,7 @@ router.post('/quotes', authenticateToken, async (req, res) => {
     if (!dropId) {
       return res.status(400).json({ success: false, message: 'dropId required' });
     }
+    await seedShippingPresets(req.prisma);
     const result = await shipping.requestQuotes(req.prisma, {
       userId: req.user.userId,
       dropId,
