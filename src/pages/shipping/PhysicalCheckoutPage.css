@@ -1,0 +1,382 @@
+/* Physical checkout — clean two-column layout + KRE8 neo-brutalist */
+
+.pc-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #f4f1ec;
+  color: #1c1c1c;
+  font-family: 'Figtree', 'DM Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding: 1rem 1rem 3rem;
+  box-sizing: border-box;
+}
+
+.pc-shell {
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.pc-back {
+  background: none;
+  border: none;
+  font: 700 14px inherit;
+  color: #1c1c1c;
+  cursor: pointer;
+  padding: 0 0 12px;
+  margin-bottom: 4px;
+}
+
+.pc-back:hover {
+  color: #24844f;
+}
+
+/* Steps */
+.pc-steps {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.pc-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #9a9890;
+}
+
+.pc-step--on {
+  color: #1c1c1c;
+}
+
+.pc-step-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #1c1c1c;
+  background: #f4f1ec;
+  box-sizing: border-box;
+}
+
+.pc-step--on .pc-step-dot {
+  background: #31c48d;
+  border-color: #1c1c1c;
+}
+
+.pc-step-line {
+  flex: 1;
+  min-width: 24px;
+  max-width: 80px;
+  height: 2px;
+  background: #1c1c1c;
+  opacity: 0.15;
+}
+
+/* Grid */
+.pc-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (min-width: 860px) {
+  .pc-grid {
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 1.5rem;
+  }
+}
+
+/* Cards — neo-brutal */
+.pc-card,
+.pc-order {
+  background: #fffef9;
+  border: 3px solid #1c1c1c;
+  border-radius: 18px;
+  box-shadow: 6px 6px 0 #1c1c1c;
+  padding: 1.25rem 1.35rem 1.5rem;
+  box-sizing: border-box;
+}
+
+.pc-title {
+  font-family: 'Bricolage Grotesque', Georgia, sans-serif;
+  font-size: clamp(1.35rem, 4vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin: 0 0 0.35rem;
+  line-height: 1.15;
+}
+
+.pc-muted {
+  font-size: 0.92rem;
+  color: #6b6a66;
+  line-height: 1.5;
+  margin: 0 0 1.15rem;
+}
+
+.pc-muted strong {
+  color: #1c1c1c;
+}
+
+/* Fields */
+.pc-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 1.15rem;
+}
+
+.pc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #1c1c1c;
+}
+
+.pc-field--full {
+  grid-column: 1 / -1;
+}
+
+.pc-field input,
+.pc-field select {
+  font: 500 15px 'Figtree', system-ui, sans-serif;
+  padding: 12px 14px;
+  border: 3px solid #1c1c1c;
+  border-radius: 12px;
+  background: #fff;
+  color: #1c1c1c;
+  box-shadow: 3px 3px 0 #1c1c1c;
+  outline: none;
+  width: 100%;
+  box-sizing: border-box;
+  transition: box-shadow 0.12s ease, transform 0.12s ease;
+}
+
+.pc-field input:focus,
+.pc-field select:focus {
+  box-shadow: 4px 4px 0 #31c48d;
+  transform: translate(-1px, -1px);
+}
+
+/* Buttons */
+.pc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: 800 15px 'Figtree', system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  padding: 13px 20px;
+  border-radius: 999px;
+  border: 3px solid #1c1c1c;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: 4px 4px 0 #1c1c1c;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.pc-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #1c1c1c;
+}
+
+.pc-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pc-btn--primary {
+  background: #31c48d;
+  color: #1c1c1c;
+}
+
+.pc-btn--primary:hover:not(:disabled) {
+  background: #2bb57f;
+}
+
+.pc-btn--ghost {
+  background: #fffef9;
+  color: #1c1c1c;
+}
+
+.pc-btn--block {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.pc-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.pc-actions-row .pc-btn--primary {
+  flex: 1;
+  min-width: 140px;
+}
+
+/* Pay note */
+.pc-pay-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 3px solid #1c1c1c;
+  border-radius: 14px;
+  background: #eae5df;
+  font-size: 14px;
+  line-height: 1.45;
+  margin-bottom: 1rem;
+  box-shadow: 3px 3px 0 #1c1c1c;
+}
+
+.pc-pay-badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: #31c48d;
+  border: 2px solid #1c1c1c;
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+/* Order aside */
+.pc-order-title {
+  font-family: 'Bricolage Grotesque', Georgia, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 2px;
+}
+
+.pc-order-sub {
+  font-size: 12px;
+  color: #6b6a66;
+  margin: 0 0 1rem;
+}
+
+.pc-order-item {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding-bottom: 14px;
+  margin-bottom: 12px;
+  border-bottom: 2px solid #1c1c1c;
+}
+
+.pc-order-thumb {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border: 3px solid #1c1c1c;
+  border-radius: 12px;
+  background: #eae5df;
+  flex-shrink: 0;
+}
+
+.pc-order-thumb--empty {
+  background: #eae5df;
+}
+
+.pc-order-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pc-order-name {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.pc-order-sku {
+  font-size: 12px;
+  color: #6b6a66;
+}
+
+.pc-order-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+}
+
+.pc-order-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  color: #3d3d3d;
+}
+
+.pc-order-lines strong {
+  color: #1c1c1c;
+  font-variant-numeric: tabular-nums;
+}
+
+.pc-order-note {
+  font-size: 12px;
+  color: #6b6a66;
+  margin: 8px 0 0;
+}
+
+.pc-order-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 12px 0 16px;
+  padding-top: 12px;
+  border-top: 3px solid #1c1c1c;
+  font-family: 'Bricolage Grotesque', Georgia, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.pc-order-hint {
+  font-size: 12px;
+  color: #6b6a66;
+  margin: 0;
+  text-align: center;
+  line-height: 1.4;
+}
+
+.pc-footer-link {
+  margin-top: 1.5rem;
+  font-size: 13px;
+}
+
+.pc-footer-link a {
+  color: #1c1c1c;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.pc-footer-link a:hover {
+  color: #24844f;
+}
+
+@media (max-width: 859px) {
+  .pc-aside {
+    order: -1;
+  }
+
+  .pc-fields {
+    grid-template-columns: 1fr;
+  }
+}
