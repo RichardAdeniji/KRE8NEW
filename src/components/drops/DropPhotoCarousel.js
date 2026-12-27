@@ -15,6 +15,7 @@ const DropPhotoCarousel = ({
   onOpen,
   lockedCount = 0,
   locked = false,
+  unlockBusy = false,
   price = 0,
   playing = false,
 }) => {
@@ -58,6 +59,7 @@ const DropPhotoCarousel = ({
 
   const handleActivate = (e) => {
     if (typeof onOpen !== 'function') return;
+    if (unlockBusy) return;
     if (e.target.closest && e.target.closest('button')) return;
     onOpen();
   };
@@ -82,7 +84,7 @@ const DropPhotoCarousel = ({
             ? (e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  onOpen();
+                  if (!unlockBusy) onOpen();
                 }
               }
             : undefined
@@ -107,14 +109,24 @@ const DropPhotoCarousel = ({
           {onOpen && (
             <button
               type="button"
-              className="drop-photo-lock-btn"
+              className={'drop-photo-lock-btn' + (unlockBusy ? ' drop-photo-lock-btn--busy' : '')}
+              disabled={!!unlockBusy}
+              aria-busy={unlockBusy ? 'true' : undefined}
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
+                if (unlockBusy) return;
                 onOpen();
               }}
             >
-              Pay to unlock
+              {unlockBusy ? (
+                <span className="drop-media-unlock-busy">
+                  <span className="drop-media-unlock-spinner" aria-hidden />
+                  Opening Paystack…
+                </span>
+              ) : (
+                'Pay to unlock'
+              )}
             </button>
           )}
         </div>
