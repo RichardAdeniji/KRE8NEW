@@ -3,21 +3,12 @@ const router = express.Router();
 const { authenticateToken } = require('../middleware/auth');
 const shipping = require('../services/shipping/shipping.service');
 
-function requireAdmin(req, res, next) {
-  const role = String(req.user?.role || '').toLowerCase();
-  const userType = String(req.user?.userType || '').toLowerCase();
-  if (['admin', 'super_admin'].includes(role) || ['admin', 'super_admin'].includes(userType)) {
-    return next();
-  }
-  return res.status(403).json({ success: false, message: 'Admin only' });
-}
-
-router.get('/presets', async (req, res) => {
+router.get('/presets', authenticateToken, async (req, res) => {
   try {
     const presets = await shipping.listActivePresets(req.prisma);
     res.json({ success: true, presets });
   } catch (e) {
-    console.error('shipping presets', e);
+    console.error(e);
     res.status(500).json({ success: false, message: 'Failed to load presets' });
   }
 });
@@ -86,7 +77,14 @@ router.post('/orders', authenticateToken, async (req, res) => {
 
 router.post('/orders/:id/pay', authenticateToken, async (req, res) => {
   try {
-    const email = req.user.email || req.body?.email;
+    let email = req.user.email || req.body?.email;
+    if (!email) {
+      const u = await req.prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: { email: true },
+      });
+      email = u && u.email;
+    }
     const result = await shipping.initiatePhysicalPayment(req.prisma, {
       orderId: req.params.id,
       buyerId: req.user.userId,
@@ -108,56 +106,6 @@ router.get('/orders/mine', authenticateToken, async (req, res) => {
   } catch (e) {
     console.error(e);
     res.status(500).json({ success: false, message: 'Failed to load orders' });
-  }
-});
-
-router.get('/admin/presets', authenticateToken, requireAdmin, async (req, res) => {
-  try {
-    const presets = await shipping.listAllPresets(req.prisma);
-    res.json({ success: true, presets });
-  } catch (e) {
-    res.status(500).json({ success: false, message: 'Failed to load presets' });
-  }
-});
-
-router.put('/admin/presets/:code', authenticateToken, requireAdmin, async (req, res) => {
-  try {
-    const result = await shipping.upsertPreset(req.prisma, {
-      ...(req.body || {}),
-      code: req.params.code,
-    });
-    if (!result.success) return res.status(result.status || 400).json(result);
-    res.json(result);
-  } catch (e) {
-    console.error(e);
-    res.status(500).json({ success: false, message: 'Failed to save preset' });
-  }
-});
-
-router.get('/admin/orders', authenticateToken, requireAdmin, async (req, res) => {
-  try {
-    const orders = await shipping.listAdminOrders(req.prisma, {
-      status: req.query.status,
-      take: parseInt(req.query.limit, 10) || 50,
-    });
-    res.json({ success: true, orders });
-  } catch (e) {
-    console.error(e);
-    res.status(500).json({ success: false, message: 'Failed to load orders' });
-  }
-});
-
-router.patch('/admin/orders/:id/status', authenticateToken, requireAdmin, async (req, res) => {
-  try {
-    const result = await shipping.adminUpdateOrderStatus(req.prisma, req.params.id, req.body?.status, {
-      actorId: req.user.userId,
-      message: req.body?.message,
-    });
-    if (!result.success) return res.status(result.status || 400).json(result);
-    res.json(result);
-  } catch (e) {
-    console.error(e);
-    res.status(500).json({ success: false, message: 'Failed to update status' });
   }
 });
 
