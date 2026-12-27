@@ -157,6 +157,12 @@ const DropDetailPage = () => {
     }
     if (!drop) return;
 
+    // Framed print: address + total on KRE8 first — never digital Paystack base price only
+    if (drop.physicalEnabled) {
+      navigate('/checkout/physical/' + drop.id);
+      return;
+    }
+
     if (!drop.price || drop.price <= 0) {
       setPurchaseState('already');
       setDrop((d) => (d ? { ...d, hasAccess: true } : d));
@@ -224,13 +230,15 @@ const DropDetailPage = () => {
   const photoSet = isPhotoDrop(drop);
   const isOwner = purchaseState === 'own';
 
-  const primaryLabel = buying
-    ? isFree
-      ? 'Adding…'
-      : 'Redirecting…'
-    : isFree
-      ? 'Add to Library'
-      : `Buy · ${priceLabel}`;
+  const primaryLabel = drop.physicalEnabled
+    ? 'Buy framed print'
+    : buying
+      ? isFree
+        ? 'Adding…'
+        : 'Opening Paystack…'
+      : isFree
+        ? 'Add to Library'
+        : `Buy · ${priceLabel}`;
 
   const cta = (
     <>
@@ -274,7 +282,7 @@ const DropDetailPage = () => {
           {primaryLabel}
         </button>
       )}
-      {drop.physicalEnabled && !isOwner ? (
+      {drop.physicalEnabled && !isOwner && purchaseState !== 'can' ? (
         <button
           type="button"
           className="drops-btn drops-btn-secondary drop-cta-btn"
@@ -345,7 +353,11 @@ const DropDetailPage = () => {
             )}
 
             <div className="drop-price-row drop-price-row--body">
-              <span className="drops-gold drop-price-value">{priceLabel}</span>
+              <span className="drops-gold drop-price-value">
+                {drop.physicalEnabled
+                  ? formatDropPrice(drop.physicalPrice != null ? drop.physicalPrice : drop.price)
+                  : priceLabel}
+              </span>
               {drop.saleEndsAt && drop.onSale && <Countdown endsAt={drop.saleEndsAt} />}
             </div>
 
