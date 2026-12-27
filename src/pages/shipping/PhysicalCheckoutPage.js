@@ -334,7 +334,7 @@ export default function PhysicalCheckoutPage() {
                     aria-busy={submitting ? 'true' : undefined}
                     onClick={pay}
                   >
-                    {submitting ? 'Opening Paystack…' : `Pay ${formatNaira(total)}`}
+                    {submitting ? 'Preparing Bill...' : `Pay ${formatNaira(total)}`}
                   </button>
                 </div>
               </section>
@@ -391,7 +391,7 @@ export default function PhysicalCheckoutPage() {
                   aria-busy={submitting ? 'true' : undefined}
                   onClick={pay}
                 >
-                  {submitting ? 'Opening Paystack…' : `Pay ${formatNaira(total)}`}
+                  {submitting ? 'Preparing Bill...' : `Pay ${formatNaira(total)}`}
                 </button>
               ) : (
                 <p className="pc-order-hint">Enter your address to unlock delivery fee and pay.</p>

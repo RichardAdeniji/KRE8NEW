@@ -122,7 +122,7 @@ const DropPhotoCarousel = ({
               {unlockBusy ? (
                 <span className="drop-media-unlock-busy">
                   <span className="drop-media-unlock-spinner" aria-hidden />
-                  Opening Paystack…
+                  Preparing Bill...
                 </span>
               ) : (
                 'Pay to unlock'

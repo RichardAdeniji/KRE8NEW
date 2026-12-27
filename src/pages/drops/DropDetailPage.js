@@ -235,7 +235,7 @@ const DropDetailPage = () => {
     : buying
       ? isFree
         ? 'Adding…'
-        : 'Opening Paystack…'
+        : 'Preparing Bill...'
       : isFree
         ? 'Add to Library'
         : `Buy · ${priceLabel}`;
