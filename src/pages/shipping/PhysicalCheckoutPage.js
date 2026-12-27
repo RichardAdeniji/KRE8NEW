@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
 import { useUser } from '../../context/UserContext';
 import { buildApiUrl } from '../../utils/api';
 import { formatNaira } from '../../utils/money';
 import { loginPath } from '../../utils/authRedirect';
-import '../drops/drops-shared.css';
+import './PhysicalCheckoutPage.css';
 
 const NIGERIA_STATES = [
   'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno',
@@ -16,7 +16,7 @@ const NIGERIA_STATES = [
   'Yobe', 'Zamfara',
 ];
 
-/** Physical framed-print: address → total (drop + frame + delivery) → Paystack */
+/** Physical framed-print checkout — neo-brutalist + two-column order summary */
 export default function PhysicalCheckoutPage() {
   const { dropId } = useParams();
   const navigate = useNavigate();
@@ -68,7 +68,9 @@ export default function PhysicalCheckoutPage() {
         if (!cancelled) setLoading(false);
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [dropId]);
 
   const selectedQuote = quotes.find((q) => q.id === selectedQuoteId) || quotes[0];
@@ -76,6 +78,8 @@ export default function PhysicalCheckoutPage() {
   const framePrice = drop && drop.physicalPrice != null ? Number(drop.physicalPrice) : 0;
   const shipFee = selectedQuote ? Number(selectedQuote.feeKobo) : 0;
   const total = dropPrice + framePrice + shipFee;
+  const poster =
+    (drop && (drop.coverImage || drop.previewUrl || (drop.creator && drop.creator.profilePicture))) || null;
 
   const continueToSummary = useCallback(async () => {
     if (!address.fullName || !address.phone || !address.state || !address.city || !address.street) {
@@ -170,10 +174,9 @@ export default function PhysicalCheckoutPage() {
 
   if (loading) {
     return (
-      <div className="drops-page" aria-busy="true">
-        <div className="drops-container" style={{ padding: 24 }}>
-          <h1 className="drops-headline" style={{ fontSize: '1.5rem' }}>Checkout</h1>
-          <p className="drops-lead">Loading…</p>
+      <div className="pc-page" aria-busy="true">
+        <div className="pc-shell">
+          <p className="pc-muted">Loading checkout…</p>
         </div>
       </div>
     );
@@ -181,81 +184,225 @@ export default function PhysicalCheckoutPage() {
 
   if (!drop) {
     return (
-      <div className="drops-container" style={{ padding: 24 }}>
-        <p>Drop not found.</p>
-        <button type="button" className="drops-btn" onClick={() => navigate(-1)}>Back</button>
+      <div className="pc-page">
+        <div className="pc-shell">
+          <p>Drop not found.</p>
+          <button type="button" className="pc-btn pc-btn--ghost" onClick={() => navigate(-1)}>
+            Back
+          </button>
+        </div>
       </div>
     );
   }
 
   if (!drop.physicalEnabled) {
     return (
-      <div className="drops-container" style={{ padding: 24 }}>
-        <p>This Drop is not set up for framed print delivery.</p>
-        <button type="button" className="drops-btn" onClick={() => navigate(-1)}>Back</button>
+      <div className="pc-page">
+        <div className="pc-shell">
+          <p>This Drop is not set up for framed print delivery.</p>
+          <button type="button" className="pc-btn pc-btn--ghost" onClick={() => navigate(-1)}>
+            Back
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="drops-page">
+    <div className="pc-page">
       <Helmet>
         <title>Checkout — {drop.title}</title>
       </Helmet>
-      <div className="drops-container drops-container--form" style={{ maxWidth: 560, padding: 20 }}>
-        <h1 className="drops-headline" style={{ fontSize: '1.5rem' }}>Framed print checkout</h1>
-        <p className="drops-lead">{drop.title}</p>
-        <p style={{ fontSize: 14, color: '#6b6a66', lineHeight: 1.45 }}>
-          You pay the Drop price, the frame price the creator set, plus delivery. Size details are in the Drop description.
-          After you pay, we use your saved address for dispatch.
-        </p>
 
-        {step === 'address' ? (
-          <section style={{ marginTop: 16 }}>
-            <h2 style={{ fontSize: '1rem' }}>1. Delivery address</h2>
-            <div className="drops-form">
-              <label>Full name<input value={address.fullName} onChange={(e) => setAddress((a) => ({ ...a, fullName: e.target.value }))} autoComplete="name" /></label>
-              <label>Phone<input value={address.phone} onChange={(e) => setAddress((a) => ({ ...a, phone: e.target.value }))} autoComplete="tel" /></label>
-              <label>State<select value={address.state} onChange={(e) => setAddress((a) => ({ ...a, state: e.target.value }))}>{NIGERIA_STATES.map((s) => (<option key={s} value={s}>{s}</option>))}</select></label>
-              <label>City<input value={address.city} onChange={(e) => setAddress((a) => ({ ...a, city: e.target.value }))} /></label>
-              <label>Street / address<input value={address.street} onChange={(e) => setAddress((a) => ({ ...a, street: e.target.value }))} /></label>
-              <label>Landmark (optional)<input value={address.landmark} onChange={(e) => setAddress((a) => ({ ...a, landmark: e.target.value }))} /></label>
+      <div className="pc-shell">
+        <button type="button" className="pc-back" onClick={() => navigate(-1)}>
+          ← Back
+        </button>
+
+        <div className="pc-steps" aria-label="Checkout steps">
+          <span className={'pc-step' + (step === 'address' ? ' pc-step--on' : '')}>
+            <span className="pc-step-dot" /> Customer information
+          </span>
+          <span className="pc-step-line" aria-hidden />
+          <span className={'pc-step' + (step === 'summary' ? ' pc-step--on' : '')}>
+            <span className="pc-step-dot" /> Payment
+          </span>
+        </div>
+
+        <div className="pc-grid">
+          <div className="pc-main">
+            {step === 'address' ? (
+              <section className="pc-card">
+                <h1 className="pc-title">Check out your print</h1>
+                <p className="pc-muted">
+                  Enter delivery details. We’ll confirm the total (drop + frame + delivery) before Paystack.
+                </p>
+
+                <div className="pc-fields">
+                  <label className="pc-field pc-field--full">
+                    <span>Full name</span>
+                    <input
+                      value={address.fullName}
+                      onChange={(e) => setAddress((a) => ({ ...a, fullName: e.target.value }))}
+                      autoComplete="name"
+                      placeholder="As on your package"
+                    />
+                  </label>
+                  <label className="pc-field pc-field--full">
+                    <span>Phone</span>
+                    <input
+                      value={address.phone}
+                      onChange={(e) => setAddress((a) => ({ ...a, phone: e.target.value }))}
+                      autoComplete="tel"
+                      placeholder="080…"
+                    />
+                  </label>
+                  <label className="pc-field">
+                    <span>State</span>
+                    <select
+                      value={address.state}
+                      onChange={(e) => setAddress((a) => ({ ...a, state: e.target.value }))}
+                    >
+                      {NIGERIA_STATES.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="pc-field">
+                    <span>City</span>
+                    <input
+                      value={address.city}
+                      onChange={(e) => setAddress((a) => ({ ...a, city: e.target.value }))}
+                    />
+                  </label>
+                  <label className="pc-field pc-field--full">
+                    <span>Street / address</span>
+                    <input
+                      value={address.street}
+                      onChange={(e) => setAddress((a) => ({ ...a, street: e.target.value }))}
+                      placeholder="House number, street, area"
+                    />
+                  </label>
+                  <label className="pc-field pc-field--full">
+                    <span>Landmark (optional)</span>
+                    <input
+                      value={address.landmark}
+                      onChange={(e) => setAddress((a) => ({ ...a, landmark: e.target.value }))}
+                    />
+                  </label>
+                </div>
+
+                <button
+                  type="button"
+                  className="pc-btn pc-btn--primary pc-btn--block"
+                  disabled={quoting}
+                  aria-busy={quoting ? 'true' : undefined}
+                  onClick={continueToSummary}
+                >
+                  {quoting ? 'Saving address…' : 'Continue to payment'}
+                </button>
+              </section>
+            ) : (
+              <section className="pc-card">
+                <h1 className="pc-title">Confirm & pay</h1>
+                <p className="pc-muted">
+                  Delivering to <strong>{address.fullName}</strong> · {address.street}, {address.city},{' '}
+                  {address.state}
+                  {address.phone ? ` · ${address.phone}` : ''}
+                </p>
+
+                <div className="pc-pay-note">
+                  <span className="pc-pay-badge">Paystack</span>
+                  Card payment only. Amount charged is the total on the right.
+                </div>
+
+                <div className="pc-actions-row">
+                  <button
+                    type="button"
+                    className="pc-btn pc-btn--ghost"
+                    onClick={() => setStep('address')}
+                    disabled={submitting}
+                  >
+                    Edit address
+                  </button>
+                  <button
+                    type="button"
+                    className="pc-btn pc-btn--primary"
+                    disabled={submitting || !selectedQuote}
+                    aria-busy={submitting ? 'true' : undefined}
+                    onClick={pay}
+                  >
+                    {submitting ? 'Opening Paystack…' : `Pay ${formatNaira(total)}`}
+                  </button>
+                </div>
+              </section>
+            )}
+          </div>
+
+          <aside className="pc-aside" aria-label="Current order">
+            <div className="pc-order">
+              <h2 className="pc-order-title">Current order</h2>
+              <p className="pc-order-sub">Drop price + frame + delivery</p>
+
+              <div className="pc-order-item">
+                {poster ? (
+                  <img src={poster} alt="" className="pc-order-thumb" />
+                ) : (
+                  <div className="pc-order-thumb pc-order-thumb--empty" aria-hidden />
+                )}
+                <div className="pc-order-meta">
+                  <strong className="pc-order-name">{drop.title}</strong>
+                  <span className="pc-order-sku">Framed print · physical delivery</span>
+                </div>
+              </div>
+
+              <ul className="pc-order-lines">
+                <li>
+                  <span>Drop</span>
+                  <strong>{formatNaira(dropPrice)}</strong>
+                </li>
+                <li>
+                  <span>Frame</span>
+                  <strong>{formatNaira(framePrice)}</strong>
+                </li>
+                <li>
+                  <span>
+                    Delivery
+                    {selectedQuote ? ` (${selectedQuote.serviceName})` : step === 'summary' ? '' : ' (after address)'}
+                  </span>
+                  <strong>{selectedQuote ? formatNaira(shipFee) : '—'}</strong>
+                </li>
+              </ul>
+
+              {quoteNote ? <p className="pc-order-note">{quoteNote}</p> : null}
+
+              <div className="pc-order-total">
+                <span>Total</span>
+                <strong>{formatNaira(total)}</strong>
+              </div>
+
+              {step === 'summary' ? (
+                <button
+                  type="button"
+                  className="pc-btn pc-btn--primary pc-btn--block"
+                  disabled={submitting || !selectedQuote}
+                  aria-busy={submitting ? 'true' : undefined}
+                  onClick={pay}
+                >
+                  {submitting ? 'Opening Paystack…' : `Pay ${formatNaira(total)}`}
+                </button>
+              ) : (
+                <p className="pc-order-hint">Enter your address to unlock delivery fee and pay.</p>
+              )}
             </div>
-            <button type="button" className="drops-btn drops-btn-primary" style={{ marginTop: 16, width: '100%' }} disabled={quoting} aria-busy={quoting ? 'true' : undefined} onClick={continueToSummary}>
-              {quoting ? 'Saving address & getting total…' : 'Continue to total'}
-            </button>
-          </section>
-        ) : (
-          <section style={{ marginTop: 16 }}>
-            <h2 style={{ fontSize: '1rem' }}>2. Order total</h2>
-            <p style={{ fontSize: 13, color: '#6b6a66' }}>
-              Delivering to {address.fullName}, {address.street}, {address.city}, {address.state}
-              {address.phone ? ` · ${address.phone}` : ''}
-            </p>
-            <ul style={{ listStyle: 'none', padding: 0, fontSize: 15, margin: '12px 0' }}>
-              <li style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                <span>Drop</span><strong>{formatNaira(dropPrice)}</strong>
-              </li>
-              <li style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                <span>Frame</span><strong>{formatNaira(framePrice)}</strong>
-              </li>
-              <li style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                <span>Delivery ({selectedQuote ? selectedQuote.serviceName : '—'})</span>
-                <strong>{selectedQuote ? formatNaira(shipFee) : '—'}</strong>
-              </li>
-              <li style={{ display: 'flex', justifyContent: 'space-between', borderTop: '2px solid #1c1c1c', paddingTop: 10, marginTop: 8, fontSize: 17 }}>
-                <span>Total</span><strong>{formatNaira(total)}</strong>
-              </li>
-            </ul>
-            {quoteNote ? <p style={{ fontSize: 12, color: '#6b6a66' }}>{quoteNote}</p> : null}
-            <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-              <button type="button" className="drops-btn drops-btn-secondary" onClick={() => setStep('address')} disabled={submitting}>Edit address</button>
-              <button type="button" className="drops-btn drops-btn-primary" style={{ flex: 1 }} disabled={submitting || !selectedQuote} aria-busy={submitting ? 'true' : undefined} onClick={pay}>
-                {submitting ? 'Opening Paystack…' : `Pay ${formatNaira(total)} with Paystack`}
-              </button>
-            </div>
-          </section>
-        )}
+          </aside>
+        </div>
+
+        <p className="pc-footer-link">
+          <Link to="/home">← Back to feed</Link>
+        </p>
       </div>
     </div>
   );
