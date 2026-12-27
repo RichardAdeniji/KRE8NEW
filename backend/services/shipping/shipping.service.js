@@ -2,6 +2,7 @@
  * KRE8 Shipping service — quotes, addresses, physical orders (v1).
  * Speedaf live quotes later; MANUAL provider is default.
  * Print size is fixed per Drop by the seller; buyers only see it.
+ * Physical total = drop.price + physicalPrice (frame) + delivery fee.
  */
 
 const { randomUUID } = require('crypto');
@@ -254,12 +255,15 @@ async function createPhysicalOrder(prisma, { buyerId, dropId, quoteId, includeDi
     return { success: false, error: 'Quote does not match this Drop', status: 400 };
   }
 
-  const artworkKobo =
-    drop.physicalPrice != null && drop.physicalPrice >= 0 ? drop.physicalPrice : 0;
-  let digitalKobo = 0;
-  if (includeDigital && drop.price > 0) digitalKobo = drop.price;
-  const shippingFeeKobo = quote.feeKobo;
-  const totalKobo = artworkKobo + digitalKobo + shippingFeeKobo;
+  // Total = drop price + frame (physicalPrice) + delivery
+  const dropKobo = drop.price != null && drop.price > 0 ? Math.round(Number(drop.price)) : 0;
+  const frameKobo =
+    drop.physicalPrice != null && drop.physicalPrice >= 0
+      ? Math.round(Number(drop.physicalPrice))
+      : 0;
+  const shippingFeeKobo = Math.round(Number(quote.feeKobo) || 0);
+  const artworkKobo = dropKobo + frameKobo;
+  const totalKobo = artworkKobo + shippingFeeKobo;
 
   const order = await prisma.physicalOrder.create({
     data: {
@@ -270,7 +274,7 @@ async function createPhysicalOrder(prisma, { buyerId, dropId, quoteId, includeDi
       presetId: quote.presetId,
       sizeCode: quote.preset.code,
       quoteId: quote.id,
-      artworkAmountKobo: artworkKobo + digitalKobo,
+      artworkAmountKobo: artworkKobo,
       shippingFeeKobo,
       totalKobo,
       currency: 'NGN',
