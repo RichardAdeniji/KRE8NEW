@@ -101,6 +101,7 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({
   onOpen,
   onDoubleActivate,
   playing,
+  unlockBusy = false,
 }) {
   const [urls, setUrls] = useState([]);
   const [lockedCount, setLockedCount] = useState(0);
@@ -157,6 +158,7 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({
         price={drop.price}
         lockedCount={lockedCount}
         playing={!!playing}
+        unlockBusy={unlockBusy}
       />
     );
   }
@@ -189,6 +191,7 @@ const PhotoFeedCard = React.memo(function PhotoFeedCard({
 });
 
 const FeedMediaCard = React.memo(function FeedMediaCard({
+  unlockBusy = false,
   drop,
   free,
   playFull,
@@ -232,7 +235,6 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
       return undefined;
     }
 
-    // Keep previous poster showing; only blank if we never had a src
     getAssetStreamUrl(drop.id, primary.id)
       .then((data) => {
         if (cancelled) return;
@@ -257,6 +259,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
         onOpen={openHandler}
         onDoubleActivate={onDoubleActivate}
         playing={isActive}
+        unlockBusy={unlockBusy}
       />
     );
   }
@@ -276,6 +279,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
         aspect="reel"
         onMediaClick={openHandler}
         onUnlockClick={openHandler}
+        unlockBusy={unlockBusy}
         onDoubleActivate={onDoubleActivate}
       />
     );
@@ -296,6 +300,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
         aspect="reel"
         onMediaClick={openHandler}
         onUnlockClick={openHandler}
+        unlockBusy={unlockBusy}
         onDoubleActivate={onDoubleActivate}
       />
     );
@@ -312,6 +317,7 @@ const FeedMediaCard = React.memo(function FeedMediaCard({
       aspect="reel"
       onMediaClick={openHandler}
       onUnlockClick={openHandler}
+      unlockBusy={unlockBusy}
       onDoubleActivate={onDoubleActivate}
     />
   );
