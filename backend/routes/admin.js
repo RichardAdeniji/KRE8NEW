@@ -188,6 +188,54 @@ router.post('/commerce/reset', requireSuperAdmin, async (req, res) => {
   }
 });
 
+// Physical framed-print orders (delivery addresses for fulfilment)
+router.get('/physical-orders', async (req, res) => {
+  try {
+    if (!prisma.physicalOrder) {
+      return res.json({ success: true, orders: [], message: 'Physical orders not available yet' });
+    }
+    const take = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 50));
+    const status = req.query.status && req.query.status !== 'all' ? String(req.query.status) : null;
+    const where = status ? { status } : {};
+    const orders = await prisma.physicalOrder.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      take,
+      include: {
+        drop: { select: { id: true, title: true, slug: true, physicalPrice: true } },
+        buyer: { select: { id: true, fullName: true, email: true, username: true, phone: true } },
+      },
+    });
+    const shaped = orders.map((o) => {
+      let address = null;
+      try {
+        address = o.addressSnapshot ? JSON.parse(o.addressSnapshot) : null;
+      } catch (e) {
+        address = o.addressSnapshot;
+      }
+      return {
+        id: o.id,
+        orderNumber: o.orderNumber,
+        status: o.status,
+        paymentStatus: o.paymentStatus,
+        totalKobo: o.totalKobo,
+        artworkAmountKobo: o.artworkAmountKobo,
+        shippingFeeKobo: o.shippingFeeKobo,
+        sizeCode: o.sizeCode,
+        createdAt: o.createdAt,
+        paidAt: o.paidAt,
+        drop: o.drop,
+        buyer: o.buyer,
+        address,
+      };
+    });
+    res.json({ success: true, orders: shaped });
+  } catch (e) {
+    console.error('physical-orders', e);
+    res.status(500).json({ success: false, message: e.message || 'Failed to load physical orders' });
+  }
+});
+
 async function handleSendNewsletter(req, res) {
   try {
     const { subject, content, audience: rawAudience } = req.body || {};
