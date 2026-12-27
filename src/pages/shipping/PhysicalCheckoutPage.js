@@ -16,6 +16,7 @@ const NIGERIA_STATES = [
   'Yobe', 'Zamfara',
 ];
 
+/** Physical framed-print: address → total → save address → Paystack */
 export default function PhysicalCheckoutPage() {
   const { dropId } = useParams();
   const navigate = useNavigate();
@@ -34,15 +35,13 @@ export default function PhysicalCheckoutPage() {
   const [quoteNote, setQuoteNote] = useState('');
   const [selectedQuoteId, setSelectedQuoteId] = useState('');
   const [includeDigital, setIncludeDigital] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const [step, setStep] = useState('address');
   const [quoting, setQuoting] = useState(false);
-  const [order, setOrder] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
-    if (!isAuthenticated) {
-      navigate(loginPath(`/checkout/physical/${dropId}`));
-    }
+    if (!isAuthenticated) navigate(loginPath(`/checkout/physical/${dropId}`));
   }, [authLoading, isAuthenticated, navigate, dropId]);
 
   useEffect(() => {
@@ -62,9 +61,7 @@ export default function PhysicalCheckoutPage() {
         const data = await res.json();
         if (!cancelled && data.success && data.drop) {
           setDrop(data.drop);
-          if (!data.drop.physicalEnabled) {
-            toast.error('This Drop does not offer physical delivery');
-          }
+          if (!data.drop.physicalEnabled) toast.error('This Drop does not offer framed print delivery');
         }
       } catch (e) {
         if (!cancelled) toast.error('Could not load Drop');
@@ -76,14 +73,30 @@ export default function PhysicalCheckoutPage() {
   }, [dropId]);
 
   const selectedQuote = quotes.find((q) => q.id === selectedQuoteId) || quotes[0];
+  const printPrice = drop && drop.physicalPrice != null ? Number(drop.physicalPrice) : 0;
+  const digitalPrice = includeDigital && drop && Number(drop.price) > 0 ? Number(drop.price) : 0;
+  const shipFee = selectedQuote ? Number(selectedQuote.feeKobo) : 0;
+  const total = printPrice + digitalPrice + shipFee;
 
-  const requestQuote = useCallback(async () => {
+  const continueToSummary = useCallback(async () => {
     if (!address.fullName || !address.phone || !address.state || !address.city || !address.street) {
       toast.error('Fill in name, phone, state, city and street');
       return;
     }
     setQuoting(true);
     try {
+      const saveRes = await fetch(buildApiUrl('/shipping/addresses'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + localStorage.getItem('kre8_token'),
+        },
+        body: JSON.stringify({ ...address, isDefault: true }),
+      });
+      const saveData = await saveRes.json().catch(() => ({}));
+      if (!saveRes.ok || !saveData.success) {
+        throw new Error(saveData.message || saveData.error || 'Could not save delivery address');
+      }
       const res = await fetch(buildApiUrl('/shipping/quotes'), {
         method: 'POST',
         headers: {
@@ -94,23 +107,22 @@ export default function PhysicalCheckoutPage() {
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.message || data.error || 'Could not get delivery quote');
+        throw new Error(data.message || data.error || 'Could not get delivery price');
       }
       setQuotes(data.quotes || []);
       setSelectedQuoteId((data.quotes && data.quotes[0] && data.quotes[0].id) || '');
       setQuoteNote(data.note || '');
-      toast.success('Delivery quote ready');
+      setStep('summary');
     } catch (e) {
-      toast.error(e.message || 'Quote failed');
-      setQuotes([]);
+      toast.error(e.message || 'Could not continue');
     } finally {
       setQuoting(false);
     }
   }, [address, dropId]);
 
   const pay = async () => {
-    if (!selectedQuoteId && !(quotes[0] && quotes[0].id)) {
-      toast.error('Get a delivery quote first');
+    if (!selectedQuote && !(quotes[0] && quotes[0].id)) {
+      toast.error('Delivery price missing — go back and try again');
       return;
     }
     const qid = selectedQuoteId || quotes[0].id;
@@ -131,7 +143,7 @@ export default function PhysicalCheckoutPage() {
       });
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.message || data.error || 'Could not create order');
-      setOrder(data.order);
+
       const payRes = await fetch(buildApiUrl('/shipping/orders/' + data.order.id + '/pay'), {
         method: 'POST',
         headers: {
@@ -153,13 +165,22 @@ export default function PhysicalCheckoutPage() {
       }
       window.location.href = payData.authorizationUrl;
     } catch (e) {
-      toast.error(e.message || 'Order failed');
-    } finally {
+      toast.error(e.message || 'Payment failed');
       setSubmitting(false);
     }
   };
 
-  if (loading) return <div className="drops-container" style={{ padding: 24 }}>Loading checkout…</div>;
+  if (loading) {
+    return (
+      <div className="drops-page" aria-busy="true">
+        <div className="drops-container" style={{ padding: 24 }}>
+          <h1 className="drops-headline" style={{ fontSize: '1.5rem' }}>Checkout</h1>
+          <p className="drops-lead">Loading…</p>
+        </div>
+      </div>
+    );
+  }
+
   if (!drop) {
     return (
       <div className="drops-container" style={{ padding: 24 }}>
@@ -169,145 +190,79 @@ export default function PhysicalCheckoutPage() {
     );
   }
 
-  const printPrice = drop.physicalPrice != null ? drop.physicalPrice : 0;
-  const digitalPrice = includeDigital && drop.price > 0 ? drop.price : 0;
-  const shipFee = selectedQuote ? selectedQuote.feeKobo : 0;
-  const total = printPrice + digitalPrice + shipFee;
+  if (!drop.physicalEnabled) {
+    return (
+      <div className="drops-container" style={{ padding: 24 }}>
+        <p>This Drop is not set up for framed print delivery.</p>
+        <button type="button" className="drops-btn" onClick={() => navigate(-1)}>Back</button>
+      </div>
+    );
+  }
 
   return (
     <div className="drops-page">
       <Helmet>
-        <title>Order framed print — {drop.title}</title>
+        <title>Checkout — {drop.title}</title>
       </Helmet>
       <div className="drops-container drops-container--form" style={{ maxWidth: 560, padding: 20 }}>
-        <h1 className="drops-headline" style={{ fontSize: '1.5rem' }}>
-          Order framed print
-        </h1>
+        <h1 className="drops-headline" style={{ fontSize: '1.5rem' }}>Framed print checkout</h1>
         <p className="drops-lead">{drop.title}</p>
-        <p style={{ fontSize: 14, color: '#6b6a66' }}>
-          Print size is as the creator described. You pay for the framed print + delivery on Paystack.
+        <p style={{ fontSize: 14, color: '#6b6a66', lineHeight: 1.45 }}>
+          Pay the framed print price the creator set, plus delivery. Size/frame details are in the Drop description.
+          After you pay, we use your saved address for dispatch.
         </p>
 
-        <section style={{ marginTop: 16 }}>
-          <h2 style={{ fontSize: '1rem' }}>1. Delivery address</h2>
-          <div className="drops-form">
-            <label>
-              Full name
-              <input
-                value={address.fullName}
-                onChange={(e) => setAddress((a) => ({ ...a, fullName: e.target.value }))}
-              />
-            </label>
-            <label>
-              Phone
-              <input
-                value={address.phone}
-                onChange={(e) => setAddress((a) => ({ ...a, phone: e.target.value }))}
-              />
-            </label>
-            <label>
-              State
-              <select
-                value={address.state}
-                onChange={(e) => setAddress((a) => ({ ...a, state: e.target.value }))}
-              >
-                {NIGERIA_STATES.map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              City
-              <input
-                value={address.city}
-                onChange={(e) => setAddress((a) => ({ ...a, city: e.target.value }))}
-              />
-            </label>
-            <label>
-              Street / address
-              <input
-                value={address.street}
-                onChange={(e) => setAddress((a) => ({ ...a, street: e.target.value }))}
-              />
-            </label>
-            <label>
-              Landmark (optional)
-              <input
-                value={address.landmark}
-                onChange={(e) => setAddress((a) => ({ ...a, landmark: e.target.value }))}
-              />
-            </label>
-          </div>
-          <button
-            type="button"
-            className="drops-btn drops-btn-primary"
-            style={{ marginTop: 12 }}
-            disabled={quoting || !drop.physicalEnabled}
-            onClick={requestQuote}
-          >
-            {quoting ? 'Getting quote…' : 'Get delivery quote'}
-          </button>
-        </section>
-
-        {quotes.length > 0 ? (
-          <section style={{ marginTop: 20 }}>
-            <h2 style={{ fontSize: '1rem' }}>2. Delivery</h2>
-            {quotes.map((q) => (
-              <label key={q.id} style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 8 }}>
-                <input
-                  type="radio"
-                  name="quote"
-                  checked={selectedQuoteId === q.id}
-                  onChange={() => setSelectedQuoteId(q.id)}
-                />
-                <span>
-                  {q.serviceName} — {formatNaira(q.feeKobo)}
-                  {q.etaText ? ` · ${q.etaText}` : ''}
-                </span>
-              </label>
-            ))}
-            {quoteNote ? <p style={{ fontSize: 13, color: '#6b6a66' }}>{quoteNote}</p> : null}
+        {step === 'address' ? (
+          <section style={{ marginTop: 16 }}>
+            <h2 style={{ fontSize: '1rem' }}>1. Delivery address</h2>
+            <div className="drops-form">
+              <label>Full name<input value={address.fullName} onChange={(e) => setAddress((a) => ({ ...a, fullName: e.target.value }))} autoComplete="name" /></label>
+              <label>Phone<input value={address.phone} onChange={(e) => setAddress((a) => ({ ...a, phone: e.target.value }))} autoComplete="tel" /></label>
+              <label>State<select value={address.state} onChange={(e) => setAddress((a) => ({ ...a, state: e.target.value }))}>{NIGERIA_STATES.map((s) => (<option key={s} value={s}>{s}</option>))}</select></label>
+              <label>City<input value={address.city} onChange={(e) => setAddress((a) => ({ ...a, city: e.target.value }))} /></label>
+              <label>Street / address<input value={address.street} onChange={(e) => setAddress((a) => ({ ...a, street: e.target.value }))} /></label>
+              <label>Landmark (optional)<input value={address.landmark} onChange={(e) => setAddress((a) => ({ ...a, landmark: e.target.value }))} /></label>
+            </div>
+            <button type="button" className="drops-btn drops-btn-primary" style={{ marginTop: 16, width: '100%' }} disabled={quoting} aria-busy={quoting ? 'true' : undefined} onClick={continueToSummary}>
+              {quoting ? 'Saving address & getting total…' : 'Continue to total'}
+            </button>
           </section>
-        ) : null}
-
-        <section style={{ marginTop: 20 }}>
-          <h2 style={{ fontSize: '1rem' }}>3. Order summary</h2>
-          <ul style={{ listStyle: 'none', padding: 0, fontSize: 15 }}>
-            <li style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-              <span>Framed print</span>
-              <strong>{formatNaira(printPrice)}</strong>
-            </li>
-            {drop.price > 0 ? (
-              <li style={{ marginBottom: 6 }}>
-                <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <input
-                    type="checkbox"
-                    checked={includeDigital}
-                    onChange={(e) => setIncludeDigital(e.target.checked)}
-                  />
-                  Also unlock digital ({formatNaira(drop.price)})
-                </label>
+        ) : (
+          <section style={{ marginTop: 16 }}>
+            <h2 style={{ fontSize: '1rem' }}>2. Order total</h2>
+            <p style={{ fontSize: 13, color: '#6b6a66' }}>
+              Delivering to {address.fullName}, {address.street}, {address.city}, {address.state}
+              {address.phone ? ` · ${address.phone}` : ''}
+            </p>
+            <ul style={{ listStyle: 'none', padding: 0, fontSize: 15, margin: '12px 0' }}>
+              <li style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                <span>Framed print</span><strong>{formatNaira(printPrice)}</strong>
               </li>
-            ) : null}
-            <li style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-              <span>Delivery</span>
-              <strong>{selectedQuote ? formatNaira(shipFee) : '—'}</strong>
-            </li>
-            <li style={{ display: 'flex', justifyContent: 'space-between', borderTop: '2px solid #1c1c1c', paddingTop: 8, marginTop: 8 }}>
-              <span>Total</span>
-              <strong>{selectedQuote ? formatNaira(total) : '—'}</strong>
-            </li>
-          </ul>
-          <button
-            type="button"
-            className="drops-btn drops-btn-primary"
-            style={{ marginTop: 12, width: '100%' }}
-            disabled={submitting || !selectedQuote}
-            onClick={pay}
-          >
-            {submitting ? 'Redirecting to Paystack…' : 'Pay with Paystack'}
-          </button>
-        </section>
+              <li style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                <span>Delivery ({selectedQuote ? selectedQuote.serviceName : '—'})</span>
+                <strong>{selectedQuote ? formatNaira(shipFee) : '—'}</strong>
+              </li>
+              {Number(drop.price) > 0 ? (
+                <li style={{ marginBottom: 8 }}>
+                  <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <input type="checkbox" checked={includeDigital} onChange={(e) => setIncludeDigital(e.target.checked)} />
+                    Also unlock digital ({formatNaira(drop.price)})
+                  </label>
+                </li>
+              ) : null}
+              <li style={{ display: 'flex', justifyContent: 'space-between', borderTop: '2px solid #1c1c1c', paddingTop: 10, marginTop: 8, fontSize: 17 }}>
+                <span>Total</span><strong>{formatNaira(total)}</strong>
+              </li>
+            </ul>
+            {quoteNote ? <p style={{ fontSize: 12, color: '#6b6a66' }}>{quoteNote}</p> : null}
+            <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
+              <button type="button" className="drops-btn drops-btn-secondary" onClick={() => setStep('address')} disabled={submitting}>Edit address</button>
+              <button type="button" className="drops-btn drops-btn-primary" style={{ flex: 1 }} disabled={submitting || !selectedQuote} aria-busy={submitting ? 'true' : undefined} onClick={pay}>
+                {submitting ? 'Opening Paystack…' : `Pay ${formatNaira(total)} with Paystack`}
+              </button>
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );
