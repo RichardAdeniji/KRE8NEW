@@ -51,8 +51,12 @@ router.post('/addresses', authenticateToken, async (req, res) => {
     if (!result.success) return res.status(result.status || 400).json(result);
     res.json(result);
   } catch (e) {
-    console.error(e);
-    res.status(500).json({ success: false, message: 'Failed to save address' });
+    console.error('POST /shipping/addresses', e);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to save address',
+      error: (e && e.message) || String(e),
+    });
   }
 });
 
@@ -84,7 +88,7 @@ router.post('/orders', authenticateToken, async (req, res) => {
       return res.status(400).json({ success: false, message: 'dropId and quoteId required' });
     }
     const result = await shipping.createPhysicalOrder(req.prisma, {
-      buyerId: req.user.userId,
+      userId: req.user.userId,
       dropId,
       quoteId,
       includeDigital: !!includeDigital,
