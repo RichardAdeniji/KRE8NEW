@@ -240,7 +240,7 @@ export default function PhysicalCheckoutPage() {
               <section className="pc-card">
                 <h1 className="pc-title">Check out your print</h1>
                 <p className="pc-muted">
-                  Enter delivery details. Delivery fee is calculated after your address — then total (drop + frame + delivery) before Paystack.
+                  Enter delivery details. Delivery fee is calculated after your address — then total (drop + print &amp; frame + delivery) before Paystack.
                 </p>
 
                 <div className="pc-fields">
@@ -364,7 +364,7 @@ export default function PhysicalCheckoutPage() {
           <aside className="pc-aside" aria-label="Current order">
             <div className="pc-order">
               <h2 className="pc-order-title">Current order</h2>
-              <p className="pc-order-sub">Drop price + frame + delivery</p>
+              <p className="pc-order-sub">Drop + printing &amp; framing + delivery</p>
 
               <div className="pc-order-item">
                 {poster ? (
@@ -374,7 +374,7 @@ export default function PhysicalCheckoutPage() {
                 )}
                 <div className="pc-order-meta">
                   <strong className="pc-order-name">{drop.title}</strong>
-                  <span className="pc-order-sku">Framed print · physical delivery</span>
+                  <span className="pc-order-sku">Physical print · printed &amp; framed</span>
                 </div>
               </div>
 
@@ -384,7 +384,7 @@ export default function PhysicalCheckoutPage() {
                   <strong>{formatNaira(dropPrice)}</strong>
                 </li>
                 <li>
-                  <span>Frame</span>
+                  <span>Printing &amp; framing</span>
                   <strong>{formatNaira(framePrice)}</strong>
                 </li>
                 <li>
