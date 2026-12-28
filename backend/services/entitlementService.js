@@ -10,6 +10,8 @@
  * After each successful paid sale, the creator's 90% is auto-transferred to
  * their saved Nigerian bank account (Paystack Transfer), when bank is on file
  * and the amount meets the minimum.
+ *
+ * 1-of-1: first successful paid digital sale closes the Drop (same as physical).
  */
 
 const COMMISSION_RATE = 0.10; // 10% — frozen per transaction at purchase time
@@ -394,6 +396,7 @@ async function claimFreeDrop(prisma, { dropId, buyerId }) {
  * Create the full post-payment records in one transaction:
  * Purchase (success) + Entitlement + Ledger + Creator wallet credit (90% of listed).
  * Then auto-transfer creator net to bank when possible.
+ * Closes the Drop (1-of-1) after first paid digital sale.
  */
 async function fulfillSuccessfulPayment(prisma, {
   dropId,
@@ -562,10 +565,33 @@ async function fulfillSuccessfulPayment(prisma, {
     }
   }
 
+  // 1-of-1: close Drop after first paid digital sale
+  if (!result.alreadyProcessed && result.purchase && dropId) {
+    try {
+      const shipping = require('./shipping/shipping.service');
+      if (typeof shipping.markDropSold === 'function') {
+        await shipping.markDropSold(prisma, dropId, 'digital_sale');
+      } else {
+        await prisma.drop.updateMany({
+          where: { id: dropId, status: 'live' },
+          data: { status: 'closed' },
+        });
+      }
+    } catch (e) {
+      try {
+        await prisma.drop.updateMany({
+          where: { id: dropId, status: 'live' },
+          data: { status: 'closed' },
+        });
+      } catch (e2) {
+        console.error('Could not mark drop sold after digital payment:', e2.message || e2);
+      }
+    }
+  }
+
   const netForPayout = result.creatorNet != null ? result.creatorNet : creatorNet;
   const creatorIdForPayout = result.creatorId;
   if (!result.alreadyProcessed && result.purchase && netForPayout > 0 && creatorIdForPayout) {
-    // Fire-and-forget: do not delay buyer access if transfer is slow
     setImmediate(() => {
       triggerAutoPayout(prisma, creatorIdForPayout, netForPayout).catch((err) => {
         console.error('Auto-payout failed (non-blocking):', err);
