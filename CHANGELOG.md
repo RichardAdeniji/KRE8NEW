@@ -12,6 +12,16 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 ## [Unreleased]
 
 ### Added
+- **Digital vs framed physical choice** on Drop detail: buyers pick digital (base price) or framed print (base + artist frame price + **flat ₦5,000** delivery).
+- **1-of-1 sold lock:** first successful digital *or* physical payment closes the Drop; UI shows **Sold**.
+- Framed print is **physical only** (no digital entitlement).
+- Flat delivery fee constant (`FLAT_DELIVERY_FEE_KOBO = 500000`) in shipping provider + frontend `src/constants/commerce.js`.
+
+### Changed
+- `startCheckout` no longer auto-redirects physical-enabled Drops to print checkout (choice happens on the Drop page).
+- Manual shipping rates: single nationwide flat ₦5,000 (was Abuja 6.5k / interstate 8.5k).
+
+### Added (prior)
 - **Commerce reset (super admin):** `GET /api/admin/commerce/reset-preview` and `POST /api/admin/commerce/reset` — wipe all Drops, purchases/entitlements/transactions, engagement rows; zero `CreatorBalance`; clear `CreatorPayout` history. Confirm phrase `WIPE_DROPS_AND_EARNINGS`. CLI: `backend/scripts/wipe-commerce.js`. Does **not** delete users, bank accounts, or R2/Stream media files.
 - **Admin payout board (instant mode):** `GET /api/admin/payouts` — totals in wallet, creators awaiting pay, missing bank/recipient, recent + failed transfers. `POST /api/admin/payouts/:id/retry` and `POST /api/admin/payouts/creator/:id` for safe retry / admin-triggered send.
 - **Docs:** `backend/docs/INSTANT_PAYOUTS.md` — sale → recipient → transfer → webhook; staging-first; Paystack Registered Business note.
@@ -25,7 +35,7 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 - Staging Prisma generate permission + Node **20.x** pin.
 - Create Drop false “Something went wrong” on queued files; bank modal Try again on network error; orphan draft purge; session store on Postgres.
 
-### Changed
+### Changed (prior)
 - **Payout product direction:** **instant** after each paid sale (not weekly). Requires saved **Paystack transfer recipient** on the creator bank row.
 - Browse Creatives cards: no skill tags.
 - Create/Edit Drop: no back-to-profile links (sidebar handles nav).
@@ -88,3 +98,5 @@ Dates are in **Africa/Lagos (WAT)**. Newest week first.
 | Jobs / skills | Removed from product UI |
 | Sessions | Postgres via connect-pg-simple |
 | Email From | Category / staff display names; mailbox `newsletter@mail.kre8.ng` |
+| Physical delivery | Flat **₦5,000** nationwide; framed print is physical-only |
+| Edition | **1-of-1** — first paid digital or physical sale → Sold |
