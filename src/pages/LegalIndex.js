@@ -10,6 +10,11 @@ const DOCS = [
     blurb: 'Rules for using KRE8 — accounts, Drops, and platform use.',
   },
   {
+    to: '/artwork-terms',
+    title: 'Artwork Purchase Terms',
+    blurb: 'Buyer and seller agreement for artwork sales on KRE8 (Nigeria).',
+  },
+  {
     to: '/privacy',
     title: 'Privacy Policy',
     blurb: 'How we collect, use, and protect your data.',
@@ -90,11 +95,6 @@ const LegalIndex = () => (
           </li>
         ))}
       </ul>
-
-      <p className="legal-hub-foot">
-        Questions? <Link to="/contact">Contact us</Link> or email{' '}
-        <a href="mailto:use.kre8@gmail.com">use.kre8@gmail.com</a>.
-      </p>
     </div>
   </div>
 );
