@@ -640,15 +640,11 @@ export default function StaffFeedView({
           })}
 
           <div ref={sentinelRef} className="tt-sentinel" aria-hidden />
-          {loading ? <FeedSkeletonCard /> : null}
+          {loading && !initialLoad && <div className="tt-loading-more">Loading…</div>}
         </div>
 
-        <DesktopAside user={user} drops={drops} go={go} />
-      </div>
-
-      <nav className="tt-bottom" aria-label="Primary">
-        <div className="tt-bottom-nav">
-          <button type="button" className="tt-nav-item tt-nav-item--active" onClick={function () { go('/home'); }}>
+        <nav className="tt-bottom" aria-label="Main">
+          <button type="button" className="tt-nav-item" onClick={function () { go('/home'); }}>
             <FaHome />
             <span>Home</span>
           </button>
@@ -660,8 +656,14 @@ export default function StaffFeedView({
             <FaWallet />
             <span>Wallet</span>
           </button>
-        </div>
-      </nav>
+          <button type="button" className="tt-nav-item" onClick={function () { go('/profile'); }}>
+            <span className="tt-nav-avatar">{user && user.profilePicture ? <img src={user.profilePicture} alt="" /> : 'Me'}</span>
+            <span>You</span>
+          </button>
+        </nav>
+      </div>
+
+      <DesktopAside user={user} drops={drops} go={go} />
     </>
   );
 }

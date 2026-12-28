@@ -23,6 +23,8 @@ const ORIGIN = {
   label: process.env.SHIPPING_ORIGIN_LABEL || 'KRE8 Fulfilment — Abuja',
 };
 
+const { claimSale, refundCharge, LOST_SALE_MESSAGE } = require('../saleClaim');
+
 function parseSizeCodes(raw) {
   if (!raw) return [];
   try {
@@ -447,15 +449,33 @@ async function markPhysicalOrderPaid(prisma, orderId, { providerReference, actor
     return { success: true, order, alreadyPaid: true };
   }
 
-  const updated = await prisma.physicalOrder.update({
-    where: { id: orderId },
-    data: {
-      paymentStatus: 'paid',
-      status: 'paid',
-      paidAt: new Date(),
-      providerReference: providerReference || order.providerReference,
-    },
+  const updated = await prisma.$transaction(async (tx) => {
+    if (!(await claimSale(tx, order.dropId, `order:${orderId}`))) return null;
+    return tx.physicalOrder.update({
+      where: { id: orderId },
+      data: {
+        paymentStatus: 'paid',
+        status: 'paid',
+        paidAt: new Date(),
+        providerReference: providerReference || order.providerReference,
+      },
+    });
   });
+
+  if (!updated) {
+    await prisma.physicalOrder.update({
+      where: { id: orderId },
+      data: { paymentStatus: 'refunded', status: 'cancelled' },
+    });
+    const reference = providerReference || order.providerReference || order.idempotencyKey;
+    await refundCharge(prisma, {
+      reference,
+      dropId: order.dropId,
+      buyerId: order.buyerId,
+      amountKobo: order.totalKobo,
+    });
+    return { success: false, lostSale: true, error: LOST_SALE_MESSAGE, status: 409 };
+  }
 
   await prisma.shippingEvent.create({
     data: {

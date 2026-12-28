@@ -250,7 +250,11 @@ async function processSuccessfulCharge(prisma, {
           physicalOrder: paid.order,
         };
       }
-      return { success: false, error: (paid && paid.error) || 'Physical order fulfill failed' };
+      return {
+        success: false,
+        lostSale: !!(paid && paid.lostSale),
+        error: (paid && paid.error) || 'Physical order fulfill failed',
+      };
     } catch (e) {
       console.error('Physical order fulfill error:', e);
       return { success: false, error: e.message || 'Physical order fulfill failed' };
@@ -458,6 +462,11 @@ async function handlePaystackWebhook(prisma, { rawBody, signatureHeader, parsedB
       processingFeeKobo: fees,
     });
 
+    // Handled (refunded), so Paystack must not retry
+    if (result.lostSale) {
+      return { success: true, message: 'Drop already sold, refund started' };
+    }
+
     if (result.alreadyProcessed) {
       return { success: true, message: 'Already processed', alreadyProcessed: true };
     }
@@ -546,7 +555,7 @@ async function verifyAndFulfill(prisma, reference) {
 
   if (result.success === false) {
     const error = result.error || 'Payment received, but access could not be granted';
-    return { success: false, error, message: error, status: 500 };
+    return { success: false, error, message: error, status: result.lostSale ? 409 : 500 };
   }
 
   return {
