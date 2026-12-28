@@ -1,13 +1,16 @@
 /**
  * KRE8 Shipping service — quotes, addresses, physical orders (v1).
- * Speedaf live quotes later; MANUAL provider is default.
+ * Flat delivery fee ₦5,000 (see manual.provider FLAT_DELIVERY_FEE_KOBO).
  * Print size is fixed per Drop by the seller; buyers only see it.
  * Physical total = drop.price + physicalPrice (frame) + delivery fee.
+ * Physical is physical-only (no digital entitlement).
+ * First successful digital OR physical sale closes the Drop (1-of-1).
  */
 
 const { randomUUID } = require('crypto');
 const { initiatePhysicalPayment } = require('./shipping.payment');
 const { getQuoteProvider } = require('./providers');
+const { FLAT_DELIVERY_FEE_KOBO } = require('./providers/manual.provider');
 
 const QUOTE_TTL_MS = 30 * 60 * 1000;
 
@@ -39,6 +42,44 @@ function orderNumber() {
   const day = String(d.getDate()).padStart(2, '0');
   const r = randomUUID().slice(0, 6).toUpperCase();
   return `KRE8-${y}${m}${day}-${r}`;
+}
+
+/** Close Drop after first paid sale (digital or physical). */
+async function markDropSold(prisma, dropId, reason) {
+  if (!dropId) return;
+  try {
+    const result = await prisma.drop.updateMany({
+      where: { id: dropId, status: 'live' },
+      data: { status: 'closed' },
+    });
+    if (result.count > 0) {
+      await prisma.dropEvent.create({
+        data: {
+          dropId,
+          eventType: 'closed',
+          metadata: JSON.stringify({ reason: reason || 'sold_out_1of1' }),
+        },
+      });
+    }
+  } catch (e) {
+    console.error('markDropSold error:', e.message || e);
+  }
+}
+
+async function dropHasSuccessfulSale(prisma, dropId) {
+  const paidDigital = await prisma.dropPurchase.count({
+    where: { dropId, paymentStatus: 'success' },
+  });
+  if (paidDigital > 0) return true;
+  try {
+    const paidPhysical = await prisma.physicalOrder.count({
+      where: { dropId, paymentStatus: 'paid' },
+    });
+    if (paidPhysical > 0) return true;
+  } catch (e) {
+    /* physical tables may be missing in some environments */
+  }
+  return false;
 }
 
 async function listActivePresets(prisma) {
@@ -153,6 +194,12 @@ async function requestQuotes(prisma, { userId, dropId, sizeCode, address }) {
   if (!drop || !drop.physicalEnabled) {
     return { success: false, error: 'This Drop does not offer physical delivery', status: 400 };
   }
+  if (drop.status !== 'live') {
+    return { success: false, error: 'This Drop is sold or no longer available', status: 400 };
+  }
+  if (await dropHasSuccessfulSale(prisma, dropId)) {
+    return { success: false, error: 'This Drop is sold', status: 400 };
+  }
   const sizes = parseSizeCodes(drop.physicalSizeCodes);
   const fixed = sizes[0] || 'A3';
   const code = fixed;
@@ -174,9 +221,21 @@ async function requestQuotes(prisma, { userId, dropId, sizeCode, address }) {
   }
   const provider = getQuoteProvider();
   const rates = await provider.getRates({ address, packagePreset: preset });
+  // Force product rule: flat ₦5,000 delivery
+  const flatFee = FLAT_DELIVERY_FEE_KOBO;
   const expiresAt = new Date(Date.now() + QUOTE_TTL_MS);
   const quotes = [];
-  for (const s of rates.services || []) {
+  const services = rates.services && rates.services.length ? rates.services : [
+    {
+      serviceCode: 'manual_flat',
+      serviceName: 'Flat delivery (Nigeria)',
+      feeKobo: flatFee,
+      currency: 'NGN',
+      etaText: '3–7 business days',
+      provider: 'MANUAL',
+    },
+  ];
+  for (const s of services) {
     const q = await prisma.shippingQuote.create({
       data: {
         id: randomUUID(),
@@ -184,9 +243,9 @@ async function requestQuotes(prisma, { userId, dropId, sizeCode, address }) {
         dropId,
         presetId: preset.id,
         provider: s.provider || rates.provider || 'MANUAL',
-        serviceCode: s.serviceCode,
-        serviceName: s.serviceName,
-        feeKobo: Math.round(Number(s.feeKobo) || 0),
+        serviceCode: s.serviceCode || 'manual_flat',
+        serviceName: s.serviceName || 'Flat delivery (Nigeria)',
+        feeKobo: flatFee,
         currency: s.currency || 'NGN',
         originSnapshot: JSON.stringify(ORIGIN),
         addressSnapshot: JSON.stringify(address),
@@ -196,7 +255,7 @@ async function requestQuotes(prisma, { userId, dropId, sizeCode, address }) {
           package: rates.package,
         }),
         expiresAt,
-        rawResponse: JSON.stringify(rates),
+        rawResponse: JSON.stringify({ ...rates, forcedFlatFeeKobo: flatFee }),
         status: 'active',
       },
       include: { preset: true },
@@ -217,7 +276,7 @@ async function requestQuotes(prisma, { userId, dropId, sizeCode, address }) {
     success: true,
     quotes,
     sizeCode: code,
-    note: rates.note || null,
+    note: 'Flat ₦5,000 delivery fee nationwide.',
     drop: {
       id: drop.id,
       title: drop.title,
@@ -251,17 +310,23 @@ async function createPhysicalOrder(prisma, { buyerId, dropId, quoteId, includeDi
   if (!drop || !drop.physicalEnabled) {
     return { success: false, error: 'Physical delivery not available', status: 400 };
   }
+  if (drop.status !== 'live') {
+    return { success: false, error: 'This Drop is sold or no longer available', status: 400 };
+  }
+  if (await dropHasSuccessfulSale(prisma, dropId)) {
+    return { success: false, error: 'This Drop is sold', status: 400 };
+  }
   if (quote.dropId && quote.dropId !== dropId) {
     return { success: false, error: 'Quote does not match this Drop', status: 400 };
   }
 
-  // Total = drop price + frame (physicalPrice) + delivery
+  // Total = drop price + frame (physicalPrice) + flat delivery
   const dropKobo = drop.price != null && drop.price > 0 ? Math.round(Number(drop.price)) : 0;
   const frameKobo =
     drop.physicalPrice != null && drop.physicalPrice >= 0
       ? Math.round(Number(drop.physicalPrice))
       : 0;
-  const shippingFeeKobo = Math.round(Number(quote.feeKobo) || 0);
+  const shippingFeeKobo = Math.round(Number(quote.feeKobo) || FLAT_DELIVERY_FEE_KOBO);
   const artworkKobo = dropKobo + frameKobo;
   const totalKobo = artworkKobo + shippingFeeKobo;
 
@@ -324,6 +389,9 @@ async function markPhysicalOrderPaid(prisma, orderId, { providerReference, actor
     },
   });
 
+  // 1-of-1: close Drop so no further digital or physical sales
+  await markDropSold(prisma, order.dropId, 'physical_sale');
+
   return { success: true, order: updated };
 }
 
@@ -379,6 +447,9 @@ module.exports = {
   listBuyerOrders,
   listAdminOrders,
   adminUpdateOrderStatus,
+  markDropSold,
+  dropHasSuccessfulSale,
   ORIGIN,
   parseSizeCodes,
+  FLAT_DELIVERY_FEE_KOBO,
 };
