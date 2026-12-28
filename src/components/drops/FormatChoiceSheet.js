@@ -34,7 +34,7 @@ export default function FormatChoiceSheet({ drop, onDigital, onClose }) {
           <strong>Framed physical print</strong>
           <span className="drop-format-price">{formatNaira(total)}</span>
           <span className="drop-format-desc drops-muted">
-            Drop + frame {formatNaira(frame)} + delivery {formatNaira(FLAT_DELIVERY_FEE_KOBO)}. No digital copy.
+            Drop + frame {formatNaira(frame)}. No digital copy.
           </span>
         </button>
       </div>
