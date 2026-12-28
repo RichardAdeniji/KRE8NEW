@@ -12,6 +12,7 @@ import EditProfileModal from '../components/EditProfileModal';
 import ProfileRoleBadges from '../components/ProfileRoleBadges';
 import ProfileRegular from './ProfileRegular';
 import DropPreviewModal from '../components/DropPreviewModal';
+import FormatChoiceSheet from '../components/drops/FormatChoiceSheet';
 import {
   DropThumb,
   isPaidLocked,
@@ -263,7 +264,9 @@ const Profile = function Profile() {
     [showLibraryTab, tab, ownerCanDrops]
   );
 
-  var openDropFromProfile = async function (d) {
+  var [formatDrop, setFormatDrop] = useState(null);
+
+  var openDropFromProfile = async function (d, format) {
     if (!d) return;
     if (isCurrentUser) {
       setMenuDrop(function (prev) {
@@ -284,6 +287,11 @@ const Profile = function Profile() {
     if (!isAuthenticated) {
       toast.info('Sign in to unlock this Drop');
       navigate(loginPath(target));
+      return;
+    }
+
+    if (d.physicalEnabled && format !== 'digital') {
+      setFormatDrop(d);
       return;
     }
 
@@ -673,6 +681,17 @@ const Profile = function Profile() {
         />
       ) : null}
 
+      {formatDrop ? (
+        <FormatChoiceSheet
+          drop={formatDrop}
+          onClose={function () {
+            setFormatDrop(null);
+          }}
+          onDigital={function () {
+            openDropFromProfile(formatDrop, 'digital');
+          }}
+        />
+      ) : null}
       {previewDrop ? (
         <DropPreviewModal
           drop={previewDrop}

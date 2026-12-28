@@ -8,7 +8,8 @@ import { loginPath } from '../../utils/authRedirect';
 import './drops-shared.css';
 
 const DropSuccessPage = () => {
-  const { slug } = useParams();
+  const { slug: dropSlug, dropId: printDropId } = useParams();
+  const slug = dropSlug || printDropId;
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { isAuthenticated, loading: authLoading } = useUser();
@@ -21,6 +22,10 @@ const DropSuccessPage = () => {
   const dropHref = `/home?focus=${encodeURIComponent(slug || '')}`;
 
   const retryCheckout = async () => {
+    if (printDropId) {
+      navigate(`/checkout/physical/${printDropId}`);
+      return;
+    }
     setRetrying(true);
     try {
       const detail = await fetchDrop(slug);
@@ -48,7 +53,9 @@ const DropSuccessPage = () => {
     if (authLoading) return;
 
     if (!isAuthenticated) {
-      navigate(loginPath(`/drops/${slug}/success?reference=${reference || ''}`));
+      navigate(loginPath(printDropId
+        ? `/checkout/physical/${printDropId}/success?reference=${reference || ''}`
+        : `/drops/${slug}/success?reference=${reference || ''}`));
       return;
     }
 
@@ -67,12 +74,13 @@ const DropSuccessPage = () => {
 
         if (result.success) {
           setStatus('success');
-          setMessage(
-            result.alreadyProcessed
+          setMessage(printDropId
+            ? 'Payment confirmed. Your framed print order is in.'
+            : result.alreadyProcessed
               ? 'Payment already confirmed. Access is in your Library.'
               : 'Payment confirmed. Access granted.'
           );
-          toast.success('Drop unlocked');
+          toast.success(printDropId ? 'Print ordered' : 'Drop unlocked');
         } else {
           setStatus('failed');
           setMessage(result.error || result.message || 'Could not confirm payment');
@@ -88,7 +96,7 @@ const DropSuccessPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [authLoading, isAuthenticated, reference, slug, navigate]);
+  }, [authLoading, isAuthenticated, reference, slug, printDropId, navigate]);
 
   return (
     <div className="drops-page">
@@ -110,9 +118,11 @@ const DropSuccessPage = () => {
             </h1>
             <p className="drops-muted">{message}</p>
             <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', marginTop: '1.5rem', flexWrap: 'wrap' }}>
-              <Link to="/library" className="drops-btn drops-btn-primary">
-                Open Library
-              </Link>
+              {!printDropId && (
+                <Link to="/library" className="drops-btn drops-btn-primary">
+                  Open Library
+                </Link>
+              )}
               <Link to={dropHref} className="drops-btn drops-btn-secondary">
                 Back to Drop
               </Link>

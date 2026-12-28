@@ -286,6 +286,7 @@ function App() {
                 <Route path="/my-drops" element={<Navigate to="/profile" replace />} />
                 <Route path="/wallet" element={staffOnly(<WalletPage />)} />
                 <Route path="/drops/:slug/success" element={authOnly(<DropSuccessPage />)} />
+                <Route path="/checkout/physical/:dropId/success" element={authOnly(<DropSuccessPage />)} />
                 <Route path="/drops/:slug" element={<DropHomeRedirect />} />
                 <Route path="/library" element={authOnly(<LibraryPage />)} />
                 <Route path="/error" element={<ErrorPage />} />

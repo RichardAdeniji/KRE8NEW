@@ -22,6 +22,7 @@ import {
 import { loginPath } from '../../utils/authRedirect';
 import { formatNaira } from '../../utils/money';
 import { prefetchFeedWindow } from '../../utils/prefetchStreamTicket';
+import FormatChoiceSheet from './FormatChoiceSheet';
 import './HomeFeedLike.css';
 import '../../pages/tt-search-tab.css';
 
@@ -158,8 +159,10 @@ const FeedPost = React.memo(function FeedPost({ drop, user, navigate, mediaActiv
     [drop.id, liked, likeBusy, triggerLikePop]
   );
 
+  const [showFormat, setShowFormat] = useState(false);
+
   const startPaidCheckout = useCallback(
-    async function () {
+    async function (format) {
       if (sold) {
         toast.info('Sold');
         return;
@@ -168,14 +171,15 @@ const FeedPost = React.memo(function FeedPost({ drop, user, navigate, mediaActiv
         if (isOwner) toast.info('This is your Drop');
         return;
       }
-      if (drop.physicalEnabled) {
-        navigate('/drops/' + (drop.slug || drop.id));
-        return;
-      }
       if (checkoutBusyRef.current) return;
       if (!user || !user.id) {
         toast.info('Log in to unlock this Drop');
         navigate(loginPath(href));
+        return;
+      }
+      // Only the chooser passes 'digital'; a tap on the post passes something else
+      if (drop.physicalEnabled && format !== 'digital') {
+        setShowFormat(true);
         return;
       }
       checkoutBusyRef.current = true;
@@ -348,6 +352,13 @@ const FeedPost = React.memo(function FeedPost({ drop, user, navigate, mediaActiv
           )}
         </div>
       </div>
+      {showFormat && (
+        <FormatChoiceSheet
+          drop={drop}
+          onClose={function () { setShowFormat(false); }}
+          onDigital={function () { startPaidCheckout('digital'); }}
+        />
+      )}
     </article>
   );
 });
