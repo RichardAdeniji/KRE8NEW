@@ -212,15 +212,14 @@ async function requestPayout(prisma, creatorId, { amountKobo, allowConcurrent = 
   const transferReason = reason || 'KRE8 Drops creator payout';
 
   const payout = await prisma.$transaction(async (tx) => {
-    const bal = await tx.creatorBalance.findUnique({ where: { creatorId } });
-    if (!bal || bal.availableBalance < amount) {
-      throw new Error('INSUFFICIENT');
-    }
-
-    await tx.creatorBalance.update({
-      where: { creatorId },
+    // Check and deduct in one statement so two withdrawals cannot both spend it
+    const deducted = await tx.creatorBalance.updateMany({
+      where: { creatorId, availableBalance: { gte: amount } },
       data: { availableBalance: { decrement: amount } },
     });
+    if (deducted.count !== 1) {
+      throw new Error('INSUFFICIENT');
+    }
 
     return tx.creatorPayout.create({
       data: {
@@ -246,15 +245,33 @@ async function requestPayout(prisma, creatorId, { amountKobo, allowConcurrent = 
     return { success: false, error: 'Insufficient available balance', status: 400 };
   }
 
+  let transfer;
   try {
-    const transfer = await paystack('POST', '/transfer', {
+    transfer = await paystack('POST', '/transfer', {
       source: 'balance',
       amount,
       reference,
       recipient: bank.paystackRecipientCode,
       reason: transferReason,
     });
+  } catch (err) {
+    console.error('Paystack transfer error:', err.response?.data || err.message);
+    const code = err.response?.status;
+    // Refund only when Paystack clearly refused the request
+    if (code >= 400 && code < 500 && code !== 408 && code !== 409) {
+      const msg = err.response.data?.message || err.message || 'Transfer failed';
+      await failPayout(prisma, payout.id, creatorId, amount, msg);
+      return { success: false, error: msg, status: 502 };
+    }
+    // Timeout, network or server error: the money may have moved
+    return {
+      success: true,
+      payout,
+      message: 'Payout is processing while we confirm it with Paystack',
+    };
+  }
 
+  try {
     if (!transfer.status) {
       await failPayout(prisma, payout.id, creatorId, amount, transfer.message || 'Transfer rejected');
       return {
@@ -308,10 +325,9 @@ async function requestPayout(prisma, creatorId, { amountKobo, allowConcurrent = 
     await failPayout(prisma, payout.id, creatorId, amount, 'Unexpected transfer status');
     return { success: false, error: 'Unexpected transfer status', status: 502 };
   } catch (err) {
-    console.error('Paystack transfer error:', err.response?.data || err.message);
-    const msg = err.response?.data?.message || err.message || 'Transfer failed';
-    await failPayout(prisma, payout.id, creatorId, amount, msg);
-    return { success: false, error: msg, status: 502 };
+    // Paystack already answered, so never refund here; leave for the webhook
+    console.error('Payout bookkeeping error:', payout.id, err.message);
+    return { success: true, payout, message: 'Payout submitted — processing' };
   }
 }
 

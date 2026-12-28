@@ -545,6 +545,11 @@ async function verifyAndFulfill(prisma, reference) {
     processingFeeKobo: data.fees || 0,
   });
 
+  if (result.success === false) {
+    const error = result.error || 'Payment received, but access could not be granted';
+    return { success: false, error, message: error, status: 500 };
+  }
+
   return {
     success: true,
     alreadyProcessed: !!result.alreadyProcessed,
