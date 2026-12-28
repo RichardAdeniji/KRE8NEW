@@ -267,38 +267,41 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile, onProfileUpd
 
         <form onSubmit={handleSubmit} className="edit-profile-form">
           <div className="form-scroll">
-            <div className="form-section">
-              <h3 className="section-title">Profile Picture</h3>
-              <div className="avatar-upload-section">
-                <div className="avatar-preview-container">
-                  {avatarPreview ? (
-                    <img src={avatarPreview} alt="Avatar preview" className="avatar-preview-image" />
-                  ) : (
-                    <div className="avatar-preview-placeholder">
-                      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                        <circle cx="12" cy="7" r="4"/>
-                      </svg>
-                      <span>No avatar</span>
-                    </div>
-                  )}
+            {/* Picture uploads always change the signed-in account, so hide them for other users */}
+            {!onUpdateProfile && (
+              <div className="form-section">
+                <h3 className="section-title">Profile Picture</h3>
+                <div className="avatar-upload-section">
+                  <div className="avatar-preview-container">
+                    {avatarPreview ? (
+                      <img src={avatarPreview} alt="Avatar preview" className="avatar-preview-image" />
+                    ) : (
+                      <div className="avatar-preview-placeholder">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                          <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                        <span>No avatar</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="avatar-upload-actions">
+                    <input type="file" id="avatar-upload" accept="image/*" onChange={handleAvatarChange} disabled={isUploadingAvatar} style={{ display: 'none' }} />
+                    <label htmlFor="avatar-upload" className="btn-upload-avatar" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0.5rem 1rem', background: 'var(--color-primary, #00ff88)', color: 'var(--color-black, #000000)', border: 'none', borderRadius: 'var(--radius-base, 6px)', fontSize: '0.85rem', fontWeight: 600, cursor: isUploadingAvatar ? 'not-allowed' : 'pointer', opacity: isUploadingAvatar ? 0.6 : 1 }}>
+                      {isUploadingAvatar ? 'Uploading...' : 'Choose Image'}
+                    </label>
+                    {avatarPreview && !isUploadingAvatar && (
+                      <button type="button" onClick={handleAvatarDelete} className="btn-remove-avatar" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0.5rem 1rem', background: 'transparent', color: 'var(--color-secondary, #ef4444)', border: '1px solid var(--color-secondary, #ef4444)', borderRadius: 'var(--radius-base, 6px)', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}>
+                        Remove Avatar
+                      </button>
+                    )}
+                  </div>
+                  <small style={{ color: 'var(--text-muted, #6b7280)', fontSize: '0.75rem', marginTop: '0.5rem', display: 'block' }}>
+                    Image uploads automatically when selected. Accepted formats: JPG, PNG, GIF, WebP. Max size: 5MB
+                  </small>
                 </div>
-                <div className="avatar-upload-actions">
-                  <input type="file" id="avatar-upload" accept="image/*" onChange={handleAvatarChange} disabled={isUploadingAvatar} style={{ display: 'none' }} />
-                  <label htmlFor="avatar-upload" className="btn-upload-avatar" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0.5rem 1rem', background: 'var(--color-primary, #00ff88)', color: 'var(--color-black, #000000)', border: 'none', borderRadius: 'var(--radius-base, 6px)', fontSize: '0.85rem', fontWeight: 600, cursor: isUploadingAvatar ? 'not-allowed' : 'pointer', opacity: isUploadingAvatar ? 0.6 : 1 }}>
-                    {isUploadingAvatar ? 'Uploading...' : 'Choose Image'}
-                  </label>
-                  {avatarPreview && !isUploadingAvatar && (
-                    <button type="button" onClick={handleAvatarDelete} className="btn-remove-avatar" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0.5rem 1rem', background: 'transparent', color: 'var(--color-secondary, #ef4444)', border: '1px solid var(--color-secondary, #ef4444)', borderRadius: 'var(--radius-base, 6px)', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}>
-                      Remove Avatar
-                    </button>
-                  )}
-                </div>
-                <small style={{ color: 'var(--text-muted, #6b7280)', fontSize: '0.75rem', marginTop: '0.5rem', display: 'block' }}>
-                  Image uploads automatically when selected. Accepted formats: JPG, PNG, GIF, WebP. Max size: 5MB
-                </small>
               </div>
-            </div>
+            )}
 
             <div className="form-section">
               <h3 className="section-title">Basic Information</h3>

@@ -185,7 +185,7 @@ const BlogContent = ({ user, staff }) => {
       </header>
 
       <main className="blog-wrap">
-        {loading && (
+        {loading && !posts.length && (
           <div className="blog-posts" aria-busy="true">
             <div className="blog-skeleton" />
             <div className="blog-skeleton" />
@@ -193,11 +193,11 @@ const BlogContent = ({ user, staff }) => {
           </div>
         )}
 
-        {!loading && failed && (
+        {(!loading || posts.length > 0) && failed && (
           <p className="blog-empty">We couldn't load articles right now. Please try again later.</p>
         )}
 
-        {!loading && !failed && filtered.length === 0 && (
+        {(!loading || posts.length > 0) && !failed && filtered.length === 0 && (
           <div className="blog-empty-state">
             <p className="blog-empty">
               {staff ? 'No posts yet. Write the first one.' : 'No articles published yet. Check back soon.'}
@@ -210,7 +210,7 @@ const BlogContent = ({ user, staff }) => {
           </div>
         )}
 
-        {!loading && !failed && filtered.length > 0 && (
+        {(!loading || posts.length > 0) && !failed && filtered.length > 0 && (
           <>
             {featured && (
               <div className="blog-feat-wrap">

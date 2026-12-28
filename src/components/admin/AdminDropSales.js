@@ -309,7 +309,7 @@ const AdminDropSales = () => {
 
           {error ? <div style={{ color: '#b42318', marginBottom: 12 }}>{error}</div> : null}
 
-          {loading ? (
+          {loading && !sales.length ? (
             <div style={{ minHeight: 100, display: 'grid', placeItems: 'center' }}>Loading sales…</div>
           ) : (
             <div className="admin-table-wrap">

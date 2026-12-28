@@ -204,7 +204,7 @@ const AdminDrops = () => {
 
       {error ? <div style={{ marginBottom: 12, color: '#b42318' }}>{error}</div> : null}
 
-      {loading ? (
+      {loading && !drops.length ? (
         <div style={{ minHeight: 120, display: 'grid', placeItems: 'center' }}>Loading drops…</div>
       ) : drops.length === 0 ? (
         <div style={{ padding: 24, textAlign: 'center', border: '2px dashed #1c1c1c', borderRadius: 16 }}>
