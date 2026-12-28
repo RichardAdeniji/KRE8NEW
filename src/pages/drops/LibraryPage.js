@@ -2,11 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'react-toastify';
-import { FaExternalLinkAlt, FaPlay, FaTimes } from 'react-icons/fa';
+import { FaExternalLinkAlt, FaPlay, FaTimes, FaDownload } from 'react-icons/fa';
 import { useUser } from '../../context/UserContext';
 import {
   fetchLibrary,
   getAssetStreamUrl,
+  getAssetDownloadUrl,
   fetchDrop,
 } from '../../utils/dropsApi';
 import { formatDropPrice } from '../../utils/money';
@@ -64,7 +65,7 @@ const LibraryPage = () => {
       if (!loaded) return;
       const media = loaded.assets.find((a) => isStreamOnlyAsset(a));
       if (!media) {
-        toast.info('Open View to see this Drop on KRE8 — downloads are disabled');
+        toast.info('Use Download for files, or open View on the feed');
         return;
       }
       const stream = await getAssetStreamUrl(drop.id, media.id);
@@ -85,6 +86,48 @@ const LibraryPage = () => {
     }
   };
 
+  const handleDownload = async (drop) => {
+    setBusyId('dl-' + drop.id);
+    try {
+      const loaded = await loadContentAssets(drop.id);
+      if (!loaded) return;
+      const assets = loaded.assets || [];
+      if (!assets.length) {
+        toast.info('No files to download for this Drop');
+        return;
+      }
+      let downloaded = 0;
+      for (const asset of assets) {
+        try {
+          const dl = await getAssetDownloadUrl(drop.id, asset.id);
+          if (dl && dl.success && dl.url) {
+            const a = document.createElement('a');
+            a.href = dl.url;
+            a.download = dl.fileName || asset.fileName || 'kre8-file';
+            a.rel = 'noopener';
+            a.target = '_blank';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            downloaded += 1;
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      if (downloaded === 0) {
+        toast.error('Download not available');
+      } else {
+        toast.success(downloaded === 1 ? 'Download started' : `${downloaded} downloads started`);
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Download failed');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   return (
     <div className="drops-page">
       <Helmet>
@@ -96,7 +139,7 @@ const LibraryPage = () => {
           My <span className="drops-headline-highlight">Library</span>
         </h1>
         <p className="drops-lead">
-          All content plays or views on KRE8 only. Downloads to your device are disabled.
+          Digital purchases can be streamed on KRE8 and downloaded to your device.
         </p>
 
         {loading && <div className="drops-empty">Loading…</div>}
@@ -141,6 +184,14 @@ const LibraryPage = () => {
                       >
                         <FaPlay /> {busyId === drop.id ? 'Loading…' : 'Watch / Listen'}
                       </button>
+                      <button
+                        type="button"
+                        className="drops-btn drops-btn-secondary drops-btn-sm"
+                        onClick={() => handleDownload(drop)}
+                        disabled={busyId === 'dl-' + drop.id}
+                      >
+                        <FaDownload /> {busyId === 'dl-' + drop.id ? '…' : 'Download'}
+                      </button>
                       <Link
                         to={`/home?focus=${encodeURIComponent(drop.id || drop.slug || '')}`}
                         className="drops-btn drops-btn-secondary drops-btn-sm"
@@ -177,26 +228,17 @@ const LibraryPage = () => {
               </button>
             </div>
             {player.kind === 'audio' ? (
-              <audio
-                className="lib-player-media"
-                src={player.url}
-                controls
-                controlsList="nodownload noplaybackrate"
-                onContextMenu={(e) => e.preventDefault()}
-                autoPlay
-              />
+              <audio className="lib-player-media" src={player.url} controls autoPlay />
             ) : (
               <video
                 className="lib-player-media lib-player-video"
                 src={player.url}
                 controls
-                controlsList="nodownload noplaybackrate"
                 playsInline
-                onContextMenu={(e) => e.preventDefault()}
                 autoPlay
               />
             )}
-            <p className="lib-player-note">Streaming on KRE8 · downloads disabled</p>
+            <p className="lib-player-note">Streaming on KRE8 · use Download for offline files</p>
           </div>
         </div>
       )}
