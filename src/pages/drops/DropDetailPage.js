@@ -13,7 +13,8 @@ import {
   getAssetStreamUrl,
   deleteDrop,
 } from '../../utils/dropsApi';
-import { formatDropPrice } from '../../utils/money';
+import { formatDropPrice, formatNaira } from '../../utils/money';
+import { FLAT_DELIVERY_FEE_KOBO } from '../../constants/commerce';
 import { loginPath } from '../../utils/authRedirect';
 import { isPhotoDrop } from '../../utils/feedClassify';
 import './drops-shared.css';
@@ -111,6 +112,7 @@ const DropDetailPage = () => {
   const [buying, setBuying] = useState(false);
   const [ownerBusy, setOwnerBusy] = useState(false);
   const [purchaseState, setPurchaseState] = useState(null);
+  const [showFormatChoice, setShowFormatChoice] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -123,15 +125,21 @@ const DropDetailPage = () => {
       }
       setDrop(data.drop);
 
+      const sold =
+        data.drop.sold === true ||
+        data.drop.status === 'closed' ||
+        (Number(data.drop._count?.purchases) > 0 && !data.drop.hasAccess);
+
       if (data.drop.hasAccess) {
         setPurchaseState('already');
-      } else if (!data.drop.onSale) {
-        setPurchaseState('closed');
+      } else if (sold || !data.drop.onSale) {
+        setPurchaseState(sold ? 'sold' : 'closed');
       } else if (isAuthenticated && user) {
         const check = await canPurchase(data.drop.id);
         if (check.canPurchase) setPurchaseState('can');
         else if (check.reason === 'own_drop') setPurchaseState('own');
         else if (check.reason === 'already_owned') setPurchaseState('already');
+        else if (check.reason === 'sold' || check.reason === 'not_on_sale') setPurchaseState('sold');
         else setPurchaseState('closed');
       } else {
         setPurchaseState('can');
@@ -149,19 +157,13 @@ const DropDetailPage = () => {
     load();
   }, [authLoading, load]);
 
-  const handleBuy = async () => {
+  const buyDigital = async () => {
     if (!isAuthenticated || !user) {
       toast.info('Log in to get this Drop');
       navigate(loginPath(`/drops/${slug}`));
       return;
     }
     if (!drop) return;
-
-    // Framed print: address + total on KRE8 first — never digital Paystack base price only
-    if (drop.physicalEnabled) {
-      navigate('/checkout/physical/' + drop.id);
-      return;
-    }
 
     if (!drop.price || drop.price <= 0) {
       setPurchaseState('already');
@@ -184,6 +186,23 @@ const DropDetailPage = () => {
     } finally {
       setBuying(false);
     }
+  };
+
+  const handleBuyClick = () => {
+    if (!isAuthenticated || !user) {
+      toast.info('Log in to get this Drop');
+      navigate(loginPath(`/drops/${slug}`));
+      return;
+    }
+    if (!drop) return;
+
+    // Offer format choice when physical is enabled
+    if (drop.physicalEnabled) {
+      setShowFormatChoice(true);
+      return;
+    }
+
+    buyDigital();
   };
 
   const handleOwnerDelete = async () => {
@@ -229,15 +248,17 @@ const DropDetailPage = () => {
   const isFree = !(Number(drop.price) > 0);
   const photoSet = isPhotoDrop(drop);
   const isOwner = purchaseState === 'own';
+  const frameKobo = drop.physicalPrice != null ? Number(drop.physicalPrice) : 0;
+  const physicalTotal = Number(drop.price || 0) + frameKobo + FLAT_DELIVERY_FEE_KOBO;
 
-  const primaryLabel = drop.physicalEnabled
-    ? 'Buy framed print'
-    : buying
-      ? isFree
-        ? 'Adding…'
-        : 'Preparing Bill...'
-      : isFree
-        ? 'Add to Library'
+  const primaryLabel = buying
+    ? isFree
+      ? 'Adding…'
+      : 'Preparing Bill...'
+    : isFree
+      ? 'Add to Library'
+      : drop.physicalEnabled
+        ? 'Buy this piece'
         : `Buy · ${priceLabel}`;
 
   const cta = (
@@ -267,30 +288,21 @@ const DropDetailPage = () => {
           </button>
         </div>
       )}
-      {purchaseState === 'closed' && (
+      {(purchaseState === 'sold' || purchaseState === 'closed') && (
         <button type="button" className="drops-btn drops-btn-secondary drop-cta-btn" disabled>
-          Sale ended
+          {purchaseState === 'sold' ? 'Sold' : 'Sale ended'}
         </button>
       )}
       {purchaseState === 'can' && (
         <button
           type="button"
           className="drops-btn drops-btn-primary drop-cta-btn"
-          onClick={handleBuy}
+          onClick={handleBuyClick}
           disabled={buying}
         >
           {primaryLabel}
         </button>
       )}
-      {drop.physicalEnabled && !isOwner && purchaseState !== 'can' ? (
-        <button
-          type="button"
-          className="drops-btn drops-btn-secondary drop-cta-btn"
-          onClick={() => navigate('/checkout/physical/' + drop.id)}
-        >
-          Order framed print
-        </button>
-      ) : null}
     </>
   );
 
@@ -318,7 +330,7 @@ const DropDetailPage = () => {
                   price={drop.price}
                   hasAccess={hasAccess}
                   aspect="detail"
-                  onUnlockClick={purchaseState === 'can' ? handleBuy : undefined}
+                  onUnlockClick={purchaseState === 'can' ? handleBuyClick : undefined}
                 />
               )}
             </div>
@@ -328,6 +340,9 @@ const DropDetailPage = () => {
             <div className="drops-kicker">
               <div className="drops-kicker-rule" />
               <span className="drops-kicker-text">{drop.category}</span>
+              {(purchaseState === 'sold' || drop.status === 'closed') && !isOwner ? (
+                <span className="drop-sold-badge">Sold</span>
+              ) : null}
             </div>
             <h1 className="drop-detail-title">{drop.title}</h1>
 
@@ -353,11 +368,12 @@ const DropDetailPage = () => {
             )}
 
             <div className="drop-price-row drop-price-row--body">
-              <span className="drops-gold drop-price-value">
-                {drop.physicalEnabled
-                  ? formatDropPrice(drop.physicalPrice != null ? drop.physicalPrice : drop.price)
-                  : priceLabel}
-              </span>
+              <span className="drops-gold drop-price-value">{priceLabel}</span>
+              {drop.physicalEnabled && purchaseState === 'can' ? (
+                <span className="drop-price-hint drops-muted">
+                  Framed from {formatNaira(physicalTotal)}
+                </span>
+              ) : null}
               {drop.saleEndsAt && drop.onSale && <Countdown endsAt={drop.saleEndsAt} />}
             </div>
 
@@ -388,8 +404,9 @@ const DropDetailPage = () => {
             </div>
 
             <p className="drop-rights-note">
-              Buying grants personal access under the creator licence. Video and audio play on KRE8
-              only (no downloads).
+              Digital purchase grants personal access under the creator licence. Video and audio play
+              on KRE8 only (no downloads). Framed print is physical delivery only — no digital file.
+              Each piece is 1-of-1: once sold, it cannot be bought again.
             </p>
           </div>
         </div>
@@ -398,6 +415,54 @@ const DropDetailPage = () => {
       <div className="drop-sticky-bar" aria-label={isOwner ? 'Manage Drop' : 'Purchase'}>
         <div className="drop-sticky-cta">{cta}</div>
       </div>
+
+      {showFormatChoice && drop && (
+        <div className="drop-format-overlay" role="dialog" aria-modal="true" aria-label="Choose format">
+          <div className="drop-format-sheet">
+            <button
+              type="button"
+              className="drop-format-close"
+              onClick={() => setShowFormatChoice(false)}
+              aria-label="Close"
+            >
+              ×
+            </button>
+            <h2 className="drop-format-title">How do you want it?</h2>
+            <p className="drop-format-sub drops-muted">
+              One piece only — after the first sale this Drop shows Sold.
+            </p>
+
+            <button
+              type="button"
+              className="drop-format-option"
+              disabled={buying}
+              onClick={() => {
+                setShowFormatChoice(false);
+                buyDigital();
+              }}
+            >
+              <strong>Digital copy</strong>
+              <span className="drop-format-price">{formatDropPrice(drop.price)}</span>
+              <span className="drop-format-desc drops-muted">Instant access on KRE8</span>
+            </button>
+
+            <button
+              type="button"
+              className="drop-format-option drop-format-option--physical"
+              onClick={() => {
+                setShowFormatChoice(false);
+                navigate('/checkout/physical/' + drop.id);
+              }}
+            >
+              <strong>Framed physical print</strong>
+              <span className="drop-format-price">{formatNaira(physicalTotal)}</span>
+              <span className="drop-format-desc drops-muted">
+                Base + frame {formatNaira(frameKobo)} + delivery ₦5,000 · physical only
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
