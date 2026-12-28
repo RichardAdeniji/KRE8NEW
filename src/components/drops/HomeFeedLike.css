@@ -159,3 +159,29 @@
     display: none !important;
   }
 }
+
+/* 1-of-1 sold state on feed cards */
+.tt-post--sold {
+  position: relative;
+}
+.tt-sold-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 6;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  background: #1c1c1c;
+  border: 2px solid #1c1c1c;
+  border-radius: 8px;
+  padding: 0.28rem 0.55rem;
+  box-shadow: 3px 3px 0 rgba(36, 132, 79, 0.35);
+  pointer-events: none;
+}
+.tt-post--sold .tt-post-media {
+  filter: grayscale(0.35);
+  opacity: 0.92;
+}
