@@ -1,30 +1,34 @@
 /**
  * Manual shipping provider — used until Speedaf API credentials are live.
- * Rates are env-configurable presets (not live courier quotes).
- *
- * Default:
- *   Abuja / FCT ........ ₦6,500
- *   Other states ...... ₦8,500
+ * Flat delivery fee for all destinations (product rule): ₦5,000.
+ * Override with SHIPPING_MANUAL_FLAT_KOBO if needed.
  */
 
 const ABUJA_ALIASES = new Set(
   ['abuja', 'fct', 'federal capital territory', 'fct abuja'].map((s) => s.toLowerCase())
 );
 
+/** Flat delivery fee in kobo — ₦5,000 */
+const FLAT_DELIVERY_FEE_KOBO = 500000;
+
 function nairaToKobo(n) {
   return Math.round(Number(n) * 100);
 }
 
-function defaultLocalKobo() {
-  const env = process.env.SHIPPING_MANUAL_LOCAL_KOBO;
+function flatDeliveryKobo() {
+  const env = process.env.SHIPPING_MANUAL_FLAT_KOBO;
   if (env != null && env !== '') return Math.max(0, parseInt(env, 10) || 0);
-  return nairaToKobo(6500);
+  return FLAT_DELIVERY_FEE_KOBO;
 }
 
+/** @deprecated kept for callers that still branch local vs interstate */
+function defaultLocalKobo() {
+  return flatDeliveryKobo();
+}
+
+/** @deprecated kept for callers that still branch local vs interstate */
 function defaultInterstateKobo() {
-  const env = process.env.SHIPPING_MANUAL_INTERSTATE_KOBO;
-  if (env != null && env !== '') return Math.max(0, parseInt(env, 10) || 0);
-  return nairaToKobo(8500);
+  return flatDeliveryKobo();
 }
 
 function isAbujaState(state) {
@@ -33,11 +37,11 @@ function isAbujaState(state) {
 }
 
 async function getRates({ address, packagePreset }) {
-  const local = isAbujaState(address.state);
-  const fee = local ? defaultLocalKobo() : defaultInterstateKobo();
+  const local = isAbujaState(address && address.state);
+  const fee = flatDeliveryKobo();
   const service = {
-    serviceCode: local ? 'manual_local' : 'manual_interstate',
-    serviceName: local ? 'Abuja / FCT delivery' : 'Delivery to other states',
+    serviceCode: 'manual_flat',
+    serviceName: 'Flat delivery (Nigeria)',
     feeKobo: fee,
     currency: 'NGN',
     etaText: local ? '2–4 business days' : '3–7 business days',
@@ -46,8 +50,7 @@ async function getRates({ address, packagePreset }) {
   return {
     provider: 'MANUAL',
     services: [service],
-    note:
-      'Preset delivery rate. Final courier booking is confirmed by KRE8 after payment.',
+    note: 'Flat ₦5,000 delivery fee nationwide. Final courier booking is confirmed by KRE8 after payment.',
     package: {
       code: packagePreset.code,
       lengthCm: packagePreset.packageLengthCm,
@@ -78,4 +81,6 @@ module.exports = {
   isAbujaState,
   defaultLocalKobo,
   defaultInterstateKobo,
+  flatDeliveryKobo,
+  FLAT_DELIVERY_FEE_KOBO,
 };
