@@ -37,6 +37,7 @@ export default function PhysicalCheckoutPage() {
   const [step, setStep] = useState('address');
   const [quoting, setQuoting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
@@ -124,6 +125,10 @@ export default function PhysicalCheckoutPage() {
   }, [address, dropId]);
 
   const pay = async () => {
+    if (!acceptedTerms) {
+      toast.error('Accept the Artwork Purchase Terms to continue');
+      return;
+    }
     if (!selectedQuote && !(quotes[0] && quotes[0].id)) {
       toast.error('Delivery price missing — go back and try again');
       return;
@@ -235,7 +240,7 @@ export default function PhysicalCheckoutPage() {
               <section className="pc-card">
                 <h1 className="pc-title">Check out your print</h1>
                 <p className="pc-muted">
-                  Enter delivery details. We’ll confirm the total (drop + frame + delivery) before Paystack.
+                  Enter delivery details. Delivery fee is calculated after your address — then total (drop + frame + delivery) before Paystack.
                 </p>
 
                 <div className="pc-fields">
@@ -318,6 +323,21 @@ export default function PhysicalCheckoutPage() {
                   Card payment only. Amount charged is the total on the right.
                 </div>
 
+                <label className="pc-terms">
+                  <input
+                    type="checkbox"
+                    checked={acceptedTerms}
+                    onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  />
+                  <span>
+                    I have read and accept the{' '}
+                    <Link to="/artwork-terms" target="_blank" rel="noopener noreferrer">
+                      Artwork Purchase Terms &amp; Conditions
+                    </Link>
+                    {' '}(buyer &amp; seller agreement).
+                  </span>
+                </label>
+
                 <div className="pc-actions-row">
                   <button
                     type="button"
@@ -330,7 +350,7 @@ export default function PhysicalCheckoutPage() {
                   <button
                     type="button"
                     className="pc-btn pc-btn--primary"
-                    disabled={submitting || !selectedQuote}
+                    disabled={submitting || !selectedQuote || !acceptedTerms}
                     aria-busy={submitting ? 'true' : undefined}
                     onClick={pay}
                   >
@@ -387,7 +407,7 @@ export default function PhysicalCheckoutPage() {
                 <button
                   type="button"
                   className="pc-btn pc-btn--primary pc-btn--block"
-                  disabled={submitting || !selectedQuote}
+                  disabled={submitting || !selectedQuote || !acceptedTerms}
                   aria-busy={submitting ? 'true' : undefined}
                   onClick={pay}
                 >

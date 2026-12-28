@@ -196,7 +196,6 @@ const DropDetailPage = () => {
     }
     if (!drop) return;
 
-    // Offer format choice when physical is enabled
     if (drop.physicalEnabled) {
       setShowFormatChoice(true);
       return;
@@ -249,7 +248,8 @@ const DropDetailPage = () => {
   const photoSet = isPhotoDrop(drop);
   const isOwner = purchaseState === 'own';
   const frameKobo = drop.physicalPrice != null ? Number(drop.physicalPrice) : 0;
-  const physicalTotal = Number(drop.price || 0) + frameKobo + FLAT_DELIVERY_FEE_KOBO;
+  // Print package only — delivery is calculated after address at checkout
+  const printPackageKobo = Number(drop.price || 0) + frameKobo;
 
   const primaryLabel = buying
     ? isFree
@@ -371,7 +371,7 @@ const DropDetailPage = () => {
               <span className="drops-gold drop-price-value">{priceLabel}</span>
               {drop.physicalEnabled && purchaseState === 'can' ? (
                 <span className="drop-price-hint drops-muted">
-                  Framed from {formatNaira(physicalTotal)}
+                  Framed print from {formatNaira(printPackageKobo)} · delivery after address
                 </span>
               ) : null}
               {drop.saleEndsAt && drop.onSale && <Countdown endsAt={drop.saleEndsAt} />}
@@ -455,9 +455,9 @@ const DropDetailPage = () => {
               }}
             >
               <strong>Framed physical print</strong>
-              <span className="drop-format-price">{formatNaira(physicalTotal)}</span>
+              <span className="drop-format-price">{formatNaira(printPackageKobo)}</span>
               <span className="drop-format-desc drops-muted">
-                Base + frame {formatNaira(frameKobo)} + delivery ₦5,000 · physical only
+                Drop + frame · delivery calculated after you enter your address · physical only
               </span>
             </button>
           </div>
