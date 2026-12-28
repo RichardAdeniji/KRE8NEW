@@ -2,7 +2,6 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { formatDropPrice, formatNaira } from '../../utils/money';
-import { FLAT_DELIVERY_FEE_KOBO } from '../../constants/commerce';
 import '../../pages/drops/drops-shared.css';
 import '../../pages/drops/DropDetailPage.css';
 
@@ -10,7 +9,7 @@ import '../../pages/drops/DropDetailPage.css';
 export default function FormatChoiceSheet({ drop, onDigital, onClose }) {
   const navigate = useNavigate();
   const frame = Number(drop.physicalPrice || 0);
-  const total = Number(drop.price || 0) + frame + FLAT_DELIVERY_FEE_KOBO;
+  const packageKobo = Number(drop.price || 0) + frame;
   const stop = (e) => e.stopPropagation();
   // On the feed, center inside the viewing frame on desktop
   const frameEl = window.innerWidth >= 768 ? document.querySelector('.tt-shell') : null;
@@ -32,9 +31,9 @@ export default function FormatChoiceSheet({ drop, onDigital, onClose }) {
           onClick={() => { onClose(); navigate('/checkout/physical/' + drop.id); }}
         >
           <strong>Framed physical print</strong>
-          <span className="drop-format-price">{formatNaira(total)}</span>
+          <span className="drop-format-price">{formatNaira(packageKobo)}</span>
           <span className="drop-format-desc drops-muted">
-            Drop + frame {formatNaira(frame)}. No digital copy.
+            Drop + frame · delivery after address · physical only
           </span>
         </button>
       </div>

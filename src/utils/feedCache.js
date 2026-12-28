@@ -4,7 +4,7 @@
  * sessionStorage only — cleared when the tab closes.
  */
 
-const KEY = 'kre8_home_feed_v1';
+const KEY = 'kre8_home_feed_v2';
 const MAX_ITEMS = 24;
 const MAX_AGE_MS = 30 * 60 * 1000; // 30 minutes
 
@@ -37,6 +37,8 @@ function slimDrop(d) {
     publishedAt: d.publishedAt,
     createdAt: d.createdAt,
     onSale: d.onSale,
+    physicalEnabled: !!d.physicalEnabled,
+    physicalPrice: d.physicalPrice != null ? d.physicalPrice : null,
     creator: d.creator
       ? {
           id: d.creator.id,
