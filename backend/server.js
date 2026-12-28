@@ -274,6 +274,13 @@ app.use('/api/seo', publicApiLimiter, require('./routes/seo'));
 
 initializeDatabase();
 
+const { expirePendingPayments } = require('./services/pendingExpiry');
+if (require.main === module) {
+  setInterval(() => {
+    expirePendingPayments(prisma).catch((err) => console.error('Pending expiry failed:', err.message));
+  }, 60 * 1000).unref();
+}
+
 app.get('/api/health', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const dbType = process.env.DATABASE_URL?.startsWith('postgresql') ? 'PostgreSQL' : 'Unknown';

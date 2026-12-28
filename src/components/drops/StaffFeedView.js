@@ -61,7 +61,8 @@ const FeedPost = React.memo(function FeedPost({ drop, user, navigate, mediaActiv
     (String(user.id) === String(drop.creatorId) || String(user.id) === String(creator.id));
   const playFull =
     free || !!drop.hasAccess || isOwner || !!(ownedIds && ownedIds.has(String(drop.id)));
-  const sold = drop.status === 'closed' || drop.onSale === false;
+  const sold = drop.sold === true;
+  const unavailable = sold || drop.status === 'closed' || drop.onSale === false;
 
   const [liked, setLiked] = useState(!!drop.likedByMe);
   const [likeCount, setLikeCount] = useState(
@@ -163,12 +164,12 @@ const FeedPost = React.memo(function FeedPost({ drop, user, navigate, mediaActiv
 
   const startPaidCheckout = useCallback(
     async function (format) {
-      if (sold) {
-        toast.info('Sold');
-        return;
-      }
       if (free || playFull || isOwner) {
         if (isOwner) toast.info('This is your Drop');
+        return;
+      }
+      if (unavailable) {
+        toast.info(sold ? 'Sold' : 'Sale ended');
         return;
       }
       if (checkoutBusyRef.current) return;
@@ -198,7 +199,7 @@ const FeedPost = React.memo(function FeedPost({ drop, user, navigate, mediaActiv
         checkoutBusyRef.current = false;
       }
     },
-    [free, playFull, isOwner, sold, user, navigate, href, drop.id, drop.slug, drop.physicalEnabled, successPath]
+    [free, playFull, isOwner, sold, unavailable, user, navigate, href, drop.id, drop.slug, drop.physicalEnabled, successPath]
   );
 
   const openDrop = free ? undefined : startPaidCheckout;
@@ -296,7 +297,7 @@ const FeedPost = React.memo(function FeedPost({ drop, user, navigate, mediaActiv
         <button type="button" className="tt-share-btn" aria-label="Share" onClick={onShare}>
           <FaShare aria-hidden />
         </button>
-        {drop.physicalEnabled && !sold ? (
+        {drop.physicalEnabled && !unavailable ? (
           <button
             type="button"
             className="tt-share-btn"

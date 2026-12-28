@@ -2,6 +2,7 @@
 
 const { mediaKind } = require('../utils/mediaKind');
 const { runDropLifecycleThrottled } = require('./dropLifecycle');
+const { withSoldFlag } = require('./soldState');
 
 function isFreePrice(price) {
   return !(Number(price) > 0);
@@ -311,6 +312,7 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
   const primaryContent = pickPrimaryContentAsset(drop.assets);
   const photos = pickPhotoAssets(drop.assets);
   const coverImage = resolveCoverImage(drop, drop.assets || []) || drop.coverImage;
+  const [{ sold }] = await withSoldFlag(prisma, [{ id: drop.id }]);
   return {
     success: true,
     drop: {
@@ -318,6 +320,7 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
       coverImage,
       assets: safeAssets,
       onSale: isDropOnSale(drop),
+      sold,
       hasAccess,
       isFree: free,
       primaryContent,
@@ -327,8 +330,8 @@ async function getDropByIdOrSlug(prisma, identifier, { viewerId = null } = {}) {
 }
 
 async function applyViewerAccess(prisma, viewerId, drops) {
-  const list = Array.isArray(drops) ? drops : [];
-  if (!list.length) return list;
+  if (!Array.isArray(drops) || !drops.length) return [];
+  const list = await withSoldFlag(prisma, drops);
   const paidIds = [];
   for (const d of list) {
     if (!d || d.isFree || !d.id) continue;
@@ -476,7 +479,7 @@ async function listCreatorDrops(prisma, creatorId, { page = 1, limit = 20, statu
   ]);
   return {
     success: true,
-    drops: items.map((d) => ({
+    drops: (await withSoldFlag(prisma, items)).map((d) => ({
       ...d,
       isFree: isFreePrice(d.price),
       onSale: isDropOnSale(d),

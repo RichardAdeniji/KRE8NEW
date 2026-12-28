@@ -19,7 +19,7 @@ const { hasEntitlement, fulfillSuccessfulPayment } = require('./entitlementServi
 const { feeBreakdown } = require('../utils/paystackFees');
 
 const PAYSTACK_BASE = 'https://api.paystack.co';
-const PENDING_TTL_MS = 5 * 60 * 1000;
+const { PENDING_TTL_MS } = require('./pendingExpiry');
 
 function getSecretKey() {
   const key = process.env.PAYSTACK_SECRET_KEY;
@@ -30,10 +30,9 @@ function getSecretKey() {
 }
 
 async function expireStalePendingPurchases(prisma, { buyerId, dropId } = {}) {
-  const cutoff = new Date(Date.now() - PENDING_TTL_MS);
   const where = {
     paymentStatus: 'pending',
-    createdAt: { lt: cutoff },
+    updatedAt: { lt: new Date(Date.now() - PENDING_TTL_MS) },
   };
   if (buyerId) where.buyerId = buyerId;
   if (dropId) where.dropId = dropId;
