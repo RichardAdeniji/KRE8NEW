@@ -404,9 +404,9 @@ const DropDetailPage = () => {
             </div>
 
             <p className="drop-rights-note">
-              Digital purchase grants personal access under the creator licence. Video and audio play
-              on KRE8 only (no downloads). Framed print is physical delivery only — no digital file.
-              Each piece is 1-of-1: once sold, it cannot be bought again.
+              Digital purchase grants personal access under the creator licence — stream on KRE8 and
+              download files from your Library. Framed print is physical delivery only — no digital
+              file. Each piece is 1-of-1: once sold, it cannot be bought again.
             </p>
           </div>
         </div>
@@ -443,7 +443,7 @@ const DropDetailPage = () => {
             >
               <strong>Digital copy</strong>
               <span className="drop-format-price">{formatDropPrice(drop.price)}</span>
-              <span className="drop-format-desc drops-muted">Instant access on KRE8</span>
+              <span className="drop-format-desc drops-muted">Stream + download from Library</span>
             </button>
 
             <button
