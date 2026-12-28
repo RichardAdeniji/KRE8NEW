@@ -321,18 +321,23 @@
 .drop-format-overlay {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 1060; /* above the bottom bar */
   background: rgba(28, 28, 28, 0.45);
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  padding: 12px;
+  padding: 16px;
   box-sizing: border-box;
 }
 
-@media (min-width: 640px) {
-  .drop-format-overlay {
-    align-items: center;
+.drop-format-overlay--framed {
+  position: absolute;
+}
+
+/* Elsewhere on desktop, center in the area beside the sidebar */
+@media (min-width: 768px) {
+  body:has(.tt-sidenav) .drop-format-overlay:not(.drop-format-overlay--framed) {
+    padding-left: 248px;
   }
 }
 
@@ -346,6 +351,8 @@
   box-shadow: 6px 6px 0 rgba(36, 132, 79, 0.2);
   padding: 1.25rem 1.1rem 1.35rem;
   box-sizing: border-box;
+  max-height: 100%;
+  overflow-y: auto;
 }
 
 .drop-format-close {
