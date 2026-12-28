@@ -32,6 +32,11 @@ function cacheControlForKey(key, contentType) {
   return 'public, max-age=86400';
 }
 
+function safeDownloadFileName(name) {
+  const raw = String(name || 'kre8-file').replace(/[\r\n"\\]/g, '_').trim();
+  return raw.slice(0, 180) || 'kre8-file';
+}
+
 async function uploadToR2(fileBuffer, key, contentType) {
   try {
     const command = new PutObjectCommand({
@@ -66,15 +71,26 @@ async function deleteFromR2(key) {
   }
 }
 
-async function getSignedR2Url(key, expiresIn = 3600) {
+/**
+ * @param {string} key
+ * @param {number} [expiresIn=3600]
+ * @param {{ fileName?: string, forceDownload?: boolean }} [opts]
+ */
+async function getSignedR2Url(key, expiresIn = 3600, opts = {}) {
   try {
-    const command = new GetObjectCommand({
+    const params = {
       Bucket: BUCKET_NAME,
       Key: key,
       ResponseCacheControl: 'private, max-age=300, s-maxage=300',
       ResponseExpires: new Date(Date.now() + expiresIn * 1000).toISOString(),
-    });
+    };
 
+    if (opts.forceDownload || opts.fileName) {
+      const fileName = safeDownloadFileName(opts.fileName || key.split('/').pop());
+      params.ResponseContentDisposition = `attachment; filename="${fileName}"`;
+    }
+
+    const command = new GetObjectCommand(params);
     const signedUrl = await getSignedUrl(r2Client, command, { expiresIn });
     return signedUrl;
   } catch (error) {
