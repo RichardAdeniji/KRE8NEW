@@ -41,6 +41,7 @@ const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const AdminDropSalesPage = lazy(() => import('./pages/AdminDropSalesPage'));
 const AdminStreamPage = lazy(() => import('./pages/AdminStreamPage'));
 const TermsOfService = lazy(() => import('./pages/TermsOfService'));
+const ArtworkPurchaseTerms = lazy(() => import('./pages/ArtworkPurchaseTerms'));
 const Contact = lazy(() => import('./pages/Contact'));
 const About = lazy(() => import('./pages/About'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
@@ -143,7 +144,6 @@ const ConditionalBottomNav = () => {
   const { isAuthenticated, loading } = useUser();
   const isDesktop = useIsDesktop();
   if (isDesktop) return null;
-  // The feed keeps its bar for guests too
   if (loading || (!isAuthenticated && pathname !== '/home')) return null;
   if (pathname === '/') return null;
   const noBottomNavPrefixes = [
@@ -264,6 +264,7 @@ function App() {
                 <Route path="/auth/callback" element={<AuthCallback />} />
                 <Route path="/legal" element={<LegalIndex />} />
                 <Route path="/terms" element={<TermsOfService />} />
+                <Route path="/artwork-terms" element={<ArtworkPurchaseTerms />} />
                 <Route path="/about" element={<About />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/privacy" element={<PrivacyPolicy />} />
