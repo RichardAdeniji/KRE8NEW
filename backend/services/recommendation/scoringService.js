@@ -66,7 +66,7 @@ function scoreEngagement(stats = {}) {
     hireRate * 10;
 
   const volumeFactor = 1 + Math.log10(1 + views) / 10;
-  return clamp01to100((raw * 100) / volumeFactor);
+  return clamp01to100(raw / volumeFactor);
 }
 
 function scoreAffinity(affinity) {

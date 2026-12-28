@@ -324,6 +324,172 @@ router.put('/:id', async (req, res) => {
   }
 });
 
+router.post('/:id/assets', upload.single('file'), async (req, res) => {
+  try {
+    const dropId = req.params.id;
+    const { assetType = 'content', accessLevel, sortOrder } = req.body;
+    const drop = await req.prisma.drop.findUnique({ where: { id: dropId } });
+    if (!drop) return res.status(404).json({ success: false, message: 'Drop not found' });
+    if (drop.creatorId !== req.user.userId) return res.status(403).json({ success: false, message: 'Not authorized' });
+    if (!['draft', 'scheduled'].includes(drop.status)) {
+      return res.status(400).json({ success: false, message: 'Assets can only be added while the Drop is draft or scheduled' });
+    }
+    if (!req.file) return res.status(400).json({ success: false, message: 'No file uploaded' });
+    const resolvedAccess = accessLevel || (assetType === 'cover' || assetType === 'preview' ? 'public' : 'private');
+    const keyPrefix = resolvedAccess === 'private' ? `drops/private/${dropId}` : `drops/public/${dropId}`;
+    const safeName = req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const storageKey = `${keyPrefix}/${Date.now()}-${safeName}`;
+    const publicUrl = await uploadToR2(req.file.buffer, storageKey, req.file.mimetype);
+    let thumbnailUrl = null;
+    try {
+      if (isVideoContentType(req.file.mimetype) || req.file.mimetype.startsWith('image/')) {
+        const thumbnailBuffer = await generateThumbnail(req.file.buffer, req.file.mimetype);
+        if (thumbnailBuffer) {
+          thumbnailUrl = await uploadToR2(thumbnailBuffer, generateThumbnailKey(dropId, randomUUID()), 'image/jpeg');
+        }
+      }
+    } catch (e) { console.error('Thumbnail generation failed (non-fatal):', e); }
+    let order = 0;
+    if (sortOrder !== undefined && sortOrder !== null && sortOrder !== '') {
+      const parsed = parseInt(sortOrder, 10);
+      if (Number.isFinite(parsed) && parsed >= 0) order = parsed;
+    }
+    const asset = await req.prisma.dropAsset.create({
+      data: {
+        drop: { connect: { id: dropId } },
+        storageKey, fileName: req.file.originalname, contentType: req.file.mimetype, fileSize: req.file.size,
+        assetType: String(assetType || 'content'), accessLevel: resolvedAccess, sortOrder: order,
+        ...(thumbnailUrl ? { thumbnailUrl } : {}),
+      },
+    });
+    if (assetType === 'cover' && resolvedAccess !== 'private') {
+      await req.prisma.drop.update({ where: { id: dropId }, data: { coverImage: publicUrl } });
+    } else if (thumbnailUrl && isVideoContentType(req.file.mimetype) && !drop.coverImage) {
+      await req.prisma.drop.update({ where: { id: dropId }, data: { coverImage: thumbnailUrl } });
+    }
+
+    // Fire-and-forget: copy video into Cloudflare Stream for ABR/HLS
+    let streamMeta = null;
+    if (isVideoContentType(req.file.mimetype) && isStreamConfigured()) {
+      try {
+        const enqueued = await enqueueFromR2Key(storageKey, {
+          dropId,
+          assetId: asset.id,
+          fileName: req.file.originalname,
+        });
+        if (enqueued && enqueued.uid) {
+          streamMeta = enqueued;
+          await req.prisma.dropAsset.update({
+            where: { id: asset.id },
+            data: {
+              streamUid: enqueued.uid,
+              streamStatus: enqueued.status === 'ready' ? 'ready' : 'pending',
+              ...(enqueued.thumbnail ? { streamThumbnail: enqueued.thumbnail } : {}),
+              ...(enqueued.status === 'ready' ? { streamReadyAt: new Date() } : {}),
+            },
+          });
+        }
+      } catch (streamErr) {
+        console.error('Stream enqueue non-fatal:', streamErr.message || streamErr);
+      }
+    }
+
+    const refreshed = streamMeta
+      ? await req.prisma.dropAsset.findUnique({ where: { id: asset.id } })
+      : asset;
+
+    res.status(201).json({
+      success: true,
+      asset: {
+        ...refreshed,
+        url: resolvedAccess === 'private' ? undefined : publicUrl,
+        streamOnly: isStreamOnlyAsset(refreshed),
+        mediaKind: mediaKind(refreshed),
+        streamPending: !!(refreshed.streamUid && refreshed.streamStatus !== 'ready'),
+      },
+    });
+  } catch (error) {
+    console.error('Upload drop asset error:', error);
+    res.status(500).json({ success: false, message: error.message || 'Upload failed' });
+  }
+});
+
+router.get('/:id/assets/:assetId/stream', async (req, res) => {
+  try {
+    const { id: dropId, assetId } = req.params;
+    const userId = req.user.userId;
+    const asset = await req.prisma.dropAsset.findFirst({
+      where: { id: assetId, dropId },
+      include: { drop: { select: { creatorId: true, price: true, status: true } } },
+    });
+    if (!asset) return res.status(404).json({ success: false, message: 'Asset not found' });
+    const isOwner = asset.drop.creatorId === userId;
+    const free = isFreePrice(asset.drop.price);
+    const kind = mediaKind(asset);
+    const isPublicish = asset.accessLevel === 'public' || asset.accessLevel === 'preview';
+    let previewOnly = false;
+    let expiresIn = 3600;
+    if (!isPublicish && !isOwner && !free) {
+      const entitled = await hasEntitlement(req.prisma, userId, dropId);
+      if (!entitled) {
+        if (kind !== 'video' && kind !== 'audio') {
+          return res.status(403).json({ success: false, message: 'Purchase required to play this content' });
+        }
+        previewOnly = true;
+        expiresIn = 180;
+      }
+    }
+
+    // Prefer Cloudflare Stream HLS when ready
+    if (
+      kind === 'video' &&
+      asset.streamUid &&
+      asset.streamStatus === 'ready' &&
+      isStreamConfigured()
+    ) {
+      const playback = await getSignedPlayback(asset.streamUid, expiresIn);
+      if (playback && playback.hls) {
+        return res.json({
+          success: true,
+          url: playback.hls,
+          dashUrl: playback.dash,
+          protocol: 'hls',
+          expiresIn: playback.expiresIn,
+          fileName: asset.fileName,
+          contentType: 'application/vnd.apple.mpegurl',
+          mediaKind: kind,
+          streamOnly: true,
+          allowDownload: false,
+          isFree: free,
+          previewOnly,
+          provider: 'cloudflare-stream',
+        });
+      }
+    }
+
+    // Fallback: progressive R2 signed URL
+    const signedUrl = await getSignedR2Url(asset.storageKey, expiresIn);
+    res.json({
+      success: true,
+      url: signedUrl,
+      protocol: 'progressive',
+      expiresIn,
+      fileName: asset.fileName,
+      contentType: asset.contentType,
+      mediaKind: kind,
+      streamOnly: true,
+      allowDownload: false,
+      isFree: free,
+      previewOnly,
+      provider: 'r2',
+      streamStatus: asset.streamStatus || null,
+    });
+  } catch (error) {
+    console.error('Stream URL error:', error);
+    res.status(500).json({ success: false, message: 'Failed to generate stream link' });
+  }
+});
+
 router.post('/:id/publish', async (req, res) => {
   try {
     const result = await publishDrop(req.prisma, req.params.id, req.user.userId);

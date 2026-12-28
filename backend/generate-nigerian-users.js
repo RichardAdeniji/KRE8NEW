@@ -122,7 +122,7 @@ async function generateNigerianUsers(count = 700) {
     }
     
     console.log(`\n🎉 Successfully generated ${users.length} Nigerian user profiles!`);
-    console.log(`📍 Cities covered: ${[...new Set(nigerianData.cities.filter(city => users.some(user => user.location.includes(city)))].join(', ')}`);
+    console.log(`📍 Cities covered: ${[...new Set(nigerianData.cities.filter(city => users.some(user => user.location.includes(city))))].join(', ')}`);
     console.log(`💼 Skills covered: ${[...new Set(nigerianData.skills.filter(skill => users.some(user => user.primarySkill === skill || user.secondarySkill === skill)))].join(', ')}`);
     console.log(`📊 Total users: ${users.length}`);
     console.log(`📈 Average hourly rate: ₦${Math.floor(users.reduce((sum, user) => sum + parseInt(user.hourlyRate.replace('₦', '').replace('k', '000')), 0) / users.length)}k`);
