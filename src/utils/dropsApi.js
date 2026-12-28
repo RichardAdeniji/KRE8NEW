@@ -200,26 +200,12 @@ export async function canPurchase(dropId) {
   return parseJson(res);
 }
 
+/**
+ * Start digital checkout only.
+ * Framed print uses /checkout/physical/:id — do not auto-redirect here so the
+ * Drop detail page can offer Digital vs Physical choice.
+ */
 export async function startCheckout(dropId, callbackUrl) {
-  // Framed print: never send buyers to digital Paystack with base price only.
-  // Route them to KRE8 address checkout (print + delivery total).
-  try {
-    const dropRes = await fetch(buildApiUrl(`/drops/${dropId}`), {
-      headers: authHeaders(),
-    });
-    const dropData = await parseJson(dropRes);
-    if (dropData && dropData.success && dropData.drop && dropData.drop.physicalEnabled) {
-      const path = '/checkout/physical/' + dropId;
-      return {
-        success: true,
-        physicalCheckout: true,
-        authorizationUrl: path,
-      };
-    }
-  } catch (e) {
-    // Fall through to digital checkout if drop lookup fails
-  }
-
   const res = await fetch(buildApiUrl(`/drops/${dropId}/checkout`), {
     method: 'POST',
     headers: authHeaders(),
