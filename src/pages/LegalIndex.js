@@ -95,6 +95,11 @@ const LegalIndex = () => (
           </li>
         ))}
       </ul>
+
+      <p className="legal-hub-foot">
+        Questions? <Link to="/contact">Contact us</Link> or email{' '}
+        <a href="mailto:use.kre8@gmail.com">use.kre8@gmail.com</a>.
+      </p>
     </div>
   </div>
 );
