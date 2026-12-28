@@ -5,12 +5,14 @@
  * Physical total = drop.price + physicalPrice (frame) + delivery fee.
  * Physical is physical-only (no digital entitlement).
  * First successful digital OR physical sale closes the Drop (1-of-1).
+ * Creator earns 90% of artwork (base + frame); delivery fee is not creator revenue.
  */
 
 const { randomUUID } = require('crypto');
 const { initiatePhysicalPayment } = require('./shipping.payment');
 const { getQuoteProvider } = require('./providers');
 const { FLAT_DELIVERY_FEE_KOBO } = require('./providers/manual.provider');
+const { COMMISSION_RATE, triggerAutoPayout } = require('../entitlementService');
 
 const QUOTE_TTL_MS = 30 * 60 * 1000;
 
@@ -80,6 +82,80 @@ async function dropHasSuccessfulSale(prisma, dropId) {
     /* physical tables may be missing in some environments */
   }
   return false;
+}
+
+/**
+ * Credit creator wallet for a paid physical order (90% of artwork only).
+ * Delivery fee stays with platform / fulfilment — not paid out to creator.
+ */
+async function creditCreatorForPhysicalOrder(prisma, order) {
+  if (!order || !order.dropId) return { success: false, reason: 'no_order' };
+  const listed = Math.max(0, Math.round(Number(order.artworkAmountKobo) || 0));
+  if (listed <= 0) return { success: false, reason: 'zero_artwork' };
+
+  const commissionAmount = Math.round(listed * COMMISSION_RATE);
+  const creatorNet = Math.max(0, listed - commissionAmount);
+
+  const drop = await prisma.drop.findUnique({
+    where: { id: order.dropId },
+    select: { creatorId: true, title: true },
+  });
+  if (!drop || !drop.creatorId) return { success: false, reason: 'no_creator' };
+
+  // Idempotency: skip if we already recorded this physical payout credit event
+  const already = await prisma.dropEvent.findFirst({
+    where: {
+      dropId: order.dropId,
+      eventType: 'physical_purchased',
+      metadata: { contains: order.id },
+    },
+  });
+  if (already) {
+    return { success: true, alreadyCredited: true, creatorNet: 0 };
+  }
+
+  if (creatorNet > 0) {
+    await prisma.creatorBalance.upsert({
+      where: { creatorId: drop.creatorId },
+      create: {
+        creatorId: drop.creatorId,
+        pendingBalance: 0,
+        availableBalance: creatorNet,
+        paidBalance: 0,
+      },
+      update: {
+        availableBalance: { increment: creatorNet },
+      },
+    });
+  }
+
+  await prisma.dropEvent.create({
+    data: {
+      dropId: order.dropId,
+      eventType: 'physical_purchased',
+      actorId: order.buyerId || null,
+      metadata: JSON.stringify({
+        physicalOrderId: order.id,
+        orderNumber: order.orderNumber,
+        artworkAmountKobo: listed,
+        shippingFeeKobo: order.shippingFeeKobo,
+        totalKobo: order.totalKobo,
+        commissionAmount,
+        creatorNet,
+        commissionRate: COMMISSION_RATE,
+      }),
+    },
+  });
+
+  if (creatorNet > 0) {
+    setImmediate(() => {
+      triggerAutoPayout(prisma, drop.creatorId, creatorNet).catch((err) => {
+        console.error('Physical sale auto-payout failed (non-blocking):', err);
+      });
+    });
+  }
+
+  return { success: true, creatorNet, commissionAmount, creatorId: drop.creatorId };
 }
 
 async function listActivePresets(prisma) {
@@ -221,20 +297,22 @@ async function requestQuotes(prisma, { userId, dropId, sizeCode, address }) {
   }
   const provider = getQuoteProvider();
   const rates = await provider.getRates({ address, packagePreset: preset });
-  // Force product rule: flat ₦5,000 delivery
   const flatFee = FLAT_DELIVERY_FEE_KOBO;
   const expiresAt = new Date(Date.now() + QUOTE_TTL_MS);
   const quotes = [];
-  const services = rates.services && rates.services.length ? rates.services : [
-    {
-      serviceCode: 'manual_flat',
-      serviceName: 'Flat delivery (Nigeria)',
-      feeKobo: flatFee,
-      currency: 'NGN',
-      etaText: '3–7 business days',
-      provider: 'MANUAL',
-    },
-  ];
+  const services =
+    rates.services && rates.services.length
+      ? rates.services
+      : [
+          {
+            serviceCode: 'manual_flat',
+            serviceName: 'Flat delivery (Nigeria)',
+            feeKobo: flatFee,
+            currency: 'NGN',
+            etaText: '3–7 business days',
+            provider: 'MANUAL',
+          },
+        ];
   for (const s of services) {
     const q = await prisma.shippingQuote.create({
       data: {
@@ -320,7 +398,6 @@ async function createPhysicalOrder(prisma, { buyerId, dropId, quoteId, includeDi
     return { success: false, error: 'Quote does not match this Drop', status: 400 };
   }
 
-  // Total = drop price + frame (physicalPrice) + flat delivery
   const dropKobo = drop.price != null && drop.price > 0 ? Math.round(Number(drop.price)) : 0;
   const frameKobo =
     drop.physicalPrice != null && drop.physicalPrice >= 0
@@ -366,7 +443,9 @@ async function createPhysicalOrder(prisma, { buyerId, dropId, quoteId, includeDi
 async function markPhysicalOrderPaid(prisma, orderId, { providerReference, actorId } = {}) {
   const order = await prisma.physicalOrder.findUnique({ where: { id: orderId } });
   if (!order) return { success: false, error: 'Order not found', status: 404 };
-  if (order.paymentStatus === 'paid') return { success: true, order, alreadyPaid: true };
+  if (order.paymentStatus === 'paid') {
+    return { success: true, order, alreadyPaid: true };
+  }
 
   const updated = await prisma.physicalOrder.update({
     where: { id: orderId },
@@ -388,6 +467,13 @@ async function markPhysicalOrderPaid(prisma, orderId, { providerReference, actor
       rawPayload: providerReference ? JSON.stringify({ providerReference }) : null,
     },
   });
+
+  // Creator wallet: 90% of artwork (base + frame). Delivery excluded.
+  try {
+    await creditCreatorForPhysicalOrder(prisma, updated);
+  } catch (e) {
+    console.error('Physical creator credit error:', e);
+  }
 
   // 1-of-1: close Drop so no further digital or physical sales
   await markDropSold(prisma, order.dropId, 'physical_sale');
@@ -449,6 +535,7 @@ module.exports = {
   adminUpdateOrderStatus,
   markDropSold,
   dropHasSuccessfulSale,
+  creditCreatorForPhysicalOrder,
   ORIGIN,
   parseSizeCodes,
   FLAT_DELIVERY_FEE_KOBO,
