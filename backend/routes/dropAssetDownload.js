@@ -52,7 +52,10 @@ function attachDropAssetDownload(router) {
       }
 
       const expiresIn = 60 * 15;
-      const signedUrl = await getSignedR2Url(asset.storageKey, expiresIn);
+      const signedUrl = await getSignedR2Url(asset.storageKey, expiresIn, {
+        forceDownload: true,
+        fileName: asset.fileName || 'kre8-file',
+      });
       return res.json({
         success: true,
         url: signedUrl,
