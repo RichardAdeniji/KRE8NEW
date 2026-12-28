@@ -32,7 +32,7 @@ export default function CreateDropPhysicalFields({ form, update }) {
           checked={enabled}
           onChange={(e) => update('physicalEnabled', e.target.checked)}
         />
-        Offer physical delivery (framed print)
+        Offer physical delivery (print + frame)
       </label>
 
       {enabled ? (
@@ -42,14 +42,14 @@ export default function CreateDropPhysicalFields({ form, update }) {
             Buyers do not choose a size — they buy the piece as you described it.
           </p>
           <label style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>
-            Framed print price (₦)
+            Print + frame price (₦)
             <input
               type="number"
               min="0"
               step="1"
               value={form.physicalPriceNaira}
               onChange={(e) => update('physicalPriceNaira', e.target.value)}
-              placeholder="Price for the physical print"
+              placeholder="Covers printing and framing the artwork"
               style={{
                 width: '100%',
                 marginTop: 6,
@@ -60,6 +60,9 @@ export default function CreateDropPhysicalFields({ form, update }) {
               }}
             />
           </label>
+          <p style={{ margin: 0, fontSize: 12, color: '#6b6a66', lineHeight: 1.4 }}>
+            This amount is for <strong>printing and framing</strong> the artwork (not the digital Drop price).
+          </p>
         </div>
       ) : null}
     </div>

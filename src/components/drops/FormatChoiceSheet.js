@@ -30,10 +30,10 @@ export default function FormatChoiceSheet({ drop, onDigital, onClose }) {
           className="drop-format-option drop-format-option--physical"
           onClick={() => { onClose(); navigate('/checkout/physical/' + drop.id); }}
         >
-          <strong>Framed physical print</strong>
+          <strong>Physical print (printed &amp; framed)</strong>
           <span className="drop-format-price">{formatNaira(packageKobo)}</span>
           <span className="drop-format-desc drops-muted">
-            Drop + frame · delivery after address · physical only
+            Drop + printing & framing · delivery after address · physical only
           </span>
         </button>
       </div>
