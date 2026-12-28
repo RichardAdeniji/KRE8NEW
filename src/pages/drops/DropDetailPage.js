@@ -371,7 +371,7 @@ const DropDetailPage = () => {
               <span className="drops-gold drop-price-value">{priceLabel}</span>
               {drop.physicalEnabled && purchaseState === 'can' ? (
                 <span className="drop-price-hint drops-muted">
-                  Framed print from {formatNaira(printPackageKobo)} · delivery after address
+                  Print + frame from {formatNaira(printPackageKobo)} · delivery after address
                 </span>
               ) : null}
               {drop.saleEndsAt && drop.onSale && <Countdown endsAt={drop.saleEndsAt} />}
@@ -405,7 +405,7 @@ const DropDetailPage = () => {
 
             <p className="drop-rights-note">
               Digital purchase grants personal access under the creator licence — stream on KRE8 and
-              download files from your Library. Framed print is physical delivery only — no digital
+              download files from your Library. Physical print (printing & framing) is delivery only — no digital
               file. Each piece is 1-of-1: once sold, it cannot be bought again.
             </p>
           </div>
@@ -454,10 +454,10 @@ const DropDetailPage = () => {
                 navigate('/checkout/physical/' + drop.id);
               }}
             >
-              <strong>Framed physical print</strong>
+              <strong>Physical print (printed &amp; framed)</strong>
               <span className="drop-format-price">{formatNaira(printPackageKobo)}</span>
               <span className="drop-format-desc drops-muted">
-                Drop + frame · delivery calculated after you enter your address · physical only
+                Drop + printing & framing · delivery after address · physical only
               </span>
             </button>
           </div>
