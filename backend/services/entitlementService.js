@@ -14,6 +14,8 @@
  * 1-of-1: first successful paid digital sale closes the Drop (same as physical).
  */
 
+const { claimSale, refundCharge, LOST_SALE_MESSAGE } = require('./saleClaim');
+
 const COMMISSION_RATE = 0.10; // 10% — frozen per transaction at purchase time
 
 // Minimum auto-payout in kobo (₦100). Aligns with wallet min transfer.
@@ -420,6 +422,10 @@ async function fulfillSuccessfulPayment(prisma, {
       include: { entitlement: true, transaction: true },
     });
     if (existing) {
+      // A second, different charge for something already bought
+      if (existing.providerReference && existing.providerReference !== providerReference) {
+        await refundCharge(prisma, { reference: providerReference, dropId, buyerId, amountKobo });
+      }
       return { alreadyProcessed: true, purchase: existing };
     }
   }
@@ -440,6 +446,11 @@ async function fulfillSuccessfulPayment(prisma, {
   const creatorNet = Math.max(0, listed - commissionAmount);
 
   const result = await prisma.$transaction(async (tx) => {
+    // Claim first: a concurrent confirmation waits here until this one commits
+    if (!(await claimSale(tx, dropId, `digital:${buyerId}`))) {
+      return { lostSale: true };
+    }
+
     let purchase = await tx.dropPurchase.findFirst({
       where: {
         OR: [
@@ -555,6 +566,15 @@ async function fulfillSuccessfulPayment(prisma, {
       creatorId: drop ? drop.creatorId : null,
     };
   });
+
+  if (result.lostSale) {
+    await prisma.dropPurchase.updateMany({
+      where: { dropId, buyerId, paymentStatus: { not: 'success' } },
+      data: { paymentStatus: 'failed' },
+    });
+    await refundCharge(prisma, { reference: providerReference, dropId, buyerId, amountKobo });
+    return { success: false, lostSale: true, purchase: null, error: LOST_SALE_MESSAGE };
+  }
 
   if (!result.alreadyProcessed && result.emailPayload) {
     try {
