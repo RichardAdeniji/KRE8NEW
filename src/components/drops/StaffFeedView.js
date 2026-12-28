@@ -496,6 +496,7 @@ export default function StaffFeedView({
   drops,
   initialLoad,
   error,
+  onRetry,
   loading,
   feedRef,
   sentinelRef,
@@ -591,9 +592,7 @@ export default function StaffFeedView({
               <button
                 type="button"
                 className="tt-btn tt-btn--primary"
-                onClick={function () {
-                  window.location.reload();
-                }}
+                onClick={onRetry}
               >
                 Retry
               </button>

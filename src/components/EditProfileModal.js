@@ -2,12 +2,19 @@ import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { useUser } from '../context/UserContext';
 import { buildApiUrl } from '../utils/api';
-import { normalizeSocialHandle } from '../utils/helpers';
+import { normalizeSocialHandle, normalizeUserFields } from '../utils/helpers';
 import LocationDropdown from './LocationDropdown';
 import './EditProfileModal.css';
 
-const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
-  const { updateProfile } = useUser();
+// onUpdateProfile saves on the caller's behalf (admin editing someone else).
+// onProfileUpdate only tells the page what changed.
+const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile, onProfileUpdate }) => {
+  const { updateProfile, setUser } = useUser();
+
+  const applyOwnChange = (changes) => {
+    setUser((current) => (current ? { ...current, ...changes } : current));
+    if (onProfileUpdate) onProfileUpdate(changes);
+  };
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -57,7 +64,8 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
         setAvatarPreview(null);
       }
     }
-  }, [user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user && user.id]);
 
   const handleAvatarChange = async (e) => {
     const file = e.target.files[0];
@@ -102,6 +110,8 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
           setAvatarPreview(buildApiUrl(data.avatarUrl));
           if (onUpdateProfile) {
             await onUpdateProfile({ profilePicture: data.avatarUrl });
+          } else {
+            applyOwnChange({ profilePicture: data.avatarUrl });
           }
         } else {
           toast.error(data.message || 'Failed to upload avatar');
@@ -146,6 +156,8 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
         setAvatarPreview(null);
         if (onUpdateProfile) {
           await onUpdateProfile({ profilePicture: null });
+        } else {
+          applyOwnChange({ profilePicture: null });
         }
       } else {
         toast.error(data.message || 'Failed to remove avatar');
@@ -224,12 +236,10 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdateProfile }) => {
 
       if (result.success) {
         toast.success('Profile updated successfully!');
-        setTimeout(() => {
-          onClose();
-          if (!onUpdateProfile) {
-            window.location.reload();
-          }
-        }, 1000);
+        if (!onUpdateProfile && onProfileUpdate) {
+          onProfileUpdate(normalizeUserFields(result.user));
+        }
+        onClose();
       } else {
         toast.error(result.message || 'Failed to update profile. Please check the console for details.');
       }

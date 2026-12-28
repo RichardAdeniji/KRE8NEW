@@ -522,6 +522,7 @@ const HomeFeedPage = function HomeFeedPage() {
         drops={drops}
         initialLoad={initialLoad}
         error={error}
+        onRetry={function () { loadPage(1, false); }}
         loading={loading}
         feedRef={feedRef}
         sentinelRef={sentinelRef}

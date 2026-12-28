@@ -203,10 +203,7 @@ const ProfileRegular = ({
           isOpen={isEditOpen}
           onClose={() => setIsEditOpen(false)}
           user={profileUser}
-          onUpdateProfile={(updated) => {
-            if (updated && onProfileUpdate) onProfileUpdate(updated);
-            setIsEditOpen(false);
-          }}
+          onProfileUpdate={onProfileUpdate}
         />
       )}
     </div>
