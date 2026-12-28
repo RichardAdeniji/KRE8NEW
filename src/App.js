@@ -143,10 +143,11 @@ const ConditionalBottomNav = () => {
   const { isAuthenticated, loading } = useUser();
   const isDesktop = useIsDesktop();
   if (isDesktop) return null;
-  if (loading || !isAuthenticated) return null;
+  // The feed keeps its bar for guests too
+  if (loading || (!isAuthenticated && pathname !== '/home')) return null;
   if (pathname === '/') return null;
   const noBottomNavPrefixes = [
-    '/home', '/auth', '/login', '/signup', '/register', '/forgot-password', '/reset-password',
+    '/auth', '/login', '/signup', '/register', '/forgot-password', '/reset-password',
     '/complete-profile', '/choose-type', '/admin/login', '/admin/signup', '/unsubscribe',
   ];
   if (noBottomNavPrefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))) return null;

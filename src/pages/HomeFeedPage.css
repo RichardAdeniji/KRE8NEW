@@ -1,7 +1,7 @@
 /* TikTok-style full-screen feed — mobile dark; desktop paper chrome */
 
 .home-feed-page {
-  --tt-nav-h: calc(58px + env(safe-area-inset-bottom, 0px));
+  --tt-nav-h: calc(62px + env(safe-area-inset-bottom, 0px));
   min-height: 100vh;
   min-height: 100dvh;
   height: 100vh;
@@ -760,4 +760,9 @@
 
 @media (min-width: 1180px) {
   .tt-aside { display: flex; }
+}
+
+/* The feed reserves room for the shared bottom bar itself */
+body.has-bottom-nav:has(.home-feed-page) {
+  padding-bottom: 0;
 }

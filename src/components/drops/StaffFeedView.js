@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  FaHome,
-  FaPlus,
   FaHeart,
   FaRegHeart,
   FaShare,
@@ -643,24 +641,6 @@ export default function StaffFeedView({
           {loading && !initialLoad && <div className="tt-loading-more">Loading…</div>}
         </div>
 
-        <nav className="tt-bottom" aria-label="Main">
-          <button type="button" className="tt-nav-item" onClick={function () { go('/home'); }}>
-            <FaHome />
-            <span>Home</span>
-          </button>
-          <button type="button" className="tt-nav-item" onClick={function () { go('/drops/create'); }}>
-            <FaPlus />
-            <span>Create</span>
-          </button>
-          <button type="button" className="tt-nav-item" onClick={function () { go('/wallet'); }}>
-            <FaWallet />
-            <span>Wallet</span>
-          </button>
-          <button type="button" className="tt-nav-item" onClick={function () { go('/profile'); }}>
-            <span className="tt-nav-avatar">{user && user.profilePicture ? <img src={user.profilePicture} alt="" /> : 'Me'}</span>
-            <span>You</span>
-          </button>
-        </nav>
       </div>
 
       <DesktopAside user={user} drops={drops} go={go} />

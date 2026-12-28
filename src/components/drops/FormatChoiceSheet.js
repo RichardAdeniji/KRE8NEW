@@ -12,9 +12,11 @@ export default function FormatChoiceSheet({ drop, onDigital, onClose }) {
   const frame = Number(drop.physicalPrice || 0);
   const total = Number(drop.price || 0) + frame + FLAT_DELIVERY_FEE_KOBO;
   const stop = (e) => e.stopPropagation();
+  // On the feed, center inside the viewing frame on desktop
+  const frameEl = window.innerWidth >= 768 ? document.querySelector('.tt-shell') : null;
 
   return createPortal(
-    <div className="drop-format-overlay" role="dialog" aria-modal="true" aria-label="Choose format" onClick={stop}>
+    <div className={'drop-format-overlay' + (frameEl ? ' drop-format-overlay--framed' : '')} role="dialog" aria-modal="true" aria-label="Choose format" onClick={stop}>
       <div className="drop-format-sheet">
         <button type="button" className="drop-format-close" aria-label="Close" onClick={onClose}>×</button>
         <h2 className="drop-format-title">How do you want it?</h2>
@@ -37,6 +39,6 @@ export default function FormatChoiceSheet({ drop, onDigital, onClose }) {
         </button>
       </div>
     </div>,
-    document.body
+    frameEl || document.body
   );
 }

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { FaHome, FaWallet } from 'react-icons/fa';
+import { FaWallet } from 'react-icons/fa';
 import { useUser } from '../context/UserContext';
 import { canAccessDrops } from '../utils/staff';
 import { fetchDrops, fetchDrop, fetchLibrary } from '../utils/dropsApi';
@@ -502,23 +502,6 @@ const HomeFeedPage = function HomeFeedPage() {
               </button>
             </div>
           </div>
-
-          <nav className="tt-bottom-nav" aria-label="Main">
-            <button type="button" className="tt-nav-item tt-nav-item--active" aria-current="page">
-              <FaHome className="tt-nav-icon" aria-hidden />
-              <span className="tt-nav-label">Home</span>
-            </button>
-            <button type="button" className="tt-nav-item" onClick={function () { go('/profile'); }}>
-              <span className="tt-nav-avatar" aria-hidden>
-                {user && user.profilePicture ? (
-                  <img src={user.profilePicture} alt="" />
-                ) : (
-                  <span className="tt-nav-avatar-fallback">{initials(user && user.fullName)}</span>
-                )}
-              </span>
-              <span className="tt-nav-label">Profile</span>
-            </button>
-          </nav>
         </div>
       </div>
     );
