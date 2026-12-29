@@ -185,3 +185,10 @@
   filter: grayscale(0.35);
   opacity: 0.92;
 }
+
+/* Home feed: locked paid drops stay sharp (dimmed only, no blur) */
+.tt-post .drop-media-lock-overlay,
+.tt-post .drop-photo-lock {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
