@@ -433,16 +433,6 @@ async function createPhysicalOrder(prisma, { userId, dropId, quoteId, idempotenc
     if (codes[0]) sizeCode = codes[0];
   }
 
-  const claim = await claimSale(prisma, {
-    dropId,
-    buyerId: userId,
-    kind: 'physical',
-    idempotencyKey: idempotencyKey || `phys-${dropId}-${quoteId}`,
-  });
-  if (!claim.ok) {
-    return { success: false, error: claim.error || LOST_SALE_MESSAGE, status: 409 };
-  }
-
   const order = await prisma.physicalOrder.create({
     data: {
       id: randomUUID(),
@@ -484,6 +474,25 @@ async function markPhysicalOrderPaid(prisma, orderId, { providerReference, actor
     return { success: true, order, alreadyPaid: true };
   }
 
+  const lost = { success: false, lostSale: true, error: LOST_SALE_MESSAGE, status: 409 };
+  if (order.paymentStatus === 'refunded') return lost;
+
+  // The first confirmed payment holds the Drop, digital or print
+  const won = await prisma.$transaction((tx) => claimSale(tx, order.dropId, `order:${orderId}`));
+  if (!won) {
+    await refundCharge(prisma, {
+      reference: providerReference || order.providerReference || order.idempotencyKey,
+      dropId: order.dropId,
+      buyerId: order.buyerId,
+      amountKobo: order.totalKobo,
+    });
+    await prisma.physicalOrder.update({
+      where: { id: orderId },
+      data: { paymentStatus: 'refunded', status: 'refund_due' },
+    });
+    return lost;
+  }
+
   const updated = await prisma.physicalOrder.update({
     where: { id: orderId },
     data: {
@@ -493,31 +502,6 @@ async function markPhysicalOrderPaid(prisma, orderId, { providerReference, actor
       providerReference: providerReference || order.providerReference || null,
     },
   });
-
-  const otherPaid = await prisma.physicalOrder.count({
-    where: {
-      dropId: order.dropId,
-      paymentStatus: 'paid',
-      id: { not: orderId },
-    },
-  });
-  const paidDigital = await prisma.dropPurchase.count({
-    where: { dropId: order.dropId, paymentStatus: 'success' },
-  });
-  if (otherPaid > 0 || paidDigital > 0) {
-    const reference = providerReference || order.providerReference || order.idempotencyKey;
-    try {
-      await refundCharge(prisma, {
-        reference,
-        dropId: order.dropId,
-        buyerId: order.buyerId,
-        amountKobo: order.totalKobo,
-      });
-    } catch (e) {
-      console.error('lost-sale refund error:', e.message || e);
-    }
-    return { success: false, lostSale: true, error: LOST_SALE_MESSAGE, status: 409 };
-  }
 
   await prisma.shippingEvent.create({
     data: {
