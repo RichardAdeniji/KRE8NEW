@@ -21,6 +21,7 @@ import { loginPath } from '../../utils/authRedirect';
 import { formatNaira } from '../../utils/money';
 import { prefetchFeedWindow } from '../../utils/prefetchStreamTicket';
 import FormatChoiceSheet from './FormatChoiceSheet';
+import PinGrid from './PinGrid';
 import './HomeFeedLike.css';
 import '../../pages/tt-search-tab.css';
 
@@ -507,58 +508,53 @@ export default function StaffFeedView({
   ownedIds,
   onActiveIndex,
 }) {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const postRefs = useRef([]);
+  const [openId, setOpenId] = useState(null);
+  const openDropItem = (visible || []).find(function (d) { return d.id === openId; });
 
   useEffect(
     function () {
-      if (typeof onActiveIndex === 'function') onActiveIndex(activeIndex);
+      // The page trims old items by scroll position; the grid always reports the top
+      if (typeof onActiveIndex === 'function') onActiveIndex(0);
     },
-    [activeIndex, onActiveIndex]
+    [onActiveIndex]
   );
 
   useEffect(
     function () {
-      prefetchFeedWindow(visible, activeIndex);
+      prefetchFeedWindow(visible, 0);
     },
-    [visible, activeIndex]
+    [visible]
   );
 
+  // Shared links (/home?focus=...) open that Drop straight away
+  const focusedRef = useRef('');
   useEffect(
     function () {
-      var root = feedRef && feedRef.current;
-      if (!root || !visible || !visible.length) return undefined;
-      var nodes = postRefs.current.filter(Boolean);
-      if (!nodes.length) return undefined;
-      var obs = new IntersectionObserver(
-        function (entries) {
-          var best = null;
-          var bestRatio = 0;
-          entries.forEach(function (entry) {
-            if (entry.isIntersecting && entry.intersectionRatio >= bestRatio) {
-              bestRatio = entry.intersectionRatio;
-              best = entry.target;
-            }
-          });
-          if (!best) return;
-          var idx = Number(best.getAttribute('data-index'));
-          if (!Number.isNaN(idx)) setActiveIndex(idx);
-        },
-        { root: root, threshold: [0.35, 0.55, 0.75] }
-      );
-      nodes.forEach(function (n) {
-        obs.observe(n);
+      var focus = new URLSearchParams(window.location.search).get('focus');
+      if (!focus || focusedRef.current === focus) return;
+      var match = (visible || []).find(function (d) {
+        return String(d.id) === focus || d.slug === focus;
       });
-      return function () {
-        obs.disconnect();
-      };
+      if (!match) return;
+      focusedRef.current = focus;
+      setOpenId(match.id);
     },
-    [feedRef, visible]
+    [visible]
+  );
+
+  useEffect(
+    function () {
+      if (!openId) return undefined;
+      var onKey = function (e) { if (e.key === 'Escape') setOpenId(null); };
+      window.addEventListener('keydown', onKey);
+      return function () { window.removeEventListener('keydown', onKey); };
+    },
+    [openId]
   );
 
   return (
     <>
-      <div className="tt-shell">
+      <div className="tt-shell tt-shell--pins">
         <div className="tt-topbar">
           <div className="tt-tabs" role="tablist" aria-label="Feed tabs">
             {FEED_TABS.map(function (t) {
@@ -580,7 +576,7 @@ export default function StaffFeedView({
           </div>
         </div>
 
-        <div className="tt-feed" ref={feedRef}>
+        <div className="tt-feed tt-feed--pins" ref={feedRef}>
           {initialLoad && (!visible || !visible.length) ? (
             <>
               <FeedSkeletonCard />
@@ -616,33 +612,29 @@ export default function StaffFeedView({
             </div>
           ) : null}
 
-          {(visible || []).map(function (drop, index) {
-            var mediaActive = index === activeIndex;
-            return (
-              <div
-                key={drop.id}
-                ref={function (el) {
-                  postRefs.current[index] = el;
-                }}
-                data-index={index}
-                className="tt-post-wrap"
-              >
-                <FeedPost
-                  drop={drop}
-                  user={user}
-                  navigate={navigate}
-                  mediaActive={mediaActive}
-                  ownedIds={ownedIds}
-                />
-              </div>
-            );
-          })}
+          <PinGrid drops={visible || []} onOpen={setOpenId} />
 
           <div ref={sentinelRef} className="tt-sentinel" aria-hidden />
           {loading && !initialLoad && <div className="tt-loading-more">Loading…</div>}
         </div>
 
       </div>
+
+      {openDropItem && (
+        <div className="pin-viewer" role="dialog" aria-modal="true" aria-label={openDropItem.title}>
+          <button type="button" className="pin-viewer-close" aria-label="Close" onClick={function () { setOpenId(null); }}>×</button>
+          <div className="pin-viewer-inner">
+            <FeedPost
+              key={openDropItem.id}
+              drop={openDropItem}
+              user={user}
+              navigate={navigate}
+              mediaActive
+              ownedIds={ownedIds}
+            />
+          </div>
+        </div>
+      )}
 
       <DesktopAside user={user} drops={drops} go={go} />
     </>
