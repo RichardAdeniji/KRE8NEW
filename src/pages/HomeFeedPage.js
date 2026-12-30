@@ -163,42 +163,6 @@ const HomeFeedPage = function HomeFeedPage() {
     [dropsUser, isAuthenticated]
   );
 
-  useEffect(
-    function () {
-      var el = feedRef.current;
-      if (!el || !dropsUser) return undefined;
-
-      var onWheel = function (e) {
-        if (e.target.closest && e.target.closest('[data-horizontal-scroll]')) return;
-
-        if (wheelLockRef.current) {
-          e.preventDefault();
-          return;
-        }
-
-        if (Math.abs(e.deltaY) < 6) return;
-
-        e.preventDefault();
-        wheelLockRef.current = true;
-
-        var h = el.clientHeight || window.innerHeight;
-        var current = Math.round(el.scrollTop / h);
-        var dir = e.deltaY > 0 ? 1 : -1;
-        var nextIndex = Math.max(0, current + dir);
-        el.scrollTo({ top: nextIndex * h, behavior: 'smooth' });
-
-        window.setTimeout(function () {
-          wheelLockRef.current = false;
-        }, 420);
-      };
-
-      el.addEventListener('wheel', onWheel, { passive: false });
-      return function () {
-        el.removeEventListener('wheel', onWheel);
-      };
-    },
-    [dropsUser, drops.length, tab]
-  );
 
   var onActiveIndex = useCallback(function (index) {
     activeIndexRef.current = index;

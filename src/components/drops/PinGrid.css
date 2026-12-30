@@ -1,0 +1,19 @@
+.tt-shell.tt-shell--pins { max-width: none; border: 0; }
+.tt-feed.tt-feed--pins { scroll-snap-type: none; padding: 64px 8px 16px; box-sizing: border-box; }
+.pin-grid { display: flex; gap: 8px; align-items: flex-start; }
+.pin-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.pin { display: block; width: 100%; padding: 0; border: 0; background: none; color: #fff; text-align: left; cursor: pointer; font: inherit; }
+.pin:focus-visible { outline: 2px solid #22c55e; outline-offset: 2px; border-radius: 16px; }
+.pin-media { display: block; position: relative; border-radius: 16px; overflow: hidden; background: #181818; }
+.pin-media img { display: block; width: 100%; height: auto; max-height: 420px; object-fit: cover; }
+.pin-blank { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 5; opacity: 0.6; text-transform: capitalize; }
+.pin-price { position: absolute; left: 8px; bottom: 8px; padding: 4px 9px; border-radius: 999px; background: rgba(0,0,0,0.72); font-size: 0.75rem; font-weight: 700; }
+.pin-title, .pin-creator { display: block; padding: 0 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pin-title { margin-top: 6px; font-size: 0.86rem; font-weight: 600; }
+.pin-creator { font-size: 0.76rem; opacity: 0.65; }
+.pin-viewer { position: fixed; inset: 0; z-index: 1050; background: #000; display: flex; justify-content: center; }
+.pin-viewer-inner { width: 100%; max-width: 520px; height: 100%; }
+.pin-viewer-close { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; z-index: 40; width: 40px; height: 40px; border: 0; border-radius: 999px; background: rgba(0,0,0,0.65); color: #fff; font-size: 1.4rem; cursor: pointer; }
+@media (min-width: 768px) {
+  .tt-shell.tt-shell.tt-shell--pins { flex: 1 1 auto; width: auto; max-width: 1200px; }
+}
